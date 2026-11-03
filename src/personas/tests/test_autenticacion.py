@@ -33,6 +33,29 @@ def test_ac3_001_login_ok(client, solicitante_activo):
     assert response.status_code == 204
     assert response.headers['HX-Redirect'] == reverse('solicitar')
 
+def test_ac3_002_login_redirect_next(client, solicitante_activo):
+    '''
+    Caso de Prueba [AC3-002]: Redirección post-autenticación (uso de parámetro next)
+    '''
+    url = reverse('login_solicitante') + '?next=/ruta-personalizada/'
+    response = client.post(url, {
+        'username': 'solicitante.activo@uach.cl',
+        'password': 'ClaveCorrecta123'
+    })
+    assert response.status_code == 204
+    assert response.headers['HX-Redirect'] == '/ruta-personalizada/'
+
+def test_ac3_003_already_logged_in(client, solicitante_activo):
+    '''
+    Caso de Prueba [AC3-003]: Acceso al login con sesión ya iniciada
+    '''
+    client.force_login(solicitante_activo)
+    url = reverse('login_solicitante')
+    response = client.get(url)
+
+    assert response.status_code == 302
+    assert response.url == reverse('solicitar')
+
 def test_ac4_001_error_correo(client):
     '''
     Caso de Prueba [AC4-001]: Intento de ingreso con correo no registrado

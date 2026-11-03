@@ -1,10 +1,17 @@
 import csv
 import pytest
 import tracemalloc
+import subprocess
 from datetime import datetime
 from pathlib import Path
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+
+def get_git_revision_hash():
+    try:
+        return subprocess.check_output(['git', 'rev-parse', 'HEAD'], stderr=subprocess.DEVNULL).decode('ascii').strip()
+    except Exception:
+        return ''
 
 # Política de reemplazo: Cantidad máxima de filas (tests) a conservar en el historial
 MAX_RESULTADOS = 1000
@@ -152,7 +159,8 @@ def pytest_sessionfinish(session, exitstatus):
         'memoria_peak_mb',
         'memoria_final_mb',
         'marcadores',
-        'ruta_completa'
+        'ruta_completa',
+        'git_version'
     ]
 
     historial = []
@@ -161,8 +169,17 @@ def pytest_sessionfinish(session, exitstatus):
         with open(csv_path, mode='r', encoding='utf-8') as archivo_csv:
             lector = csv.DictReader(archivo_csv)
             historial = list(lector)
+            # Asegurar que todas las filas existentes tengan la columna git_version
+            for fila in historial:
+                if 'git_version' not in fila:
+                    fila['git_version'] = ''
 
-    historial.extend(resultados_pruebas.values())
+    git_version = get_git_revision_hash()
+    
+    for resultado in resultados_pruebas.values():
+        resultado['git_version'] = git_version
+        historial.append(resultado)
+        
     historial = historial[-MAX_RESULTADOS:]
 
     with open(csv_path, mode='w', newline='', encoding='utf-8') as archivo_csv:
