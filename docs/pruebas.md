@@ -43,9 +43,22 @@ Para ejecutar toda la batería de pruebas del proyecto, sitúate en la raíz del
 pytest
 ```
 
+
+## Códigos de Estado HTTP
+
+El servidor utiliza los siguientes códigos de estado HTTP para informar sobre el resultado de las peticiones:
+
+- `200 OK`: La petición se ha realizado correctamente.
+- `204 No Content`: La petición ha tenido éxito, pero no se requiere devolver ningún cuerpo de respuesta (común en respuestas HTMX).
+- `302 Found`: El recurso solicitado ha sido redirigido temporalmente a otra URL.
+- `403 Forbidden`: El servidor entiende la petición, pero se niega a autorizarla (permisos insuficientes).
+- `404 Not Found`: El servidor no ha encontrado el recurso solicitado.
+- `405 Method Not Allowed`: El método solicitado no está permitido para el recurso identificado.
+
 ## Visualización y Auditoría de Métricas (`view_tests.py`)
 
 El proyecto dispone de una herramienta interactiva de consola para auditar el rendimiento histórico y la estabilidad del código, complementando la ejecución estándar de pruebas.
+
 
 ### Almacenamiento Local de Datos
 

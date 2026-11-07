@@ -37,10 +37,11 @@ def test_ac3_002_login_redirect_next(client, solicitante_activo):
     '''
     Caso de Prueba [AC3-002]: Redirección post-autenticación (uso de parámetro next)
     '''
-    url = reverse('login_solicitante') + '?next=/ruta-personalizada/'
+    url = reverse('login_solicitante')
     response = client.post(url, {
         'username': 'solicitante.activo@uach.cl',
-        'password': 'ClaveCorrecta123'
+        'password': 'ClaveCorrecta123',
+        'next': '/ruta-personalizada/',
     })
     assert response.status_code == 204
     assert response.headers['HX-Redirect'] == '/ruta-personalizada/'
