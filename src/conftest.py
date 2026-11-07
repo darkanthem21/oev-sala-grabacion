@@ -155,7 +155,8 @@ def pytest_sessionfinish(session, exitstatus):
     if not resultados_pruebas:
         return
 
-    directorio_actual = Path(__file__).parent
+    directorio_destino = Path(__file__).parent / "docs" / "tests"
+    directorio_destino.mkdir(parents=True, exist_ok=True)
     
     campos = [
         'fecha_ejecucion', 
@@ -194,7 +195,8 @@ def pytest_sessionfinish(session, exitstatus):
 
     # Escribir los archivos
     for nombre_archivo, resultados in agrupados.items():
-        csv_path = directorio_actual / nombre_archivo
+        # Usar el nuevo directorio destino
+        csv_path = directorio_destino / nombre_archivo
         
         historial = []
         if csv_path.exists():
