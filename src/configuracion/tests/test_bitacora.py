@@ -4,7 +4,7 @@ from django.urls import reverse
 from personas.models import Rol, Usuario
 from configuracion.models import Parametros, CambioParametro
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.us04]
 
 @pytest.fixture
 def admin_user():

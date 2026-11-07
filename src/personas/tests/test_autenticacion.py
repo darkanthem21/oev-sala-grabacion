@@ -3,7 +3,7 @@ from django.urls import reverse
 from django.contrib.auth.models import Group
 from personas.models import Usuario, Rol
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.us01]
 
 @pytest.fixture
 def solicitante_activo(db):

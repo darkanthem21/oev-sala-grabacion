@@ -2,6 +2,7 @@ from datetime import date, timedelta
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+import pytest
 from django.utils.datastructures import MultiValueDict
 
 from agenda.models import Bloque, Dia, primera_fecha_pedible
@@ -17,6 +18,7 @@ def _datos(fecha, *bloques):
     return MultiValueDict({"fecha": [fecha], "bloques": [str(b) for b in bloques]})
 
 
+@pytest.mark.us02
 class FechaReservaFormTestCase(TestCase):
     def test_acepta_un_dia_dentro_de_los_limites(self):
         minima, _ = obtener_limites_reserva()

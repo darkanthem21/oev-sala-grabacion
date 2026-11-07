@@ -24,4 +24,5 @@ media/
 .DS_Store
 
 # No queremos saber la estadistica personal de ejecución de nadie en particular
-src/pruebas.csv
+src/*.csv
+rutas.md

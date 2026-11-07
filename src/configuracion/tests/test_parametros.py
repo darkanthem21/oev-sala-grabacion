@@ -7,7 +7,7 @@ from configuracion.models import Parametros
 from solicitudes.models import Solicitud, SolicitudBloque
 from agenda.models import Bloque, Dia, primera_fecha_pedible
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.us04]
 
 @pytest.fixture
 def admin_user():

@@ -2,6 +2,7 @@ import csv
 import pytest
 import tracemalloc
 import subprocess
+import re
 from datetime import datetime
 from pathlib import Path
 from django.db import connection
@@ -19,8 +20,26 @@ MAX_RESULTADOS = 1000
 # Diccionario para ir consolidando los resultados por cada test a través de sus fases
 resultados_pruebas = {}
 
+def obtener_archivo_csv(marcadores_str):
+    """
+    Determina el nombre del archivo CSV basado en los marcadores de historia de usuario.
+    Ejemplo: 'us01' -> '1-us-01.csv'
+    Si no hay marcadores de usuario válidos, retorna 'otros.csv'.
+    """
+    if not marcadores_str:
+        return 'otros.csv'
+    
+    marcadores = [m.strip() for m in marcadores_str.split(',')]
+    # Buscar marcador que coincida con formato usXX
+    match = re.search(r'us(\d+)', ','.join(marcadores), re.IGNORECASE)
+    if match:
+        numero = int(match.group(1))
+        return f'1-us-{numero:02d}.csv'
+    
+    return 'otros.csv'
+
 @pytest.fixture(autouse=True)
-def recolectar_metricas(request):
+def recolectar_metricas(request, db):
     """
     Fixture invisible que envuelve cada test. Inicia el rastreo de memoria 
     y captura las consultas SQL efectuadas durante la prueba.
@@ -131,13 +150,12 @@ def pytest_runtest_makereport(item, call):
 
 def pytest_sessionfinish(session, exitstatus):
     """
-    Genera el archivo CSV consolidado aplicando la política de retención de N líneas.
+    Genera los archivos CSV separados por historia de usuario.
     """
     if not resultados_pruebas:
         return
 
     directorio_actual = Path(__file__).parent
-    csv_path = directorio_actual / 'pruebas.csv'
     
     campos = [
         'fecha_ejecucion', 
@@ -163,26 +181,34 @@ def pytest_sessionfinish(session, exitstatus):
         'git_version'
     ]
 
-    historial = []
-
-    if csv_path.exists():
-        with open(csv_path, mode='r', encoding='utf-8') as archivo_csv:
-            lector = csv.DictReader(archivo_csv)
-            historial = list(lector)
-            # Asegurar que todas las filas existentes tengan la columna git_version
-            for fila in historial:
-                if 'git_version' not in fila:
-                    fila['git_version'] = ''
-
+    # Agrupar resultados por archivo destino
+    agrupados = {}
     git_version = get_git_revision_hash()
-    
+
     for resultado in resultados_pruebas.values():
         resultado['git_version'] = git_version
-        historial.append(resultado)
-        
-    historial = historial[-MAX_RESULTADOS:]
+        archivo = obtener_archivo_csv(resultado['marcadores'])
+        if archivo not in agrupados:
+            agrupados[archivo] = []
+        agrupados[archivo].append(resultado)
 
-    with open(csv_path, mode='w', newline='', encoding='utf-8') as archivo_csv:
-        escritor = csv.DictWriter(archivo_csv, fieldnames=campos)
-        escritor.writeheader()
-        escritor.writerows(historial)
+    # Escribir los archivos
+    for nombre_archivo, resultados in agrupados.items():
+        csv_path = directorio_actual / nombre_archivo
+        
+        historial = []
+        if csv_path.exists():
+            with open(csv_path, mode='r', encoding='utf-8') as archivo_csv:
+                lector = csv.DictReader(archivo_csv)
+                historial = list(lector)
+                for fila in historial:
+                    if 'git_version' not in fila:
+                        fila['git_version'] = ''
+
+        historial.extend(resultados)
+        historial = historial[-MAX_RESULTADOS:]
+
+        with open(csv_path, mode='w', newline='', encoding='utf-8') as archivo_csv:
+            escritor = csv.DictWriter(archivo_csv, fieldnames=campos)
+            escritor.writeheader()
+            escritor.writerows(historial)

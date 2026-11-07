@@ -5,7 +5,7 @@ from datetime import timedelta
 from personas.models import Usuario, Rol
 from configuracion.models import Parametros
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.us01]
 
 @pytest.fixture
 def solicitante_activo():
