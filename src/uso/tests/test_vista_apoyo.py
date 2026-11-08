@@ -7,6 +7,7 @@ from django.contrib.auth.models import Group
 from personas.models import Usuario, Rol, Area
 from agenda.models import Bloque
 from solicitudes.models import Solicitud, SolicitudBloque
+from uso.checkout.models import Checkout
 
 pytestmark = [pytest.mark.django_db, pytest.mark.us14]
 
@@ -468,8 +469,111 @@ def test_ac6_002_con_checkout_completado(client, apoyo_user, solicitante_user, a
     response = client.get(reverse("panel_apoyo"))
     assert response.status_code == 200
 
+# --- AC6: Indicador de check-out completado ---
 
-# --- AC7 (Grupo B): Visibilidad global ---
+def test_ac6_003_indicador_cambia_tras_completar_checkout(client, apoyo_user, solicitante_user, area_informatica):
+    hoy = timezone.localdate()
+    reserva = crear_reserva(solicitante_user, area_informatica, hoy, [(10, 11)], Solicitud.EstadoValidacion.ACEPTADA)
+    
+    client.force_login(apoyo_user)
+    response = client.get(reverse("panel_apoyo"))
+    content = response.content.decode("utf-8").lower()
+    assert "pendiente" in content or "check-out" in content
+    
+    sb = SolicitudBloque.objects.get(solicitud=reserva)
+    Checkout.objects.create(
+        ticket=sb,
+        formulario={},
+        revision=1,
+        respuestas={},
+        hora_salida=time(11, 0)
+    )
+    response_post = client.get(reverse("panel_apoyo"))
+    content_post = response_post.content.decode("utf-8").lower()
+    assert "completado" in content_post
+    assert "pendiente" not in content_post
+
+
+def test_ac6_004_lista_con_distintos_estados_checkout(client, apoyo_user, solicitante_user, area_informatica):
+    hoy = timezone.localdate()
+    r1 = crear_reserva(solicitante_user, area_informatica, hoy, [(8, 9)], Solicitud.EstadoValidacion.ACEPTADA)
+    r2 = crear_reserva(solicitante_user, area_informatica, hoy, [(10, 11)], Solicitud.EstadoValidacion.ACEPTADA)
+    r3 = crear_reserva(solicitante_user, area_informatica, hoy, [(12, 13)], Solicitud.EstadoValidacion.ACEPTADA)
+    r4 = crear_reserva(solicitante_user, area_informatica, hoy, [(14, 15)], Solicitud.EstadoValidacion.ACEPTADA)
+    
+    # Marcar r1 y r3 como check-out completado según el modelo
+    for sb in SolicitudBloque.objects.filter(solicitud__in=[r1, r3]):
+        Checkout.objects.create(
+            ticket=sb,
+            formulario={},
+            revision=1,
+            respuestas={},
+            hora_salida=time(12, 0)
+        )
+    
+    client.force_login(apoyo_user)
+    response = client.get(reverse("panel_apoyo"))
+    assert response.status_code == 200
+
+
+def test_ac6_005_indicador_checkout_dia_futuro(client, apoyo_user, solicitante_user, area_informatica):
+    manana = timezone.localdate() + timedelta(days=1)
+    crear_reserva(solicitante_user, area_informatica, manana, [(9, 10)], Solicitud.EstadoValidacion.ACEPTADA)
+    
+    client.force_login(apoyo_user)
+    response = client.get(reverse("panel_apoyo"), {"fecha": manana.strftime("%Y-%m-%d")})
+    content = response.content.decode("utf-8").lower()
+    
+    assert "09:00" in content or "9:00" in content
+    assert "completado" not in content
+    assert "pendiente" in content or "check-out" in content
+
+
+# --- AC7 (Grupo A): Asignación específica (PENDIENTE) ---
+
+@pytest.mark.skip(reason="Decisión pendiente: el modelo de datos actual no tiene asignación específica por persona de apoyo (Grupo A)")
+def test_ac7_001_cada_persona_ve_solo_sus_bloques(client, apoyo_user, apoyo_user_dos, solicitante_user, area_informatica):
+    hoy = timezone.localdate()
+    b1 = crear_reserva(solicitante_user, area_informatica, hoy, [(9, 10)], Solicitud.EstadoValidacion.ACEPTADA)
+    b2 = crear_reserva(solicitante_user, area_informatica, hoy, [(11, 12)], Solicitud.EstadoValidacion.ACEPTADA)
+    
+    # TODO: Asignar b1 a apoyo_user y b2 a apoyo_user_dos
+    
+    client.force_login(apoyo_user)
+    content_uno = client.get(reverse("panel_apoyo")).content.decode("utf-8")
+    assert "09:00" in content_uno
+    assert "11:00" not in content_uno
+    
+    client.force_login(apoyo_user_dos)
+    content_dos = client.get(reverse("panel_apoyo")).content.decode("utf-8")
+    assert "11:00" in content_dos
+    assert "09:00" not in content_dos
+
+
+@pytest.mark.skip(reason="Decisión pendiente: el modelo de datos actual no tiene asignación específica por persona de apoyo (Grupo A)")
+def test_ac7_002_bloque_sin_personal_asignado(client, apoyo_user, solicitante_user, area_informatica):
+    hoy = timezone.localdate()
+    crear_reserva(solicitante_user, area_informatica, hoy, [(10, 11)], Solicitud.EstadoValidacion.ACEPTADA)
+    
+    client.force_login(apoyo_user)
+    content = client.get(reverse("panel_apoyo")).content.decode("utf-8")
+    
+    # Un bloque sin personal asignado no debería listarse
+    assert "10:00" not in content
+
+
+@pytest.mark.skip(reason="Decisión pendiente: el modelo de datos actual no tiene asignación específica por persona de apoyo (Grupo A)")
+def test_ac7_003_reasignacion_bloque(client, apoyo_user, apoyo_user_dos, solicitante_user, area_informatica):
+    hoy = timezone.localdate()
+    reserva = crear_reserva(solicitante_user, area_informatica, hoy, [(10, 11)], Solicitud.EstadoValidacion.ACEPTADA)
+    
+    # TODO: Asignar a apoyo_user, reasignar a apoyo_user_dos
+    
+    client.force_login(apoyo_user)
+    assert "10:00" not in client.get(reverse("panel_apoyo")).content.decode("utf-8")
+    
+    client.force_login(apoyo_user_dos)
+    assert "10:00" in client.get(reverse("panel_apoyo")).content.decode("utf-8")
 
 def test_ac7_004_visibilidad_global(client, apoyo_user, apoyo_user_dos, solicitante_user, area_informatica):
     hoy = timezone.localdate()

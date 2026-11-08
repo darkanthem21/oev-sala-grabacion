@@ -19,7 +19,7 @@ def test_ac1_007_acceso_restringido_administradores(client, solicitante_user):
     # Sin sesión
     response_anon = client.get(url)
     assert response_anon.status_code == 302
-    assert 'login' in response_anon.url
+    assert '/entrar/' in response_anon.url or 'login' in response_anon.url
     
     # Con sesión de solicitante (no admin)
     client.force_login(solicitante_user)

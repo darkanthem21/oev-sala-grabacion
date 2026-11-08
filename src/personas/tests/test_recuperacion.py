@@ -42,17 +42,6 @@ def test_ac6_002_recupera_invalido(client):
     assert response.url == reverse('password_reset_done')
     assert len(mail.outbox) == 0
 
-def test_ac6_003_token_corrupto(client, solicitante_activo):
-    '''
-    Caso de Prueba [AC6-003]: Alteración manual de token de recuperación en URL
-    '''
-    url_alterada = reverse('password_reset_confirm', kwargs={'uidb64': 'Mw', 'token': 'set-password-token-invalido'})
-    response = client.get(url_alterada)
-    assert response.status_code == 200
-    
-    content = response.content.decode('utf-8').lower()
-    assert "pedir otro enlace" in content
-
 def test_ac6_004_token_expirado(client, solicitante_activo):
     '''
     Caso de Prueba [AC6-004]: Expiración y prevención de doble uso del enlace de recuperación

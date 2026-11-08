@@ -1,6 +1,6 @@
 # src/configuracion/tests/test_parametros.py
 import pytest
-from datetime import timedelta
+from datetime import time, timedelta
 from django.urls import reverse
 from django.utils import timezone
 from django.contrib.auth.models import Group
@@ -117,7 +117,8 @@ def test_ac3_002_solicitud_enviada_no_invalida(client, admin_user, solicitante_u
         motivo="Test", estado_validacion=Solicitud.EstadoValidacion.PENDIENTE
     )
     for i in range(3):
-        b = Bloque.objects.create(dia=Dia.LUNES, inicio=f"0{8+i}:00", termino=f"0{9+i}:00", activo=True)
+        # CORRECCIÓN: Usar datetime.time en lugar de strings al insertar directamente por ORM
+        b = Bloque.objects.create(dia=Dia.LUNES, inicio=time(8+i, 0), termino=time(9+i, 0), activo=True)
         SolicitudBloque.objects.create(solicitud=solicitud, bloque=b)
     
     assert solicitud.solicitudes_bloques.count() == 3
