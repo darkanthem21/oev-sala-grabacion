@@ -155,7 +155,7 @@ def pytest_sessionfinish(session, exitstatus):
     if not resultados_pruebas:
         return
 
-    directorio_destino = Path(__file__).parent / "docs" / "tests"
+    directorio_destino = Path(__file__).parent.parent / "docs" / "tests"
     directorio_destino.mkdir(parents=True, exist_ok=True)
     
     campos = [
