@@ -3,11 +3,6 @@ from datetime import date
 from unittest import mock
 
 from django.contrib.auth import get_user_model
-<<<<<<< HEAD
-from django.contrib.auth.models import Group
-from django.test import TestCase
-=======
->>>>>>> c64dc70 (fix(docs): Actualización QA)
 from django.urls import reverse
 
 from agenda.models import Bloque, Bloqueo, Dia
