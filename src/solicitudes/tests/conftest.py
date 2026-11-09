@@ -4,8 +4,8 @@ from datetime import timedelta
 from django.utils import timezone
 from django.contrib.auth.models import Group
 from personas.models import Usuario, Rol, Area
-from solicitudes.models import Solicitud, SolicitudBloque
 from agenda.models import Bloque, Dia
+from datetime import time as _time
 
 # ===========================================================================
 # US-07: fixtures existentes (NO MODIFICAR)
@@ -63,8 +63,8 @@ def fecha_futura():
 def bloques():
     def _b(dia, ini, fin):
         return Bloque.objects.get_or_create(
-            dia=dia, inicio=ini, fecha=None,
-            defaults={"termino": fin, "activo": True},
+            dia=dia, inicio=_time.fromisoformat(ini), fecha=None,
+            defaults={"termino": _time.fromisoformat(fin), "activo": True},
         )[0]
     return {
         "B1": _b(Dia.LUNES, "08:10", "09:40"),
@@ -133,10 +133,9 @@ DIAS_POR_WEEKDAY = {
 
 
 def crear_bloque_para(fecha, hora_inicio, hora_termino):
-    """Crea un Bloque activo en el día de la semana de `fecha`, entre las horas indicadas."""
     return Bloque.objects.create(
         dia=DIAS_POR_WEEKDAY[fecha.weekday()],
-        inicio=f"{hora_inicio:02d}:00",
-        termino=f"{hora_termino:02d}:00",
+        inicio=_time(hora_inicio, 0),
+        termino=_time(hora_termino, 0),
         activo=True,
     )

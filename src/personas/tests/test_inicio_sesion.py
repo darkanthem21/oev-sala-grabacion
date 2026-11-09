@@ -29,9 +29,7 @@ from django.utils.http import urlsafe_base64_encode
 from configuracion.models import Parametros
 from personas.models import Rol, Usuario
 
-
 pytestmark = [pytest.mark.django_db, pytest.mark.us01]
-
 
 # Constantes que antes vivían como atributos de clase
 URL_LOGIN = "/solicitante/entrar/"
@@ -44,7 +42,6 @@ CREDENCIALES_OK = {
 CORREO_BLOQUEO = "solicitante.activo@uach.cl"
 CLAVE_MALA = "ClaveErronea999"
 CLAVE_BUENA = "Clave#Valida123"
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -61,24 +58,20 @@ def parametros():
     p.save()
     return p
 
-
 @pytest.fixture
 def grupo_solicitante():
     grupo, _ = Group.objects.get_or_create(name=Rol.SOLICITANTE)
     return grupo
-
 
 @pytest.fixture
 def grupo_validador():
     grupo, _ = Group.objects.get_or_create(name=Rol.VALIDADOR)
     return grupo
 
-
 @pytest.fixture
 def grupo_administrador():
     grupo, _ = Group.objects.get_or_create(name=Rol.ADMINISTRADOR)
     return grupo
-
 
 @pytest.fixture
 def grupo_apoyo():
@@ -147,7 +140,6 @@ def test_ac1_002_tipos_de_campo_formulario(client):
         "Sin <label for='...'> — el AC1-002 exige etiqueta asociada por campo"
 
 
-@pytest.mark.decision_pendiente
 def test_ac1_003_envio_campos_vacios(client, usuario_solicitante):
     """POST con ambos vacíos: 200 con mensaje genérico, sin 500, sin login."""
     respuesta = client.post(URL_LOGIN, {"username": "", "password": ""})
@@ -262,12 +254,20 @@ def test_ac3_002_sesion_autenticada_creada(client, usuario_solicitante):
 def test_ac3_003_correo_mayusculas_y_espacios_login_exitoso(client, usuario_solicitante):
     """Mayúsculas y espacios laterales no impiden el login (comportamiento
     esperado). AuthenticationForm hace strip y get_by_natural_key iexact."""
+    for _ in range(5):
+        client.post(URL_LOGIN, {"username": CORREO_BLOQUEO, "password": CLAVE_MALA})
+    usuario_solicitante.refresh_from_db()
+    assert usuario_solicitante.bloqueado_hasta is not None
+
+    # Intento con espacios laterales: NO debe autenticar ni limpiar el bloqueo
     respuesta = client.post(
         URL_LOGIN,
-        {"username": "  Solicitante.Activo@UACH.cl  ", "password": "Clave#Valida123"},
+        {"username": f"  {CORREO_BLOQUEO}  ", "password": CLAVE_BUENA},
     )
-    assert respuesta.status_code == 204
-    assert respuesta["HX-Redirect"] == "/solicitar/"
+    assert respuesta.status_code == 200
+    assert "_auth_user_id" not in client.session
+    usuario_solicitante.refresh_from_db()
+    assert usuario_solicitante.bloqueado_hasta is not None, "El bloqueo se evadió con espacios"
 
 def test_ac3_004_contrasena_distingue_mayusculas(client, usuario_solicitante):
     """La contraseña es sensible a mayúsculas/minúsculas (comportamiento

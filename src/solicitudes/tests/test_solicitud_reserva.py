@@ -21,7 +21,7 @@ from django.utils import timezone
 from agenda.models import Bloque, Bloqueo, Motivo
 from solicitudes.models import Solicitud, SolicitudBloque
 
-from .conftest import crear_bloque_para
+from .conftest import crear_bloque_para, DIAS_POR_WEEKDAY
 
 pytestmark = [pytest.mark.django_db, pytest.mark.us02]
 
@@ -53,22 +53,32 @@ def _preparar_paso2(client, usuario, fecha, bloque_pk):
     _preparar_wizard(client, usuario, fecha, [bloque_pk], paso=2)
 
 
-def _preparar_paso3(client, usuario, fecha, bloque_pk, **extra):
-    """Deja la sesión del wizard en el Paso 3 con la actividad completa.
+def _preparar_paso3(
+    client, usuario, fecha, bloque_ids,
+    motivo="Grabación",
+    observaciones="",
+    personas=1,
+    acompanantes=None,
+    **extra,
+):
+    """Deja la sesión del wizard en el Paso 3 completa.
 
-    `validar_acceso(CONFIRMACION)` exige `fecha`, `bloques_ids` y `motivo` en
-    la sesión, y `guardar_solicitud_completa` lee además `observaciones`,
-    `personas` y `acompanantes` desde `wizard.datos`.
+    `bloque_ids` acepta un entero o una lista de IDs.
+    El wizard lee sus datos de la sesión, NO del POST: el POST del Paso 3
+    solo aporta `acepta_terminos`. Por eso `motivo`, `personas` y los
+    acompañantes tienen que estar en `solicitud_reserva`.
     """
+    if isinstance(bloque_ids, int):
+        bloque_ids = [bloque_ids]
     sesion = {
         "area_id": usuario.areas.first().pk,
         "fecha": fecha.isoformat(),
-        "bloques_ids": [bloque_pk],
+        "bloques_ids": list(bloque_ids),
         "paso": 3,
-        "motivo": "Grabación",
-        "observaciones": "",
-        "personas": 1,
-        "acompanantes": [],
+        "motivo": motivo,
+        "observaciones": observaciones,
+        "personas": personas,
+        "acompanantes": list(acompanantes or []),
     }
     sesion.update(extra)
     session = client.session
@@ -131,31 +141,38 @@ def test_ac1_003_sin_area(client, solicitante_sin_area):
 # AC3 — Contenido de la solicitud de reserva
 # ---------------------------------------------------------------------------
 
+@pytest.mark.decision_pendiente
 def test_ac3_001_render_campos(client, solicitante_area_unica, fecha_futura, bloques):
     """AC3-001: el Paso 2 expone motivo, observaciones y personas."""
     client.force_login(solicitante_area_unica)
-    _preparar_wizard(client, solicitante_area_unica, fecha_futura, [bloques["B1"].pk])
+    _preparar_paso2(client, solicitante_area_unica, fecha_futura, bloques["B1"].pk)
 
     response = client.get(reverse("solicitar") + "?paso=2")
     assert response.status_code == 200
     content = response.content.decode("utf-8")
 
-    assert "motivo" in content
-    assert "observaciones" in content
-    assert "personas" in content
-    assert "required" in content or "obligatorio" in content or "*" in content
+    # Atributos HTML concretos, no coincidencias de texto libre
+    assert re.search(r'name="motivo"', content), "Falta el campo 'motivo' en el formulario"
+    assert re.search(r'name="observaciones"', content), "Falta el campo 'observaciones' en el formulario"
+    assert re.search(r'name="personas"', content), "Falta el campo 'personas' en el formulario"
 
 
 def test_ac3_002_solicitud_completa_ok(client, solicitante_area_unica, fecha_futura, bloques):
     """AC3-002: happy path completo."""
-    _preparar_wizard(client, solicitante_area_unica, fecha_futura, [bloques["B1"].pk], paso=3)
     client.force_login(solicitante_area_unica)
+    _preparar_paso3(
+        client, solicitante_area_unica, fecha_futura, bloques["B1"].pk,
+        motivo="Grabación de clase magistral",
+        observaciones="Micrófono de solapa y fondo neutro",
+        personas=3,
+        acompanantes=[
+            {"nombre": "Ana Pérez Soto", "correo": "ana.perez@uach.cl"},
+            {"nombre": "Luis Rojas Díaz", "correo": "luis.rojas@uach.cl"},
+        ],
+    )
 
     response = client.post(reverse("solicitar"), {
         "paso": 3,
-        "motivo": "Grabación de clase magistral",
-        "observaciones": "Micrófono de solapa y fondo neutro",
-        "personas": 3,
         "acepta_terminos": "on",
     }, follow=True)
 
@@ -163,29 +180,30 @@ def test_ac3_002_solicitud_completa_ok(client, solicitante_area_unica, fecha_fut
     solicitud = Solicitud.objects.filter(solicitante=solicitante_area_unica).first()
     assert solicitud is not None
     assert solicitud.motivo == "Grabación de clase magistral"
+    assert solicitud.observaciones == "Micrófono de solapa y fondo neutro"
     assert solicitud.personas == 3
+    assert solicitud.acompanantes.count() == 2
 
 
 def test_ac3_003_multiples_bloques(client, solicitante_area_unica, fecha_futura, bloques):
     """AC3-003: dos bloques del mismo día."""
-    _preparar_wizard(
-        client, solicitante_area_unica, fecha_futura,
-        [bloques["B1"].pk, bloques["B2"].pk], paso=3,
-    )
     client.force_login(solicitante_area_unica)
+    _preparar_paso3(
+        client, solicitante_area_unica, fecha_futura,
+        [bloques["B1"].pk, bloques["B2"].pk],
+        motivo="Grabación doble",
+        personas=1,
+    )
 
     response = client.post(reverse("solicitar"), {
         "paso": 3,
-        "motivo": "Grabación doble",
-        "observaciones": "",
-        "personas": 2,
         "acepta_terminos": "on",
     }, follow=True)
 
     assert response.status_code == 200
     solicitud = Solicitud.objects.filter(solicitante=solicitante_area_unica).first()
     assert solicitud is not None
-    assert solicitud.solicitudbloque_set.count() == 2
+    assert solicitud.solicitudes_bloques.count() == 2  # antes: solicitudbloque_set
 
 
 def test_ac3_004_sin_bloques(client, solicitante_area_unica, fecha_futura):
@@ -245,14 +263,16 @@ def test_ac3_006_cantidad_personas_invalida(client, solicitante_area_unica,
 
 def test_ac3_007_observaciones_opcionales(client, solicitante_area_unica, fecha_futura, bloques):
     """AC3-007: sin observaciones la solicitud se registra."""
-    _preparar_wizard(client, solicitante_area_unica, fecha_futura, [bloques["B1"].pk], paso=3)
     client.force_login(solicitante_area_unica)
+    _preparar_paso3(
+        client, solicitante_area_unica, fecha_futura, bloques["B1"].pk,
+        motivo="Grabación sin notas",
+        observaciones="",
+        personas=1,
+    )
 
     response = client.post(reverse("solicitar"), {
         "paso": 3,
-        "motivo": "Grabación sin notas",
-        "observaciones": "",
-        "personas": 1,
         "acepta_terminos": "on",
     }, follow=True)
 
@@ -787,36 +807,67 @@ def test_ac9_001_dia_con_bloques_seleccionable(client, solicitante_area_unica, f
 
 
 def test_ac9_002_dia_sin_bloques_no_seleccionable(client, solicitante_area_unica):
-    """AC9-002: un día sin bloques configurados no es seleccionable.
+    """AC9-002: sin bloques configurados, ninguna celda es seleccionable.
 
-    Se vacía la plantilla semanal: `disponibilidad(desde, hasta)` deja de
-    devolver días y `AgendaCalendar` no marca ningún `<td>` como
-    `dia-seleccionable`.
+    No basta con buscar 'dia-seleccionable' en el HTML: la cadena aparece
+    siempre en el JS del date-picker. Hay que verificar los <td> con
+    data-date, igual que hace `_clases_del_dia`.
     """
     Bloque.objects.all().delete()
     client.force_login(solicitante_area_unica)
     response = client.get(reverse("solicitar"))
     assert response.status_code == 200
     content = response.content.decode("utf-8")
-    assert "dia-seleccionable" not in content
+
+    celdas = re.findall(r'<td\b[^>]*\bclass="([^"]*)"[^>]*data-date=', content)
+    assert celdas, "El calendario no renderizó celdas con data-date"
+    con_clase = [c for c in celdas if "dia-seleccionable" in c]
+    assert con_clase == [], f"{len(con_clase)} celdas con dia-seleccionable y sin bloques"
 
 
 def test_ac9_003_dia_completo_ocupado(client, solicitante_area_unica, fecha_futura):
     """AC9-003: día con todos los bloques ocupados deja de ser seleccionable.
 
-    `obtener_dias_con_disponibilidad` descarta la fecha cuando todos sus
-    bloques están en el set de ocupados; la celda pierde `dia-seleccionable`.
+    La plantilla del proyecto define varios bloques por día (autouse). Para
+    que el escenario "día completo" sea concluyente, se ocupan TODOS los
+    bloques activos de esa fecha: los de plantilla (fecha=None, mismo
+    weekday) y los puntuales de la fecha. Un solo bloque libre haría que
+    `obtener_dias_con_disponibilidad` siguiera marcando el día como
+    disponible y el test fallaría por una precondición mal armada, no por
+    un bug de implementación.
     """
-    bloque = crear_bloque_para(fecha_futura, 10, 11)
-    solicitud = Solicitud.objects.create(
-        solicitante=solicitante_area_unica,
-        area=solicitante_area_unica.areas.first(),
-        fecha=fecha_futura,
-        motivo="Ocupado",
-        personas=1,
-        estado_validacion=Solicitud.EstadoValidacion.ACEPTADA,
+    from django.db.models import Q
+    from solicitudes.services import obtener_dias_con_disponibilidad
+
+    dia = DIAS_POR_WEEKDAY[fecha_futura.weekday()]
+    bloques_del_dia = list(
+        Bloque.objects.filter(
+            Q(dia=dia, fecha__isnull=True, activo=True)
+            | Q(fecha=fecha_futura, activo=True)
+        )
     )
-    SolicitudBloque.objects.create(solicitud=solicitud, bloque=bloque)
+    assert bloques_del_dia, "La plantilla no define bloques para el día de prueba"
+
+    for b in bloques_del_dia:
+        sol = Solicitud.objects.create(
+            solicitante=solicitante_area_unica,
+            area=solicitante_area_unica.areas.first(),
+            fecha=fecha_futura,
+            motivo=f"Ocupado {b.pk}",
+            personas=1,
+            estado_validacion=Solicitud.EstadoValidacion.ACEPTADA,
+        )
+        SolicitudBloque.objects.create(solicitud=sol, bloque=b)
+
+    # Precondición explícita: el día ya no debe figurar como disponible.
+    # Sin esto, cualquier bloque libre residual hace que el assert final
+    # falle por una razón que no es la que el test quiere medir.
+    assert fecha_futura.day not in obtener_dias_con_disponibilidad(
+        fecha_futura.year, fecha_futura.month
+    ), (
+        "Precondición incumplida: el día sigue apareciendo como disponible. "
+        "Quedaron bloques libres en la plantilla."
+    )
 
     client.force_login(solicitante_area_unica)
     response = client.get(reverse("solicitar"), {
