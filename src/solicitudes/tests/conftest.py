@@ -61,12 +61,17 @@ def fecha_futura():
 
 @pytest.fixture
 def bloques():
+    def _b(dia, ini, fin):
+        return Bloque.objects.get_or_create(
+            dia=dia, inicio=ini, fecha=None,
+            defaults={"termino": fin, "activo": True},
+        )[0]
     return {
-        "B1": Bloque.objects.create(dia=Dia.LUNES, inicio="08:10", termino="09:40", activo=True),
-        "B2": Bloque.objects.create(dia=Dia.LUNES, inicio="09:50", termino="11:20", activo=True),
-        "B3": Bloque.objects.create(dia=Dia.LUNES, inicio="11:30", termino="13:00", activo=True),
-        "B4": Bloque.objects.create(dia=Dia.LUNES, inicio="14:30", termino="16:00", activo=True),
-        "B5": Bloque.objects.create(dia=Dia.MIERCOLES, inicio="14:30", termino="16:00", activo=True),
+        "B1": _b(Dia.LUNES, "08:10", "09:40"),
+        "B2": _b(Dia.LUNES, "09:50", "11:20"),
+        "B3": _b(Dia.LUNES, "11:30", "13:00"),
+        "B4": _b(Dia.LUNES, "14:30", "16:00"),
+        "B5": _b(Dia.MIERCOLES, "14:30", "16:00"),
     }
 
 

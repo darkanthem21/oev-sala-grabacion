@@ -28,14 +28,11 @@ def obtener_archivo_csv(marcadores_str):
     """
     if not marcadores_str:
         return 'otros.csv'
-    
     marcadores = [m.strip() for m in marcadores_str.split(',')]
-    # Buscar marcador que coincida con formato usXX
     match = re.search(r'us(\d+)', ','.join(marcadores), re.IGNORECASE)
     if match:
         numero = int(match.group(1))
         return f'1-us-{numero:02d}.csv'
-    
     return 'otros.csv'
 
 @pytest.fixture(autouse=True)
@@ -47,18 +44,18 @@ def recolectar_metricas(request, db):
     tracemalloc.start()
     with CaptureQueriesContext(connection) as ctx:
         yield  # Aquí se ejecuta el test real
-    
+
     current, peak = tracemalloc.get_traced_memory()
     tracemalloc.stop()
-    
+
     queries = ctx.captured_queries
     total_queries = len(queries)
-    
+
     # Cálculos de rendimiento de DB
     tiempo_db_total = sum(float(q.get('time', 0)) for q in queries)
     consulta_mas_lenta = max((float(q.get('time', 0)) for q in queries), default=0.0)
     tiempo_db_promedio = (tiempo_db_total / total_queries) if total_queries > 0 else 0.0
-    
+
     # Detección simple de N+1 (consultas SQL exactamente idénticas)
     sql_unicos = set(q.get('sql') for q in queries)
     consultas_duplicadas = total_queries - len(sql_unicos)
@@ -87,12 +84,15 @@ def pytest_runtest_makereport(item, call):
     """
     outcome = yield
     reporte = outcome.get_result()
-    
+
     nodeid = item.nodeid
 
     if nodeid not in resultados_pruebas:
         marcadores = [m.name for m in item.iter_markers() if not m.name.startswith('_')]
-        
+        # NOTA: la descripción del test ya NO se captura aquí.
+        # Ahora vive en el .md de la historia de usuario, en la sección
+        # "## Descripciones de Implementación". La herramienta qa-metricas.html
+        # la lee de ahí. El CSV ya no contiene 'descripcion_test'.
         resultados_pruebas[nodeid] = {
             'fecha_ejecucion': datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             'modulo_archivo': item.fspath.basename,
@@ -108,10 +108,10 @@ def pytest_runtest_makereport(item, call):
             'consultas_db': 0,
             'consultas_lectura': 0,
             'consultas_escritura': 0,
-            'tiempo_db_total_s': 0.0,       
+            'tiempo_db_total_s': 0.0,
             'tiempo_db_promedio_s': 0.0,
-            'consulta_mas_lenta_s': 0.0,    
-            'consultas_duplicadas': 0,      
+            'consulta_mas_lenta_s': 0.0,
+            'consultas_duplicadas': 0,
             'memoria_peak_mb': 0.0,
             'memoria_final_mb': 0.0
         }
@@ -124,7 +124,7 @@ def pytest_runtest_makereport(item, call):
         registro['duracion_call'] = round(reporte.duration, 4)
     elif reporte.when == 'teardown':
         registro['duracion_teardown'] = round(reporte.duration, 4)
-        
+
         metricas = getattr(item, 'metricas_rendimiento', {})
         registro['consultas_db'] = metricas.get('consultas_db', 0)
         registro['consultas_lectura'] = metricas.get('consultas_lectura', 0)
@@ -143,7 +143,7 @@ def pytest_runtest_makereport(item, call):
     if reporte.outcome != 'passed':
         if registro['resultado_final'] != 'FAILED':
             registro['resultado_final'] = reporte.outcome.upper()
-        
+
         if reporte.outcome == 'failed' and call.excinfo:
             error_str = str(call.excinfo.value).split('\n')[0]
             registro['mensaje_error'] = f"{call.excinfo.type.__name__}: {error_str}"
@@ -157,21 +157,23 @@ def pytest_sessionfinish(session, exitstatus):
 
     directorio_destino = Path(__file__).parent.parent / "docs" / "tests"
     directorio_destino.mkdir(parents=True, exist_ok=True)
-    
+
+    # NOTA: 'descripcion_test' se retiró de las columnas.
+    # Cualquier CSV antiguo que aún la contenga la ve descartada al releer.
     campos = [
-        'fecha_ejecucion', 
-        'modulo_archivo', 
-        'nombre_caso_prueba', 
-        'resultado_final', 
-        'mensaje_error', 
+        'fecha_ejecucion',
+        'modulo_archivo',
+        'nombre_caso_prueba',
+        'resultado_final',
+        'mensaje_error',
         'duracion_total',
-        'duracion_setup', 
-        'duracion_call', 
-        'duracion_teardown', 
+        'duracion_setup',
+        'duracion_call',
+        'duracion_teardown',
         'consultas_db',
         'consultas_lectura',
         'consultas_escritura',
-        'tiempo_db_total_s',    
+        'tiempo_db_total_s',
         'tiempo_db_promedio_s',
         'consulta_mas_lenta_s',
         'consultas_duplicadas',
@@ -195,9 +197,8 @@ def pytest_sessionfinish(session, exitstatus):
 
     # Escribir los archivos
     for nombre_archivo, resultados in agrupados.items():
-        # Usar el nuevo directorio destino
         csv_path = directorio_destino / nombre_archivo
-        
+
         historial = []
         if csv_path.exists():
             with open(csv_path, mode='r', encoding='utf-8') as archivo_csv:
@@ -206,11 +207,45 @@ def pytest_sessionfinish(session, exitstatus):
                 for fila in historial:
                     if 'git_version' not in fila:
                         fila['git_version'] = ''
+                    # Compatibilidad: descartar 'descripcion_test' de CSVs antiguos
+                    # (si no se descarta, DictWriter.writerows lanzaría ValueError
+                    # por keys fuera de fieldnames)
+                    fila.pop('descripcion_test', None)
 
         historial.extend(resultados)
         historial = historial[-MAX_RESULTADOS:]
 
         with open(csv_path, mode='w', newline='', encoding='utf-8') as archivo_csv:
-            escritor = csv.DictWriter(archivo_csv, fieldnames=campos)
+            escritor = csv.DictWriter(
+                archivo_csv,
+                fieldnames=campos,
+                quoting=csv.QUOTE_ALL
+            )
             escritor.writeheader()
             escritor.writerows(historial)
+
+# ---------------------------------------------------------------------------
+# Soporte para tests "pendientes de decisión"
+# ---------------------------------------------------------------------------
+def pytest_addoption(parser):
+    parser.addoption(
+        "--run-decision-pendiente",
+        action="store_true",
+        default=False,
+        help=(
+            "Ejecuta también los tests marcados con @pytest.mark.decision_pendiente. "
+            "Por defecto se saltan."
+        ),
+    )
+
+def pytest_collection_modifyitems(config, items):
+    """
+    Auto-skip de los tests marcados @pytest.mark.decision_pendiente,
+    salvo que se pase --run-decision-pendiente.
+    """
+    if config.getoption("--run-decision-pendiente"):
+        return
+    skip = pytest.mark.skip(reason="Decisión de equipo pendiente (ver marcador decision_pendiente)")
+    for item in items:
+        if "decision_pendiente" in item.keywords:
+            item.add_marker(skip)
