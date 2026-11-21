@@ -22,7 +22,7 @@ media/
 .idea/
 *.swp
 .DS_Store
+.pi
 
 # No queremos saber la estadistica personal de ejecución de nadie en particular
 *.csv
-rutas.md
