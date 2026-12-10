@@ -259,6 +259,18 @@ def test_htmx_recibe_solo_la_tabla(client, validador, variedad):
     assert "HX-Request" in respuesta["Vary"]
 
 
+def test_restaurar_historial_htmx_recibe_la_pagina_entera_y_varia_por_cabecera(client, validador):
+    client.force_login(validador)
+    respuesta = client.get(URL, headers={
+        "HX-Request": "true",
+        "HX-History-Restore-Request": "true",
+    })
+    nombres = [t.name for t in respuesta.templates]
+    assert nombres[0] == "solicitudes/historial_validacion.html"
+    vary = {nombre.strip().lower() for nombre in respuesta["Vary"].split(",")}
+    assert {"hx-request", "hx-history-restore-request"} <= vary
+
+
 # --- T2: la tabla ---
 
 def test_el_rechazo_por_tope_dice_a_quien_se_asigno(client, solicitante, otra_solicitante, informatica, validador,

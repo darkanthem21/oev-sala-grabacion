@@ -306,12 +306,17 @@ página los repiten. La fecha se compara en America/Santiago
 para el siguiente, como diría UTC. La página se arma con un número fijo de
 consultas, tenga las filas que tenga.
 
-![Consultar el historial](diagramas/us-11/ver-historial.png)
+La fuente del diagrama está en
+[ver-historial.puml](diagramas/us-11/ver-historial.puml). No se pudo regenerar
+la imagen PNG en esta auditoría porque PlantUML no está instalado y no fue
+posible instalarlo en el entorno.
 
 Es la misma vista para el validador y el administrador: `_envoltorio_validacion`
 elige `panel.html`, con la pestaña Validación, o `_base_validador.html`, que
 tienen los mismos bloques. Como Mis solicitudes (US-09), htmx pide solo la tabla
-y el botón Atrás del navegador pide la página entera.
+y el botón Atrás del navegador pide la página entera. La respuesta declara
+`Vary: HX-Request, HX-History-Restore-Request`, porque la restauración de htmx
+usa ambas cabeceras para distinguir la página completa de la tabla.
 
 Lo resuelto es de solo lectura también en `/admin/`: `SolicitudAdmin` niega
 cambiar y borrar una solicitud con `resuelta_en`, y lo mismo sus bloques y
