@@ -132,4 +132,12 @@ class SancionAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         if not change:
             obj.creada_por = request.user
-        super().save_model(request, obj, form, change)
+        services.guardar_sancion(obj)
+
+    def changeform_view(self, request, *args, **kwargs):
+        """Si la validación cambia tras tomar el bloqueo, informa sin guardar."""
+        try:
+            return super().changeform_view(request, *args, **kwargs)
+        except ValidationError as error:
+            self.message_user(request, f"No se guardó nada: {' '.join(error.messages)}", messages.ERROR)
+            return HttpResponseRedirect(request.path)
