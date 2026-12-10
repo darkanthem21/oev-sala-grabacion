@@ -31,7 +31,9 @@ else sin sanción
   N -> N : $comentario("sigue el flujo de US-02: área, paso pedido y su manejador")\nmanejar(request, wizard, …)
   opt paso 3, Confirmar y enviar
     N -> V ++ : guardar_solicitud_completa(usuario, wizard.datos)
-    V -> M ++ : $comentario("la misma pregunta, por si el POST llegó sin pasar por la vista")\nusuario.sancion_vigente
+    V -> D ++ : $comentario("una sanción o una solicitud que llegan a la vez esperan su turno")\nBEGIN; SELECT personas_usuario ... FOR UPDATE
+    return fila bloqueada
+    V -> M ++ : $comentario("revalidación dentro de la transacción, por si el POST llegó sin pasar por la vista")\nusuario.sancion_vigente
     M -> D ++ : SELECT personas_sancion
     return fila
     return sancion
