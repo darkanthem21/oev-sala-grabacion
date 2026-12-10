@@ -14,7 +14,7 @@ from agenda.models import Bloque, disponibilidad, impedimento
 from agenda.signals import Pedido
 from configuracion.models import Parametros
 from notificaciones.services import avisar
-from personas.models import Area
+from personas.models import Area, Usuario
 from django.urls import reverse
 
 from .models import Acompanante, Solicitud, SolicitudBloque
@@ -204,13 +204,16 @@ def guardar_solicitud_completa(
     """Crea y persiste una nueva Solicitud, sus SolicitudBloque y Acompanantes de forma atómica."""
     # US-10 T2: la vista ya no muestra el formulario a quien está sancionado.
     # Esto es para el POST que llega igual, armado a mano o desde una pestaña
-    # que quedó abierta antes de la sanción.
-    sancion = usuario.sancion_vigente
-    if sancion is not None:
-        raise ValidationError(
-            f"Tienes una sanción vigente hasta el {sancion.hasta}: no puedes enviar solicitudes."
-        )
+    # que quedó abierta antes de la sanción. La fila de la cuenta se bloquea
+    # primero y se vuelve a comprobar acá, compartiendo el bloqueo que usa
+    # aplicar() al sancionar: si una operación llega primero, la otra espera.
     with transaction.atomic():
+        Usuario.objects.select_for_update().get(pk=usuario.pk)
+        sancion = usuario.sancion_vigente
+        if sancion is not None:
+            raise ValidationError(
+                f"Tienes una sanción vigente hasta el {sancion.hasta}: no puedes enviar solicitudes."
+            )
         area = Area.objects.get(id=datos_reserva["area_id"])
         fecha_obj = datos_reserva.get("fecha")
         if isinstance(fecha_obj, str):

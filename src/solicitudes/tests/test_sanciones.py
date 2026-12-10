@@ -110,11 +110,15 @@ def test_post_directo_al_ultimo_paso_no_crea_la_solicitud(client, solicitante, a
 
 def test_el_servicio_rechaza_aunque_no_pase_por_la_vista(solicitante, area, sancion, jueves):
     fecha, bloques = jueves
-    with pytest.raises(ValidationError, match="sanción vigente"):
-        guardar_solicitud_completa(solicitante, {
-            "area_id": area.id, "fecha": fecha.isoformat(), "bloques_ids": [b.id for b in bloques],
-            "motivo": "Grabación", "personas": 1, "acompanantes": [],
-        })
+    with mock.patch.object(Usuario.objects, "select_for_update") as bloquear:
+        bloquear.return_value.get.return_value = solicitante
+        with pytest.raises(ValidationError, match="sanción vigente"):
+            guardar_solicitud_completa(solicitante, {
+                "area_id": area.id, "fecha": fecha.isoformat(), "bloques_ids": [b.id for b in bloques],
+                "motivo": "Grabación", "personas": 1, "acompanantes": [],
+            })
+    bloquear.assert_called_once_with()
+    bloquear.return_value.get.assert_called_once_with(pk=solicitante.pk)
     assert not Solicitud.objects.exists()
 
 
