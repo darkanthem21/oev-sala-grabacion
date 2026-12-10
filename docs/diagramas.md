@@ -307,10 +307,7 @@ página los repiten. La fecha se compara en America/Santiago
 para el siguiente, como diría UTC. La página se arma con un número fijo de
 consultas, tenga las filas que tenga.
 
-La fuente del diagrama está en
-[ver-historial.puml](diagramas/us-11/ver-historial.puml). No se pudo regenerar
-la imagen PNG en esta auditoría porque PlantUML no está instalado y no fue
-posible instalarlo en el entorno.
+![Consultar el historial](diagramas/us-11/ver-historial.png)
 
 Es la misma vista para el validador y el administrador: `_envoltorio_validacion`
 elige `panel.html`, con la pestaña Validación, o `_base_validador.html`, que

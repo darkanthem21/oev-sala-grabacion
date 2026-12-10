@@ -24,6 +24,9 @@ La [revisión técnica de US-20](revision-us-20.md) documenta el análisis de
 referencias, duplicaciones, compatibilidad y la verificación de la limpieza
 del código de check-out.
 
+La [revisión técnica de US-11](revision-us-11.md) reúne la matriz de
+trazabilidad del historial de resoluciones y su verificación.
+
 ## Estructura de los documentos
 
 Cada documento enlazado en este índice sigue un formato estándar para asegurar la trazabilidad de la calidad del software:
