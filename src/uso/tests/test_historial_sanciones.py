@@ -295,6 +295,20 @@ def test_detalle_de_alguien_que_no_existe_es_404(client, administrador):
 
 # --- Detalle (T5) ---
 
+def test_detalle_y_post_no_sancionan_a_quien_no_tiene_historial_solicitante(client, administrador):
+    sin_historial = Usuario.objects.create_user(email="admin.extra@uach.cl", password="x")
+    url = reverse("sanciones_de", args=[sin_historial.pk])
+
+    assert entrar(client, administrador).get(url).status_code == 404
+    assert client.post(url, {
+        "accion": "aplicar",
+        "motivo": "No corresponde",
+        "inicio": HOY.isoformat(),
+        "termino": HOY.isoformat(),
+    }).status_code == 404
+    assert not Sancion.objects.filter(usuario=sin_historial).exists()
+
+
 def test_detalle_con_la_pregunta_y_la_observacion_de_ese_check_out(client, administrador, ana, informatica, bloque):
     checkout(ana, informatica, date(2026, 10, 5), bloque, noes=["paredes"])
     # El administrador cambió el listado después: se ve lo que se preguntó entonces.

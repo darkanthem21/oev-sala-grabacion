@@ -42,6 +42,11 @@ deactivate N
 A -> N ++ : GET /configuracion/sanciones/12/?area=3&estado=vigente → sanciones_de(request, 12)
 N -> D ++ : $comentario("la persona; si no existe, 404")\nSELECT personas_usuario WHERE id = 12
 return persona
+N -> D ++ : $comentario("solo una persona con rol Solicitante, solicitudes o sanciones puede abrir el detalle")\nSELECT auth_group, solicitudes_solicitud, personas_sancion
+return elegible
+break no tiene historial de solicitante
+  N --> A : 404
+end
 N -> D ++ : $comentario("dias_sancion, para proponer las fechas del formulario")\nSELECT configuracion_parametros
 return fila
 N -> V ++ : detalle_de(persona, hoy)

@@ -771,7 +771,9 @@ decide el administrador.
 
 #### El detalle de una persona
 
-Un clic en el nombre abre su historial, del más antiguo al más reciente:
+Un clic en el nombre abre su historial, del más antiguo al más reciente.
+Solo aparecen personas con rol de solicitante, solicitudes anteriores o sanciones;
+una dirección directa a otra cuenta no muestra ni permite aplicar sanciones:
 
 - **Incidente**: el día y el bloque, la sección y la pregunta del check-out tal
   como se preguntó ese día, la observación de quien lo registró y la foto.

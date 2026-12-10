@@ -7,7 +7,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import user_passes_test
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.http import HttpResponseBadRequest, QueryDict
+from django.http import Http404, HttpResponseBadRequest, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -18,7 +18,7 @@ from agenda.models import bloqueos_por_fecha
 from configuracion.models import Parametros
 from personas.services import aplicar, levantar, termino_por_defecto
 from personas.forms import AplicarSancionForm, LevantarSancionForm
-from personas.models import Sancion, Usuario
+from personas.models import Rol, Sancion, Usuario
 from personas.permisos import solo_administradores
 from . import services
 from .checkout.permissions import es_apoyo
@@ -129,6 +129,15 @@ def sanciones_de(request, usuario_id):
     levantar. Los POST vuelven con una redirección, para que recargar no
     sancione dos veces."""
     persona = get_object_or_404(Usuario, pk=usuario_id)
+    # El listado solo incluye solicitantes, personas que pidieron o personas
+    # sancionadas. Repetir esa frontera en la dirección impide usarla para
+    # sancionar a una cuenta administrativa o a otra persona sin historial.
+    if not (
+        persona.tiene_rol(Rol.SOLICITANTE)
+        or persona.solicitudes.exists()
+        or persona.sanciones.exists()
+    ):
+        raise Http404
     hoy = timezone.localdate()
     aqui = reverse("sanciones_de", args=[persona.pk])
     formulario = None
