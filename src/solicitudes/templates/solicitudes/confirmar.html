@@ -2,7 +2,7 @@
 {% block titulo %}Confirmar asistencia{% endblock %}
 
 {% block hoja %}
-<main class="hoja">
+<main id="principal" tabindex="-1" class="hoja">
   {% comment %}
   US-03. Es la página del enlace del correo de aceptación y de Mis solicitudes.
   Mostrarla no confirma: confirma el botón (POST).
@@ -29,11 +29,11 @@
   </dl>
 
   <div class="acciones-paso">
-    <a href="{% url 'mis_solicitudes' %}?vista=proximas" class="btn-secundario"><span>Volver a mis solicitudes</span></a>
+    <a href="{% url 'mis_solicitudes' %}?vista=proximas" class="btn"><span>Volver a mis solicitudes</span></a>
     {% if solicitud.puede_confirmarse %}
       <form method="post">
         {% csrf_token %}
-        <button type="submit">Confirmar asistencia</button>
+        <button type="submit" class="btn principal">Confirmar asistencia</button>
       </form>
     {% endif %}
   </div>

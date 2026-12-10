@@ -73,17 +73,43 @@ urlpatterns = [
          "titulo": "Ingreso del personal de apoyo", "puerta": "apoyo", "nombre": "Personal de apoyo"},
         name="login_apoyo",
     ),
+    # US-08 AC11: puerta de la cuenta técnica, que no tiene rol. Lleva a /admin/
+    # con el mismo bloqueo por intentos.
+    path(
+        "soporte/entrar/",
+        views.entrar,
+        {"ruta": "login_soporte", "rol": None, "destino": "admin:index",
+         "titulo": "Ingreso de soporte técnico", "puerta": "gestion", "nombre": "Soporte técnico"},
+        name="login_soporte",
+    ),
     path("apoyo/", uso.bloques, name="panel_apoyo"),
     path("apoyo/checkout/<str:codigo>/", checkout.checkout, name="checkout_apoyo"),
+    path("apoyo/checkout/<str:codigo>/editar/", checkout.editar_checkout, name="editar_checkout"),
+    path("apoyo/checkout/<str:codigo>/integridad/", checkout.reporte_integridad, name="reporte_integridad"),
     path("apoyo/evidencia/<int:pk>/", checkout.foto_integridad, name="foto_integridad"),
+    path("apoyo/cierre/<int:pk>/foto/", checkout.foto_cierre, name="foto_cierre"),
     path("configuracion/checkout/", checkout.editor_checkout, name="panel_checkout"),
+    path("configuracion/checkout/historial/", checkout.historial_checkout, name="historial_checkout"),
+    path("configuracion/checkout/historial/<int:pk>/pdf/", checkout.pdf_checkout, name="pdf_checkout"),
+    path("configuracion/checkout/preview/", checkout.preview_checkout, name="preview_checkout"),
     path("configuracion/", RedirectView.as_view(pattern_name="panel_bloques")),
     path("configuracion/bloques/", agenda.bloques, name="panel_bloques"),
     path("configuracion/bloques/editar/", agenda.editar_bloque, name="editar_bloque"),
     path("configuracion/bloqueos/", agenda.editar_bloqueo, name="editar_bloqueo"),
     path("configuracion/areas/", views.areas, name="panel_areas"),
+    path("configuracion/usuarios/", views.usuarios, name="panel_usuarios"),
+    path("configuracion/usuarios/nueva/", views.usuario, name="panel_usuario_nuevo"),
+    path("configuracion/usuarios/cargar/", views.cargar_usuarios, name="panel_usuarios_cargar"),
+    path("configuracion/usuarios/plantilla.csv", views.plantilla_usuarios, name="panel_usuarios_plantilla"),
+    path("configuracion/usuarios/<int:pk>/", views.usuario, name="panel_usuario"),
     path("configuracion/reglas/", configuracion.reglas, name="panel_reglas"),
     path("configuracion/validacion/", solicitudes.panel_validacion_admin, name="panel_validacion"),
-    path("configuracion/sanciones/", views.sanciones, name="panel_sanciones"),
+    # US-12: la pestaña la sirve `uso`, porque cuenta check-outs; la dirección y
+    # el nombre son los de US-10, para no romper enlaces.
+    path("configuracion/sanciones/", uso.sanciones, name="panel_sanciones"),
+    path("configuracion/sanciones/<int:usuario_id>/", uso.sanciones_de, name="sanciones_de"),
+    # El formulario de ingreso del admin no bloquea por intentos. Se entra por la
+    # puerta de soporte, que vuelve por `next`.
+    path("admin/login/", RedirectView.as_view(pattern_name="login_soporte", query_string=True)),
     path("admin/", admin.site.urls),
 ]

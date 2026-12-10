@@ -3,14 +3,14 @@
 {% block titulo %}Mis solicitudes{% endblock %}
 
 {% block hoja %}
-<main class="hoja hoja-historial">
+<main id="principal" tabindex="-1" class="hoja hoja-historial">
   <h1>Mis solicitudes</h1>
   <p class="sub">Revisa el estado de cada una de tus solicitudes para saber con qué horario cuentas.</p>
 
   {% include "solicitudes/_tabla_historial.html" %}
 
   <div class="acciones-paso acciones-fin">
-    <a href="{% url 'solicitar' %}" class="btn-accion">
+    <a href="{% url 'solicitar' %}" class="btn principal">
       <svg class="icono-btn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
       <span>Hacer una nueva solicitud</span>
     </a>
@@ -31,8 +31,8 @@
     solicitudes. Esta acción no se puede deshacer.
   </p>
   <div class="dialogo-acciones">
-    <button type="button" class="btn-secundario" data-cancelar autofocus>Cancelar</button>
-    <button type="button" class="dialogo-confirmar" data-confirmar>Retirar solicitud</button>
+    <button type="button" class="btn" data-cancelar autofocus>Cancelar</button>
+    <button type="button" class="btn lleno" data-confirmar>Retirar solicitud</button>
   </div>
 </dialog>
 {% endblock %}

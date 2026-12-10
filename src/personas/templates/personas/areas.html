@@ -1,10 +1,11 @@
 {% extends "panel.html" %}
+{% block titulo %}Áreas académicas · Configuración{% endblock %}
 {% load static %}
 {% comment %}
   US-05. Las áreas no se borran: se desactivan y dejan de ofrecerse al pedir.
   Cada una se edita en su propio diálogo. La nota es lo que ve el validador
-  junto a cada solicitud del área. Las personas se asignan desde /admin/ hasta
-  que exista la pestaña Usuarios (US-08).
+  junto a cada solicitud del área. Las personas se asignan desde la pestaña
+  Usuarios (US-08).
 {% endcomment %}
 {% block estilos_seccion %}<link rel="stylesheet" href="{% static 'personas/areas.css' %}">{% endblock %}
 
@@ -31,7 +32,7 @@
             <td class="cifra">{{ area.cuantos }}</td>
             <td>{% if area.activa %}Activa{% else %}Inactiva{% endif %}</td>
             <td>
-              <form method="post" class="grupo">
+              <form method="post" class="acciones-fila">
                 {% csrf_token %}
                 <input type="hidden" name="area" value="{{ area.pk }}">
                 <button class="btn" type="button" data-abre="editar-area-{{ area.pk }}">Editar</button>
@@ -53,7 +54,7 @@
 
 <div class="barra">
   <button class="btn" type="button" data-abre="ultimos-cambios">Últimos cambios{% if historial %} ({{ historial|length }}){% endif %}</button>
-  <button class="btn activa" type="button" data-abre="nueva-area">Nueva área</button>
+  <button class="btn principal" type="button" data-abre="nueva-area">Nueva área</button>
 </div>
 
 <dialog id="nueva-area" class="dialogo" aria-labelledby="nueva-area-titulo">

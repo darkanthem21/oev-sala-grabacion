@@ -4,13 +4,14 @@ from unittest import mock
 from zoneinfo import ZoneInfo
 
 import pytest
+from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
 
 from personas import services
-from personas.models import Sancion, Usuario
+from personas.models import Rol, Sancion, Usuario
 
 pytestmark = pytest.mark.django_db
 
@@ -137,21 +138,43 @@ def superusuario():
 
 @pytest.fixture
 def administrador():
-    return Usuario.objects.create_user(email="admin@uach.cl", password="x", is_staff=True)
+    usuario = Usuario.objects.create_user(email="admin@uach.cl", password="x", is_staff=True)
+    usuario.groups.add(Group.objects.get(name=Rol.ADMINISTRADOR))
+    return usuario
 
 
 def test_superusuario_crea_sancion_y_queda_quien(client, superusuario, persona, hoy):
     client.force_login(superusuario)
-    respuesta = client.post(reverse("admin:personas_sancion_add"), {
-        "usuario": persona.pk,
-        "motivo": "Dos inasistencias seguidas",
-        "inicio": hoy.isoformat(),
-        "termino": (hoy + timedelta(days=30)).isoformat(),
-    })
+    with mock.patch.object(Usuario.objects, "select_for_update", wraps=Usuario.objects.select_for_update) as bloquear:
+        respuesta = client.post(reverse("admin:personas_sancion_add"), {
+            "usuario": persona.pk,
+            "motivo": "Dos inasistencias seguidas",
+            "inicio": hoy.isoformat(),
+            "termino": (hoy + timedelta(days=30)).isoformat(),
+        })
     assert respuesta.status_code == 302, respuesta.context["adminform"].form.errors
+    bloquear.assert_called_once_with()
     sancion = Sancion.objects.get()
     assert sancion.creada_por == superusuario
     assert sancion.usuario == persona
+
+
+def test_admin_muestra_error_si_la_validacion_cambia_al_guardar(client, superusuario, persona, hoy):
+    client.force_login(superusuario)
+    with mock.patch(
+        "personas.admin.services.guardar_sancion",
+        side_effect=ValidationError("Se cruza con otra sanción de la misma persona."),
+    ):
+        respuesta = client.post(reverse("admin:personas_sancion_add"), {
+            "usuario": persona.pk,
+            "motivo": "Dos inasistencias seguidas",
+            "inicio": hoy.isoformat(),
+            "termino": (hoy + timedelta(days=30)).isoformat(),
+        }, follow=True)
+
+    assert respuesta.status_code == 200
+    assert "No se guardó nada: Se cruza con otra sanción de la misma persona." in respuesta.content.decode()
+    assert not Sancion.objects.exists()
 
 
 def test_administrador_no_superusuario_no_ve_sanciones_en_el_admin(client, administrador):

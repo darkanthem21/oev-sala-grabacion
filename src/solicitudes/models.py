@@ -4,7 +4,8 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Q
+from django.db.models.functions import TruncWeek
 from django.utils import timezone
 
 from agenda.models import impedimento, primera_fecha_pedible
@@ -38,6 +39,16 @@ class SolicitudQuerySet(models.QuerySet):
         confirmar. Sin argumentos para que la plantilla la llame desde el usuario."""
         return self.filter(estado_confirmacion=Solicitud.EstadoConfirmacion.PENDIENTE, fecha__gt=timezone.localdate())
 
+    def en_curso(self, hoy):
+        """US-08 AC5: cuántas pendientes y cuántas reservas aceptadas sin cancelar
+        quedan de hoy en adelante. La pestaña Usuarios lo pide por la relación
+        inversa (`cuenta.solicitudes`), sin importar este módulo."""
+        return self.proximas(hoy).aggregate(
+            pendientes=models.Count("id", filter=models.Q(estado_validacion=Solicitud.EstadoValidacion.PENDIENTE)),
+            reservas=models.Count("id", filter=models.Q(estado_validacion=Solicitud.EstadoValidacion.ACEPTADA)
+                                  & ~models.Q(estado_confirmacion=Solicitud.EstadoConfirmacion.CANCELADA)),
+        )
+
     def resueltas(self):
         """US-11: lo que alguien aprobó o rechazó, sea validador o administrador.
 
@@ -47,6 +58,25 @@ class SolicitudQuerySet(models.QuerySet):
         con el id de desempate para que la paginación no repita filas.
         """
         return self.filter(resuelta_en__isnull=False).order_by("-resuelta_en", "-id")
+
+    def inasistencias(self, hoy=None):
+        """US-12: las reservas que cuentan como inasistencia, en SQL para que el
+        panel de Sanciones las cuente en una subconsulta.
+
+        Es la misma regla de `estado_clave` y `cancelar_cuenta_inasistencia`:
+        una aceptada que llegó a su día sin confirmar ni cancelar («no
+        confirmada»), y una cancelada desde el lunes de su semana (US-03 AC6).
+        Las dos fechas se comparan en America/Santiago. Una confirmada a la que
+        nadie llegó no se distingue de una usada: el check-out no anota ausencias.
+        """
+        hoy = hoy or timezone.localdate()
+        aceptada = self.filter(estado_validacion=Solicitud.EstadoValidacion.ACEPTADA)
+        return aceptada.filter(
+            Q(estado_confirmacion__in=[Solicitud.EstadoConfirmacion.NO_HABILITADA,
+                                       Solicitud.EstadoConfirmacion.PENDIENTE], fecha__lte=hoy)
+            | Q(estado_confirmacion=Solicitud.EstadoConfirmacion.CANCELADA,
+                cancelada_en__date__gte=TruncWeek("fecha"))
+        )
 
     def con_detalle(self):
         """Con lo que dibuja la tabla: el área y los bloques con su hora, en
@@ -368,7 +398,7 @@ class SolicitudBloque(models.Model):
 
             if ocupados.exists():
                 raise ValidationError({
-                    "bloque": f"El bloque #{self.bloque_id} ya se encuentra reservado para la fecha {fecha}."
+                    "bloque": f"El bloque {self.inicio:%H:%M} - {self.termino:%H:%M} ya se encuentra reservado para la fecha {fecha:%d/%m/%Y}."
                 })
 
             propias_pendientes = SolicitudBloque.objects.filter(
@@ -382,7 +412,7 @@ class SolicitudBloque(models.Model):
 
             if propias_pendientes.exists():
                 raise ValidationError({
-                    "bloque": f"Ya tienes una solicitud pendiente para el bloque #{self.bloque_id} en la fecha {fecha}."
+                    "bloque": f"Ya tienes una solicitud pendiente para el bloque {self.inicio:%H:%M} - {self.termino:%H:%M} en la fecha {fecha:%d/%m/%Y}."
                 })
 
     def save(self, *args, **kwargs):

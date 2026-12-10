@@ -105,8 +105,9 @@ Las cuatro puertas, `/solicitante/entrar/`, `/configuracion/entrar/`,
 `/validacion/entrar/` y `/apoyo/entrar/`, son la misma vista `entrar` con otros
 argumentos: cada una dice qué rol deja pasar, a qué panel lleva (`destino`) y
 qué título muestra. La plantilla, la autenticación y el bloqueo son los mismos
-para todas. `/login/` solo redirige a la del solicitante, para no romper enlaces
-viejos. Los diagramas siguen al solicitante, que es el rol de US-01, y van
+para todas. `/soporte/entrar/` es la misma vista con `rol=None`, que deja pasar
+a `is_staff` y lleva a `/admin/`. `/login/` solo redirige a la del solicitante,
+para no romper enlaces viejos. Los diagramas siguen al solicitante, que es el rol de US-01, y van
 separados por cómo termina el intento: con la clave correcta, con la clave
 incorrecta o con la cuenta bloqueada.
 
@@ -148,8 +149,8 @@ sesión y vuelve al sitio. Como los roles son grupos de Django y una persona
 puede tener varios (AC6), `destino_tras_login` los pregunta en orden de
 prioridad, administración, validación y personal de apoyo, y manda al panel del
 primero que tiene. Sin ninguno va al formulario de reserva, que es el panel del
-solicitante (US-01 AC3). `is_staff` cuenta como administrador sin consultar la
-base, porque el superusuario que crea el despliegue no pertenece a ningún grupo.
+solicitante (US-01 AC3). Si además es `is_staff`, es la cuenta técnica y va a
+`/admin/` (US-08 AC11).
 
 ![Ir al panel desde la raíz](diagramas/us-08/ir-al-panel.png)
 
@@ -370,6 +371,41 @@ solo ve sus áreas activas; las solicitudes que ya la usan no cambian.
 
 ![Desactivar o reactivar un área](diagramas/us-05/desactivar-area.png)
 
+### Crear una cuenta (US-08)
+
+Nueva cuenta y Editar comparten la vista y el formulario. `UsuarioForm` revisa
+que el correo no se repita sin distinguir mayúsculas y que haya al menos un rol.
+`guardar_usuario` aplica las reglas que no son de un campo (el rol Administrador
+lo da solo el superusuario, un solicitante necesita un área activa) y guarda la
+cuenta, sus roles y su registro en una transacción. La contraseña es una al azar
+que nadie conoce: la persona crea la suya con el enlace del correo, el mismo de
+recuperar la clave (US-01 AC6).
+
+![Crear una cuenta](diagramas/us-08/crear-cuenta.png)
+
+El correo sale después de la transacción: si falla, la cuenta queda creada y el
+administrador lo reenvía desde la ficha. `UsuarioAdmin` usa el mismo registro
+desde `/admin/` y no deja borrar cuentas.
+
+### Desactivar una cuenta (US-08)
+
+Antes de desactivar, la ficha cuenta lo que la persona tiene abierto de hoy en
+adelante (AC5). `personas` no importa `solicitudes`: lo pregunta por la relación
+inversa, `cuenta.solicitudes`. La regla del último administrador (AC6) vive en
+`Usuario.save` y en una señal de `groups`, así que rige igual desde la pestaña,
+`/admin/` o el shell.
+
+![Desactivar una cuenta](diagramas/us-08/desactivar-cuenta.png)
+
+### Cargar cuentas desde una planilla (US-08)
+
+La vista previa y la confirmación son dos `POST`. Entre uno y otro, lo leído
+espera en la sesión; al confirmar se revisa de nuevo contra la base, por si
+alguien cambió una cuenta entremedio. A una cuenta que ya existe solo se le
+suman roles y áreas (AC9).
+
+![Cargar cuentas desde una planilla](diagramas/us-08/cargar-planilla.png)
+
 ### Editar la plantilla semanal de bloques (US-04)
 
 Un bloque es un tramo de la semana, no una fecha: el cambio vale para ese día
@@ -513,8 +549,9 @@ es un error: se muestra hoy.
 ### Check-out de un bloque terminado (US-14)
 
 El botón solo aparece cuando el bloque terminó y no se canceló, y la vista
-repite esa revisión. El formulario es US-15; mientras tanto, el envío se simula
-y queda en la sesión.
+repite esa revisión. Los diagramas de esta subsección documentan el simulador
+original de US-14; el registro actual se realiza en base de datos mediante el
+[flujo integrado de US-20](#editar-el-listado-y-registrar-un-check-out-us-20).
 
 ![Entrar al check-out](diagramas/us-14/checkout-entrar.png)
 
@@ -524,8 +561,8 @@ Si registra, la vuelta es por redirección, a la lista del día del bloque.
 
 ### Completar el checklist de cierre de la sala (US-15)
 
-Este diagrama es la excepción a la regla de arriba: dibuja el prototipo de la
-rama `feat/us-15-checkout-de-constancia`, que todavía no está en `main`. Ahí,
+Este diagrama es una referencia histórica del prototipo de la
+rama `feat/us-15-checkout-de-constancia`. En ese prototipo,
 `/checklist/` solo entrega la plantilla y todo lo demás corre en
 `static/js/checklist.js`: cuatro pasos de preguntas Sí o No, y un No exige una
 observación de al menos 10 caracteres y una foto de integridad. El último paso
@@ -535,8 +572,8 @@ pide además la hora efectiva de salida.
 
 Ningún paso llama al servidor. La reserva está escrita en la plantilla, el
 reporte queda en el `localStorage` del navegador y de las fotos solo se guarda
-cuáles había. Todavía no reemplaza el check-out simulado de US-14: cuando se
-integre con él, este diagrama se tiene que rehacer.
+cuáles había. Este comportamiento histórico queda reemplazado por el flujo
+integrado de US-20, descrito más abajo y persistido en la base de datos.
 
 ### Bloquear la sala en unas fechas (US-17)
 
@@ -583,9 +620,13 @@ viene, porque la rejilla es de lunes a viernes.
 antes que por el área. Con una sanción vigente devuelven
 `solicitudes/sancionado.html` con el motivo y desde cuándo se puede volver a
 pedir, también ante un POST de cualquier paso. `guardar_solicitud_completa`
-repite la pregunta, para el POST que llegue sin pasar por la vista.
+repite la pregunta dentro de una transacción con bloqueo de la cuenta, para el
+POST que llegue sin pasar por la vista y para que una sanción concurrente no
+quede por detrás de la solicitud.
 
 ![Pedir la sala con una sanción vigente](diagramas/us-10/solicitar-sancionado.png)
+
+Fuente: [diagrama de secuencia en PlantUML](diagramas/us-10/solicitar-sancionado.puml).
 
 La vigencia se calcula al leer, contra `timezone.localdate()` en America/Santiago:
 rige desde `inicio` hasta las 23:59 de `termino`, ambos incluidos, y al día
@@ -597,14 +638,81 @@ AC6 quedó decidido el 20/10: la sanción solo impide pedir. Las reservas ya
 aceptadas y las solicitudes en revisión siguen su curso, así que crear una
 sanción no cancela ni avisa a nadie.
 
-### Levantar una sanción (US-10)
+### Levantar una sanción (US-10 y US-12)
 
-Crear y acortar sanciones es del superusuario, en la administración de Django.
-El administrador las levanta desde la pestaña **Sanciones** del panel. Como en
-los bloqueos de US-17, levantar no borra la fila: la marca con quién, cuándo y
-por qué con un `UPDATE` condicionado a que siga vigente.
+El administrador las levanta desde la pestaña **Sanciones** del panel, en el
+listado o en el detalle de la persona. Como en los bloqueos de US-17, levantar
+no borra la fila: la marca con quién, cuándo y por qué con un `UPDATE`
+condicionado a que siga vigente. Desde US-12 la vista es de `uso` (ver Ver el
+historial de sanciones e incidentes), y antes de avisar pregunta si a la persona
+le queda otra sanción vigente: si le queda, el aviso dice hasta cuándo sigue sin
+poder pedir, en vez de «Ya puede solicitar la sala».
 
-![Levantar una sanción](diagramas/us-10/levantar-sancion.png)
+![Levantar una sanción](diagramas/us-12/levantar-sancion.png)
+
+### Ver el historial de sanciones e incidentes (US-12)
+
+La pestaña **Sanciones** cuenta check-outs, y `personas` no puede importar
+`uso`, así que la vista y su consulta viven en `uso` (`uso.views.sanciones` y
+`uso.services.historial_personas`). Conserva la dirección y el nombre de US-10,
+`/configuracion/sanciones/` y `panel_sanciones`.
+
+Un **incidente** es cada pregunta del check-out respondida «No». No tiene tabla:
+US-20 guarda una fila de `uso_fotointegridad` por cada «No», así que contarlas
+es contar los «No» sin leer el JSON de `uso_checkout`. Esa definición está solo
+en `uso.services.incidentes()`, para cambiarla en un lugar si el equipo decide
+otra. Una **inasistencia** tampoco es una fila: `Solicitud.objects.inasistencias()`
+escribe en SQL la regla de `estado_clave` y `cancelar_cuenta_inasistencia`
+(US-03): aceptada que llegó a su día sin confirmar, o cancelada desde el lunes
+de su semana.
+
+![Ver el historial de sanciones e incidentes](diagramas/us-12/ver-historial.png)
+
+La página es una sola consulta, tenga las filas que tenga: los conteos, la
+sanción vigente, su estado y las áreas son subconsultas correlacionadas y no
+JOIN. Filtrar por área sí hace JOIN con `personas_usuario_areas`, pero una
+persona está a lo más una vez en cada área y los conteos no pasan por ese JOIN,
+así que no se repite nadie ni se inflan los números. El orden es por incidentes
+y luego por `id`, para que la paginación no repita filas. Con el COUNT del
+paginador, `Parametros`, el área del filtro y sus opciones, más la sesión, son 7
+consultas fijas. Los filtros van por GET y htmx pide solo la tabla, como en el
+historial de US-11.
+
+El estado de la sanción de cada persona es **vigente** si tiene una; si no, el
+de su última sanción por fecha de inicio, **levantada** o **terminada**, o **sin
+sanción**. El listado marca, sin sancionar, a quien llega a
+`inasistencias_para_sancion` desde el inicio de su última sanción: la sanción
+automática espera la decisión de la PO (AC8). El detalle junta incidentes,
+inasistencias y sanciones en una línea de tiempo, del más antiguo al más
+reciente. La pregunta y la observación de cada incidente salen de la copia del
+listado que guardó ese check-out, así que editar el listado después no cambia
+lo que se preguntó entonces.
+
+### Aplicar una sanción (US-12)
+
+Desde el detalle de la persona. `personas.services.aplicar` es la única entrada
+para crear una desde el código, para que la sanción automática la reutilice
+cuando se decida. Las reglas están en `Sancion.clean()`, así que `/admin/`
+también las cumple: motivo, término no anterior al inicio, inicio no futuro
+(US-10) y que no se cruce con otra sanción no levantada de la misma persona, con
+los dos extremos incluidos.
+
+![Aplicar una sanción](diagramas/us-12/aplicar-sancion.png)
+
+Revisar el cruce y guardar son dos pasos, y dos administradores a la vez
+pasarían los dos la revisión. Por eso `aplicar` bloquea primero la fila de la
+persona (`SELECT … FOR UPDATE`): el segundo espera a que el primero confirme y
+ya ve su sanción. Sin fechas, empieza hoy y termina en inicio + `dias_sancion` −
+1, porque el día de término rige entero, hasta las 23:59: con 30 días desde el
+3/11 termina el 2/12 y se vuelve a pedir el 3/12. El correo sale con
+`transaction.on_commit`.
+
+Una `ExclusionConstraint` de PostgreSQL sobre `daterange(inicio, termino, '[]')`
+con `levantada_en IS NULL` haría la misma regla en la base, también para el
+shell. No se agregó: necesita la extensión `btree_gist`, y la migración, que
+corre sola al arrancar el contenedor, fallaría si la base ya tiene sanciones
+pisadas, que US-10 permitía. Está anotada como decisión abierta en
+`docs/despliegue.md`.
 
 ### Editar el listado y registrar un check-out (US-20)
 
@@ -613,7 +721,7 @@ plantillas en `src/uso/templates/uso/checkout/` y los recursos visuales en
 `src/uso/static/uso/checkout/`.
 
 El administrador prepara secciones y preguntas en el editor visual y las publica
-con una revisión. El servidor valida la estructura y bloquea la configuración
+con una revisión interna que no se muestra como número de versión. El servidor valida la estructura y bloquea la configuración
 durante la publicación; una edición desactualizada no sobrescribe cambios ajenos.
 
 El check-out usa ese listado y valida en el servidor todas las respuestas, la hora
@@ -621,6 +729,48 @@ de salida y las evidencias: cada **No** exige una observación de al menos 10
 caracteres y una foto válida de hasta 5 MB. Se bloquean el ticket y el listado
 durante el envío para evitar duplicados y comprobar la revisión vigente. Cada
 reporte guarda una copia del listado respondido para conservar el historial.
+
+Antes del listado se valida asistencia. Si no asistió, se crea un registro sin
+preguntas, fotografías ni hora de salida, y el reporte informa inasistencia en
+vez de afirmar que se revisó la integridad. Si asistió, se aplica la validación
+completa del formulario y sus evidencias.
+
+La pestaña Check-out se sitúa después de Validación. El editor distingue los
+controles de orden, la creación de preguntas dentro de una sección y la creación
+de nuevas secciones. La vista previa abre el borrador sin publicarlo y permite
+probar las validaciones sin guardar reportes ni fotografías.
+
+Cada incumplimiento recopila su observación y foto, sin recomendaciones por
+pregunta. `RespuestaCheckout` permite consultar únicamente `cumple=False`
+mediante `casos_falta_integridad()`. Las observaciones y fotografía final son
+obligatorias en reportes nuevos; las recomendaciones generales del cierre son
+opcionales. La revisión interna previene sobrescrituras y las descargas de
+imágenes requieren sesión autorizada.
+
+El autor puede modificar el registro hasta 10 minutos después de su creación.
+La vista y el servicio comprueban el plazo con bloqueo de fila; abrir el formulario
+antes no permite guardar después del límite. Se conservan el listado original,
+las fotos no reemplazadas y un historial de correcciones. La interfaz muestra
+Editado, autor y fecha. El plazo no se reinicia al modificar.
+
+[Secuencia de asistencia y edición](diagramas/us-20/asistencia-edicion.puml).
+
+Dentro de Configuración → Check-out, Formulario e Historial separan la edición
+del listado de la consulta de registros completados. El historial muestra dos
+meses calendario por fecha de registro, con semanas de lunes a domingo y días
+descendentes. Cada fila indica solicitante, fecha, bloque, autor y si tiene
+incumplimientos. Su PDF incluye el formulario completo y sus evidencias, y exige
+administración y pertenencia a la misma ventana de consulta. La generación es
+en memoria; no se borran registros ni se crea una copia pública del documento.
+
+[Secuencia del historial y PDF](diagramas/us-20/historial-pdf.puml).
+
+La preparación de preguntas y evidencias para pantalla y PDF se comparte en
+`resumen_respuestas()`. La condición de incumplimiento reside en
+`RespuestaCheckoutQuerySet.faltas_integridad()` y los permisos de consulta
+comunes en `puede_consultar()`. La [revisión técnica de US-20](revision-us-20.md)
+detalla las duplicaciones retiradas, las referencias verificadas y los elementos
+de compatibilidad que se conservan.
 
 [Diagrama de secuencia en PlantUML](diagramas/us-20/editar-checkout.puml).
 Este flujo reemplaza el registro simulado de US-14 y conecta las validaciones

@@ -1,9 +1,9 @@
 {% extends "solicitudes/_base.html" %}
 {% load static %}
-{% block titulo %}Seleccionar área académica · Sala de grabación{% endblock %}
+{% block titulo %}Seleccionar área académica{% endblock %}
 
 {% block hoja %}
-<main class="hoja">
+<main id="principal" tabindex="-1" class="hoja">
   <h1>Selecciona el área académica</h1>
   <p class="sub">Indica para qué unidad o área académica estás realizando esta solicitud antes de consultar la disponibilidad en el calendario.</p>
 
@@ -24,7 +24,7 @@
 
     <div class="acciones-paso">
       <div></div>
-      <button type="submit" class="btn-accion">
+      <button type="submit" class="btn principal">
         <span>Continuar al calendario</span>
         <svg class="icono-btn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
       </button>

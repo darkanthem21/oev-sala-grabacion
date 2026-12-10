@@ -11,35 +11,36 @@ Este manual cubre lo que hoy está disponible en el sistema, ordenado por rol:
 | US-09 Historial de solicitudes | Solicitante | [Mis solicitudes](#mis-solicitudes) |
 | US-03 Confirmar la asistencia | Solicitante | [Confirmar la asistencia](#confirmar-la-asistencia) |
 | US-10 Historial de sanciones | Solicitante y administrador | [Mis sanciones](#mis-sanciones) y [Sanciones](#sanciones) |
+| US-12 Historial de sanciones (administrador) | Administrador | [Sanciones](#sanciones) |
 | US-07 Panel del validador | Validador y administrador | [Validador](#3-validador) |
 | US-04 Panel de administrador | Administrador | [Jornada semanal](#jornada-semanal) y [Reglas](#reglas-los-parámetros-del-sistema) |
 | US-17 Bloquear fechas de la sala | Administrador | [Bloquear fechas de la sala](#bloquear-fechas-de-la-sala) |
 | US-05 Áreas académicas | Administrador | [Áreas](#áreas) |
+| US-08 Gestión de roles y usuarios | Administrador | [Usuarios](#usuarios) |
 | US-14 Bloques del personal de apoyo | Personal de apoyo | [Bloques del día](#bloques-del-día) |
-| US-15 Checklist de cierre (prototipo) | Personal de apoyo | [Checklist de cierre de la sala](#checklist-de-cierre-de-la-sala) |
+| US-15 Checklist de cierre (prototipo anterior) | Personal de apoyo | [Referencia histórica](#checklist-de-cierre-de-la-sala-prototipo-anterior) |
+| US-20 Listado configurable de check-out | Administrador y personal de apoyo | [Administrar el listado](#administrar-el-listado-de-check-out) y [Consultar las faltas de integridad](#consultar-las-faltas-de-integridad) |
 
 ## Puertas de acceso
 
 Cada rol entra por su propia dirección. Solo la del solicitante está enlazada
 desde el sitio; las otras tres las conoce quien las usa. Cada puerta se reconoce
-por el panel de la izquierda, con el nombre y el color del rol.
+por el panel de la izquierda, con el nombre, el ícono y el color del rol. Una vez
+adentro, el mismo ícono y color aparecen junto al nombre, bajo la banda naranja.
 
 | Rol | Dirección | Panel |
 |---|---|---|
-| Solicitante | `/solicitante/entrar/` | Azul, **Solicitantes** |
+| Solicitante | `/solicitante/entrar/` | Naranjo, **Solicitantes** |
 | Administrador | `/configuracion/entrar/` | Azul petróleo, **Administración** |
-| Validador | `/validacion/entrar/` | Vino, **Validación** |
+| Validador | `/validacion/entrar/` | Turquesa, **Validación** |
 | Personal de apoyo | `/apoyo/entrar/` | Gris azulado, **Personal de apoyo** |
 
 ### Dar un rol a alguien
 
-Mientras no exista la pestaña **Usuarios** (US-08), los roles y las áreas de
-cada persona se asignan desde `/admin` con la cuenta de administrador: en
-**Usuarios**, abre la cuenta de la persona, agrégale el grupo de su rol
-(**Solicitante**, **Validador**, **Personal de apoyo** o **Administrador**) y
-sus áreas, y guarda. Un solicitante necesita al menos un área activa; las áreas
-se crean en la pestaña [Áreas](#áreas). Una persona puede tener más de un rol y
-más de un área a la vez.
+Los roles y las áreas de cada persona se asignan en la pestaña
+[Usuarios](#usuarios) del administrador. Una persona puede tener más de un rol y
+más de un área a la vez. Un solicitante necesita al menos un área activa; las
+áreas se crean en la pestaña [Áreas](#áreas).
 
 ---
 
@@ -83,7 +84,7 @@ cuántos minutos lo decide el administrador (ver
 
 ![Recuperar contraseña](uso/us-01/recuperar-clave.png)
 
-El enlace sirve una sola vez y vence en unas horas. Si ya no funciona, la
+El enlace sirve una sola vez y vence a los tres días. Si ya no funciona, la
 pantalla ofrece **Pedir otro enlace**.
 
 ### Avisos
@@ -313,7 +314,9 @@ Al cancelar, vuelves a **Mis solicitudes** con el aviso **Cancelaste la reserva
 Una sanción suspende por un tiempo la posibilidad de enviar solicitudes nuevas.
 La pone la Oficina, por ejemplo tras inasistencias, con un motivo y un periodo.
 Rige desde su primer día hasta las **23:59 de su último día**, en hora de Chile;
-al día siguiente se puede volver a pedir sin hacer nada.
+al día siguiente se puede volver a pedir sin hacer nada. Cuando la Oficina la
+pone desde su panel, llega un correo con el motivo, el periodo y desde qué día
+se puede volver a pedir.
 
 Mientras hay una sanción vigente:
 
@@ -357,8 +360,8 @@ por resolver; **←**, **Hoy** y **→** cambian de semana.
 | Bloque | Qué indica |
 |---|---|
 | Con un nombre | Una solicitud pendiente lo pide |
-| Borde rojo, con dos nombres o más | Tope: varias solicitudes piden ese bloque |
-| Celeste, con el nombre en gris | Reservado: ya está aprobado para esa persona |
+| Borde color vino, con dos nombres o más | Tope: varias solicitudes piden ese bloque |
+| Filete celeste, con el nombre en gris | Reservado: ya está aprobado para esa persona |
 | Rayado | Bloqueado por el administrador: no se puede aprobar |
 | Borde punteado | Quitado de la jornada, pero con pedidos de antes |
 
@@ -464,14 +467,40 @@ una solicitud resuelta tampoco se puede editar ni borrar.
 
 ## 4. Administrador
 
-El panel del administrador tiene seis pestañas: **Check-out**, **Bloques**,
-**Áreas**, **Reglas**, **Validación** y **Sanciones**. Se entra por
+El panel del administrador tiene siete pestañas: **Bloques**, **Validación**,
+**Sanciones**, **Usuarios**, **Áreas**, **Reglas** y **Check-out**. Se entra por
 `/configuracion/entrar/`.
 
 ![Puerta de la administración](uso/us-04/puerta-administracion.png)
 
 **Validación** es el panel del validador (ver [Validador](#3-validador)): el
 administrador también aprueba y rechaza, y la resolución queda a su nombre.
+
+### Primeros pasos en un sistema recién instalado
+
+Un sistema nuevo parte con la cuenta de soporte, el
+[superusuario](#superusuario-y-panel-de-django), y sin áreas. Para dejarlo
+listo, en este orden:
+
+1. El superusuario entra por `/configuracion/entrar/`.
+2. En [Áreas](#áreas), crea las áreas. Sin un área activa un solicitante no
+   puede pedir la sala.
+3. En [Usuarios](#usuarios), crea las cuentas de los administradores. Es el
+   único que puede dar ese rol.
+4. Un administrador, o el mismo superusuario, crea el resto: validadores,
+   personal de apoyo y solicitantes, de a una o con una
+   [planilla](#cargar-una-planilla).
+5. Cada persona crea su contraseña con el enlace que le llega por correo y
+   entra por la [puerta de su rol](#puertas-de-acceso).
+
+La [jornada semanal](#jornada-semanal), las
+[reglas](#reglas-los-parámetros-del-sistema) y el
+[listado de check-out](#administrar-el-listado-de-check-out) vienen con
+valores por defecto. Conviene revisarlos antes de abrir el sistema a los
+solicitantes.
+
+Si el servidor todavía no envía correos, los enlaces no llegan: quien lo
+administra los saca del log (ver [despliegue](despliegue.md#correo)).
 
 ### Jornada semanal
 
@@ -605,8 +634,85 @@ y el validador en la ficha de cada solicitud, como **Nota del área**.
 campo, de qué valor a cuál, quién y cuándo. Lo que se cambie desde `/admin`
 también queda ahí.
 
-Las personas se asignan a un área desde `/admin` (ver [Dar un rol a
-alguien](#dar-un-rol-a-alguien)).
+Las personas se asignan a un área desde la pestaña [Usuarios](#usuarios).
+
+### Usuarios
+
+La pestaña **Usuarios** lista cada cuenta con su nombre, correo, roles, áreas y
+estado. Se busca por nombre, apellido o correo, y se filtra por rol, área y
+estado. Cada rol aparece con el ícono y el color de su puerta.
+
+![Usuarios](uso/us-08/usuarios.png)
+
+| Acción | Qué pasa |
+|---|---|
+| **Nueva cuenta** | Pide nombre, apellido, correo, al menos un rol y, si es solicitante, sus áreas. El correo no se puede repetir. A la persona le llega un correo para crear su contraseña; nadie más la conoce |
+| **Editar** | Cambia los datos, los roles y las áreas. Validadores y personal de apoyo no tienen área |
+| **Reenviar el correo de la contraseña** | Aparece mientras la persona no haya entrado nunca, por ejemplo si el enlace venció |
+| **Desactivar cuenta** | La persona ya no entra por ninguna puerta y pierde la sesión abierta. Su historial se conserva. Si tiene solicitudes pendientes o reservas aceptadas de hoy en adelante, el sistema las cuenta y pide confirmar: desactivar no las cancela |
+| **Reactivar cuenta** | Vuelve a entrar con su contraseña |
+
+![Ficha de una cuenta](uso/us-08/cuenta.png)
+
+Las cuentas no se borran, ni siquiera desde `/admin`. Siempre queda al menos un
+administrador activo, y nadie se quita a sí mismo el rol ni desactiva su propia
+cuenta.
+
+El rol **Administrador** lo da y lo quita solo el **superusuario**, la cuenta de
+soporte de la Oficina que se crea al instalar el sistema (ver
+[despliegue](despliegue.md)). Un administrador que no es superusuario no ve esa
+casilla, y la cuenta de otro administrador le aparece de solo lectura.
+
+#### Cargar una planilla
+
+**Cargar planilla** crea o actualiza muchas cuentas a la vez, por ejemplo los
+docentes de una unidad.
+
+1. **Descargar plantilla** baja un CSV con las columnas `correo`, `nombre`,
+   `apellido`, `roles` y `areas`. Se completa una fila por persona. Varios roles
+   o áreas van en la misma celda, separados por coma.
+2. Se guarda como CSV (en Excel: *Guardar como → CSV*) y se sube con **Revisar**.
+3. La vista previa dice, fila por fila, si la cuenta **se crea**, **se le suma**
+   algo, queda **sin cambios** o tiene un **error**. Todavía no se guarda nada.
+4. Si ninguna fila tiene errores, **Confirmar la carga** guarda todo. Si alguna
+   tiene, no se puede confirmar: se corrige la planilla y se vuelve a subir.
+
+![Vista previa de la carga](uso/us-08/carga.png)
+
+A una cuenta que ya existe solo se le suman los roles y las áreas de la planilla;
+nunca se le quita nada, y su nombre no cambia. Las cuentas nuevas reciben el
+correo para crear su contraseña.
+
+**Últimos cambios (…)**, al pie de la lista, abre los últimos 15: qué cuenta
+cambió, qué campo, de qué valor a cuál, quién y cuándo. Lo que se cambie desde
+`/admin` y lo que entre por planilla también queda ahí.
+
+### Superusuario y panel de Django
+
+El **superusuario** es la cuenta de soporte de la Oficina. Se crea al instalar
+el sistema (ver [despliegue](despliegue.md#puesta-en-marcha)), tiene el rol de
+administrador y entra por `/configuracion/entrar/` al mismo panel. Además:
+
+- Da y quita el rol **Administrador**, y edita o desactiva la cuenta de otro
+  administrador.
+- Entra al panel de Django, en `/admin/`, donde también crea y acorta
+  [sanciones](#sanciones).
+
+`/admin/` muestra los datos tal como están guardados: cuentas, áreas, bloques,
+bloqueos, solicitudes, sanciones y parámetros, cada uno con su registro de
+cambios. Es para soporte, cuando hay que corregir o revisar algo que las
+pestañas no muestran. El trabajo diario se hace en las pestañas.
+
+- Sin sesión iniciada, `/admin/` lleva a `/soporte/entrar/` y vuelve a
+  `/admin/` después de entrar. No tiene formulario de ingreso propio.
+- La instalación también deja una cuenta técnica, sin rol, que entra solo a
+  `/admin/`.
+- Lo que se cambie ahí en cuentas y áreas queda en los mismos **Últimos
+  cambios** de cada pestaña.
+- Ni las cuentas ni las sanciones se borran, y una solicitud resuelta no se
+  edita ni se borra.
+- La casilla **Es staff** deja entrar a este panel. El de administración lo
+  abre solo el rol **Administrador**. Se marca solo en cuentas de soporte.
 
 ### Reglas: los parámetros del sistema
 
@@ -642,22 +748,74 @@ inicio hasta las 23:59 de su fecha de término. **No cancela sus reservas ya
 aceptadas ni sus solicitudes en revisión** (decisión del 20/10 sobre AC6 de
 US-10).
 
-**Crear o acortar una sanción** lo hace solo el superusuario, en `/admin`:
-**Personas › Sanciones › Añadir**, con la persona, el motivo, la fecha de inicio
-y la de término. La de término es obligatoria y el inicio no puede ser una fecha
-futura. Para acortarla se cambia la fecha de término. Las sanciones no se
-borran, y el administrador sin cuenta de superusuario no las ve en `/admin`.
+#### El listado
 
-**Levantar una sanción** antes de tiempo se hace en la pestaña **Sanciones**, que
-lista las vigentes con la persona, el motivo, el periodo y quién la puso:
+La pestaña **Sanciones** muestra una fila por solicitante, con:
 
-1. En la fila, escribe el motivo del levantamiento. Es obligatorio.
+| Columna | Qué cuenta |
+|---|---|
+| Incidentes | Cada pregunta del check-out respondida **No**, en todos sus bloques |
+| Inasistencias | Reservas aceptadas que llegaron a su día sin confirmar, y las canceladas desde el lunes de su semana |
+| Sanción | **Vigente** (hasta qué día y por qué), **Levantada**, **Terminada** o **Sin sanción**, según la vigente o, si no hay, la última |
+| Levantar | Solo si tiene una vigente: el motivo y el botón, como en el detalle |
+
+Primero van quienes tienen más incidentes. Arriba se filtra por nombre o
+correo, por área y por estado de la sanción, y **Quitar filtros** vuelve a
+mostrar a todos. La dirección guarda los filtros, así que se puede compartir.
+Hay 25 personas por página.
+
+Si una persona llega a las **Inasistencias para sancionar** de
+[Reglas](#reglas-los-parámetros-del-sistema) desde su última sanción, la fila
+lo marca con **Llega al umbral de N**. El sistema **no la sanciona solo**:
+decide el administrador.
+
+#### El detalle de una persona
+
+Un clic en el nombre abre su historial, del más antiguo al más reciente:
+
+- **Incidente**: el día y el bloque, la sección y la pregunta del check-out tal
+  como se preguntó ese día, la observación de quien lo registró y la foto.
+- **Inasistencia**: el día, los bloques y si llegó su día sin confirmar o se
+  canceló tarde.
+- **Sanción**: el periodo, el motivo, quién la puso y cuándo y, si se levantó,
+  quién, cuándo y por qué.
+
+**Volver al listado** regresa a la misma página y filtros.
+
+#### Aplicar una sanción
+
+En el detalle, **Aplicar una sanción**:
+
+1. Escribe el motivo. Es obligatorio y le llega a la persona por correo.
+2. Revisa las fechas. Vienen propuestas: desde hoy y por la **Duración de la
+   sanción** de Reglas, contando el primer día. Con 30 días desde el 3 de
+   noviembre, **Hasta** dice 2 de diciembre: la sanción rige hasta las 23:59 de
+   ese día y la persona vuelve a pedir el 3.
+3. Pulsa **Sancionar**.
+
+No se puede empezar en una fecha futura, terminar antes de empezar ni cruzarse
+con otra sanción de la misma persona que no se haya levantado, aunque solo
+compartan un día. Si pasa, el formulario lo dice y no se guarda nada. Si otro
+administrador la sancionó justo antes, el segundo ve el cruce.
+
+La persona recibe un correo con el motivo, el periodo y desde qué día puede
+volver a pedir, y desde ese momento ve **No puedes solicitar por ahora**.
+
+El superusuario puede además crear y acortar sanciones en `/admin`, en
+**Personas › Sanciones**, con las mismas reglas. Las sanciones no se borran.
+
+#### Levantar una sanción
+
+Antes de que termine, en la fila del listado o en el detalle:
+
+1. Escribe el motivo del levantamiento. Es obligatorio.
 2. Pulsa **Levantar**.
 
-La persona puede volver a solicitar de inmediato y el aviso dice **Levantaste la
-sanción de …**. La sanción no se borra: queda en su historial con quién la
-levantó, cuándo y por qué. Si otra persona la levantó justo antes, o ya terminó,
-el aviso lo dice y no cambia nada.
+El aviso dice **Levantaste la sanción de …**. Si la persona no tiene otra
+vigente, agrega **Ya puede solicitar la sala** y puede pedir de inmediato. Si
+tiene otra, dice hasta cuándo sigue sin poder pedir. La sanción no se borra:
+queda en su historial con quién la levantó, cuándo y por qué. Si otra persona
+la levantó justo antes, o ya terminó, el aviso lo dice y no cambia nada.
 
 ---
 
@@ -695,14 +853,18 @@ día actual, o el selector de fecha para saltar a cualquier día.
 El botón **Hacer check-out** aparece recién cuando termina el bloque.
 
 1. Pulsa **Hacer check-out** en la fila del bloque.
-2. Revisa los datos del bloque, responde las preguntas del listado vigente e indica la hora efectiva de salida.
-3. Cada respuesta **No** requiere una observación de al menos 10 caracteres y una foto JPEG, PNG o WebP de hasta 5 MB. Pulsa **Finalizar y enviar reporte**.
-4. El sistema vuelve a la lista y el bloque aparece como **Completado**.
+2. En **Registro de asistencia**, indica si el solicitante asistió al bloque.
+3. Si marcas **No, no asistió**, pulsa **Registrar inasistencia**. El registro queda completado sin exigir preguntas, observaciones, fotos ni hora de salida. No se registra una revisión de integridad de la sala.
+4. Si marcas **Sí, asistió**, pulsa **Continuar al listado**. Responde las preguntas e indica la hora efectiva de salida. La asistencia positiva se guarda junto con el check-out al completar el formulario.
+5. Cada respuesta **No** exige una **Observación del incumplimiento** de al menos 10 caracteres y una foto JPEG, PNG o WebP de hasta 5 MB.
+6. En **Fundamento y evidencia final**, completa las observaciones finales (mínimo 10 caracteres) y adjunta una fotografía del estado general de la sala. Las recomendaciones finales son opcionales.
+7. Pulsa **Finalizar y enviar reporte**. Si faltan antecedentes, corrige lo indicado y vuelve a seleccionar las fotos. El bloque aparece como **Completado**.
 
 ![Check-out pendiente](uso/us-14/checkout-pendiente.png)
 
 Un check-out completado no se puede enviar de nuevo. Al pulsar **Completado**
-se ve quién lo registró y cuándo.
+se ve la asistencia, quién lo registró y cuándo. Las correcciones se realizan
+mediante **Modificar check-out**, dentro del plazo descrito más abajo.
 
 ![Check-out completado](uso/us-14/checkout-completado.png)
 
@@ -711,28 +873,135 @@ se muestran sus preguntas originales, respuestas y evidencias. Las fotos solo se
 descargan con una sesión de apoyo o administración. Las capturas de US-14 de arriba
 corresponden al simulador anterior.
 
+Si una respuesta de un registro antiguo no está disponible, el formulario
+completo y su PDF muestran **Sin respuesta registrada**, sin inventar una
+respuesta de cumplimiento o incumplimiento.
+
 ### Administrar el listado de check-out
 
-En **Configuración → Check-out** (`/configuracion/checkout/`) el administrador puede
-editar títulos y preguntas, añadir o eliminar secciones y preguntas, y cambiar su
-orden con **Subir** y **Bajar**. Debe conservar al menos una sección con una pregunta.
+La pestaña **Check-out** aparece después de **Validación** en Configuración.
+Inicia sesión como administrador y entra en `/configuracion/checkout/`.
+Dentro encontrarás dos pestañas: **Formulario**, para editar el listado, e
+**Historial**, para consultar los check-outs registrados.
+Cada sección tiene sus controles de orden en la cabecera y un botón
+**Añadir pregunta a esta sección** en su interior. Para crear un grupo distinto,
+usa **Añadir nueva sección** en el bloque separado al final del editor.
 
-Los botones de edición preparan los cambios; **Publicar listado** los guarda.
-Todas las preguntas son obligatorias y cada **No** exige observación y foto:
-el editor no permite quitar esa regla. Las preguntas nuevas heredan la validación.
+Edita los títulos y las preguntas, y usa **Subir**, **Bajar** o **Eliminar**
+en el elemento correspondiente. Debe conservarse al menos una sección con una
+pregunta. Todas las preguntas son de **Sí / No** y obligatorias.
+
+En **Revisar y publicar**, pulsa **Vista previa / Probar listado** para abrir
+el borrador en otra pestaña. Allí puedes responder y pulsar **Probar respuestas**:
+se ejecutan las mismas validaciones del check-out, sin guardar respuestas,
+fotografías ni publicar cambios. Regresa a la pestaña del editor para seguir
+editando y usa **Publicar listado** cuando esté listo. El sistema mostrará una
+alerta de confirmación dentro de la página, compacta, con esquinas redondeadas,
+borde fino naranja y celeste en la acción secundaria, antes
+de guardar y publicar los cambios. Pulsa **Guardar y publicar** para continuar o
+**Seguir editando** para conservar el borrador. También puedes cerrar la ventana
+con **Escape**. Mientras esté abierta, el foco permanece dentro de la ventana.
+La ventana comienza con el foco en **Seguir editando**. Cancelar no envía datos
+al servidor: el borrador permanece en la pestaña actual, sin publicarse. No se
+guarda automáticamente al salir o recargar. **Vista previa / Probar listado**
+abre la prueba directamente, sin pedir esta confirmación.
+
+La vista previa también comienza por asistencia. Permite probar una inasistencia
+sin pedir el listado ni guardar un registro real. Para revisar las preguntas,
+marca asistencia y continúa; **Cambiar asistencia** vuelve al paso anterior.
+
+Los botones de edición preparan el borrador; confirmar **Guardar y publicar** guarda los
+cambios para los check-outs pendientes. La regla de observación y foto ante un
+**No** también se aplica a las preguntas nuevas. No se muestra un número de
+versión publicada en la interfaz.
 
 Los reportes completados conservan una copia del listado que se respondió.
-Si el listado cambia mientras alguien responde o edita, el servidor rechaza la
-versión anterior y solicita recargar. Un envío con errores no registra el check-out;
+Si el listado cambia mientras alguien responde o edita, el sistema solicita
+recargar antes de continuar. Un envío con errores no registra el check-out;
 hay que corregirlo y volver a seleccionar las fotos antes de enviarlo.
+
+### Fotografías y observaciones del incumplimiento
+
+Al responder **No**, registra lo sucedido en **Observación del incumplimiento**
+y adjunta la fotografía de respaldo. Estos son los antecedentes que se
+recopilan para el informe; no hay un campo de recomendaciones por pregunta.
+
+**Recomendaciones para la fotografía** despliega consejos de iluminación,
+encuadre y enfoque. Es una ayuda para tomar la foto. Al seleccionar una imagen,
+aparece una vista previa para comprobar que fundamenta la observación.
+Usa JPEG, PNG o WebP de hasta 5 MB.
+
+La sección **Fundamento y evidencia final** reúne la observación y fotografía
+general de cierre. Allí se mantiene la opción de recomendaciones finales,
+separada de las observaciones específicas de los incumplimientos.
+
+### Consultar las faltas de integridad
+
+Después de registrar, abre el check-out completado y pulsa **Ver reporte de
+faltas de integridad**. El reporte reúne únicamente las preguntas respondidas
+**No**, agrupando cada pregunta y su sección original con la observación y la
+fotografía correspondiente. Incluye los antecedentes generales del cierre
+cuando existen incumplimientos.
+
+Las preguntas respondidas **Sí** permanecen en el check-out completo y no se
+incluyen como faltas. Si todas cumplen, el reporte indica que no hay faltas de
+integridad. Las fotografías se descargan con una sesión autorizada de apoyo o
+administración. La inasistencia se informa como tal, sin afirmar que se revisó
+la integridad de una sala que no se utilizó. El reporte muestra las observaciones
+y fotos de la última corrección válida.
+
+### Modificar un check-out durante los primeros 10 minutos
+
+1. Como el mismo usuario de apoyo que registró el check-out, abre **Completado**.
+2. Pulsa **Modificar check-out**. La pantalla indica la hora límite para guardar.
+3. Corrige asistencia, respuestas u observaciones. Las fotos registradas se
+   conservan si no seleccionas reemplazos. Se utilizan las preguntas originales,
+   aunque el administrador haya cambiado el listado desde entonces.
+4. Pulsa **Guardar cambios**. El registro y su reporte muestran **Editado**, el
+   autor de la corrección y su fecha y hora.
+
+El plazo termina 10 minutos después del registro original; editar no lo amplía.
+Solo el autor puede modificar y el servidor comprueba el plazo al guardar,
+incluso si el formulario se abrió antes. Una vez vencido, el registro queda
+disponible para consulta y ya no muestra la acción de modificación.
+
+Al corregir asistencia a inasistencia, se retiran las respuestas y fotos del
+reporte vigente y se conserva el estado anterior en el historial técnico. Al
+corregir inasistencia a asistencia, se exige completar el listado y la evidencia
+de cierre. Registrar inasistencia no aplica sanciones automáticas en este flujo.
+
+### Historial administrativo y formulario en PDF
+
+1. Entra como administrador a **Configuración → Check-out → Historial**.
+2. Selecciona una semana. **Esta semana** y las semanas anteriores aparecen de
+   la más reciente a la más antigua; los registros se agrupan por día en el mismo
+   orden. Una semana sin registros muestra un aviso.
+3. Revisa el usuario solicitante, la fecha de registro, la fecha y horario del
+   bloque reservado, quién registró el check-out y su estado de reporte. **Sí ·
+   Con reporte** indica al menos un incumplimiento de integridad; **No · Sin
+   incumplimientos** indica que todas las preguntas cumplieron, y **No ·
+   Inasistencia** indica que no hubo revisión de la sala. Las correcciones se
+   identifican con **Editado**.
+4. Pulsa el icono de documento **PDF** situado a la derecha de la fila. Se abre
+   el formulario completo en otra pestaña, desde donde puedes guardarlo o imprimirlo.
+
+El historial abarca los últimos **dos meses calendario**, según la fecha de
+registro. Por ejemplo, el 2 de noviembre permite consultar desde el 2 de septiembre.
+Los registros anteriores se conservan fuera de esta vista. Si hay más de 30
+registros en una semana, usa **Anterior** y **Siguiente** para cambiar de página.
+
+El PDF incluye las preguntas y respuestas originales, las observaciones y
+fotografías, el cierre y la marca de edición cuando corresponde. Para una
+inasistencia muestra sus datos y aclara que no se realizó revisión. El PDF
+contiene el formulario completo; **Ver reporte de faltas de integridad** sigue
+siendo la consulta que reúne exclusivamente los incumplimientos.
 
 ### Checklist de cierre de la sala: prototipo anterior
 
-> **Referencia histórica.** Esta pantalla es el prototipo de US-15 y todavía no está
-> en `main`: vive en la rama `feat/us-15-checkout-de-constancia`. Se abre en
-> `/checklist/`, sin iniciar sesión, y muestra siempre la misma reserva de
-> ejemplo (*Sala Virtual, 09:00 - 12:00*). El reporte queda guardado solo en el
-> navegador: todavía no llega al sistema ni reemplaza el check-out de arriba.
+> **Referencia histórica.** La descripción y capturas siguientes corresponden
+> al prototipo de US-15, con reserva de ejemplo y almacenamiento en el navegador.
+> No describen el flujo actual ni constituyen instrucciones para sus pruebas.
+> Para usar el check-out integrado, sigue las secciones anteriores de este manual.
 
 Al terminar el uso de la sala, el personal de apoyo la revisa y deja constancia
 de su estado. Son cuatro pasos; la barra de arriba dice en cuál vas y cuánto
