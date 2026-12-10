@@ -615,9 +615,13 @@ viene, porque la rejilla es de lunes a viernes.
 antes que por el área. Con una sanción vigente devuelven
 `solicitudes/sancionado.html` con el motivo y desde cuándo se puede volver a
 pedir, también ante un POST de cualquier paso. `guardar_solicitud_completa`
-repite la pregunta, para el POST que llegue sin pasar por la vista.
+repite la pregunta dentro de una transacción con bloqueo de la cuenta, para el
+POST que llegue sin pasar por la vista y para que una sanción concurrente no
+quede por detrás de la solicitud.
 
 ![Pedir la sala con una sanción vigente](diagramas/us-10/solicitar-sancionado.png)
+
+Fuente: [diagrama de secuencia en PlantUML](diagramas/us-10/solicitar-sancionado.puml).
 
 La vigencia se calcula al leer, contra `timezone.localdate()` en America/Santiago:
 rige desde `inicio` hasta las 23:59 de `termino`, ambos incluidos, y al día

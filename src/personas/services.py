@@ -203,6 +203,29 @@ def levantar(sancion, quien, motivo):
     return sancion
 
 
+@transaction.atomic
+def guardar_sancion(sancion):
+    """Guarda una sanción después de serializarla por las cuentas afectadas.
+
+    Se usa en el servicio y en Django Admin: ambas rutas vuelven a validar
+    después del bloqueo, que se conserva hasta que termina la transacción.
+    """
+    usuarios = {sancion.usuario_id}
+    if sancion.pk:
+        usuario_anterior = Sancion.objects.filter(pk=sancion.pk).values_list("usuario_id", flat=True).first()
+        if usuario_anterior is not None:
+            usuarios.add(usuario_anterior)
+    list(
+        Usuario.objects.select_for_update()
+        .filter(pk__in=sorted(usuarios))
+        .order_by("pk")
+        .values_list("pk", flat=True)
+    )
+    sancion.full_clean()
+    sancion.save()
+    return sancion
+
+
 def termino_por_defecto(inicio, dias=None):
     """US-12: el último día de una sanción de `dias_sancion` días que empieza en
     `inicio`. El día de término cuenta entero (rige hasta las 23:59), así que es
@@ -230,11 +253,9 @@ def aplicar(usuario, motivo, quien, inicio=None, termino=None):
     if termino is None:
         termino = termino_por_defecto(inicio)
     with transaction.atomic():
-        Usuario.objects.select_for_update().filter(pk=usuario.pk).values_list("pk", flat=True).get()
         sancion = Sancion(usuario=usuario, motivo=(motivo or "").strip(), inicio=inicio, termino=termino,
                           creada_por=quien)
-        sancion.full_clean()
-        sancion.save()
+        guardar_sancion(sancion)
         transaction.on_commit(partial(_avisar_sancion, sancion), robust=True)
     return sancion
 
