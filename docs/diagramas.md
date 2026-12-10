@@ -312,7 +312,9 @@ consultas, tenga las filas que tenga.
 Es la misma vista para el validador y el administrador: `_envoltorio_validacion`
 elige `panel.html`, con la pestaña Validación, o `_base_validador.html`, que
 tienen los mismos bloques. Como Mis solicitudes (US-09), htmx pide solo la tabla
-y el botón Atrás del navegador pide la página entera.
+y el botón Atrás del navegador pide la página entera. La respuesta declara
+`Vary: HX-Request, HX-History-Restore-Request`, porque la restauración de htmx
+usa ambas cabeceras para distinguir la página completa de la tabla.
 
 Lo resuelto es de solo lectura también en `/admin/`: `SolicitudAdmin` niega
 cambiar y borrar una solicitud con `resuelta_en`, y lo mismo sus bloques y

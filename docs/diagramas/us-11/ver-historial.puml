@@ -44,7 +44,8 @@ note right of N
   (require_safe) y la tabla no tiene formularios
   POST. El enlace de cada solicitud lleva los
   filtros, así «Volver al historial» regresa a la
-  misma página.
+  misma página. La representación completa o parcial
+  varía por HX-Request y HX-History-Restore-Request.
 end note
 
 A -> N ++ : GET /validacion/historial/26/?decision=rechazada&pagina=2 → resolucion(request, 26)

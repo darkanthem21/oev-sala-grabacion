@@ -144,7 +144,7 @@ def historial_validacion(request):
         respuesta = render(request, "solicitudes/_tabla_resoluciones.html", contexto)
     else:
         respuesta = render(request, "solicitudes/historial_validacion.html", contexto)
-    patch_vary_headers(respuesta, ["HX-Request"])
+    patch_vary_headers(respuesta, ["HX-Request", "HX-History-Restore-Request"])
     return respuesta
 
 

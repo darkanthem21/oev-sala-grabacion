@@ -14,6 +14,7 @@ El detalle técnico, precondiciones y el paso a paso de cada prueba se encuentra
 | US-07 Panel del validador | Validador | [1-us-07.md](tests/1-us-07.md) |
 | US-09 Historial y retiro de solicitudes | Solicitante | [1-us-09.md](tests/1-us-09.md) |
 | US-10 Historial de sanciones | Solicitante y administrador | [1-us-10.md](tests/1-us-10.md) |
+| US-11 Historial de resoluciones | Validador y administrador | [1-us-11.md](tests/1-us-11.md) |
 | US-12 Historial de sanciones (administrador) | Administrador | [1-us-12.md](tests/1-us-12.md) |
 | US-14 Bloques del personal de apoyo | Personal de apoyo | [1-us-14.md](tests/1-us-14.md) |
 | US-17 Bloquear fechas de la sala | Administrador | [1-us-17.md](tests/1-us-17.md) |
@@ -22,6 +23,9 @@ El detalle técnico, precondiciones y el paso a paso de cada prueba se encuentra
 La [revisión técnica de US-20](revision-us-20.md) documenta el análisis de
 referencias, duplicaciones, compatibilidad y la verificación de la limpieza
 del código de check-out.
+
+La [revisión técnica de US-11](revision-us-11.md) reúne la matriz de
+trazabilidad del historial de resoluciones y su verificación.
 
 ## Estructura de los documentos
 
