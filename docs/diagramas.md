@@ -619,7 +619,9 @@ repite la pregunta dentro de una transacción con bloqueo de la cuenta, para el
 POST que llegue sin pasar por la vista y para que una sanción concurrente no
 quede por detrás de la solicitud.
 
-[Diagrama de secuencia en PlantUML](diagramas/us-10/solicitar-sancionado.puml)
+![Pedir la sala con una sanción vigente](diagramas/us-10/solicitar-sancionado.png)
+
+Fuente: [diagrama de secuencia en PlantUML](diagramas/us-10/solicitar-sancionado.puml).
 
 La vigencia se calcula al leer, contra `timezone.localdate()` en America/Santiago:
 rige desde `inicio` hasta las 23:59 de `termino`, ambos incluidos, y al día
