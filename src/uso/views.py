@@ -18,7 +18,7 @@ from agenda.models import bloqueos_por_fecha
 from configuracion.models import Parametros
 from personas.services import aplicar, levantar, termino_por_defecto
 from personas.forms import AplicarSancionForm, LevantarSancionForm
-from personas.models import Sancion, Usuario
+from personas.models import Rol, Sancion, Usuario
 from personas.permisos import solo_administradores
 from . import services
 from .checkout.permissions import es_apoyo

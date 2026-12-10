@@ -306,6 +306,7 @@ def test_detalle_y_post_no_sancionan_a_quien_no_tiene_historial_solicitante(clie
     }).status_code == 404
     assert not Sancion.objects.filter(usuario=sin_historial).exists()
 
+
 def test_detalle_con_la_pregunta_y_la_observacion_de_ese_check_out(client, administrador, ana, informatica, bloque):
     checkout(ana, informatica, date(2026, 10, 5), bloque, noes=["paredes"])
     # El administrador cambió el listado después: se ve lo que se preguntó entonces.
