@@ -104,7 +104,7 @@
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
-    - No requiere limpieza de estado (petición de solo lectura sin creación de datos ni sesión).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
@@ -162,7 +162,9 @@
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - Limpiar cookies del cliente HTTP estándar (`client.cookies.clear()`).
+    - Limpiar cookies del cliente HTTP con validación CSRF estricta (`cliente_csrf.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
     - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
@@ -216,7 +218,7 @@
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
-    - No requiere limpieza de estado (peticiones de solo lectura sin creación de datos ni sesión).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
@@ -260,7 +262,8 @@
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
     - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.

@@ -26,7 +26,7 @@ Cada documento en `docs/tests/` sigue un formato estándar para asegurar la traz
    - **1. Setup (Precondiciones):** estado inicial requerido antes de ejecutar la acción principal.
    - **2. Ejecución (Pasos a seguir):** acciones exactas que se efectúan sobre el sistema.
    - **3. Verificación (Resultado Esperado / Oráculo):** aserciones observables sobre código HTTP, estructura HTML, sesión, correos o base de datos.
-   - **4. Teardown (Postcondiciones/Limpieza):** limpieza explícita posterior a la prueba o reversión transaccional automática por `pytest-django`.
+   - **4. Teardown (Postcondiciones/Limpieza):** limpieza explícita posterior a la prueba (cookies/sesión de clientes HTTP, registros creados en base de datos, mocks o archivos temporales), complementando la reversión transaccional automática de `pytest-django`.
    - **5. Métricas (No aplicables):** métricas excluidas de evaluación para el caso (`Ninguna.` por defecto).
    - **6. Diagnóstico (Detalle por métrica):** anotaciones de análisis de rendimiento o estabilidad (`Ninguna.` por defecto).
    - **7. Ajustes de gráficos (Parámetros manuales):** *(opcional)* umbrales u objetivos manuales para los gráficos de la herramienta QA (ej. `duracion_setup: obj=0.24519`).
@@ -53,7 +53,7 @@ Cada ítem con guión (`-`) declarado en las cuatro fases (**Setup**, **Ejecuci�
 
 - **Motivo:** la herramienta QA empareja automáticamente los guiones documentados en `docs/tests/*.md` con los comentarios presentes en el código de `src/<modulo>/tests/test_*.py` para auditar correspondencia y cobertura paso a paso.
 - **Granularidad:** cada guión debe corresponder a un paso verificable concreto. Evitar descripciones genéricas o que agrupen múltiples verificaciones sin reflejarlas individualmente en comentarios idénticos.
-- **Fases sin operaciones:** si una fase no ejecuta limpieza adicional (por ejemplo, un *Teardown* en una consulta de solo lectura), debe documentarse igualmente con su guión y replicarse con el comentario exacto sobre `pass`.
+- **Teardown explícito (sin `pass`):** no se debe dejar la fase de *Teardown* con `pass`, ya que la herramienta QA marca los pasos sin sentencias ejecutables como no verificados (`(?)`). Todo caso implementado debe ejecutar limpieza explícita de los recursos creados o usados durante la prueba (ej. `client.cookies.clear()`, cierre de sesión, eliminación de entidades de prueba o restauración de mocks).
 - **Agrupación visual:** los separadores `- ===================` en Markdown pueden utilizarse para agrupar bloques lógicos dentro de una fase sin afectar la coincidencia literal de los guiones de acción.
 
 ## 2.3. Literales Explícitos (*Hardcoding*) y Semántica HTML
@@ -87,7 +87,7 @@ Extracto del caso `[AC1-001]` en [`docs/tests/us-01-inicio-de-sesion.md`](tests/
     - el cual posee `type="email"`
     - atributo `required` y `autocomplete="username"`.
 4. **Teardown (Postcondiciones/Limpieza):**
-    - No requiere limpieza de estado (petición de solo lectura sin creación de datos ni sesión).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
 ```
 
 Implementación correspondiente en `src/personas/tests/test_inicio_de_sesion.py`:
@@ -134,8 +134,8 @@ def test_ac1_001_visualizar_formulario(fases):
             assert input_user.get("autocomplete") == "username"
     finally:
         with fases.teardown():
-            # No requiere limpieza de estado (petición de solo lectura sin creación de datos ni sesión).
-            pass
+            # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+            client.cookies.clear()
 ```
 
 ---

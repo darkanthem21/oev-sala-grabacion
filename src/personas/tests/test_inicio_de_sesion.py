@@ -128,8 +128,8 @@ def test_ac1_001_visualizar_formulario(fases):
             assert input_pass.get("autocomplete") == "current-password"
     finally:
         with fases.teardown():
-            # No requiere limpieza de estado (petición de solo lectura sin creación de datos ni sesión).
-            pass
+            # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+            client.cookies.clear()
 
 
 def test_ac1_002_semantica_accesibilidad_tipos_campo(fases):
@@ -215,8 +215,12 @@ def test_ac1_002_semantica_accesibilidad_tipos_campo(fases):
             assert "_auth_user_id" not in cliente_csrf.session
     finally:
         with fases.teardown():
-            # Reversión transaccional automática de la base de datos por `pytest-django`.
-            pass
+            # Limpiar cookies del cliente HTTP estándar (`client.cookies.clear()`).
+            client.cookies.clear()
+            # Limpiar cookies del cliente HTTP con validación CSRF estricta (`cliente_csrf.cookies.clear()`).
+            cliente_csrf.cookies.clear()
+            # Eliminar el usuario de prueba creado en base de datos.
+            usuario.delete()
 
 
 def test_ac1_003_contrato_estructural_envio_formulario(fases):
@@ -297,8 +301,8 @@ def test_ac1_003_contrato_estructural_envio_formulario(fases):
             assert input_next_heredado.get("value") == "/solicitar/mis-solicitudes/"
     finally:
         with fases.teardown():
-            # No requiere limpieza de estado (peticiones de solo lectura sin creación de datos ni sesión).
-            pass
+            # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+            client.cookies.clear()
 
 
 def test_ac1_004_ruta_heredada_y_preservacion_next(fases):
@@ -361,8 +365,10 @@ def test_ac1_004_ruta_heredada_y_preservacion_next(fases):
             assert "autofocus" in input_pass
     finally:
         with fases.teardown():
-            # Reversión transaccional automática de la base de datos por `pytest-django`.
-            pass
+            # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+            client.cookies.clear()
+            # Eliminar el usuario de prueba creado en base de datos.
+            usuario.delete()
 
 
 def test_ac2_001_enmascaramiento_por_defecto_contrasena(fases):
