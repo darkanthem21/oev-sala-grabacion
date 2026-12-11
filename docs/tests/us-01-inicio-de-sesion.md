@@ -110,8 +110,6 @@
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
     - Ninguna.
-7. **Ajustes de gráficos (Parámetros manuales):**
-    - duracion_call: obj=0.02402, min=0.02313
 
 #### Notas:
 >
