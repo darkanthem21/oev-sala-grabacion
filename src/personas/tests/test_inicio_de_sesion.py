@@ -41,39 +41,62 @@ RE_AUTOFOCUS = re.compile(r'\sautofocus(?=\s|=|/?>)')
 # AC1 — Formulario de inicio de sesión
 # ---------------------------------------------------------------------------
 
-def test_ac1_001_visualizar_formulario(client, fases):
+def test_ac1_001_visualizar_formulario(fases):
     """[AC1-001] Visualización, semántica y accesibilidad del formulario (Happy Path)."""
     with fases.setup():
-        # Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
-        url = reverse("login_solicitante")
+        # Cliente HTTP (`client`)
+        client = Client()
+        # sin sesión autenticada.
+        client.cookies.clear()
 
     try:
         with fases.call():
+            # Ejecución
+            # Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+            url = reverse("login_solicitante")
             # Realizar una petición `GET` a `/solicitante/entrar/`
             response = client.get(url)
-
-            # La respuesta retorna código HTTP `200 OK`
-            assert response.status_code == 200
             # y parsear la estructura HTML del formulario.
             html = response.content.decode("utf-8")
+            match_form = RE_FORM_INGRESO.search(html)
+            form_html = match_form.group(2) if match_form else ""
 
+            match_label_user = RE_LABEL_USER.search(form_html)
+            texto_label_user = " ".join(match_label_user.group(1).split()) if match_label_user else ""
+            match_input_user = RE_INPUT_USER.search(form_html)
+            input_user = match_input_user.group(0) if match_input_user else ""
+
+            match_label_pass = RE_LABEL_PASS.search(form_html)
+            texto_label_pass = " ".join(match_label_pass.group(1).split()) if match_label_pass else ""
+            match_input_pass = RE_INPUT_PASS.search(form_html)
+            input_pass = match_input_pass.group(0) if match_input_pass else ""
+
+            botones_submit = [
+                " ".join(texto.split())
+                for attrs, texto in RE_BOTONES.findall(form_html)
+                if RE_TYPE_SUBMIT.search(attrs)
+            ]
+
+            # Verificación
+            # La respuesta retorna código HTTP `200 OK`
+            assert response.status_code == 200
             # No muestra ningún mensaje de error de autenticación al cargar la vista por primera vez.
             assert RE_ERROR.search(html) is None, "No debe mostrarse ningún mensaje de error en la carga inicial."
+
             # Existe el formulario de ingreso (`<form id="ingreso"...>`)
-            match_form = RE_FORM_INGRESO.search(html)
             assert match_form is not None
-            form_html = match_form.group(2)
+
+            # Existe un botón de envío `type="submit"`
+            assert len(botones_submit) == 1
+            # con texto `"Iniciar sesión"`.
+            assert botones_submit[0] == "Iniciar sesión"
 
             # Existe `<label for="username">`
-            match_label_user = RE_LABEL_USER.search(form_html)
             assert match_label_user is not None
             # con texto `"Correo electrónico"`
-            assert " ".join(match_label_user.group(1).split()) == "Correo electrónico"
-
+            assert texto_label_user == "Correo electrónico"
             # vinculado al `<input id="username" name="username">`
-            match_input_user = RE_INPUT_USER.search(form_html)
             assert match_input_user is not None
-            input_user = match_input_user.group(0)
             assert RE_ID_USER.search(input_user) is not None
             # el cual posee `type="email"`
             assert RE_TYPE_EMAIL.search(input_user) is not None
@@ -82,40 +105,30 @@ def test_ac1_001_visualizar_formulario(client, fases):
             assert RE_AUTOCOMPLETE_USER.search(input_user) is not None
 
             # Existe `<label for="password">`
-            match_label_pass = RE_LABEL_PASS.search(form_html)
             assert match_label_pass is not None
             # con texto `"Contraseña"`
-            assert " ".join(match_label_pass.group(1).split()) == "Contraseña"
-
+            assert texto_label_pass == "Contraseña"
             # vinculado al `<input id="password" name="password">`
-            match_input_pass = RE_INPUT_PASS.search(form_html)
             assert match_input_pass is not None
-            input_pass = match_input_pass.group(0)
             assert RE_ID_PASS.search(input_pass) is not None
             # el cual posee `type="password"`
             assert RE_TYPE_PASS.search(input_pass) is not None
             # atributo `required` y `autocomplete="current-password"`.
             assert RE_REQUIRED.search(input_pass) is not None
             assert RE_AUTOCOMPLETE_PASS.search(input_pass) is not None
-
-            botones_submit = [
-                (attrs, texto)
-                for attrs, texto in RE_BOTONES.findall(form_html)
-                # Existe un botón de envío `type="submit"`
-                if RE_TYPE_SUBMIT.search(attrs)
-                # con texto `"Iniciar sesión"`.
-                and " ".join(texto.split()) == "Iniciar sesión"
-            ]
-            assert len(botones_submit) == 1
     finally:
         with fases.teardown():
             # No requiere limpieza de estado (petición de solo lectura sin creación de datos ni sesión).
             pass
 
 
-def test_ac1_002_semantica_accesibilidad_tipos_campo(client, fases):
+def test_ac1_002_semantica_accesibilidad_tipos_campo(fases):
     """[AC1-002] Contrato de envío POST/HTMX y rechazo HTTP 403 por protección CSRF activa."""
     with fases.setup():
+        client = Client()
+        client.cookies.clear()
+        cliente_csrf = Client(enforce_csrf_checks=True)
+        cliente_csrf.cookies.clear()
         url = reverse("login_solicitante")
         grupo, _ = Group.objects.get_or_create(name=Rol.SOLICITANTE)
         usuario = Usuario.objects.create_user(
@@ -123,10 +136,10 @@ def test_ac1_002_semantica_accesibilidad_tipos_campo(client, fases):
             password="ClaveValida123",
         )
         usuario.groups.add(grupo)
-        cliente_csrf = Client(enforce_csrf_checks=True)
 
     try:
         with fases.call():
+            # Ejecución
             resp_get = client.get(url)
             resp_sin_token = cliente_csrf.post(
                 url,
@@ -141,29 +154,31 @@ def test_ac1_002_semantica_accesibilidad_tipos_campo(client, fases):
                 },
             )
 
-            assert resp_get.status_code == 200
             html = resp_get.content.decode("utf-8")
-
             match_form = RE_FORM_INGRESO.search(html)
-            assert match_form is not None
-            form_tag, form_html = match_form.group(1), match_form.group(2)
+            form_tag = match_form.group(1) if match_form else ""
+            form_html = match_form.group(2) if match_form else ""
             match_hx_post = RE_HX_POST.search(form_tag)
-            assert match_hx_post is not None and match_hx_post.group(1) == url
-            assert RE_HX_TARGET.search(form_tag) is not None
-            assert RE_HX_SWAP.search(form_tag) is not None
-
             match_csrf = RE_INPUT_CSRF.search(form_html)
-            assert match_csrf is not None
-            csrf_tag = match_csrf.group(0)
-            assert RE_TYPE_HIDDEN.search(csrf_tag) is not None
+            csrf_tag = match_csrf.group(0) if match_csrf else ""
             match_csrf_val = RE_VALUE.search(csrf_tag)
-            assert match_csrf_val is not None and match_csrf_val.group(1)
-
-            assert any(
+            tiene_boton_submit = any(
                 RE_TYPE_SUBMIT.search(attrs) and " ".join(texto.split()) == "Iniciar sesión"
                 for attrs, texto in RE_BOTONES.findall(form_html)
             )
 
+            # Verificación
+            assert resp_get.status_code == 200
+            assert match_form is not None
+            assert match_hx_post is not None
+            assert match_hx_post.group(1) == url
+            assert RE_HX_TARGET.search(form_tag) is not None
+            assert RE_HX_SWAP.search(form_tag) is not None
+            assert match_csrf is not None
+            assert RE_TYPE_HIDDEN.search(csrf_tag) is not None
+            assert match_csrf_val is not None
+            assert bool(match_csrf_val.group(1))
+            assert tiene_boton_submit
             assert resp_sin_token.status_code == 403
             assert resp_token_invalido.status_code == 403
             assert "_auth_user_id" not in cliente_csrf.session
@@ -172,51 +187,63 @@ def test_ac1_002_semantica_accesibilidad_tipos_campo(client, fases):
             pass
 
 
-def test_ac1_003_contrato_estructural_envio_formulario(client, fases):
+def test_ac1_003_contrato_estructural_envio_formulario(fases):
     """[AC1-003] Redirección desde /login/ hacia /solicitante/entrar/ preservando ?next=."""
     with fases.setup():
+        client = Client()
+        client.cookies.clear()
         url_login_heredado = "/login/"
         url_entrar = reverse("login_solicitante")
         destino_next = reverse("mis_solicitudes")
 
     try:
         with fases.call():
+            # Ejecución
             resp_login = client.get(url_login_heredado)
             resp_directo_next = client.get(f"{url_entrar}?next={destino_next}")
             resp_login_next = client.get(f"{url_login_heredado}?next={destino_next}", follow=True)
 
+            match_form_directo = RE_FORM_INGRESO.search(resp_directo_next.content.decode("utf-8"))
+            form_directo = match_form_directo.group(2) if match_form_directo else ""
+            match_next_directo = RE_INPUT_NEXT.search(form_directo)
+            next_directo = match_next_directo.group(0) if match_next_directo else ""
+            match_val_directo = RE_VALUE.search(next_directo)
+
+            match_form_heredado = RE_FORM_INGRESO.search(resp_login_next.content.decode("utf-8"))
+            form_heredado = match_form_heredado.group(2) if match_form_heredado else ""
+            match_next_heredado = RE_INPUT_NEXT.search(form_heredado)
+            next_heredado = match_next_heredado.group(0) if match_next_heredado else ""
+            match_val_heredado = RE_VALUE.search(next_heredado)
+
+            # Verificación
             assert resp_login.status_code in (301, 302)
             assert resp_login["Location"] == url_entrar
 
             assert resp_directo_next.status_code == 200
-            match_form_directo = RE_FORM_INGRESO.search(resp_directo_next.content.decode("utf-8"))
             assert match_form_directo is not None
-            match_next_directo = RE_INPUT_NEXT.search(match_form_directo.group(2))
             assert match_next_directo is not None
-            next_directo = match_next_directo.group(0)
             assert RE_TYPE_HIDDEN.search(next_directo) is not None
-            match_val_directo = RE_VALUE.search(next_directo)
-            assert match_val_directo is not None and match_val_directo.group(1) == destino_next
+            assert match_val_directo is not None
+            assert match_val_directo.group(1) == destino_next
 
             assert resp_login_next.status_code == 200
             assert resp_login_next.redirect_chain, "Se esperaba redirección desde /login/."
             assert resp_login_next.redirect_chain[-1][0].startswith(url_entrar)
-            match_form_heredado = RE_FORM_INGRESO.search(resp_login_next.content.decode("utf-8"))
             assert match_form_heredado is not None
-            match_next_heredado = RE_INPUT_NEXT.search(match_form_heredado.group(2))
             assert match_next_heredado is not None, "La redirección desde /login/ perdió el parámetro ?next=."
-            next_heredado = match_next_heredado.group(0)
             assert RE_TYPE_HIDDEN.search(next_heredado) is not None
-            match_val_heredado = RE_VALUE.search(next_heredado)
-            assert match_val_heredado is not None and match_val_heredado.group(1) == destino_next
+            assert match_val_heredado is not None
+            assert match_val_heredado.group(1) == destino_next
     finally:
         with fases.teardown():
             pass
 
 
-def test_ac1_004_ruta_heredada_y_preservacion_next(client, fases):
+def test_ac1_004_ruta_heredada_y_preservacion_next(fases):
     """[AC1-004] Conservación del correo y traslado del foco a la contraseña tras error."""
     with fases.setup():
+        client = Client()
+        client.cookies.clear()
         url = reverse("login_solicitante")
         grupo, _ = Group.objects.get_or_create(name=Rol.SOLICITANTE)
         usuario = Usuario.objects.create_user(
@@ -227,30 +254,32 @@ def test_ac1_004_ruta_heredada_y_preservacion_next(client, fases):
 
     try:
         with fases.call():
+            # Ejecución
             response = client.post(
                 url,
                 {"username": usuario.email, "password": "ClaveIncorrecta"},
             )
-
-            assert response.status_code == 200
             html = response.content.decode("utf-8")
-
-            assert RE_ERROR_CON_TEXTO.search(html) is not None, "Se esperaba un mensaje de error al re-renderizar tras fallo."
-
             match_form = RE_FORM_INGRESO.search(html)
-            assert match_form is not None
-            form_html = match_form.group(2)
+            form_html = match_form.group(2) if match_form else ""
 
             match_input_user = RE_INPUT_USER.search(form_html)
-            assert match_input_user is not None
-            input_user = match_input_user.group(0)
+            input_user = match_input_user.group(0) if match_input_user else ""
             match_val_user = RE_VALUE.search(input_user)
-            assert match_val_user is not None and match_val_user.group(1) == usuario.email
-            assert RE_AUTOFOCUS.search(input_user) is None
 
             match_input_pass = RE_INPUT_PASS.search(form_html)
+            input_pass = match_input_pass.group(0) if match_input_pass else ""
+
+            # Verificación
+            assert response.status_code == 200
+            assert RE_ERROR_CON_TEXTO.search(html) is not None, "Se esperaba un mensaje de error al re-renderizar tras fallo."
+            assert match_form is not None
+            assert match_input_user is not None
+            assert match_val_user is not None
+            assert match_val_user.group(1) == usuario.email
+            assert RE_AUTOFOCUS.search(input_user) is None
             assert match_input_pass is not None
-            assert RE_AUTOFOCUS.search(match_input_pass.group(0)) is not None
+            assert RE_AUTOFOCUS.search(input_pass) is not None
     finally:
         with fases.teardown():
             pass
