@@ -158,13 +158,18 @@ def obtener_archivo_csv(marcadores_str):
 
 class FasesTest:
     """
-    Delimita setup, call y teardown dentro del cuerpo de un test para que cada
-    caso sea autocontenido y editable in situ, conservando la separación real
-    de duracion_setup, duracion_call y duracion_teardown en el CSV.
+    Delimita setup, ejecucion, verificacion y teardown dentro del cuerpo de un
+    test para que cada caso sea autocontenido y editable in situ, conservando
+    la separación real de las cuatro fases en el CSV.
     """
 
     def __init__(self):
-        self.duraciones = {'setup': 0.0, 'call': 0.0, 'teardown': 0.0}
+        self.duraciones = {
+            'setup': 0.0,
+            'ejecucion': 0.0,
+            'verificacion': 0.0,
+            'teardown': 0.0,
+        }
         self.usado = False
 
     @contextmanager
@@ -179,8 +184,11 @@ class FasesTest:
     def setup(self):
         return self._medir('setup')
 
-    def call(self):
-        return self._medir('call')
+    def ejecucion(self):
+        return self._medir('ejecucion')
+
+    def verificacion(self):
+        return self._medir('verificacion')
 
     def teardown(self):
         return self._medir('teardown')
@@ -239,7 +247,7 @@ def recolectar_metricas(request, db):
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
 def pytest_runtest_makereport(item, call):
     """
-    Atrapa el resultado de la prueba y consolida tiempos de setup/call/teardown
+    Atrapa el resultado de la prueba y consolida tiempos de setup/ejecucion/verificacion/teardown
     (combinando las fixtures de función de pytest con los bloques `fases` del test,
     excluyendo fixtures de sesión/módulo como django_db_setup).
     """
@@ -259,7 +267,8 @@ def pytest_runtest_makereport(item, call):
             'resultado_final': 'PASSED',
             'mensaje_error': '',
             'duracion_setup': 0.0,
-            'duracion_call': 0.0,
+            'duracion_ejecucion': 0.0,
+            'duracion_verificacion': 0.0,
             'duracion_teardown': 0.0,
             'consultas_db': 0,
             'consultas_lectura': 0,
@@ -285,10 +294,12 @@ def pytest_runtest_makereport(item, call):
             extra_setup = tracker.duraciones['setup']
             extra_teardown = tracker.duraciones['teardown']
             registro['duracion_setup'] = round(d_py['setup'] + extra_setup, 4)
-            registro['duracion_call'] = round(max(0.0, d_py['call'] - extra_setup - extra_teardown), 4)
+            registro['duracion_ejecucion'] = round(tracker.duraciones['ejecucion'], 4)
+            registro['duracion_verificacion'] = round(tracker.duraciones['verificacion'], 4)
             registro['duracion_teardown'] = round(d_py['teardown'] + extra_teardown, 4)
         else:
-            registro['duracion_call'] = round(d_py['call'], 4)
+            registro['duracion_ejecucion'] = round(d_py['call'], 4)
+            registro['duracion_verificacion'] = 0.0
     elif reporte.when == 'teardown':
         d_py['teardown'] = getattr(item, '_duracion_function_teardown', 0.0)
         extra_teardown = tracker.duraciones['teardown'] if (tracker and tracker.usado) else 0.0
@@ -331,7 +342,8 @@ def pytest_sessionfinish(session, exitstatus):
         'resultado_final',
         'mensaje_error',
         'duracion_setup',
-        'duracion_call',
+        'duracion_ejecucion',
+        'duracion_verificacion',
         'duracion_teardown',
         'consultas_db',
         'consultas_lectura',
@@ -364,12 +376,8 @@ def pytest_sessionfinish(session, exitstatus):
         if csv_path.exists():
             with open(csv_path, mode='r', encoding='utf-8') as archivo_csv:
                 lector = csv.DictReader(archivo_csv)
-                historial = list(lector)
-                for fila in historial:
-                    if 'git_version' not in fila:
-                        fila['git_version'] = ''
-                    fila.pop('descripcion_test', None)
-                    fila.pop('duracion_total', None)
+                if lector.fieldnames == campos:
+                    historial = list(lector)
                     
         historial.extend(resultados)
         historial = historial[-MAX_RESULTADOS:]

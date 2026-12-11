@@ -50,8 +50,7 @@ def test_ac1_001_visualizar_formulario(fases):
         client.cookies.clear()
 
     try:
-        with fases.call():
-            # Ejecución
+        with fases.ejecucion():
             # Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
             url = reverse("login_solicitante")
             # Realizar una petición `GET` a `/solicitante/entrar/`
@@ -77,7 +76,7 @@ def test_ac1_001_visualizar_formulario(fases):
                 if RE_TYPE_SUBMIT.search(attrs)
             ]
 
-            # Verificación
+        with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`
             assert response.status_code == 200
             # No muestra ningún mensaje de error de autenticación al cargar la vista por primera vez.
@@ -138,8 +137,7 @@ def test_ac1_002_semantica_accesibilidad_tipos_campo(fases):
         usuario.groups.add(grupo)
 
     try:
-        with fases.call():
-            # Ejecución
+        with fases.ejecucion():
             resp_get = client.get(url)
             resp_sin_token = cliente_csrf.post(
                 url,
@@ -167,7 +165,7 @@ def test_ac1_002_semantica_accesibilidad_tipos_campo(fases):
                 for attrs, texto in RE_BOTONES.findall(form_html)
             )
 
-            # Verificación
+        with fases.verificacion():
             assert resp_get.status_code == 200
             assert match_form is not None
             assert match_hx_post is not None
@@ -197,8 +195,7 @@ def test_ac1_003_contrato_estructural_envio_formulario(fases):
         destino_next = reverse("mis_solicitudes")
 
     try:
-        with fases.call():
-            # Ejecución
+        with fases.ejecucion():
             resp_login = client.get(url_login_heredado)
             resp_directo_next = client.get(f"{url_entrar}?next={destino_next}")
             resp_login_next = client.get(f"{url_login_heredado}?next={destino_next}", follow=True)
@@ -215,7 +212,7 @@ def test_ac1_003_contrato_estructural_envio_formulario(fases):
             next_heredado = match_next_heredado.group(0) if match_next_heredado else ""
             match_val_heredado = RE_VALUE.search(next_heredado)
 
-            # Verificación
+        with fases.verificacion():
             assert resp_login.status_code in (301, 302)
             assert resp_login["Location"] == url_entrar
 
@@ -253,8 +250,7 @@ def test_ac1_004_ruta_heredada_y_preservacion_next(fases):
         usuario.groups.add(grupo)
 
     try:
-        with fases.call():
-            # Ejecución
+        with fases.ejecucion():
             response = client.post(
                 url,
                 {"username": usuario.email, "password": "ClaveIncorrecta"},
@@ -270,7 +266,7 @@ def test_ac1_004_ruta_heredada_y_preservacion_next(fases):
             match_input_pass = RE_INPUT_PASS.search(form_html)
             input_pass = match_input_pass.group(0) if match_input_pass else ""
 
-            # Verificación
+        with fases.verificacion():
             assert response.status_code == 200
             assert RE_ERROR_CON_TEXTO.search(html) is not None, "Se esperaba un mensaje de error al re-renderizar tras fallo."
             assert match_form is not None
@@ -290,8 +286,11 @@ def test_ac2_001_enmascaramiento_por_defecto_contrasena(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -303,8 +302,11 @@ def test_ac2_002_control_visibilidad_cliente_no_enviado(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -316,8 +318,11 @@ def test_ac2_003_no_exposicion_contrasena_tras_error(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -329,8 +334,11 @@ def test_ac2_004_proteccion_credenciales_envio_post(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -342,8 +350,11 @@ def test_ac3_001_inicio_sesion_exitoso_redireccion_panel(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -355,8 +366,11 @@ def test_ac3_002_persistencia_sesion_y_cierre_efectivo(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -368,8 +382,11 @@ def test_ac3_003_normalizacion_correo_al_autenticar(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -381,8 +398,11 @@ def test_ac3_004_redireccion_post_login_con_next_valido(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -394,8 +414,11 @@ def test_ac3_005_proteccion_contra_redireccion_abierta(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -407,8 +430,11 @@ def test_ac3_006_acceso_login_con_sesion_activa(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -420,8 +446,11 @@ def test_ac3_007_redireccion_coherente_multiples_roles(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -433,8 +462,11 @@ def test_ac4_001_contrasena_incorrecta_correo_registrado(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -446,8 +478,11 @@ def test_ac4_002_sensibilidad_mayusculas_contrasena(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -459,8 +494,11 @@ def test_ac4_003_correo_no_registrado_y_ambos_incorrectos(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -472,8 +510,11 @@ def test_ac4_004_prevencion_enumeracion_usuarios(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -485,8 +526,11 @@ def test_ac4_005_envio_campos_vacios_o_incompletos(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -498,8 +542,11 @@ def test_ac4_006_envio_correo_formato_invalido(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -511,8 +558,11 @@ def test_ac4_007_cuenta_desactivada_o_sin_rol_solicitante(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -524,8 +574,11 @@ def test_ac4_008_robustez_entradas_maliciosas_sqli_xss(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -537,8 +590,11 @@ def test_ac4_009_reintento_exitoso_tras_intento_fallido(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -550,8 +606,11 @@ def test_ac5_001_bloqueo_temporal_tras_cinco_fallos(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -563,8 +622,11 @@ def test_ac5_002_cuatro_fallos_no_bloquean_cuenta(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -576,8 +638,11 @@ def test_ac5_003_rechazo_credenciales_correctas_durante_bloqueo(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -589,8 +654,11 @@ def test_ac5_004_intentos_durante_bloqueo_no_extienden_plazo(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -602,8 +670,11 @@ def test_ac5_005_expiracion_bloqueo_y_rehabilitacion_acceso(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -615,8 +686,11 @@ def test_ac5_006_reinicio_contador_tras_login_exitoso(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -628,8 +702,11 @@ def test_ac5_007_aislamiento_bloqueo_por_cuenta(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -641,8 +718,11 @@ def test_ac5_008_persistencia_bloqueo_entre_sesiones(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -654,8 +734,11 @@ def test_ac5_009_prevencion_evasion_bloqueo_variaciones_correo(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -667,8 +750,11 @@ def test_ac5_010_no_filtracion_existencia_multiples_fallos(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -680,8 +766,11 @@ def test_ac5_011_respeto_parametros_configurables_seguridad(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -693,8 +782,11 @@ def test_ac6_001_visibilidad_opcion_cambio_contrasena(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -706,8 +798,11 @@ def test_ac6_002_navegacion_formulario_solicitud_clave(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -719,8 +814,11 @@ def test_ac6_003_solicitud_cambio_correo_registrado(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -732,8 +830,11 @@ def test_ac6_004_solicitud_cambio_correo_no_registrado(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -745,8 +846,11 @@ def test_ac6_005_validacion_correo_vacio_o_invalido_recuperacion(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -758,8 +862,11 @@ def test_ac6_006_flujo_completo_restablecimiento_e_ingreso(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -771,8 +878,11 @@ def test_ac6_007_validacion_nueva_clave_e_integridad_enlace(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
@@ -784,8 +894,11 @@ def test_ac6_008_cambio_contrasena_cuentas_estado_especial(fases):
         pass
 
     try:
-        with fases.call():
+        with fases.ejecucion():
             pytest.skip("Pendiente de implementación")
+
+        with fases.verificacion():
+            pass
     finally:
         with fases.teardown():
             pass
