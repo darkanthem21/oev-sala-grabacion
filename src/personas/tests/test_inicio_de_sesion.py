@@ -104,9 +104,9 @@ def test_ac1_001_visualizar_formulario(fases):
             # con texto `"Correo electrónico"`
             assert label_user["texto"] == "Correo electrónico"
             # vinculado al `<input id="username" name="username">`
-            input_user = next((inp for inp in form["inputs"] if inp.get("name") == "username"), None)
+            input_user = next((inp for inp in form["inputs"] if inp.get("id") == label_user["attrs"]["for"]), None)
             assert input_user is not None
-            assert input_user.get("id") == "username"
+            assert input_user.get("name") == "username"
             # el cual posee `type="email"`
             assert input_user.get("type") == "email"
             # atributo `required` y `autocomplete="username"`.
@@ -119,9 +119,9 @@ def test_ac1_001_visualizar_formulario(fases):
             # con texto `"Contraseña"`
             assert label_pass["texto"] == "Contraseña"
             # vinculado al `<input id="password" name="password">`
-            input_pass = next((inp for inp in form["inputs"] if inp.get("name") == "password"), None)
+            input_pass = next((inp for inp in form["inputs"] if inp.get("id") == label_pass["attrs"]["for"]), None)
             assert input_pass is not None
-            assert input_pass.get("id") == "password"
+            assert input_pass.get("name") == "password"
             # el cual posee `type="password"`
             assert input_pass.get("type") == "password"
             # atributo `required` y `autocomplete="current-password"`.
@@ -170,7 +170,7 @@ def test_ac1_002_semantica_accesibilidad_tipos_campo(fases):
             form = next((f for f in estructura["formularios"] if f["attrs"].get("id") == "ingreso"), None)
             assert form is not None
             assert form["attrs"].get("hx-post") == url
-            assert form["attrs"].get("hx-target") == "#ingreso"
+            assert form["attrs"].get("hx-target") == f"#{form['attrs']['id']}"
             assert form["attrs"].get("hx-swap") == "outerHTML"
 
             input_csrf = next((inp for inp in form["inputs"] if inp.get("name") == "csrfmiddlewaretoken"), None)
@@ -277,13 +277,15 @@ def test_ac1_004_ruta_heredada_y_preservacion_next(fases):
             form = next((f for f in estructura["formularios"] if f["attrs"].get("id") == "ingreso"), None)
             assert form is not None
 
-            input_user = next((inp for inp in form["inputs"] if inp.get("name") == "username"), None)
+            input_user = next((inp for inp in form["inputs"] if inp.get("id") == "username"), None)
             assert input_user is not None
+            assert input_user.get("name") == "username"
             assert input_user.get("value") == usuario.email
             assert "autofocus" not in input_user
 
-            input_pass = next((inp for inp in form["inputs"] if inp.get("name") == "password"), None)
+            input_pass = next((inp for inp in form["inputs"] if inp.get("id") == "password"), None)
             assert input_pass is not None
+            assert input_pass.get("name") == "password"
             assert "autofocus" in input_pass
     finally:
         with fases.teardown():
