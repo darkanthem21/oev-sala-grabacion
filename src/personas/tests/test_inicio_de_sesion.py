@@ -19,20 +19,19 @@ RE_INPUT = re.compile(r'<input\b([^>]*)/?>', re.IGNORECASE)
 RE_BUTTON = re.compile(r'<button\b([^>]*)>(.*?)</button>', re.DOTALL | re.IGNORECASE)
 
 
-def _extraer_atributos(texto_attrs):
-    attrs = {}
-    for match in RE_ATRIBUTO.finditer(texto_attrs):
-        nombre = match.group(1).lower()
-        valor = next((v for v in match.groups()[1:] if v is not None), "")
-        attrs[nombre] = valor
-    return attrs
-
-
-def _limpiar_texto(texto):
-    return " ".join(texto.split())
-
-
 def _extraer_estructura(html):
+
+    def _limpiar_texto(texto):
+        return " ".join(texto.split())
+
+    def _extraer_atributos(texto_attrs):
+        attrs = {}
+        for match in RE_ATRIBUTO.finditer(texto_attrs):
+            nombre = match.group(1).lower()
+            valor = next((v for v in match.groups()[1:] if v is not None), "")
+            attrs[nombre] = valor
+        return attrs
+
     parrafos = [
         {"attrs": _extraer_atributos(attrs), "texto": _limpiar_texto(texto)}
         for attrs, texto in RE_PARRAFO.findall(html)

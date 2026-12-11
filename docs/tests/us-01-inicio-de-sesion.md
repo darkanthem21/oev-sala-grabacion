@@ -77,6 +77,7 @@
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Realizar una petición `GET` a `/solicitante/entrar/`
     - y parsear la estructura HTML del formulario.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
