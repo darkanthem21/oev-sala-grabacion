@@ -11,30 +11,51 @@ from personas.models import Rol, Usuario
 
 pytestmark = [pytest.mark.django_db, pytest.mark.us01]
 
-RE_ERROR = re.compile(r'<p\b[^>]*\sclass=["\'][^"\']*\berror\b[^"\']*["\'][^>]*>')
-RE_ERROR_CON_TEXTO = re.compile(r'<p\b[^>]*\sclass=["\'][^"\']*\berror\b[^"\']*["\'][^>]*>\s*\S.*?</p>', re.DOTALL)
-RE_FORM_INGRESO = re.compile(r'(<form\b[^>]*\sid=["\']ingreso["\'][^>]*>)(.*?)</form>', re.DOTALL)
-RE_LABEL_USER = re.compile(r'<label\b[^>]*\sfor=["\']username["\'][^>]*>(.*?)</label>', re.DOTALL)
-RE_INPUT_USER = re.compile(r'<input\b[^>]*\sname=["\']username["\'][^>]*>')
-RE_ID_USER = re.compile(r'\sid=["\']username["\']')
-RE_TYPE_EMAIL = re.compile(r'\stype=["\']email["\']')
-RE_AUTOCOMPLETE_USER = re.compile(r'\sautocomplete=["\']username["\']')
-RE_LABEL_PASS = re.compile(r'<label\b[^>]*\sfor=["\']password["\'][^>]*>(.*?)</label>', re.DOTALL)
-RE_INPUT_PASS = re.compile(r'<input\b[^>]*\sname=["\']password["\'][^>]*>')
-RE_ID_PASS = re.compile(r'\sid=["\']password["\']')
-RE_TYPE_PASS = re.compile(r'\stype=["\']password["\']')
-RE_AUTOCOMPLETE_PASS = re.compile(r'\sautocomplete=["\']current-password["\']')
-RE_REQUIRED = re.compile(r'\srequired(?=\s|=|/?>)')
-RE_BOTONES = re.compile(r'<button\b([^>]*)>(.*?)</button>', re.DOTALL)
-RE_TYPE_SUBMIT = re.compile(r'\stype=["\']submit["\']')
-RE_HX_POST = re.compile(r'\shx-post=["\']([^"\']*)["\']')
-RE_HX_TARGET = re.compile(r'\shx-target=["\']#ingreso["\']')
-RE_HX_SWAP = re.compile(r'\shx-swap=["\']outerHTML["\']')
-RE_INPUT_CSRF = re.compile(r'<input\b[^>]*\sname=["\']csrfmiddlewaretoken["\'][^>]*>')
-RE_INPUT_NEXT = re.compile(r'<input\b[^>]*\sname=["\']next["\'][^>]*>')
-RE_TYPE_HIDDEN = re.compile(r'\stype=["\']hidden["\']')
-RE_VALUE = re.compile(r'\svalue=["\']([^"\']*)["\']')
-RE_AUTOFOCUS = re.compile(r'\sautofocus(?=\s|=|/?>)')
+RE_ATRIBUTO = re.compile(r'([:@a-zA-Z_][a-zA-Z0-9_.:-]*)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'=<>`]+)))?')
+RE_FORM = re.compile(r'<form\b([^>]*)>(.*?)</form>', re.DOTALL | re.IGNORECASE)
+RE_PARRAFO = re.compile(r'<p\b([^>]*)>(.*?)</p>', re.DOTALL | re.IGNORECASE)
+RE_LABEL = re.compile(r'<label\b([^>]*)>(.*?)</label>', re.DOTALL | re.IGNORECASE)
+RE_INPUT = re.compile(r'<input\b([^>]*)/?>', re.IGNORECASE)
+RE_BUTTON = re.compile(r'<button\b([^>]*)>(.*?)</button>', re.DOTALL | re.IGNORECASE)
+
+
+def _extraer_atributos(texto_attrs):
+    attrs = {}
+    for match in RE_ATRIBUTO.finditer(texto_attrs):
+        nombre = match.group(1).lower()
+        valor = next((v for v in match.groups()[1:] if v is not None), "")
+        attrs[nombre] = valor
+    return attrs
+
+
+def _limpiar_texto(texto):
+    return " ".join(texto.split())
+
+
+def _extraer_estructura(html):
+    parrafos = [
+        {"attrs": _extraer_atributos(attrs), "texto": _limpiar_texto(texto)}
+        for attrs, texto in RE_PARRAFO.findall(html)
+    ]
+    formularios = [
+        {
+            "attrs": _extraer_atributos(attrs_form),
+            "labels": [
+                {"attrs": _extraer_atributos(attrs), "texto": _limpiar_texto(texto)}
+                for attrs, texto in RE_LABEL.findall(cuerpo)
+            ],
+            "inputs": [
+                _extraer_atributos(attrs)
+                for attrs in RE_INPUT.findall(cuerpo)
+            ],
+            "botones": [
+                {"attrs": _extraer_atributos(attrs), "texto": _limpiar_texto(texto)}
+                for attrs, texto in RE_BUTTON.findall(cuerpo)
+            ],
+        }
+        for attrs_form, cuerpo in RE_FORM.findall(html)
+    ]
+    return {"parrafos": parrafos, "formularios": formularios}
 
 
 # ---------------------------------------------------------------------------
@@ -56,65 +77,56 @@ def test_ac1_001_visualizar_formulario(fases):
             # Realizar una petición `GET` a `/solicitante/entrar/`
             response = client.get(url)
             # y parsear la estructura HTML del formulario.
-            html = response.content.decode("utf-8")
-            match_form = RE_FORM_INGRESO.search(html)
-            form_html = match_form.group(2) if match_form else ""
-
-            match_label_user = RE_LABEL_USER.search(form_html)
-            texto_label_user = " ".join(match_label_user.group(1).split()) if match_label_user else ""
-            match_input_user = RE_INPUT_USER.search(form_html)
-            input_user = match_input_user.group(0) if match_input_user else ""
-
-            match_label_pass = RE_LABEL_PASS.search(form_html)
-            texto_label_pass = " ".join(match_label_pass.group(1).split()) if match_label_pass else ""
-            match_input_pass = RE_INPUT_PASS.search(form_html)
-            input_pass = match_input_pass.group(0) if match_input_pass else ""
-
-            botones_submit = [
-                " ".join(texto.split())
-                for attrs, texto in RE_BOTONES.findall(form_html)
-                if RE_TYPE_SUBMIT.search(attrs)
-            ]
+            estructura = _extraer_estructura(response.content.decode("utf-8"))
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`
             assert response.status_code == 200
             # No muestra ningún mensaje de error de autenticación al cargar la vista por primera vez.
-            assert RE_ERROR.search(html) is None, "No debe mostrarse ningún mensaje de error en la carga inicial."
+            assert not any(
+                "error" in p["attrs"].get("class", "").split()
+                for p in estructura["parrafos"]
+            ), "No debe mostrarse ningún mensaje de error en la carga inicial."
 
             # Existe el formulario de ingreso (`<form id="ingreso"...>`)
-            assert match_form is not None
+            form = next((f for f in estructura["formularios"] if f["attrs"].get("id") == "ingreso"), None)
+            assert form is not None
 
             # Existe un botón de envío `type="submit"`
+            botones_submit = [b for b in form["botones"] if b["attrs"].get("type") == "submit"]
             assert len(botones_submit) == 1
             # con texto `"Iniciar sesión"`.
-            assert botones_submit[0] == "Iniciar sesión"
+            assert botones_submit[0]["texto"] == "Iniciar sesión"
 
             # Existe `<label for="username">`
-            assert match_label_user is not None
+            label_user = next((lb for lb in form["labels"] if lb["attrs"].get("for") == "username"), None)
+            assert label_user is not None
             # con texto `"Correo electrónico"`
-            assert texto_label_user == "Correo electrónico"
+            assert label_user["texto"] == "Correo electrónico"
             # vinculado al `<input id="username" name="username">`
-            assert match_input_user is not None
-            assert RE_ID_USER.search(input_user) is not None
+            input_user = next((inp for inp in form["inputs"] if inp.get("name") == "username"), None)
+            assert input_user is not None
+            assert input_user.get("id") == "username"
             # el cual posee `type="email"`
-            assert RE_TYPE_EMAIL.search(input_user) is not None
+            assert input_user.get("type") == "email"
             # atributo `required` y `autocomplete="username"`.
-            assert RE_REQUIRED.search(input_user) is not None
-            assert RE_AUTOCOMPLETE_USER.search(input_user) is not None
+            assert "required" in input_user
+            assert input_user.get("autocomplete") == "username"
 
             # Existe `<label for="password">`
-            assert match_label_pass is not None
+            label_pass = next((lb for lb in form["labels"] if lb["attrs"].get("for") == "password"), None)
+            assert label_pass is not None
             # con texto `"Contraseña"`
-            assert texto_label_pass == "Contraseña"
+            assert label_pass["texto"] == "Contraseña"
             # vinculado al `<input id="password" name="password">`
-            assert match_input_pass is not None
-            assert RE_ID_PASS.search(input_pass) is not None
+            input_pass = next((inp for inp in form["inputs"] if inp.get("name") == "password"), None)
+            assert input_pass is not None
+            assert input_pass.get("id") == "password"
             # el cual posee `type="password"`
-            assert RE_TYPE_PASS.search(input_pass) is not None
+            assert input_pass.get("type") == "password"
             # atributo `required` y `autocomplete="current-password"`.
-            assert RE_REQUIRED.search(input_pass) is not None
-            assert RE_AUTOCOMPLETE_PASS.search(input_pass) is not None
+            assert "required" in input_pass
+            assert input_pass.get("autocomplete") == "current-password"
     finally:
         with fases.teardown():
             # No requiere limpieza de estado (petición de solo lectura sin creación de datos ni sesión).
@@ -139,6 +151,7 @@ def test_ac1_002_semantica_accesibilidad_tipos_campo(fases):
     try:
         with fases.ejecucion():
             resp_get = client.get(url)
+            estructura = _extraer_estructura(resp_get.content.decode("utf-8"))
             resp_sin_token = cliente_csrf.post(
                 url,
                 {"username": usuario.email, "password": "ClaveValida123"},
@@ -152,31 +165,24 @@ def test_ac1_002_semantica_accesibilidad_tipos_campo(fases):
                 },
             )
 
-            html = resp_get.content.decode("utf-8")
-            match_form = RE_FORM_INGRESO.search(html)
-            form_tag = match_form.group(1) if match_form else ""
-            form_html = match_form.group(2) if match_form else ""
-            match_hx_post = RE_HX_POST.search(form_tag)
-            match_csrf = RE_INPUT_CSRF.search(form_html)
-            csrf_tag = match_csrf.group(0) if match_csrf else ""
-            match_csrf_val = RE_VALUE.search(csrf_tag)
-            tiene_boton_submit = any(
-                RE_TYPE_SUBMIT.search(attrs) and " ".join(texto.split()) == "Iniciar sesión"
-                for attrs, texto in RE_BOTONES.findall(form_html)
-            )
-
         with fases.verificacion():
             assert resp_get.status_code == 200
-            assert match_form is not None
-            assert match_hx_post is not None
-            assert match_hx_post.group(1) == url
-            assert RE_HX_TARGET.search(form_tag) is not None
-            assert RE_HX_SWAP.search(form_tag) is not None
-            assert match_csrf is not None
-            assert RE_TYPE_HIDDEN.search(csrf_tag) is not None
-            assert match_csrf_val is not None
-            assert bool(match_csrf_val.group(1))
-            assert tiene_boton_submit
+            form = next((f for f in estructura["formularios"] if f["attrs"].get("id") == "ingreso"), None)
+            assert form is not None
+            assert form["attrs"].get("hx-post") == url
+            assert form["attrs"].get("hx-target") == "#ingreso"
+            assert form["attrs"].get("hx-swap") == "outerHTML"
+
+            input_csrf = next((inp for inp in form["inputs"] if inp.get("name") == "csrfmiddlewaretoken"), None)
+            assert input_csrf is not None
+            assert input_csrf.get("type") == "hidden"
+            assert bool(input_csrf.get("value"))
+
+            assert any(
+                b["attrs"].get("type") == "submit" and b["texto"] == "Iniciar sesión"
+                for b in form["botones"]
+            )
+
             assert resp_sin_token.status_code == 403
             assert resp_token_invalido.status_code == 403
             assert "_auth_user_id" not in cliente_csrf.session
@@ -199,38 +205,42 @@ def test_ac1_003_contrato_estructural_envio_formulario(fases):
             resp_login = client.get(url_login_heredado)
             resp_directo_next = client.get(f"{url_entrar}?next={destino_next}")
             resp_login_next = client.get(f"{url_login_heredado}?next={destino_next}", follow=True)
-
-            match_form_directo = RE_FORM_INGRESO.search(resp_directo_next.content.decode("utf-8"))
-            form_directo = match_form_directo.group(2) if match_form_directo else ""
-            match_next_directo = RE_INPUT_NEXT.search(form_directo)
-            next_directo = match_next_directo.group(0) if match_next_directo else ""
-            match_val_directo = RE_VALUE.search(next_directo)
-
-            match_form_heredado = RE_FORM_INGRESO.search(resp_login_next.content.decode("utf-8"))
-            form_heredado = match_form_heredado.group(2) if match_form_heredado else ""
-            match_next_heredado = RE_INPUT_NEXT.search(form_heredado)
-            next_heredado = match_next_heredado.group(0) if match_next_heredado else ""
-            match_val_heredado = RE_VALUE.search(next_heredado)
+            estructura_directo = _extraer_estructura(resp_directo_next.content.decode("utf-8"))
+            estructura_heredado = _extraer_estructura(resp_login_next.content.decode("utf-8"))
 
         with fases.verificacion():
             assert resp_login.status_code in (301, 302)
             assert resp_login["Location"] == url_entrar
 
             assert resp_directo_next.status_code == 200
-            assert match_form_directo is not None
-            assert match_next_directo is not None
-            assert RE_TYPE_HIDDEN.search(next_directo) is not None
-            assert match_val_directo is not None
-            assert match_val_directo.group(1) == destino_next
+            form_directo = next(
+                (f for f in estructura_directo["formularios"] if f["attrs"].get("id") == "ingreso"),
+                None,
+            )
+            assert form_directo is not None
+            input_next_directo = next(
+                (inp for inp in form_directo["inputs"] if inp.get("name") == "next"),
+                None,
+            )
+            assert input_next_directo is not None
+            assert input_next_directo.get("type") == "hidden"
+            assert input_next_directo.get("value") == destino_next
 
             assert resp_login_next.status_code == 200
             assert resp_login_next.redirect_chain, "Se esperaba redirección desde /login/."
             assert resp_login_next.redirect_chain[-1][0].startswith(url_entrar)
-            assert match_form_heredado is not None
-            assert match_next_heredado is not None, "La redirección desde /login/ perdió el parámetro ?next=."
-            assert RE_TYPE_HIDDEN.search(next_heredado) is not None
-            assert match_val_heredado is not None
-            assert match_val_heredado.group(1) == destino_next
+            form_heredado = next(
+                (f for f in estructura_heredado["formularios"] if f["attrs"].get("id") == "ingreso"),
+                None,
+            )
+            assert form_heredado is not None
+            input_next_heredado = next(
+                (inp for inp in form_heredado["inputs"] if inp.get("name") == "next"),
+                None,
+            )
+            assert input_next_heredado is not None, "La redirección desde /login/ perdió el parámetro ?next=."
+            assert input_next_heredado.get("type") == "hidden"
+            assert input_next_heredado.get("value") == destino_next
     finally:
         with fases.teardown():
             pass
@@ -255,27 +265,26 @@ def test_ac1_004_ruta_heredada_y_preservacion_next(fases):
                 url,
                 {"username": usuario.email, "password": "ClaveIncorrecta"},
             )
-            html = response.content.decode("utf-8")
-            match_form = RE_FORM_INGRESO.search(html)
-            form_html = match_form.group(2) if match_form else ""
-
-            match_input_user = RE_INPUT_USER.search(form_html)
-            input_user = match_input_user.group(0) if match_input_user else ""
-            match_val_user = RE_VALUE.search(input_user)
-
-            match_input_pass = RE_INPUT_PASS.search(form_html)
-            input_pass = match_input_pass.group(0) if match_input_pass else ""
+            estructura = _extraer_estructura(response.content.decode("utf-8"))
 
         with fases.verificacion():
             assert response.status_code == 200
-            assert RE_ERROR_CON_TEXTO.search(html) is not None, "Se esperaba un mensaje de error al re-renderizar tras fallo."
-            assert match_form is not None
-            assert match_input_user is not None
-            assert match_val_user is not None
-            assert match_val_user.group(1) == usuario.email
-            assert RE_AUTOFOCUS.search(input_user) is None
-            assert match_input_pass is not None
-            assert RE_AUTOFOCUS.search(input_pass) is not None
+            assert any(
+                "error" in p["attrs"].get("class", "").split() and p["texto"]
+                for p in estructura["parrafos"]
+            ), "Se esperaba un mensaje de error al re-renderizar tras fallo."
+
+            form = next((f for f in estructura["formularios"] if f["attrs"].get("id") == "ingreso"), None)
+            assert form is not None
+
+            input_user = next((inp for inp in form["inputs"] if inp.get("name") == "username"), None)
+            assert input_user is not None
+            assert input_user.get("value") == usuario.email
+            assert "autofocus" not in input_user
+
+            input_pass = next((inp for inp in form["inputs"] if inp.get("name") == "password"), None)
+            assert input_pass is not None
+            assert "autofocus" in input_pass
     finally:
         with fases.teardown():
             pass
