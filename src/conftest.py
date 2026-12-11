@@ -1,12 +1,16 @@
 import csv
-import pytest
-import tracemalloc
-import subprocess
 import re
+import subprocess
+import time
+import tracemalloc
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
+
+import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+
 
 def get_git_revision_hash():
     try:
@@ -14,11 +18,127 @@ def get_git_revision_hash():
     except Exception:
         return ''
 
+
 # Política de reemplazo: Cantidad máxima de filas (tests) a conservar en el historial
 MAX_RESULTADOS = 1000
 
 # Diccionario para ir consolidando los resultados por cada test a través de sus fases
 resultados_pruebas = {}
+
+# ---------------------------------------------------------------------------
+# Medición directa de fixtures de función (excluye costos de sesión/módulo)
+# ---------------------------------------------------------------------------
+_estado_entorno = {
+    'item_actual': None,
+    'profundidad_setup': 0,
+    't0_setup': None,
+    'profundidad_teardown': 0,
+    't0_teardown': None,
+}
+
+
+@pytest.hookimpl(tryfirst=True, hookwrapper=True)
+def pytest_runtest_setup(item):
+    """Inicializa el acumulador de tiempo de fixtures de función para la fase setup."""
+    item._duracion_function_setup = 0.0
+    _estado_entorno['item_actual'] = item
+    _estado_entorno['profundidad_setup'] = 0
+    _estado_entorno['t0_setup'] = None
+    try:
+        yield
+    finally:
+        _estado_entorno['item_actual'] = None
+
+
+@pytest.hookimpl(tryfirst=True, hookwrapper=True)
+def pytest_runtest_teardown(item, nextitem):
+    """Inicializa el acumulador de tiempo de fixtures de función para la fase teardown."""
+    item._duracion_function_teardown = 0.0
+    _estado_entorno['item_actual'] = item
+    _estado_entorno['profundidad_teardown'] = 0
+    _estado_entorno['t0_teardown'] = None
+    try:
+        yield
+    finally:
+        _estado_entorno['item_actual'] = None
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_fixture_setup(fixturedef, request):
+    """
+    Mide setup y teardown únicamente de las fixtures con scope='function'.
+    Al medir en positivo, las fixtures de sesión/módulo (como django_db_setup
+    y preparar_entorno_pruebas) quedan excluidas incluso si este conftest.py
+    vive en un subdirectorio respecto a pytest.ini.
+    """
+    es_funcion = fixturedef.scope == 'function'
+    item = _estado_entorno['item_actual']
+    medir_setup = es_funcion and item is not None
+
+    iniciado = [False]
+
+    def _inicio_teardown():
+        if _estado_entorno['item_actual'] is None:
+            return
+        if _estado_entorno['profundidad_teardown'] == 0:
+            _estado_entorno['t0_teardown'] = time.perf_counter()
+        _estado_entorno['profundidad_teardown'] += 1
+        iniciado[0] = True
+
+    def _fin_teardown():
+        if not iniciado[0]:
+            return
+        _estado_entorno['profundidad_teardown'] -= 1
+        if _estado_entorno['profundidad_teardown'] == 0:
+            item_td = _estado_entorno['item_actual']
+            t0_td = _estado_entorno['t0_teardown']
+            _estado_entorno['t0_teardown'] = None
+            if item_td is not None and t0_td is not None:
+                item_td._duracion_function_teardown += time.perf_counter() - t0_td
+
+    if es_funcion:
+        # Registrado antes del yield: por orden LIFO corre DESPUÉS del teardown real de la fixture.
+        request.addfinalizer(_fin_teardown)
+
+    if medir_setup:
+        if _estado_entorno['profundidad_setup'] == 0:
+            _estado_entorno['t0_setup'] = time.perf_counter()
+        _estado_entorno['profundidad_setup'] += 1
+
+    try:
+        yield
+    finally:
+        if es_funcion:
+            # Registrado después del yield: por orden LIFO corre ANTES del teardown real de la fixture.
+            request.addfinalizer(_inicio_teardown)
+
+        if medir_setup:
+            _estado_entorno['profundidad_setup'] -= 1
+            if _estado_entorno['profundidad_setup'] == 0:
+                t0_s = _estado_entorno['t0_setup']
+                _estado_entorno['t0_setup'] = None
+                if t0_s is not None:
+                    item._duracion_function_setup += time.perf_counter() - t0_s
+
+
+@pytest.fixture(scope="session", autouse=True)
+def preparar_entorno_pruebas(django_db_setup):
+    """
+    Inicializa el entorno una sola vez por sesión antes del primer test:
+    - Ejecuta django_db_setup (creación de BD y migraciones).
+    - Precalienta URLs, middlewares y motores de templates de Django para evitar
+      que el primer test pague la carga perezosa en Call y en tracemalloc.
+    """
+    from django.template import engines
+    from django.test.client import ClientHandler
+    from django.urls import get_resolver
+
+    resolver = get_resolver()
+    _ = resolver.url_patterns
+    _ = resolver.reverse_dict
+
+    ClientHandler().load_middleware()
+    engines.all()
 
 def obtener_archivo_csv(marcadores_str):
     """
@@ -35,10 +155,48 @@ def obtener_archivo_csv(marcadores_str):
         return f'1-us-{numero:02d}.csv'
     return 'otros.csv'
 
+
+class FasesTest:
+    """
+    Delimita setup, call y teardown dentro del cuerpo de un test para que cada
+    caso sea autocontenido y editable in situ, conservando la separación real
+    de duracion_setup, duracion_call y duracion_teardown en el CSV.
+    """
+
+    def __init__(self):
+        self.duraciones = {'setup': 0.0, 'call': 0.0, 'teardown': 0.0}
+        self.usado = False
+
+    @contextmanager
+    def _medir(self, nombre):
+        self.usado = True
+        t0 = time.perf_counter()
+        try:
+            yield
+        finally:
+            self.duraciones[nombre] += time.perf_counter() - t0
+
+    def setup(self):
+        return self._medir('setup')
+
+    def call(self):
+        return self._medir('call')
+
+    def teardown(self):
+        return self._medir('teardown')
+
+
+@pytest.fixture
+def fases(request):
+    tracker = FasesTest()
+    request.node._fases_test = tracker
+    return tracker
+
+
 @pytest.fixture(autouse=True)
 def recolectar_metricas(request, db):
     """
-    Fixture invisible que envuelve cada test. Inicia el rastreo de memoria 
+    Fixture invisible que envuelve cada test. Inicia el rastreo de memoria
     y captura las consultas SQL efectuadas durante la prueba.
     """
     tracemalloc.start()
@@ -77,10 +235,13 @@ def recolectar_metricas(request, db):
         'memoria_final_mb': round(current / (1024 * 1024), 3)
     }
 
+
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
 def pytest_runtest_makereport(item, call):
     """
-    Atrapa el resultado de la prueba.
+    Atrapa el resultado de la prueba y consolida tiempos de setup/call/teardown
+    (combinando las fixtures de función de pytest con los bloques `fases` del test,
+    excluyendo fixtures de sesión/módulo como django_db_setup).
     """
     outcome = yield
     reporte = outcome.get_result()
@@ -89,10 +250,6 @@ def pytest_runtest_makereport(item, call):
 
     if nodeid not in resultados_pruebas:
         marcadores = [m.name for m in item.iter_markers() if not m.name.startswith('_')]
-        # NOTA: la descripción del test ya NO se captura aquí.
-        # Ahora vive en el .md de la historia de usuario, en la sección
-        # "## Descripciones de Implementación". La herramienta qa-metricas.html
-        # la lee de ahí. El CSV ya no contiene 'descripcion_test'.
         resultados_pruebas[nodeid] = {
             'fecha_ejecucion': datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             'modulo_archivo': item.fspath.basename,
@@ -104,7 +261,6 @@ def pytest_runtest_makereport(item, call):
             'duracion_setup': 0.0,
             'duracion_call': 0.0,
             'duracion_teardown': 0.0,
-            'duracion_total': 0.0,
             'consultas_db': 0,
             'consultas_lectura': 0,
             'consultas_escritura': 0,
@@ -117,13 +273,26 @@ def pytest_runtest_makereport(item, call):
         }
 
     registro = resultados_pruebas[nodeid]
+    d_py = item.__dict__.setdefault('_duracion_pytest', {'setup': 0.0, 'call': 0.0, 'teardown': 0.0})
+    tracker = getattr(item, '_fases_test', None)
 
     if reporte.when == 'setup':
-        registro['duracion_setup'] = round(reporte.duration, 4)
+        d_py['setup'] = getattr(item, '_duracion_function_setup', 0.0)
+        registro['duracion_setup'] = round(d_py['setup'], 4)
     elif reporte.when == 'call':
-        registro['duracion_call'] = round(reporte.duration, 4)
+        d_py['call'] = reporte.duration
+        if tracker and tracker.usado:
+            extra_setup = tracker.duraciones['setup']
+            extra_teardown = tracker.duraciones['teardown']
+            registro['duracion_setup'] = round(d_py['setup'] + extra_setup, 4)
+            registro['duracion_call'] = round(max(0.0, d_py['call'] - extra_setup - extra_teardown), 4)
+            registro['duracion_teardown'] = round(d_py['teardown'] + extra_teardown, 4)
+        else:
+            registro['duracion_call'] = round(d_py['call'], 4)
     elif reporte.when == 'teardown':
-        registro['duracion_teardown'] = round(reporte.duration, 4)
+        d_py['teardown'] = getattr(item, '_duracion_function_teardown', 0.0)
+        extra_teardown = tracker.duraciones['teardown'] if (tracker and tracker.usado) else 0.0
+        registro['duracion_teardown'] = round(d_py['teardown'] + extra_teardown, 4)
 
         metricas = getattr(item, 'metricas_rendimiento', {})
         registro['consultas_db'] = metricas.get('consultas_db', 0)
@@ -136,10 +305,6 @@ def pytest_runtest_makereport(item, call):
         registro['memoria_peak_mb'] = metricas.get('memoria_peak_mb', 0.0)
         registro['memoria_final_mb'] = metricas.get('memoria_final_mb', 0.0)
 
-    registro['duracion_total'] = round(
-        registro['duracion_setup'] + registro['duracion_call'] + registro['duracion_teardown'], 4
-    )
-
     if reporte.outcome != 'passed':
         if registro['resultado_final'] != 'FAILED':
             registro['resultado_final'] = reporte.outcome.upper()
@@ -147,6 +312,7 @@ def pytest_runtest_makereport(item, call):
         if reporte.outcome == 'failed' and call.excinfo:
             error_str = str(call.excinfo.value).split('\n')[0]
             registro['mensaje_error'] = f"{call.excinfo.type.__name__}: {error_str}"
+
 
 def pytest_sessionfinish(session, exitstatus):
     """
@@ -158,15 +324,12 @@ def pytest_sessionfinish(session, exitstatus):
     directorio_destino = Path(__file__).parent.parent / "docs" / "tests"
     directorio_destino.mkdir(parents=True, exist_ok=True)
 
-    # NOTA: 'descripcion_test' se retiró de las columnas.
-    # Cualquier CSV antiguo que aún la contenga la ve descartada al releer.
     campos = [
         'fecha_ejecucion',
         'modulo_archivo',
         'nombre_caso_prueba',
         'resultado_final',
         'mensaje_error',
-        'duracion_total',
         'duracion_setup',
         'duracion_call',
         'duracion_teardown',
@@ -184,7 +347,6 @@ def pytest_sessionfinish(session, exitstatus):
         'git_version'
     ]
 
-    # Agrupar resultados por archivo destino
     agrupados = {}
     git_version = get_git_revision_hash()
 
@@ -195,7 +357,6 @@ def pytest_sessionfinish(session, exitstatus):
             agrupados[archivo] = []
         agrupados[archivo].append(resultado)
 
-    # Escribir los archivos
     for nombre_archivo, resultados in agrupados.items():
         csv_path = directorio_destino / nombre_archivo
 
@@ -207,11 +368,9 @@ def pytest_sessionfinish(session, exitstatus):
                 for fila in historial:
                     if 'git_version' not in fila:
                         fila['git_version'] = ''
-                    # Compatibilidad: descartar 'descripcion_test' de CSVs antiguos
-                    # (si no se descarta, DictWriter.writerows lanzaría ValueError
-                    # por keys fuera de fieldnames)
                     fila.pop('descripcion_test', None)
-
+                    fila.pop('duracion_total', None)
+                    
         historial.extend(resultados)
         historial = historial[-MAX_RESULTADOS:]
 
@@ -223,6 +382,7 @@ def pytest_sessionfinish(session, exitstatus):
             )
             escritor.writeheader()
             escritor.writerows(historial)
+
 
 # ---------------------------------------------------------------------------
 # Soporte para tests "pendientes de decisión"
