@@ -90,7 +90,7 @@
     - Existe un botón de envío `type="submit"`
     - con texto `"Iniciar sesión"`.
     - ===================
-    - Existe `<label for="username">
+    - Existe `<label for="username">`
     - con texto `"Correo electrónico"`
     - vinculado al `<input id="username" name="username">`
     - el cual posee `type="email"`
@@ -114,7 +114,7 @@
     - duracion_call: obj=0.02402, min=0.02313
 
 #### Notas:
-> Happy Path consolidado de AC1: verifica en una sola carga `GET` tanto la presencia visual de los elementos obligatorios como su semántica HTML y accesibilidad básica.
+>
 
 ### [AC1-002]
 > **Firma Implementación:** `test_ac1_002_semantica_accesibilidad_tipos_campo`
@@ -124,40 +124,46 @@
     - Cliente HTTP estándar (`client`)
     - sin sesión autenticada para inspeccionar el formulario renderizado.
     - ===================
-    - Cliente HTTP con validación CSRF estricta activada
-    - (`Client(enforce_csrf_checks=True)`)
+    - Cliente HTTP con validación CSRF estricta activada (`Client(enforce_csrf_checks=True)`)
     - sin sesión autenticada.
     - ===================
-    - Usuario registrado activo con rol `Solicitante`
-    - (`solicitante@uach.cl`, clave `"ClaveValida123"`).
+    - Grupo de rol `Solicitante` disponible en base de datos.
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveValida123"`)
+    - con rol `Solicitante` asignado.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Realizar `GET` a `/solicitante/entrar/` con `client`
-    - para inspeccionar el contrato estructural del `<form>`.
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Realizar una petición `GET` a `/solicitante/entrar/` con `client`
+    - y parsear la estructura HTML del formulario.
     - ===================
-    - Con el cliente CSRF estricto
-    - enviar `POST` a `/solicitante/entrar/`
-    - con `username="solicitante@uach.cl"`
-    - y `password="ClaveValida123"` **omitiendo** el token CSRF.
+    - Con el cliente CSRF estricto enviar `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y `password="ClaveValida123"` omitiendo el token CSRF.
     - ===================
-    - Con el cliente CSRF estricto
-    - enviar `POST` a `/solicitante/entrar/`
-    - con las mismas credenciales
-    - y un `csrfmiddlewaretoken` inválido/manipulado.
+    - Con el cliente CSRF estricto enviar `POST` a `/solicitante/entrar/` con las mismas credenciales y un `csrfmiddlewaretoken` inválido/manipulado.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - En el `GET` (`200 OK`), `<form id="ingreso">`
-    - está configurado para envío POST/HTMX hacia `/solicitante/entrar/`
-    - (`hx-post="/solicitante/entrar/"`, `hx-target="#ingreso"`, `hx-swap="outerHTML"`)
-    - incluye `<input type="hidden" name="csrfmiddlewaretoken" value="...">
-    - con valor no vacío y un botón `type="submit"` que habilita el envío con la tecla Enter.
+    - La respuesta `GET` retorna código HTTP `200 OK`.
+    - Existe el formulario de ingreso (`<form id="ingreso"...>`).
+    - El formulario envía por POST/HTMX hacia `/solicitante/entrar/` (`hx-post="/solicitante/entrar/"`).
+    - El objetivo HTMX apunta al propio formulario (`hx-target="#ingreso"`).
+    - El modo de intercambio HTMX reemplaza el formulario completo (`hx-swap="outerHTML"`).
     - ===================
-    - Ambos `POST` enviados con el cliente CSRF estricto (sin token y con token inválido) son rechazados por el servidor con HTTP `403 Forbidden`.
+    - Incluye `<input name="csrfmiddlewaretoken">` dentro del formulario
+    - con `type="hidden"`
+    - y atributo `value` no vacío.
+    - ===================
+    - Existe un botón de envío `type="submit"` que habilita el envío con la tecla Enter
+    - con texto `"Iniciar sesión"`.
+    - ===================
+    - El `POST` sin token CSRF es rechazado por el servidor con HTTP `403 Forbidden`.
+    - El `POST` con token CSRF inválido/manipulado es rechazado por el servidor con HTTP `403 Forbidden`.
     - En ninguno de los envíos rechazados se crea sesión autenticada (`"_auth_user_id"` ausente en la sesión del cliente).
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
     - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -172,18 +178,46 @@
 > **Firma Implementación:** `test_ac1_003_contrato_estructural_envio_formulario`
 
 1. **Setup (Precondiciones):**
-    - Cliente HTTP (`client`) sin sesión autenticada.
-    - Ruta de destino interna de prueba: `/solicitar/mis-solicitudes/`.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Ruta heredada de inicio de sesión `/login/`.
+    - Ruta de destino interna de prueba `/solicitar/mis-solicitudes/` resuelta dinámicamente.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
     - Realizar una petición `GET` a `/login/` sin seguir redirecciones.
-    - Realizar una petición `GET` a `/login/?next=/solicitar/mis-solicitudes/` siguiendo redirecciones (`follow=True`).
-    - Realizar una petición `GET` directa a `/solicitante/entrar/?next=/solicitar/mis-solicitudes/`.
+    - ===================
+    - Realizar una petición `GET` directa a `/solicitante/entrar/?next=/solicitar/mis-solicitudes/`
+    - y parsear la estructura HTML del formulario directo.
+    - ===================
+    - Realizar una petición `GET` a `/login/?next=/solicitar/mis-solicitudes/` siguiendo redirecciones (`follow=True`)
+    - y parsear la estructura HTML del formulario redirigido.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - `GET /login/` retorna redirección (`301` o `302`) cuya cabecera `Location` apunta a `/solicitante/entrar/`.
-    - `GET /login/?next=/solicitar/mis-solicitudes/` redirige hacia `/solicitante/entrar/` preservando el parámetro `next` y renderiza el campo oculto `<input type="hidden" name="next" value="/solicitar/mis-solicitudes/">`.
-    - `GET /solicitante/entrar/?next=/solicitar/mis-solicitudes/` retorna HTTP `200 OK` e incluye `<input type="hidden" name="next" value="/solicitar/mis-solicitudes/">` dentro del `<form>`.
+    - ===================
+    - `GET /login/` retorna redirección (`301` o `302`)
+    - cuya cabecera `Location` apunta a `/solicitante/entrar/`.
+    - ===================
+    - `GET /solicitante/entrar/?next=/solicitar/mis-solicitudes/` retorna código HTTP `200 OK`.
+    - Existe el formulario de ingreso (`<form id="ingreso"...>`) en la vista directa.
+    - Incluye `<input name="next">` dentro del formulario directo
+    - con `type="hidden"` en el formulario directo
+    - y `value="/solicitar/mis-solicitudes/"` en el formulario directo.
+    - ===================
+    - `GET /login/?next=/solicitar/mis-solicitudes/` retorna código HTTP `200 OK` tras seguir redirecciones.
+    - Existe una cadena de redirección desde `/login/` hacia `/solicitante/entrar/`.
+    - Existe el formulario de ingreso (`<form id="ingreso"...>`) tras la redirección.
+    - Incluye `<input name="next">` preservado tras la redirección
+    - con `type="hidden"` en el formulario redirigido
+    - y `value="/solicitar/mis-solicitudes/"` en el formulario redirigido.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
     - No requiere limpieza de estado (peticiones de solo lectura sin creación de datos ni sesión).
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -196,16 +230,38 @@
 > **Firma Implementación:** `test_ac1_004_ruta_heredada_y_preservacion_next`
 
 1. **Setup (Precondiciones):**
-    - Usuario registrado activo con rol `Solicitante` (`solicitante@uach.cl`, clave válida `"ClaveSegura123"`).
-    - Cliente HTTP (`client`) sin sesión autenticada.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Grupo de rol `Solicitante` disponible en base de datos.
+    - Usuario registrado activo (`solicitante@uach.cl`, clave válida `"ClaveSegura123"`)
+    - con rol `Solicitante` asignado.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Enviar `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y `password="ClaveIncorrecta"`.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Enviar `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y `password="ClaveIncorrecta"`
+    - y parsear la estructura HTML del formulario re-renderizado.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - La respuesta retorna HTTP `200 OK` re-renderizando el formulario de ingreso con el bloque de error.
-    - El campo `username` conserva el valor ingresado (`value="solicitante@uach.cl"`) y ya no posee el atributo `autofocus`.
-    - El campo `password` posee el atributo `autofocus` para trasladar el foco automáticamente tras el error.
+    - ===================
+    - La respuesta retorna código HTTP `200 OK`
+    - y muestra un bloque de error (`<p class="error">`) con texto no vacío.
+    - ===================
+    - Existe el formulario de ingreso (`<form id="ingreso"...>`).
+    - ===================
+    - Existe el campo `<input id="username" name="username">` en el formulario
+    - conserva el valor ingresado (`value="solicitante@uach.cl"`)
+    - y ya no posee el atributo `autofocus`.
+    - ===================
+    - Existe el campo `<input id="password" name="password">` en el formulario
+    - y posee el atributo `autofocus` para trasladar el foco automáticamente tras el error.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
     - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**

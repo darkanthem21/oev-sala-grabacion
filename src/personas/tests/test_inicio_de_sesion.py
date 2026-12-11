@@ -135,160 +135,235 @@ def test_ac1_001_visualizar_formulario(fases):
 def test_ac1_002_semantica_accesibilidad_tipos_campo(fases):
     """[AC1-002] Contrato de envío POST/HTMX y rechazo HTTP 403 por protección CSRF activa."""
     with fases.setup():
+        # Cliente HTTP estándar (`client`)
         client = Client()
+        # sin sesión autenticada para inspeccionar el formulario renderizado.
         client.cookies.clear()
+
+        # Cliente HTTP con validación CSRF estricta activada (`Client(enforce_csrf_checks=True)`)
         cliente_csrf = Client(enforce_csrf_checks=True)
+        # sin sesión autenticada.
         cliente_csrf.cookies.clear()
-        url = reverse("login_solicitante")
+
+        # Grupo de rol `Solicitante` disponible en base de datos.
         grupo, _ = Group.objects.get_or_create(name=Rol.SOLICITANTE)
+        # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveValida123"`)
         usuario = Usuario.objects.create_user(
-            email="solicitante.csrf@uach.cl",
+            email="solicitante@uach.cl",
             password="ClaveValida123",
         )
+        # con rol `Solicitante` asignado.
         usuario.groups.add(grupo)
 
     try:
         with fases.ejecucion():
+            # Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+            url = reverse("login_solicitante")
+            # Realizar una petición `GET` a `/solicitante/entrar/` con `client`
             resp_get = client.get(url)
+            # y parsear la estructura HTML del formulario.
             estructura = _extraer_estructura(resp_get.content.decode("utf-8"))
+
+            # Con el cliente CSRF estricto enviar `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y `password="ClaveValida123"` omitiendo el token CSRF.
             resp_sin_token = cliente_csrf.post(
                 url,
-                {"username": usuario.email, "password": "ClaveValida123"},
+                {"username": "solicitante@uach.cl", "password": "ClaveValida123"},
             )
+
+            # Con el cliente CSRF estricto enviar `POST` a `/solicitante/entrar/` con las mismas credenciales y un `csrfmiddlewaretoken` inválido/manipulado.
             resp_token_invalido = cliente_csrf.post(
                 url,
                 {
-                    "username": usuario.email,
+                    "username": "solicitante@uach.cl",
                     "password": "ClaveValida123",
                     "csrfmiddlewaretoken": "token-invalido-manipulado",
                 },
             )
 
         with fases.verificacion():
+            # La respuesta `GET` retorna código HTTP `200 OK`.
             assert resp_get.status_code == 200
+            # Existe el formulario de ingreso (`<form id="ingreso"...>`).
             form = next((f for f in estructura["formularios"] if f["attrs"].get("id") == "ingreso"), None)
             assert form is not None
-            assert form["attrs"].get("hx-post") == url
-            assert form["attrs"].get("hx-target") == f"#{form['attrs']['id']}"
+            # El formulario envía por POST/HTMX hacia `/solicitante/entrar/` (`hx-post="/solicitante/entrar/"`).
+            assert form["attrs"].get("hx-post") == "/solicitante/entrar/"
+            # El objetivo HTMX apunta al propio formulario (`hx-target="#ingreso"`).
+            assert form["attrs"].get("hx-target") == "#ingreso"
+            # El modo de intercambio HTMX reemplaza el formulario completo (`hx-swap="outerHTML"`).
             assert form["attrs"].get("hx-swap") == "outerHTML"
 
+            # Incluye `<input name="csrfmiddlewaretoken">` dentro del formulario
             input_csrf = next((inp for inp in form["inputs"] if inp.get("name") == "csrfmiddlewaretoken"), None)
             assert input_csrf is not None
+            # con `type="hidden"`
             assert input_csrf.get("type") == "hidden"
+            # y atributo `value` no vacío.
             assert bool(input_csrf.get("value"))
 
-            assert any(
-                b["attrs"].get("type") == "submit" and b["texto"] == "Iniciar sesión"
-                for b in form["botones"]
-            )
+            # Existe un botón de envío `type="submit"` que habilita el envío con la tecla Enter
+            botones_submit = [b for b in form["botones"] if b["attrs"].get("type") == "submit"]
+            assert len(botones_submit) == 1
+            # con texto `"Iniciar sesión"`.
+            assert botones_submit[0]["texto"] == "Iniciar sesión"
 
+            # El `POST` sin token CSRF es rechazado por el servidor con HTTP `403 Forbidden`.
             assert resp_sin_token.status_code == 403
+            # El `POST` con token CSRF inválido/manipulado es rechazado por el servidor con HTTP `403 Forbidden`.
             assert resp_token_invalido.status_code == 403
+            # En ninguno de los envíos rechazados se crea sesión autenticada (`"_auth_user_id"` ausente en la sesión del cliente).
             assert "_auth_user_id" not in cliente_csrf.session
     finally:
         with fases.teardown():
+            # Reversión transaccional automática de la base de datos por `pytest-django`.
             pass
 
 
 def test_ac1_003_contrato_estructural_envio_formulario(fases):
     """[AC1-003] Redirección desde /login/ hacia /solicitante/entrar/ preservando ?next=."""
     with fases.setup():
+        # Cliente HTTP (`client`)
         client = Client()
+        # sin sesión autenticada.
         client.cookies.clear()
+
+        # Ruta heredada de inicio de sesión `/login/`.
         url_login_heredado = "/login/"
-        url_entrar = reverse("login_solicitante")
+        # Ruta de destino interna de prueba `/solicitar/mis-solicitudes/` resuelta dinámicamente.
         destino_next = reverse("mis_solicitudes")
 
     try:
         with fases.ejecucion():
+            # Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+            url_entrar = reverse("login_solicitante")
+            # Realizar una petición `GET` a `/login/` sin seguir redirecciones.
             resp_login = client.get(url_login_heredado)
+
+            # Realizar una petición `GET` directa a `/solicitante/entrar/?next=/solicitar/mis-solicitudes/`
             resp_directo_next = client.get(f"{url_entrar}?next={destino_next}")
-            resp_login_next = client.get(f"{url_login_heredado}?next={destino_next}", follow=True)
+            # y parsear la estructura HTML del formulario directo.
             estructura_directo = _extraer_estructura(resp_directo_next.content.decode("utf-8"))
+
+            # Realizar una petición `GET` a `/login/?next=/solicitar/mis-solicitudes/` siguiendo redirecciones (`follow=True`)
+            resp_login_next = client.get(f"{url_login_heredado}?next={destino_next}", follow=True)
+            # y parsear la estructura HTML del formulario redirigido.
             estructura_heredado = _extraer_estructura(resp_login_next.content.decode("utf-8"))
 
         with fases.verificacion():
+            # `GET /login/` retorna redirección (`301` o `302`)
             assert resp_login.status_code in (301, 302)
-            assert resp_login["Location"] == url_entrar
+            # cuya cabecera `Location` apunta a `/solicitante/entrar/`.
+            assert resp_login["Location"] == "/solicitante/entrar/"
 
+            # `GET /solicitante/entrar/?next=/solicitar/mis-solicitudes/` retorna código HTTP `200 OK`.
             assert resp_directo_next.status_code == 200
+            # Existe el formulario de ingreso (`<form id="ingreso"...>`) en la vista directa.
             form_directo = next(
                 (f for f in estructura_directo["formularios"] if f["attrs"].get("id") == "ingreso"),
                 None,
             )
             assert form_directo is not None
+            # Incluye `<input name="next">` dentro del formulario directo
             input_next_directo = next(
                 (inp for inp in form_directo["inputs"] if inp.get("name") == "next"),
                 None,
             )
             assert input_next_directo is not None
+            # con `type="hidden"` en el formulario directo
             assert input_next_directo.get("type") == "hidden"
-            assert input_next_directo.get("value") == destino_next
+            # y `value="/solicitar/mis-solicitudes/"` en el formulario directo.
+            assert input_next_directo.get("value") == "/solicitar/mis-solicitudes/"
 
+            # `GET /login/?next=/solicitar/mis-solicitudes/` retorna código HTTP `200 OK` tras seguir redirecciones.
             assert resp_login_next.status_code == 200
+            # Existe una cadena de redirección desde `/login/` hacia `/solicitante/entrar/`.
             assert resp_login_next.redirect_chain, "Se esperaba redirección desde /login/."
-            assert resp_login_next.redirect_chain[-1][0].startswith(url_entrar)
+            assert resp_login_next.redirect_chain[-1][0].startswith("/solicitante/entrar/")
+            # Existe el formulario de ingreso (`<form id="ingreso"...>`) tras la redirección.
             form_heredado = next(
                 (f for f in estructura_heredado["formularios"] if f["attrs"].get("id") == "ingreso"),
                 None,
             )
             assert form_heredado is not None
+            # Incluye `<input name="next">` preservado tras la redirección
             input_next_heredado = next(
                 (inp for inp in form_heredado["inputs"] if inp.get("name") == "next"),
                 None,
             )
             assert input_next_heredado is not None, "La redirección desde /login/ perdió el parámetro ?next=."
+            # con `type="hidden"` en el formulario redirigido
             assert input_next_heredado.get("type") == "hidden"
-            assert input_next_heredado.get("value") == destino_next
+            # y `value="/solicitar/mis-solicitudes/"` en el formulario redirigido.
+            assert input_next_heredado.get("value") == "/solicitar/mis-solicitudes/"
     finally:
         with fases.teardown():
+            # No requiere limpieza de estado (peticiones de solo lectura sin creación de datos ni sesión).
             pass
 
 
 def test_ac1_004_ruta_heredada_y_preservacion_next(fases):
     """[AC1-004] Conservación del correo y traslado del foco a la contraseña tras error."""
     with fases.setup():
+        # Cliente HTTP (`client`)
         client = Client()
+        # sin sesión autenticada.
         client.cookies.clear()
-        url = reverse("login_solicitante")
+
+        # Grupo de rol `Solicitante` disponible en base de datos.
         grupo, _ = Group.objects.get_or_create(name=Rol.SOLICITANTE)
+        # Usuario registrado activo (`solicitante@uach.cl`, clave válida `"ClaveSegura123"`)
         usuario = Usuario.objects.create_user(
-            email="solicitante.error@uach.cl",
+            email="solicitante@uach.cl",
             password="ClaveSegura123",
         )
+        # con rol `Solicitante` asignado.
         usuario.groups.add(grupo)
 
     try:
         with fases.ejecucion():
+            # Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+            url = reverse("login_solicitante")
+            # Enviar `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y `password="ClaveIncorrecta"`
             response = client.post(
                 url,
-                {"username": usuario.email, "password": "ClaveIncorrecta"},
+                {"username": "solicitante@uach.cl", "password": "ClaveIncorrecta"},
             )
+            # y parsear la estructura HTML del formulario re-renderizado.
             estructura = _extraer_estructura(response.content.decode("utf-8"))
 
         with fases.verificacion():
+            # La respuesta retorna código HTTP `200 OK`
             assert response.status_code == 200
+            # y muestra un bloque de error (`<p class="error">`) con texto no vacío.
             assert any(
                 "error" in p["attrs"].get("class", "").split() and p["texto"]
                 for p in estructura["parrafos"]
             ), "Se esperaba un mensaje de error al re-renderizar tras fallo."
 
+            # Existe el formulario de ingreso (`<form id="ingreso"...>`).
             form = next((f for f in estructura["formularios"] if f["attrs"].get("id") == "ingreso"), None)
             assert form is not None
 
+            # Existe el campo `<input id="username" name="username">` en el formulario
             input_user = next((inp for inp in form["inputs"] if inp.get("id") == "username"), None)
             assert input_user is not None
             assert input_user.get("name") == "username"
-            assert input_user.get("value") == usuario.email
+            # conserva el valor ingresado (`value="solicitante@uach.cl"`)
+            assert input_user.get("value") == "solicitante@uach.cl"
+            # y ya no posee el atributo `autofocus`.
             assert "autofocus" not in input_user
 
+            # Existe el campo `<input id="password" name="password">` en el formulario
             input_pass = next((inp for inp in form["inputs"] if inp.get("id") == "password"), None)
             assert input_pass is not None
             assert input_pass.get("name") == "password"
+            # y posee el atributo `autofocus` para trasladar el foco automáticamente tras el error.
             assert "autofocus" in input_pass
     finally:
         with fases.teardown():
+            # Reversión transaccional automática de la base de datos por `pytest-django`.
             pass
+
 
 def test_ac2_001_enmascaramiento_por_defecto_contrasena(fases):
     """[AC2-001] Enmascaramiento por defecto del campo de contraseña (Happy Path: input renderizado como `type="password"` y sin valor precargado)."""
