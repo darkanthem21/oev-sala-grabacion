@@ -110,6 +110,9 @@
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
     - Ninguna.
+7. **Ajustes de gráficos (Parámetros manuales):**
+    - duracion_ejecucion: max=0.01595
+    - memoria_peak_mb: max=0.1982
 
 #### Notas:
 >

@@ -25,101 +25,6 @@ MAX_RESULTADOS = 1000
 # Diccionario para ir consolidando los resultados por cada test a través de sus fases
 resultados_pruebas = {}
 
-# ---------------------------------------------------------------------------
-# Medición directa de fixtures de función (excluye costos de sesión/módulo)
-# ---------------------------------------------------------------------------
-_estado_entorno = {
-    'item_actual': None,
-    'profundidad_setup': 0,
-    't0_setup': None,
-    'profundidad_teardown': 0,
-    't0_teardown': None,
-}
-
-
-@pytest.hookimpl(tryfirst=True, hookwrapper=True)
-def pytest_runtest_setup(item):
-    """Inicializa el acumulador de tiempo de fixtures de función para la fase setup."""
-    item._duracion_function_setup = 0.0
-    _estado_entorno['item_actual'] = item
-    _estado_entorno['profundidad_setup'] = 0
-    _estado_entorno['t0_setup'] = None
-    try:
-        yield
-    finally:
-        _estado_entorno['item_actual'] = None
-
-
-@pytest.hookimpl(tryfirst=True, hookwrapper=True)
-def pytest_runtest_teardown(item, nextitem):
-    """Inicializa el acumulador de tiempo de fixtures de función para la fase teardown."""
-    item._duracion_function_teardown = 0.0
-    _estado_entorno['item_actual'] = item
-    _estado_entorno['profundidad_teardown'] = 0
-    _estado_entorno['t0_teardown'] = None
-    try:
-        yield
-    finally:
-        _estado_entorno['item_actual'] = None
-
-
-@pytest.hookimpl(hookwrapper=True)
-def pytest_fixture_setup(fixturedef, request):
-    """
-    Mide setup y teardown únicamente de las fixtures con scope='function'.
-    Al medir en positivo, las fixtures de sesión/módulo (como django_db_setup
-    y preparar_entorno_pruebas) quedan excluidas incluso si este conftest.py
-    vive en un subdirectorio respecto a pytest.ini.
-    """
-    es_funcion = fixturedef.scope == 'function'
-    item = _estado_entorno['item_actual']
-    medir_setup = es_funcion and item is not None
-
-    iniciado = [False]
-
-    def _inicio_teardown():
-        if _estado_entorno['item_actual'] is None:
-            return
-        if _estado_entorno['profundidad_teardown'] == 0:
-            _estado_entorno['t0_teardown'] = time.perf_counter()
-        _estado_entorno['profundidad_teardown'] += 1
-        iniciado[0] = True
-
-    def _fin_teardown():
-        if not iniciado[0]:
-            return
-        _estado_entorno['profundidad_teardown'] -= 1
-        if _estado_entorno['profundidad_teardown'] == 0:
-            item_td = _estado_entorno['item_actual']
-            t0_td = _estado_entorno['t0_teardown']
-            _estado_entorno['t0_teardown'] = None
-            if item_td is not None and t0_td is not None:
-                item_td._duracion_function_teardown += time.perf_counter() - t0_td
-
-    if es_funcion:
-        # Registrado antes del yield: por orden LIFO corre DESPUÉS del teardown real de la fixture.
-        request.addfinalizer(_fin_teardown)
-
-    if medir_setup:
-        if _estado_entorno['profundidad_setup'] == 0:
-            _estado_entorno['t0_setup'] = time.perf_counter()
-        _estado_entorno['profundidad_setup'] += 1
-
-    try:
-        yield
-    finally:
-        if es_funcion:
-            # Registrado después del yield: por orden LIFO corre ANTES del teardown real de la fixture.
-            request.addfinalizer(_inicio_teardown)
-
-        if medir_setup:
-            _estado_entorno['profundidad_setup'] -= 1
-            if _estado_entorno['profundidad_setup'] == 0:
-                t0_s = _estado_entorno['t0_setup']
-                _estado_entorno['t0_setup'] = None
-                if t0_s is not None:
-                    item._duracion_function_setup += time.perf_counter() - t0_s
-
 
 @pytest.fixture(scope="session", autouse=True)
 def preparar_entorno_pruebas(django_db_setup):
@@ -159,16 +64,14 @@ def obtener_archivo_csv(marcadores_str):
 class FasesTest:
     """
     Delimita setup, ejecucion, verificacion y teardown dentro del cuerpo de un
-    test para que cada caso sea autocontenido y editable in situ, conservando
-    la separación real de las cuatro fases en el CSV.
+    test para que cada caso sea autocontenido y editable in situ, aislando la
+    medición de tiempo y consultas SQL a la fase de ejecución.
     """
 
     def __init__(self):
         self.duraciones = {
-            'setup': 0.0,
             'ejecucion': 0.0,
             'verificacion': 0.0,
-            'teardown': 0.0,
         }
         self.consultas_ejecucion = []
         self._profundidad_ejecucion = 0
@@ -181,7 +84,8 @@ class FasesTest:
         try:
             yield
         finally:
-            self.duraciones[nombre] += time.perf_counter() - t0
+            if nombre in self.duraciones:
+                self.duraciones[nombre] += time.perf_counter() - t0
 
     def setup(self):
         return self._medir('setup')
@@ -282,10 +186,8 @@ def pytest_runtest_makereport(item, call):
             'marcadores': ", ".join(marcadores),
             'resultado_final': 'PASSED',
             'mensaje_error': '',
-            'duracion_setup': 0.0,
             'duracion_ejecucion': 0.0,
             'duracion_verificacion': 0.0,
-            'duracion_teardown': 0.0,
             'consultas_db': 0,
             'consultas_lectura': 0,
             'consultas_escritura': 0,
@@ -298,29 +200,16 @@ def pytest_runtest_makereport(item, call):
         }
 
     registro = resultados_pruebas[nodeid]
-    d_py = item.__dict__.setdefault('_duracion_pytest', {'setup': 0.0, 'call': 0.0, 'teardown': 0.0})
     tracker = getattr(item, '_fases_test', None)
 
-    if reporte.when == 'setup':
-        d_py['setup'] = getattr(item, '_duracion_function_setup', 0.0)
-        registro['duracion_setup'] = round(d_py['setup'], 4)
-    elif reporte.when == 'call':
-        d_py['call'] = reporte.duration
+    if reporte.when == 'call':
         if tracker and tracker.usado:
-            extra_setup = tracker.duraciones['setup']
-            extra_teardown = tracker.duraciones['teardown']
-            registro['duracion_setup'] = round(d_py['setup'] + extra_setup, 4)
             registro['duracion_ejecucion'] = round(tracker.duraciones['ejecucion'], 4)
             registro['duracion_verificacion'] = round(tracker.duraciones['verificacion'], 4)
-            registro['duracion_teardown'] = round(d_py['teardown'] + extra_teardown, 4)
         else:
-            registro['duracion_ejecucion'] = round(d_py['call'], 4)
+            registro['duracion_ejecucion'] = round(reporte.duration, 4)
             registro['duracion_verificacion'] = 0.0
     elif reporte.when == 'teardown':
-        d_py['teardown'] = getattr(item, '_duracion_function_teardown', 0.0)
-        extra_teardown = tracker.duraciones['teardown'] if (tracker and tracker.usado) else 0.0
-        registro['duracion_teardown'] = round(d_py['teardown'] + extra_teardown, 4)
-
         metricas = getattr(item, 'metricas_rendimiento', {})
         registro['consultas_db'] = metricas.get('consultas_db', 0)
         registro['consultas_lectura'] = metricas.get('consultas_lectura', 0)
@@ -357,10 +246,8 @@ def pytest_sessionfinish(session, exitstatus):
         'nombre_caso_prueba',
         'resultado_final',
         'mensaje_error',
-        'duracion_setup',
         'duracion_ejecucion',
         'duracion_verificacion',
-        'duracion_teardown',
         'consultas_db',
         'consultas_lectura',
         'consultas_escritura',
