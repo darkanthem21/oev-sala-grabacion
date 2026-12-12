@@ -1,5 +1,6 @@
 import csv
 import gc
+import os
 import re
 import subprocess
 import time
@@ -22,6 +23,10 @@ def get_git_revision_hash():
 
 # Política de reemplazo: Cantidad máxima de filas (tests) a conservar en el historial
 MAX_RESULTADOS = 1000
+
+# tracemalloc encarece cada asignación: con él activo los tiempos salen inflados.
+# El runner QA lo pide solo en una repetición (QA_MEMORIA=0 en las demás).
+MEDIR_MEMORIA = os.environ.get("QA_MEMORIA", "1") == "1"
 
 # Diccionario para ir consolidando los resultados por cada test a través de sus fases
 resultados_pruebas = {}
@@ -136,13 +141,16 @@ def recolectar_metricas(request, db):
     y captura las consultas SQL efectuadas durante la prueba.
     """
     gc.collect()
-    tracemalloc.start()
+    if MEDIR_MEMORIA:
+        tracemalloc.start()
     with CaptureQueriesContext(connection) as ctx:
         yield  # Aquí se ejecuta el test real
 
     gc.collect()
-    current, peak = tracemalloc.get_traced_memory()
-    tracemalloc.stop()
+    current = peak = 0
+    if MEDIR_MEMORIA:
+        current, peak = tracemalloc.get_traced_memory()
+        tracemalloc.stop()
 
     tracker = getattr(request.node, '_fases_test', None)
     queries = tracker.consultas_ejecucion if (tracker and tracker.usado) else ctx.captured_queries
@@ -170,8 +178,8 @@ def recolectar_metricas(request, db):
         'tiempo_db_promedio_s': round(tiempo_db_promedio, 4),
         'consulta_mas_lenta_s': round(consulta_mas_lenta, 4),
         'consultas_duplicadas': consultas_duplicadas,
-        'memoria_peak_mb': round(peak / (1024 * 1024), 3),
-        'memoria_final_mb': round(current / (1024 * 1024), 3)
+        'memoria_peak_mb': round(peak / (1024 * 1024), 3) if MEDIR_MEMORIA else '',
+        'memoria_final_mb': round(current / (1024 * 1024), 3) if MEDIR_MEMORIA else ''
     }
 
 
