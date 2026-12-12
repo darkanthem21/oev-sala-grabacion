@@ -110,9 +110,6 @@
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
     - Ninguna.
-7. **Ajustes de gráficos (Parámetros manuales):**
-    - duracion_ejecucion: max=0.01595
-    - memoria_peak_mb: max=0.1982
 
 #### Notas:
 >
@@ -278,15 +275,30 @@
 > **Firma Implementación:** `test_ac2_001_enmascaramiento_por_defecto_contrasena`
 
 1. **Setup (Precondiciones):**
-    - Cliente HTTP (`client`) sin sesión autenticada.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Realizar una petición `GET` a `/solicitante/entrar/`.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Realizar una petición `GET` a `/solicitante/entrar/`
+    - y parsear la estructura HTML del formulario.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - La respuesta retorna HTTP `200 OK`.
-    - El `<input id="password" name="password">` se renderiza con `type="password"` por defecto.
-    - El campo de contraseña no contiene atributo `value` precargado (o se encuentra vacío).
+    - ===================
+    - La respuesta retorna código HTTP `200 OK`.
+    - Existe el formulario de ingreso (`<form id="ingreso"...>`).
+    - ===================
+    - Existe `<label for="password">`
+    - vinculado al `<input id="password" name="password">`
+    - el cual se renderiza con `type="password"` por defecto
+    - y sin atributo `value` precargado.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -299,16 +311,35 @@
 > **Firma Implementación:** `test_ac2_002_control_visibilidad_cliente_no_enviado`
 
 1. **Setup (Precondiciones):**
-    - Cliente HTTP (`client`) sin sesión autenticada.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Realizar una petición `GET` a `/solicitante/entrar/` e inspeccionar el contenedor del campo de contraseña y el control `"Ver contraseña"`.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Realizar una petición `GET` a `/solicitante/entrar/`
+    - y parsear la estructura HTML del formulario.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - La respuesta retorna HTTP `200 OK`.
+    - ===================
+    - La respuesta retorna código HTTP `200 OK`.
+    - Existe el formulario de ingreso (`<form id="ingreso"...>`).
     - Existe un contenedor reactivo con estado inicial oculto (`x-data="{ ver: false }"`).
-    - El `<input id="password">` enlaza su visibilidad en cliente (`:type="ver ? 'text' : 'password'"`) manteniendo `type="password"` por defecto.
-    - Existe un `<input type="checkbox">` asociado a la etiqueta `"Ver contraseña"`, sin atributo `checked` por defecto y sin atributo `name`, garantizando que su estado nunca se envíe al servidor.
+    - ===================
+    - El `<input id="password">` enlaza su tipo al estado del cliente (`:type="ver ? 'text' : 'password'"`)
+    - manteniendo `type="password"` por defecto.
+    - ===================
+    - Existe una etiqueta con texto `"Ver contraseña"`
+    - que contiene un `<input type="checkbox">`
+    - enlazado al estado del cliente (`x-model="ver"`)
+    - sin atributo `checked` por defecto
+    - y sin atributo `name`, por lo que su estado nunca se envía al servidor.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -321,64 +352,112 @@
 > **Firma Implementación:** `test_ac2_003_no_exposicion_contrasena_tras_error`
 
 1. **Setup (Precondiciones):**
-    - Usuario registrado activo con rol `Solicitante` (`solicitante@uach.cl`).
-    - Conjunto de contraseñas erróneas de prueba: estándar (`"ClaveErronea#2026"`), con caracteres especiales y acentos (`"Ñandú$%&/()=¿?¡!@<>"`) y extensa (128 caracteres).
-    - Cliente HTTP (`client`) sin sesión autenticada.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
+    - Contraseñas erróneas de prueba: estándar, con acentos y símbolos, y extensa de 128 caracteres.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Por cada contraseña de prueba (usando parametrización o iteración en subpruebas con cuentas distintas o reiniciando intentos para no alterar el escenario), enviar `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y la contraseña errónea.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Por cada contraseña de prueba, enviar `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y esa contraseña
+    - y parsear la estructura HTML del formulario re-renderizado.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - La respuesta retorna HTTP `200 OK` sin redirección.
-    - El `<input id="password" name="password">` se renderiza con `type="password"` y sin atributo `value` con la clave enviada.
-    - Ningún fragmento de la contraseña ingresada (ni cruda ni escapada en HTML) aparece en el cuerpo de la respuesta, en el mensaje de error ni en cabeceras/URL.
+    - ===================
+    - La respuesta retorna código HTTP `200 OK`
+    - sin cabecera `HX-Redirect`.
+    - ===================
+    - El `<input id="password" name="password">` se renderiza con `type="password"`
+    - y sin atributo `value` con la clave enviada.
+    - ===================
+    - La contraseña no aparece en el cuerpo de la respuesta, ni cruda ni escapada en HTML.
+    - La contraseña no aparece en las cabeceras de la respuesta.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
     - Ninguna.
 
 #### Notas:
-> Previene fuga de credenciales en el DOM tras intentos fallidos, incluso con entradas con acentos, símbolos o longitudes elevadas.
+> Previene fuga de credenciales en el DOM tras intentos fallidos, incluso con entradas con acentos, símbolos o longitudes elevadas. Son tres fallos, por debajo del umbral de bloqueo.
 
 ### [AC2-004]
 > **Firma Implementación:** `test_ac2_004_proteccion_credenciales_envio_post`
 
 1. **Setup (Precondiciones):**
-    - Usuario registrado activo con rol `Solicitante` (`solicitante@uach.cl`, clave `"ClaveSegura123"`).
-    - Cliente HTTP (`client`) sin sesión autenticada.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveSegura123"`) con rol `Solicitante`.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Enviar una petición `GET` a `/solicitante/entrar/?username=solicitante@uach.cl&password=ClaveSegura123`.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Enviar `GET` a `/solicitante/entrar/?username=solicitante@uach.cl&password=ClaveSegura123`
+    - y parsear la estructura HTML del formulario.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - La respuesta retorna HTTP `200 OK` mostrando el formulario vacío (no `204` ni redirección al panel).
-    - No se crea sesión autenticada (`"_auth_user_id"` no está en `client.session`).
-    - La contraseña enviada por query string no se procesa ni se refleja en el HTML renderizado.
-    - El formulario HTML no utiliza envío `GET` para autenticar credenciales.
+    - ===================
+    - La respuesta retorna código HTTP `200 OK` mostrando el formulario de ingreso
+    - sin cabecera `HX-Redirect`.
+    - No se crea sesión autenticada (`"_auth_user_id"` ausente en `client.session`).
+    - La contraseña enviada por query string no se refleja en el HTML renderizado.
+    - ===================
+    - El formulario envía las credenciales por POST/HTMX (`hx-post="/solicitante/entrar/"`)
+    - y declara `method="post"`, para que sin JavaScript la contraseña no viaje en la URL.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
     - Ninguna.
 
 #### Notas:
-> Garantiza que las credenciales no puedan autenticarse ni exponerse a través de parámetros GET en la URL.
+> Garantiza que las credenciales no puedan autenticarse ni exponerse a través de parámetros GET en la URL. Hallazgo esperado: `<form id="ingreso">` no declara `method`, así que sin JavaScript el navegador lo enviaría por GET (valor por defecto) con la contraseña en la URL.
 
 ### [AC3-001]
 > **Firma Implementación:** `test_ac3_001_inicio_sesion_exitoso_redireccion_panel`
 
 1. **Setup (Precondiciones):**
-    - Área académica activa creada (ej. `"Informática"`).
-    - Usuario registrado activo (`is_active=True`) con rol `Solicitante`, asociado al área activa (`solicitante@uach.cl`, clave `"ClaveValida123"`).
-    - Cliente HTTP (`client`) sin sesión autenticada.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Área académica activa (`"Informática"`).
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveValida123"`) con rol `Solicitante` asociado al área activa.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
     - Enviar `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y `password="ClaveValida123"`.
-    - Realizar `GET` a la URL indicada en la cabecera de redirección (`HX-Redirect`).
+    - Realizar `GET` a la URL indicada en la cabecera `HX-Redirect`.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - El `POST` retorna HTTP `204 No Content` (contrato HTMX de la vista `entrar`) con cabecera `HX-Redirect` igual a `/solicitar/` (`reverse("solicitar")`).
-    - Se crea la sesión autenticada para el usuario (`int(client.session["_auth_user_id"]) == usuario.pk`).
-    - El `GET` posterior a `/solicitar/` retorna HTTP `200 OK` mostrando el panel principal de reservas del solicitante.
+    - ===================
+    - El `POST` retorna código HTTP `204 No Content`
+    - con cabecera `HX-Redirect: /solicitar/`.
+    - Se crea la sesión autenticada del usuario (`_auth_user_id`).
+    - El `GET` posterior a `/solicitar/` retorna código HTTP `200 OK`.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Cerrar sesión (`client.logout()`) y reversión transaccional automática por `pytest-django`.
+    - ===================
+    - Cerrar sesión del cliente HTTP (`client.logout()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario y el área de prueba creados en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -391,19 +470,38 @@
 > **Firma Implementación:** `test_ac3_002_persistencia_sesion_y_cierre_efectivo`
 
 1. **Setup (Precondiciones):**
-    - Área académica activa y usuario activo con rol `Solicitante` asociado a dicha área (`solicitante@uach.cl`, clave `"ClaveValida123"`).
-    - Cliente HTTP (`client`) sin sesión autenticada.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Área académica activa (`"Informática"`).
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveValida123"`) con rol `Solicitante` asociado al área activa.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
     - Autenticar mediante `POST` a `/solicitante/entrar/` con credenciales válidas.
     - Navegar con `GET` a `/solicitar/`, `/solicitar/mis-solicitudes/` y `/solicitar/mis-sanciones/`.
-    - Enviar `POST` a `/logout/` (`reverse("logout")`).
+    - ===================
+    - Enviar `POST` a `/logout/`.
     - Intentar nuevamente `GET` a `/solicitar/` y `/solicitar/mis-solicitudes/`.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - Tras el login, todas las vistas protegidas del solicitante (`/solicitar/`, `/solicitar/mis-solicitudes/`, `/solicitar/mis-sanciones/`) responden HTTP `200 OK`.
-    - `POST /logout/` retorna redirección (`302`) hacia `/solicitante/entrar/` y elimina `"_auth_user_id"` de `client.session`.
-    - Después del cierre de sesión, los accesos `GET` a `/solicitar/` y `/solicitar/mis-solicitudes/` son rechazados con redirección `302` hacia `/solicitante/entrar/`.
+    - ===================
+    - Tras el login, las tres vistas protegidas del solicitante responden código HTTP `200 OK`.
+    - ===================
+    - `POST /logout/` retorna redirección `302`
+    - hacia `/solicitante/entrar/`
+    - y elimina `"_auth_user_id"` de la sesión del cliente.
+    - ===================
+    - Después del cierre de sesión, los accesos protegidos son rechazados con redirección `302`
+    - con destino a la puerta `/solicitante/entrar/`.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario y el área de prueba creados en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -416,16 +514,33 @@
 > **Firma Implementación:** `test_ac3_003_normalizacion_correo_al_autenticar`
 
 1. **Setup (Precondiciones):**
-    - Usuario registrado activo con rol `Solicitante` y correo `"docente.prueba@uach.cl"`, clave `"ClaveValida123"`.
-    - Variantes de entrada del correo: mayúsculas totales (`"DOCENTE.PRUEBA@UACH.CL"`), capitalización mixta (`"Docente.Prueba@Uach.Cl"`) y con espacios laterales (`"  docente.prueba@uach.cl  "` y `"  DOCENTE.PRUEBA@UACH.CL  "`).
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Usuario registrado activo (`docente.prueba@uach.cl`, clave `"ClaveValida123"`) con rol `Solicitante`.
+    - Variantes del correo: mayúsculas totales, capitalización mixta y espacios laterales.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Para cada variante de correo, con cliente sin sesión previa, enviar `POST` a `/solicitante/entrar/` con `username=<variante>` y `password="ClaveValida123"`.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Por cada variante, enviar `POST` a `/solicitante/entrar/` con `password="ClaveValida123"`
+    - registrar el usuario autenticado en la sesión
+    - y cerrar sesión antes de la siguiente variante.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - En todas las variantes el servidor responde HTTP `204 No Content` con cabecera `HX-Redirect: /solicitar/`.
-    - La sesión queda autenticada con el `pk` de `"docente.prueba@uach.cl"`.
+    - ===================
+    - Cada variante responde código HTTP `204 No Content`
+    - con cabecera `HX-Redirect: /solicitar/`
+    - y una sesión autenticada con el `pk` de `docente.prueba@uach.cl`.
+    - ===================
     - El contador `intentos_fallidos` del usuario permanece en `0`.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Cerrar sesión entre iteraciones (`client.logout()`) y reversión transaccional automática por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -438,20 +553,40 @@
 > **Firma Implementación:** `test_ac3_004_redireccion_post_login_con_next_valido`
 
 1. **Setup (Precondiciones):**
-    - Usuario registrado activo con rol `Solicitante` (`solicitante@uach.cl`, clave `"ClaveValida123"`).
-    - Ruta protegida destino: `/solicitar/mis-solicitudes/`.
-    - Cliente HTTP (`client`) sin sesión autenticada.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveValida123"`) con rol `Solicitante`.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
+    - ===================
     - Realizar `GET` a `/solicitar/mis-solicitudes/` sin sesión activa.
-    - Seguir la URL de redirección obtenida hacia `/solicitante/entrar/?next=/solicitar/mis-solicitudes/`.
-    - Enviar `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"`, `password="ClaveValida123"` y `next="/solicitar/mis-solicitudes/"`.
+    - Seguir la URL de redirección hacia la puerta de ingreso
+    - y parsear la estructura HTML del formulario.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Enviar `POST` a `/solicitante/entrar/` con credenciales válidas y `next="/solicitar/mis-solicitudes/"`.
+    - Acceder con `GET` a la URL de la cabecera `HX-Redirect`.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - El `GET` inicial a `/solicitar/mis-solicitudes/` responde HTTP `302` redirigiendo a `/solicitante/entrar/?next=/solicitar/mis-solicitudes/`.
-    - El formulario en `/solicitante/entrar/?next=/solicitar/mis-solicitudes/` contiene `<input type="hidden" name="next" value="/solicitar/mis-solicitudes/">`.
-    - El `POST` de login responde HTTP `204 No Content` con `HX-Redirect: /solicitar/mis-solicitudes/`.
-    - Al acceder a la URL de `HX-Redirect` con la sesión creada, se responde HTTP `200 OK`.
+    - ===================
+    - El `GET` inicial retorna redirección `302`
+    - hacia `/solicitante/entrar/?next=/solicitar/mis-solicitudes/`.
+    - ===================
+    - Existe el formulario de ingreso (`<form id="ingreso"...>`)
+    - con `<input type="hidden" name="next" value="/solicitar/mis-solicitudes/">`.
+    - ===================
+    - El `POST` de login responde código HTTP `204 No Content`
+    - con cabecera `HX-Redirect: /solicitar/mis-solicitudes/`.
+    - El destino responde código HTTP `200 OK` con la sesión creada.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Cerrar sesión (`client.logout()`) y reversión transaccional automática por `pytest-django`.
+    - ===================
+    - Cerrar sesión del cliente HTTP (`client.logout()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -464,38 +599,74 @@
 > **Firma Implementación:** `test_ac3_005_proteccion_contra_redireccion_abierta`
 
 1. **Setup (Precondiciones):**
-    - Usuario registrado activo con rol `Solicitante` (`solicitante@uach.cl`, clave `"ClaveValida123"`).
-    - Lista de valores maliciosos para `next`: `"https://sitio-malicioso.example/phishing"`, `"http://evil.com"`, `"//evil.com/steal"`, `"javascript:alert(1)"`.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveValida123"`) con rol `Solicitante`.
+    - Valores maliciosos para `next`: URL externa https, URL externa http, URL relativa al protocolo y esquema `javascript:`.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Para cada valor malicioso de `next`, enviar `POST` a `/solicitante/entrar/` con credenciales válidas y `next=<valor_malicioso>`.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Por cada valor malicioso, enviar `POST` a `/solicitante/entrar/` con credenciales válidas y `next=<valor_malicioso>`
+    - y cerrar sesión antes del siguiente valor.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - El inicio de sesión se completa con HTTP `204 No Content`.
-    - El valor malicioso de `next` es descartado por `url_has_allowed_host_and_scheme`.
-    - La cabecera `HX-Redirect` apunta estrictamente al panel por defecto `/solicitar/` y nunca al dominio o esquema externo.
+    - ===================
+    - El inicio de sesión se completa con código HTTP `204 No Content`
+    - y la cabecera `HX-Redirect` apunta al panel por defecto `/solicitar/`, descartando el destino externo.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Cerrar sesión entre iteraciones (`client.logout()`) y reversión transaccional automática por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
     - Ninguna.
 
 #### Notas:
-> Prueba de seguridad contra vulnerabilidad Open Redirect (CWE-601).
+> Prueba de seguridad contra vulnerabilidad Open Redirect (CWE-601). Valores: `https://sitio-malicioso.example/phishing`, `http://evil.com`, `//evil.com/steal` y `javascript:alert(1)`.
 
 ### [AC3-006]
 > **Firma Implementación:** `test_ac3_006_acceso_login_con_sesion_activa`
 
 1. **Setup (Precondiciones):**
-    - Usuario A activo con rol `Solicitante` y un área activa (`solicitante@uach.cl`).
-    - Usuario B activo únicamente con rol `Validador` (`validador@uach.cl`, sin rol `Solicitante`).
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Área académica activa (`"Informática"`).
+    - Usuario A activo con rol `Solicitante` y el área activa (`solicitante@uach.cl`).
+    - Usuario B activo solo con rol `Validador` (`validador@uach.cl`).
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Escenario 1: Autenticar al Usuario A (`client.force_login(usuario_a)`), realizar `GET` a `/solicitante/entrar/` y luego `GET` a `/` y `/solicitar/`.
-    - Escenario 2: Cerrar sesión, autenticar al Usuario B (`client.force_login(usuario_b)`), realizar `GET` a `/solicitante/entrar/` y luego `GET` a `/solicitar/`.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Escenario 1: autenticar al Usuario A (`client.force_login(usuario_a)`)
+    - y realizar `GET` a `/solicitante/entrar/`, `/` y `/solicitar/`.
+    - ===================
+    - Escenario 2: cerrar sesión y autenticar al Usuario B (`client.force_login(usuario_b)`)
+    - y realizar `GET` a `/solicitante/entrar/` y `/solicitar/`.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - En Escenario 1 (rol Solicitante activo): `GET /solicitante/entrar/` responde de forma controlada sin error de servidor (HTTP `200` o `302` hacia `/solicitar/`), la sesión del Usuario A permanece íntegra, `GET /` redirige (`302`) a `/solicitar/` y `GET /solicitar/` responde HTTP `200 OK`.
-    - En Escenario 2 (rol Validador activo): `GET /solicitante/entrar/` responde HTTP `200 OK` mostrando el formulario (permitiendo cambiar de cuenta) sin elevar privilegios; y `GET /solicitar/` niega el acceso al panel de solicitantes redirigiendo (`302`) a `/solicitante/entrar/`.
+    - ===================
+    - Escenario 1: `GET /solicitante/entrar/` responde de forma controlada (`200` o `302`)
+    - y la sesión del Usuario A permanece íntegra.
+    - Escenario 1: `GET /` redirige (`302`) a `/solicitar/`.
+    - Escenario 1: `GET /solicitar/` responde código HTTP `200 OK`.
+    - ===================
+    - Escenario 2: `GET /solicitante/entrar/` responde código HTTP `200 OK` mostrando el formulario de ingreso.
+    - Escenario 2: `GET /solicitar/` niega el acceso redirigiendo (`302`) a `/solicitante/entrar/`.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Cerrar sesión (`client.logout()`) y reversión transaccional automática por `pytest-django`.
+    - ===================
+    - Cerrar sesión del cliente HTTP (`client.logout()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar los usuarios y el área de prueba creados en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -508,20 +679,34 @@
 > **Firma Implementación:** `test_ac3_007_redireccion_coherente_multiples_roles`
 
 1. **Setup (Precondiciones):**
-    - Usuario multi-rol activo (`multirol@uach.cl`, clave `"ClaveValida123"`) con los grupos `Administrador`, `Validador` y `Solicitante` (y un área activa).
-    - Segundo usuario multi-rol activo (`val_sol@uach.cl`, clave `"ClaveValida123"`) con los grupos `Validador` y `Solicitante`.
-    - Tercer usuario multi-rol activo (`apoyo_sol@uach.cl`, clave `"ClaveValida123"`) con los grupos `Personal de apoyo` y `Solicitante`.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Usuario multi-rol activo (`multirol@uach.cl`, clave `"ClaveValida123"`) con roles `Administrador`, `Validador` y `Solicitante`.
+    - Usuario multi-rol activo (`val_sol@uach.cl`, clave `"ClaveValida123"`) con roles `Validador` y `Solicitante`.
+    - Usuario multi-rol activo (`apoyo_sol@uach.cl`, clave `"ClaveValida123"`) con roles `Personal de apoyo` y `Solicitante`.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Autenticar a `multirol@uach.cl` por la puerta `/solicitante/entrar/` mediante `POST` y luego solicitar `GET /`.
-    - Repetir el flujo para `val_sol@uach.cl` y `apoyo_sol@uach.cl`.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Autenticar a cada usuario por `/solicitante/entrar/` mediante `POST`
+    - solicitar `GET /` con la sesión creada
+    - y cerrar sesión antes del siguiente usuario.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - En los tres usuarios, el `POST` a `/solicitante/entrar/` responde HTTP `204` con `HX-Redirect: /solicitar/` (manda la puerta utilizada).
-    - Al acceder a `GET /` ya autenticados, se respeta estrictamente la prioridad de roles de `destino_tras_login`:
-    - `multirol@uach.cl` (`Administrador` + `Validador` + `Solicitante`) redirige (`302`) a `/configuracion/bloques/`.
-    - `val_sol@uach.cl` (`Validador` + `Solicitante`) redirige (`302`) a `/validador/`.
-    - `apoyo_sol@uach.cl` (`Personal de apoyo` + `Solicitante`) redirige (`302`) a `/apoyo/`.
+    - ===================
+    - Los tres ingresos por `/solicitante/entrar/` responden `204` con `HX-Redirect: /solicitar/`.
+    - ===================
+    - `multirol@uach.cl` es redirigido (`302`) desde `/` a `/configuracion/bloques/`.
+    - `val_sol@uach.cl` es redirigido (`302`) desde `/` a `/validador/`.
+    - `apoyo_sol@uach.cl` es redirigido (`302`) desde `/` a `/apoyo/`.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Cerrar sesión entre usuarios (`client.logout()`) y reversión transaccional automática por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar los usuarios de prueba creados en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -534,39 +719,66 @@
 > **Firma Implementación:** `test_ac4_001_contrasena_incorrecta_correo_registrado`
 
 1. **Setup (Precondiciones):**
-    - Usuario registrado activo con rol `Solicitante` (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`).
-    - Cliente HTTP (`client`) sin sesión autenticada.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
     - Enviar `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y `password="ClaveIncorrecta999"`.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - La respuesta retorna HTTP `200 OK` (no `204` ni `302`) y no incluye cabecera `HX-Redirect`.
-    - El HTML muestra el mensaje de error genérico (`"Correo o contraseña incorrectos."`) sin especificar que el fallo fue la contraseña.
+    - ===================
+    - La respuesta retorna código HTTP `200 OK`
+    - sin cabecera `HX-Redirect`.
+    - Muestra en `<p class="error">` el texto `"Correo o contraseña incorrectos. Tras 5 intentos seguidos la cuenta se bloquea 15 minutos."` (`MENSAJE_GENERICO`).
+    - ===================
     - No se crea sesión autenticada (`"_auth_user_id"` ausente en `client.session`).
     - El campo `intentos_fallidos` del usuario se incrementa de `0` a `1`.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
     - Ninguna.
 
 #### Notas:
-> Happy Path del escenario de error de autenticación (AC4).
+> Happy Path del escenario de error de autenticación (AC4). `MENSAJE_GENERICO` es un literal del módulo de pruebas, no una constante del código bajo prueba.
 
 ### [AC4-002]
 > **Firma Implementación:** `test_ac4_002_sensibilidad_mayusculas_contrasena`
 
 1. **Setup (Precondiciones):**
-    - Usuario registrado activo con rol `Solicitante` (`solicitante@uach.cl`, clave `"ClaveMixta2026"`).
-    - Variantes de capitalización errónea: `"clavemixta2026"`, `"CLAVEMIXTA2026"`, `"cLAVEmIXTA2026"`.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveMixta2026"`) con rol `Solicitante`.
+    - Variantes de capitalización errónea: `"clavemixta2026"`, `"CLAVEMIXTA2026"` y `"cLAVEmIXTA2026"`.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
     - Enviar `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y cada variante de contraseña.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - Cada intento retorna HTTP `200 OK` sin `HX-Redirect`.
-    - Se muestra el mensaje de error genérico (`"Correo o contraseña incorrectos."`).
+    - ===================
+    - Cada intento retorna código HTTP `200 OK` sin cabecera `HX-Redirect`.
+    - Cada intento muestra el mensaje de error genérico.
     - No se crea sesión autenticada en ninguno de los intentos.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -579,17 +791,30 @@
 > **Firma Implementación:** `test_ac4_003_correo_no_registrado_y_ambos_incorrectos`
 
 1. **Setup (Precondiciones):**
-    - Base de datos sin ningún usuario con correo `"inexistente@uach.cl"`.
-    - Usuario registrado existente (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) para probar correo inexistente con clave válida de otro usuario y combinación de ambos incorrectos.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Caso A: Enviar `POST` a `/solicitante/entrar/` con `username="inexistente@uach.cl"` y `password="ClaveCorrecta123"`.
-    - Caso B: Enviar `POST` a `/solicitante/entrar/` con `username="otro.inexistente@uach.cl"` y `password="CualquierClave123"`.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Caso A: enviar `POST` a `/solicitante/entrar/` con `username="inexistente@uach.cl"` y `password="ClaveCorrecta123"`.
+    - Caso B: enviar `POST` a `/solicitante/entrar/` con `username="otro.inexistente@uach.cl"` y `password="CualquierClave123"`.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - En ambos casos la respuesta es HTTP `200 OK` sin cabecera `HX-Redirect`.
-    - En ambos casos se muestra el mensaje genérico `"Correo o contraseña incorrectos."` sin indicar que el correo no existe.
-    - No se crea sesión autenticada ni se registran errores de servidor.
+    - ===================
+    - Ambos casos retornan código HTTP `200 OK` sin cabecera `HX-Redirect`.
+    - Ambos casos muestran el mensaje de error genérico, sin indicar que el correo no existe.
+    - No se crea sesión autenticada.
+    - El contador `intentos_fallidos` del usuario existente permanece en `0`.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -602,19 +827,33 @@
 > **Firma Implementación:** `test_ac4_004_prevencion_enumeracion_usuarios`
 
 1. **Setup (Precondiciones):**
-    - Usuario registrado activo con rol `Solicitante` (`registrado@uach.cl`, clave `"ClaveCorrecta123"`).
-    - Correo no registrado (`noexiste@uach.cl`).
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Usuario registrado activo (`registrado@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
     - Enviar `POST` a `/solicitante/entrar/` con `username="registrado@uach.cl"` y `password="ClaveErronea"`.
     - Enviar `POST` a `/solicitante/entrar/` con `username="noexiste@uach.cl"` y `password="ClaveErronea"`.
-    - Comparar ambos objetos de respuesta (normalizando únicamente el token CSRF y el valor reflejado del campo `username`).
+    - Normalizar ambas respuestas reemplazando el token CSRF y el valor reflejado del campo `username`.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - Ambas respuestas tienen exactamente el mismo código de estado HTTP (`200`).
-    - Ambas respuestas utilizan la misma plantilla (`personas/_formulario_ingreso.html`) y carecen de cabecera `HX-Redirect`.
-    - El texto exacto del mensaje de error (`<p class="error">...</p>`) y la estructura del HTML son idénticos entre ambos casos.
-    - Ninguna respuesta contiene indicios de existencia o inexistencia de cuenta.
+    - ===================
+    - Ambas respuestas tienen el mismo código HTTP `200`.
+    - Ambas respuestas usan la plantilla `personas/_formulario_ingreso.html`
+    - y carecen de cabecera `HX-Redirect`.
+    - ===================
+    - El mensaje de error es idéntico en ambas y corresponde al texto genérico.
+    - El HTML normalizado de ambas respuestas es idéntico.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -627,20 +866,30 @@
 > **Firma Implementación:** `test_ac4_005_envio_campos_vacios_o_incompletos`
 
 1. **Setup (Precondiciones):**
-    - Usuario registrado activo con rol `Solicitante` (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`).
-    - Combinaciones incompletas de payload POST:
-    - 1. Ambos vacíos (`username=""`, `password=""`).
-    - 2. Solo correo (`username="solicitante@uach.cl"`, `password=""`).
-    - 3. Solo contraseña (`username=""`, `password="ClaveCorrecta123"`).
-    - 4. Solo espacios en blanco (`username="   "`, `password="   "`).
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
+    - Combinaciones incompletas: ambos vacíos, solo correo, solo contraseña y solo espacios en blanco.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Enviar `POST` a `/solicitante/entrar/` para cada combinación omitiendo la validación del navegador (simulando envío directo al servidor).
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Enviar `POST` a `/solicitante/entrar/` con cada combinación, directo al servidor.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - Todas las peticiones retornan HTTP `200 OK` (nunca HTTP `500` ni `204`).
-    - En todos los casos se muestra el mensaje de error genérico sin crear sesión autenticada.
-    - Ninguna combinación genera redirección al panel `/solicitar/`.
+    - ===================
+    - Cada petición retorna código HTTP `200 OK` (nunca `500` ni `204`).
+    - Cada petición muestra el mensaje de error genérico.
+    - Ninguna petición genera cabecera `HX-Redirect` hacia el panel.
+    - No se crea sesión autenticada.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -653,16 +902,27 @@
 > **Firma Implementación:** `test_ac4_006_envio_correo_formato_invalido`
 
 1. **Setup (Precondiciones):**
-    - Lista de correos con formato inválido: `"usuario-sin-arroba"`, `"@uach.cl"`, `"usuario@"`, `"usuario@@uach.cl"`, `"usuario@dominio con espacios.cl"`.
-    - Cliente HTTP (`client`) sin sesión autenticada.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Correos con formato inválido: sin arroba, sin usuario, sin dominio, doble arroba y dominio con espacios.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Enviar `POST` a `/solicitante/entrar/` con `username=<correo_invalido>` y `password="CualquierClave123"` para cada valor.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Enviar `POST` a `/solicitante/entrar/` con cada correo inválido y `password="CualquierClave123"`.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - Ninguna petición produce error de servidor (`status_code != 500`); todas retornan HTTP `200 OK`.
-    - Se renderiza el formulario con mensaje de error genérico y sin cabecera `HX-Redirect`.
+    - ===================
+    - Cada petición retorna código HTTP `200 OK` sin error de servidor.
+    - Cada petición muestra el mensaje de error genérico sin cabecera `HX-Redirect`.
     - No se crea sesión autenticada (`"_auth_user_id"` ausente en `client.session`).
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -675,20 +935,36 @@
 > **Firma Implementación:** `test_ac4_007_cuenta_desactivada_o_sin_rol_solicitante`
 
 1. **Setup (Precondiciones):**
-    - Usuario A con rol `Solicitante`, pero desactivado (`is_active=False`, correo `"inactivo@uach.cl"`, clave `"ClaveCorrecta123"`).
-    - Usuario B activo (`is_active=True`), pero únicamente con rol `Validador` y sin rol `Solicitante` (`"solo.validador@uach.cl"`, clave `"ClaveCorrecta123"`).
-    - Usuario C activo sin ningún rol asignado (`"sin.rol@uach.cl"`, clave `"ClaveCorrecta123"`).
-    - Usuario D activo con rol `Solicitante` para obtener el mensaje genérico de referencia con clave errónea.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Usuario A con rol `Solicitante` desactivado (`inactivo@uach.cl`, clave `"ClaveCorrecta123"`).
+    - Usuario B activo solo con rol `Validador` (`solo.validador@uach.cl`, clave `"ClaveCorrecta123"`).
+    - Usuario C activo sin roles (`sin.rol@uach.cl`, clave `"ClaveCorrecta123"`).
+    - Usuario D activo con rol `Solicitante` (`referencia@uach.cl`, clave `"ClaveCorrecta123"`).
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Enviar `POST` a `/solicitante/entrar/` con credenciales correctas para Usuario A, Usuario B y Usuario C.
-    - Enviar `POST` con clave incorrecta para Usuario D como referencia de mensaje.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Enviar `POST` a `/solicitante/entrar/` con la clave correcta de los usuarios A, B y C.
+    - Enviar `POST` con `password="ClaveIncorrecta"` para el usuario D como referencia del mensaje.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - Los intentos de Usuario A, Usuario B y Usuario C retornan HTTP `200 OK` sin cabecera `HX-Redirect`.
+    - ===================
+    - Los intentos de A, B y C retornan código HTTP `200 OK` sin cabecera `HX-Redirect`.
     - No se crea sesión autenticada para ninguno de los tres usuarios.
-    - El texto del error mostrado es idéntico al mensaje genérico de referencia (no menciona `"desactivada"`, `"inactiva"`, `"rol"`, `"permisos"` ni `"autorizado"`).
-    - Para Usuario B y Usuario C (contraseña correcta pero sin rol de la puerta), `intentos_fallidos` no se incrementa.
+    - ===================
+    - El mensaje de error es idéntico al genérico de referencia.
+    - El mensaje no menciona `"desactivada"`, `"inactiva"`, `"rol"`, `"permisos"` ni `"autorizado"`.
+    - ===================
+    - Para los usuarios B y C, `intentos_fallidos` no se incrementa.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar los usuarios de prueba creados en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -701,42 +977,73 @@
 > **Firma Implementación:** `test_ac4_008_robustez_entradas_maliciosas_sqli_xss`
 
 1. **Setup (Precondiciones):**
-    - Usuario registrado activo con rol `Solicitante` (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`).
-    - Cargas maliciosas de prueba:
-    - SQL Injection: `"' OR '1'='1"`, `"solicitante@uach.cl' --"`, `"admin@uach.cl'; DROP TABLE personas_usuario; --"`.
-    - XSS: `"<script>alert('xss')</script>@uach.cl"`, `"\"><img src=x onerror=alert(1)>"`.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
+    - Cargas maliciosas de SQL Injection y XSS.
+    - Cantidad inicial de usuarios registrados en base de datos.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Enviar `POST` a `/solicitante/entrar/` probando cada payload en el campo `username` y también en el campo `password`.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Enviar `POST` con cada carga en el campo `username` y `password="ClaveCorrecta123"`.
+    - Enviar `POST` con `username="solicitante@uach.cl"` y cada carga en el campo `password`.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - Todas las respuestas retornan HTTP `200 OK` (nunca HTTP `500` ni `204`).
-    - No se autentica ninguna sesión (`"_auth_user_id"` ausente en `client.session`).
-    - Ningún payload XSS aparece sin escapar en el HTML de respuesta (no existe `<script>alert('xss')</script>` ni `<img src=x onerror=alert(1)>` sin codificación de entidades HTML).
-    - La tabla `personas_usuario` y los usuarios existentes permanecen intactos en la base de datos.
+    - ===================
+    - Todas las respuestas retornan código HTTP `200 OK` (nunca `500` ni `204`).
+    - Ningún payload XSS aparece sin escapar en el HTML de respuesta.
+    - No se autentica ninguna sesión.
+    - La tabla `personas_usuario` y el usuario existente permanecen intactos.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
     - Ninguna.
 
 #### Notas:
-> Evalúa sanitización/autoescape en plantillas Django y consultas parametrizadas del ORM frente a inyecciones básicas.
+> Evalúa sanitización/autoescape en plantillas Django y consultas parametrizadas del ORM frente a inyecciones básicas. Cargas: `' OR '1'='1`, `solicitante@uach.cl' --`, `admin@uach.cl'; DROP TABLE personas_usuario; --`, `<script>alert('xss')</script>@uach.cl` y `"><img src=x onerror=alert(1)>`.
 
 ### [AC4-009]
 > **Firma Implementación:** `test_ac4_009_reintento_exitoso_tras_intento_fallido`
 
 1. **Setup (Precondiciones):**
-    - Usuario registrado activo con rol `Solicitante` y área activa (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`).
-    - Cliente HTTP (`client`) sin sesión autenticada.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Enviar `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y `password="ClaveErronea"`.
-    - A continuación, enviar `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y `password="ClaveCorrecta123"`.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Enviar `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y `password="ClaveErronea"`
+    - y registrar el estado de la sesión tras el error.
+    - Enviar `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y `password="ClaveCorrecta123"`.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - El primer intento responde HTTP `200 OK` con mensaje de error genérico y sin crear sesión.
-    - El segundo intento responde HTTP `204 No Content` con `HX-Redirect: /solicitar/` y crea sesión autenticada válida.
-    - El contador `intentos_fallidos` del usuario en base de datos vuelve a `0`.
+    - ===================
+    - El primer intento responde código HTTP `200 OK`
+    - con el mensaje de error genérico
+    - y sin crear sesión.
+    - ===================
+    - El segundo intento responde código HTTP `204 No Content` con `HX-Redirect: /solicitar/`
+    - y crea la sesión autenticada del usuario.
+    - El contador `intentos_fallidos` vuelve a `0`.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Cerrar sesión (`client.logout()`) y reversión transaccional automática por `pytest-django`.
+    - ===================
+    - Cerrar sesión del cliente HTTP (`client.logout()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -749,18 +1056,37 @@
 > **Firma Implementación:** `test_ac5_001_bloqueo_temporal_tras_cinco_fallos`
 
 1. **Setup (Precondiciones):**
-    - Parámetros del sistema cargados con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
-    - Usuario registrado activo con rol `Solicitante` (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`, `intentos_fallidos=0`, `bloqueado_hasta=None`).
-    - Reloj controlado o referencia temporal `t0 = timezone.now()`.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
+    - Reloj controlado en `t0` mediante `mock.patch("django.utils.timezone.now")`.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Enviar 5 peticiones `POST` consecutivas a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y `password="ClaveErronea"`.
-    - Enviar una 6.ª petición `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y la contraseña correcta `"ClaveCorrecta123"`.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Enviar 5 peticiones `POST` consecutivas con `password="ClaveErronea"`.
+    - Registrar el estado de bloqueo del usuario tras el 5.º fallo.
+    - Enviar una 6.ª petición `POST` con la contraseña correcta `"ClaveCorrecta123"`.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - Los 5 intentos fallidos retornan HTTP `200 OK` con el mensaje genérico.
-    - Tras el 5.º fallo, en base de datos `usuario.bloqueado_hasta` no es `None`, `usuario.esta_bloqueado` es `True` y `bloqueado_hasta` corresponde aproximadamente a `t0 + 15 minutos`.
-    - El 6.º intento (con contraseña correcta) es rechazado con HTTP `200 OK`, mensaje genérico, sin cabecera `HX-Redirect` y sin crear sesión autenticada.
+    - ===================
+    - Los 5 intentos fallidos retornan código HTTP `200 OK` con el mensaje genérico.
+    - Tras el 5.º fallo la cuenta queda bloqueada (`esta_bloqueado`)
+    - hasta exactamente `t0 + 15 minutos`.
+    - ===================
+    - El 6.º intento con la contraseña correcta retorna código HTTP `200 OK` con el mensaje genérico
+    - sin cabecera `HX-Redirect`
+    - y sin crear sesión autenticada.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Restaurar mocks de reloj (si aplica) y reversión transaccional automática por `pytest-django`.
+    - ===================
+    - Restaurar el reloj (`parche.stop()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -773,17 +1099,36 @@
 > **Firma Implementación:** `test_ac5_002_cuatro_fallos_no_bloquean_cuenta`
 
 1. **Setup (Precondiciones):**
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
-    - Usuario registrado activo con rol `Solicitante` (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`).
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Enviar 4 peticiones `POST` consecutivas a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y `password="ClaveErronea"`.
-    - Enviar una 5.ª petición `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y `password="ClaveCorrecta123"`.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Enviar 4 peticiones `POST` consecutivas con `password="ClaveErronea"`.
+    - Registrar el estado del usuario tras el 4.º fallo.
+    - Enviar una 5.ª petición `POST` con `password="ClaveCorrecta123"`.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - Tras el 4.º intento fallido, `usuario.intentos_fallidos == 4`, `usuario.bloqueado_hasta is None` y `usuario.esta_bloqueado is False`.
-    - El 5.º intento con contraseña correcta responde HTTP `204 No Content` con `HX-Redirect: /solicitar/` y autentica la sesión.
-    - Tras el ingreso exitoso, `usuario.intentos_fallidos == 0`.
+    - ===================
+    - Tras el 4.º fallo `intentos_fallidos` es `4`
+    - sin `bloqueado_hasta`
+    - y la cuenta no está bloqueada.
+    - ===================
+    - El 5.º intento responde código HTTP `204 No Content` con `HX-Redirect: /solicitar/`
+    - y crea la sesión autenticada del usuario.
+    - Tras el ingreso exitoso `intentos_fallidos` vuelve a `0`.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Cerrar sesión (`client.logout()`) y reversión transaccional automática por `pytest-django`.
+    - ===================
+    - Cerrar sesión del cliente HTTP (`client.logout()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -796,17 +1141,31 @@
 > **Firma Implementación:** `test_ac5_003_rechazo_credenciales_correctas_durante_bloqueo`
 
 1. **Setup (Precondiciones):**
-    - Usuario registrado activo con rol `Solicitante` (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con bloqueo temporal activo (`bloqueado_hasta = timezone.now() + timedelta(minutes=10)`).
-    - Cliente HTTP (`client`) sin sesión autenticada.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
+    - Bloqueo temporal activo durante los próximos 10 minutos (`bloqueado_hasta`).
+    - ===================
 2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
     - Enviar `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y la contraseña correcta `"ClaveCorrecta123"`.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - La respuesta retorna HTTP `200 OK` (nunca `204`, `302` ni `500`).
-    - Se muestra el mensaje de error genérico sin cabecera `HX-Redirect`.
+    - ===================
+    - La respuesta retorna código HTTP `200 OK` (nunca `204`, `302` ni `500`)
+    - con el mensaje de error genérico
+    - y sin cabecera `HX-Redirect`.
     - No se crea sesión autenticada (`"_auth_user_id"` ausente en `client.session`).
-    - La cuenta continúa bloqueada (`usuario.esta_bloqueado is True`).
+    - La cuenta continúa bloqueada.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -819,19 +1178,36 @@
 > **Firma Implementación:** `test_ac5_004_intentos_durante_bloqueo_no_extienden_plazo`
 
 1. **Setup (Precondiciones):**
-    - Parámetros del sistema por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
-    - Usuario registrado activo con rol `Solicitante` (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`).
-    - Reloj fijado en `t0` mediante `mock.patch("django.utils.timezone.now")`.
-    - Bloquear la cuenta realizando 5 intentos fallidos en `t0` y registrar los valores `bloqueado_hasta_original` e `intentos_fallidos_original`.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
+    - Reloj controlado en `t0` mediante `mock.patch("django.utils.timezone.now")`.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Bloquear la cuenta con 5 intentos fallidos en `t0`.
+    - Registrar `bloqueado_hasta` e `intentos_fallidos` originales.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Avanzar el reloj simulado a `t0 + 5 minutos` (dentro de la ventana de bloqueo).
-    - Enviar 3 intentos `POST` adicionales (2 con contraseña incorrecta y 1 con contraseña correcta) a `/solicitante/entrar/`.
+    - ===================
+    - Avanzar el reloj simulado a `t0 + 5 minutos`.
+    - Enviar 2 intentos `POST` con `password="ClaveErronea"` y 1 con `password="ClaveCorrecta123"`.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - Los 3 intentos durante el bloqueo retornan HTTP `200 OK` con mensaje genérico y sin sesión.
-    - Al recargar el usuario desde la base de datos, `usuario.bloqueado_hasta == bloqueado_hasta_original` (el plazo no se extendió).
-    - El campo `usuario.intentos_fallidos` permanece igual a `intentos_fallidos_original` (`0`), sin acumular nuevos fallos durante el bloqueo.
+    - ===================
+    - Los 3 intentos durante el bloqueo retornan código HTTP `200 OK` con el mensaje genérico
+    - y sin crear sesión autenticada.
+    - `bloqueado_hasta` no se extendió.
+    - `intentos_fallidos` permanece igual al original (`0`).
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Restaurar el patch de `timezone.now` y reversión transaccional automática por `pytest-django`.
+    - ===================
+    - Restaurar el reloj (`parche.stop()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -844,19 +1220,42 @@
 > **Firma Implementación:** `test_ac5_005_expiracion_bloqueo_y_rehabilitacion_acceso`
 
 1. **Setup (Precondiciones):**
-    - Parámetros del sistema por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
-    - Usuario registrado activo con rol `Solicitante` (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`).
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
     - Reloj controlado en `t0` mediante `mock.patch("django.utils.timezone.now")`.
-    - Ejecutar 5 intentos fallidos en `t0` para activar el bloqueo hasta `t0 + 15 minutos`.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Bloquear la cuenta con 5 intentos fallidos en `t0`.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Avanzar el reloj simulado a `t0 + 14 minutos y 59 segundos` (1 segundo antes de expirar) y enviar `POST` con credenciales correctas.
-    - Avanzar el reloj simulado a `t0 + 15 minutos y 1 segundo` (bloqueo expirado) y enviar `POST` con credenciales correctas.
+    - ===================
+    - Avanzar el reloj simulado a `t0 + 14 minutos y 59 segundos`
+    - y enviar `POST` con las credenciales correctas antes de expirar el bloqueo.
+    - Registrar el estado de la sesión antes de expirar el bloqueo.
+    - ===================
+    - Avanzar el reloj simulado a `t0 + 15 minutos y 1 segundo`
+    - y enviar `POST` con las credenciales correctas tras expirar el bloqueo.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - En `t0 + 14m 59s`: la petición es rechazada con HTTP `200 OK`, mensaje genérico y sin sesión.
-    - En `t0 + 15m 01s`: la petición responde HTTP `204 No Content` con `HX-Redirect: /solicitar/` y autentica la sesión.
-    - En base de datos, tras el acceso exitoso, `usuario.intentos_fallidos == 0` y `usuario.bloqueado_hasta is None`.
+    - ===================
+    - En `t0 + 14m 59s` la petición es rechazada con código HTTP `200 OK` y el mensaje genérico
+    - y sin crear sesión.
+    - ===================
+    - En `t0 + 15m 01s` la petición responde código HTTP `204 No Content` con `HX-Redirect: /solicitar/`
+    - y crea la sesión autenticada.
+    - Tras el acceso, `intentos_fallidos` es `0` y `bloqueado_hasta` es `None`.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Restaurar el patch de `timezone.now`, cerrar sesión (`client.logout()`) y reversión transaccional automática por `pytest-django`.
+    - ===================
+    - Restaurar el reloj (`parche.stop()`).
+    - Cerrar sesión del cliente HTTP (`client.logout()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -869,20 +1268,42 @@
 > **Firma Implementación:** `test_ac5_006_reinicio_contador_tras_login_exitoso`
 
 1. **Setup (Precondiciones):**
-    - Parámetros del sistema por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
-    - Usuario registrado activo con rol `Solicitante` (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`).
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Enviar 3 intentos fallidos consecutivos a `/solicitante/entrar/`.
-    - Enviar 1 intento exitoso con `"ClaveCorrecta123"` y cerrar sesión (`POST /logout/`).
-    - Enviar 4 nuevos intentos fallidos consecutivos a `/solicitante/entrar/`.
-    - Enviar 1 intento exitoso con `"ClaveCorrecta123"`.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Enviar 3 intentos fallidos consecutivos
+    - y registrar `intentos_fallidos`.
+    - ===================
+    - Enviar 1 intento exitoso con `"ClaveCorrecta123"`
+    - registrar el estado del usuario tras el ingreso
+    - y cerrar sesión con `POST /logout/`.
+    - ===================
+    - Enviar 4 nuevos intentos fallidos consecutivos
+    - y registrar el estado del usuario tras los nuevos fallos.
+    - Enviar 1 intento exitoso final con `"ClaveCorrecta123"`.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - Tras los primeros 3 fallos, `usuario.intentos_fallidos == 3`.
-    - Tras el primer login exitoso, `usuario.intentos_fallidos == 0` y `usuario.bloqueado_hasta is None`.
-    - Tras los siguientes 4 fallos (acumulando 7 fallos totales no consecutivos), la cuenta NO está bloqueada (`usuario.esta_bloqueado is False`, `usuario.intentos_fallidos == 4`).
-    - El último login con clave correcta responde HTTP `204 No Content` con `HX-Redirect: /solicitar/` y reinicia `intentos_fallidos` a `0`.
+    - ===================
+    - Tras los primeros 3 fallos `intentos_fallidos` es `3`.
+    - Tras el primer ingreso exitoso `intentos_fallidos` es `0` y `bloqueado_hasta` es `None`.
+    - Tras los 4 fallos siguientes la cuenta no está bloqueada y `intentos_fallidos` es `4`.
+    - ===================
+    - El último ingreso responde código HTTP `204 No Content` con `HX-Redirect: /solicitar/`
+    - y reinicia `intentos_fallidos` a `0`.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Cerrar sesión (`client.logout()`) y reversión transaccional automática por `pytest-django`.
+    - ===================
+    - Cerrar sesión del cliente HTTP (`client.logout()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -895,18 +1316,35 @@
 > **Firma Implementación:** `test_ac5_007_aislamiento_bloqueo_por_cuenta`
 
 1. **Setup (Precondiciones):**
-    - Parámetros del sistema por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - Usuario A activo con rol `Solicitante` (`usuario.a@uach.cl`, clave `"ClaveA123"`).
     - Usuario B activo con rol `Solicitante` (`usuario.b@uach.cl`, clave `"ClaveB123"`).
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Ejecutar 5 intentos fallidos consecutivos contra `usuario.a@uach.cl` en `/solicitante/entrar/`.
-    - Con el mismo cliente HTTP, enviar `POST` a `/solicitante/entrar/` con `username="usuario.b@uach.cl"` y `password="ClaveB123"`.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Ejecutar 5 intentos fallidos consecutivos contra `usuario.a@uach.cl`.
+    - Con el mismo cliente HTTP, enviar `POST` con `username="usuario.b@uach.cl"` y `password="ClaveB123"`.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - `usuario.a@uach.cl` queda bloqueado (`usuario_a.esta_bloqueado is True`).
-    - `usuario.b@uach.cl` no presenta bloqueo ni intentos fallidos (`usuario_b.esta_bloqueado is False`, `usuario_b.intentos_fallidos == 0`).
-    - El login de `usuario.b@uach.cl` responde HTTP `204 No Content` con `HX-Redirect: /solicitar/` y crea sesión autenticada para Usuario B.
+    - ===================
+    - `usuario.a@uach.cl` queda bloqueado.
+    - `usuario.b@uach.cl` no presenta bloqueo
+    - ni intentos fallidos.
+    - ===================
+    - El login de B responde código HTTP `204 No Content` con `HX-Redirect: /solicitar/`
+    - y crea la sesión autenticada de B.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Cerrar sesión (`client.logout()`) y reversión transaccional automática por `pytest-django`.
+    - ===================
+    - Cerrar sesión del cliente HTTP (`client.logout()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar los usuarios de prueba creados en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -919,18 +1357,29 @@
 > **Firma Implementación:** `test_ac5_008_persistencia_bloqueo_entre_sesiones`
 
 1. **Setup (Precondiciones):**
-    - Parámetros del sistema por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
-    - Usuario registrado activo con rol `Solicitante` (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`).
-    - Dos clientes HTTP independientes (`cliente_navegador_1 = Client()`, `cliente_navegador_2 = Client()`), simulando navegadores y cookies de sesión distintos.
+    - ===================
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
+    - Dos clientes HTTP independientes (`cliente_navegador_1` y `cliente_navegador_2`) sin cookies compartidas.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Desde `cliente_navegador_1`, enviar 5 peticiones `POST` fallidas consecutivas a `/solicitante/entrar/` para `solicitante@uach.cl`.
-    - Desde `cliente_navegador_2` (sin cookies ni sesión compartida con el primero), enviar `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y la contraseña correcta `"ClaveCorrecta123"`.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Desde `cliente_navegador_1`, enviar 5 peticiones `POST` fallidas consecutivas.
+    - Desde `cliente_navegador_2`, enviar `POST` con la contraseña correcta `"ClaveCorrecta123"`.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - La petición desde `cliente_navegador_2` es rechazada con HTTP `200 OK`, mensaje de error genérico y sin cabecera `HX-Redirect`.
-    - `cliente_navegador_2` no obtiene sesión autenticada (`"_auth_user_id"` ausente en `cliente_navegador_2.session`).
-    - El bloqueo persiste en la base de datos del servidor (`usuario.esta_bloqueado is True`).
+    - ===================
+    - La petición desde `cliente_navegador_2` es rechazada con código HTTP `200 OK` y el mensaje genérico
+    - sin cabecera `HX-Redirect`.
+    - `cliente_navegador_2` no obtiene sesión autenticada.
+    - El bloqueo persiste en la base de datos del servidor.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
+    - Limpiar cookies de ambos clientes HTTP.
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -943,45 +1392,71 @@
 > **Firma Implementación:** `test_ac5_009_prevencion_evasion_bloqueo_variaciones_correo`
 
 1. **Setup (Precondiciones):**
-    - Parámetros del sistema por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
-    - Usuario registrado activo con rol `Solicitante` (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`).
-    - Secuencia de 5 variantes del mismo correo para intentos fallidos:
-    - 1. `"solicitante@uach.cl"`
-    - 2. `"SOLICITANTE@UACH.CL"`
-    - 3. `"Solicitante@Uach.Cl"`
-    - 4. `"  solicitante@uach.cl  "`
-    - 5. `"  SOLICITANTE@uach.cl "`
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
+    - Cinco variantes del mismo correo con mayúsculas y espacios laterales.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Enviar 1 intento fallido a `/solicitante/entrar/` por cada una de las 5 variantes de correo.
-    - Luego, enviar intentos con la contraseña correcta `"ClaveCorrecta123"` usando `"solicitante@uach.cl"`, `"SOLICITANTE@UACH.CL"` y `"  solicitante@uach.cl  "`.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Enviar un intento fallido por cada una de las 5 variantes del correo.
+    - Registrar el estado de bloqueo del usuario.
+    - Enviar intentos con `password="ClaveCorrecta123"` usando `"solicitante@uach.cl"`, `"SOLICITANTE@UACH.CL"` y `"  solicitante@uach.cl  "`.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - Cada una de las 5 variantes incrementa el contador del mismo usuario hasta activar el bloqueo en el 5.º intento (`usuario.esta_bloqueado is True`).
-    - Todos los intentos posteriores con contraseña correcta (tanto en formato normalizado como con mayúsculas o espacios laterales) son rechazados con HTTP `200 OK`, mensaje genérico y sin crear sesión.
+    - ===================
+    - Las 5 variantes acumulan fallos sobre el mismo usuario hasta bloquear la cuenta.
+    - Los intentos con contraseña correcta retornan código HTTP `200 OK` con el mensaje genérico
+    - y sin crear sesión autenticada.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
+    - Cerrar sesión del cliente HTTP (`client.logout()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
     - Ninguna.
 
 #### Notas:
-> Caso crítico de fiscalización de seguridad: evalúa explícitamente si espacios laterales en `username` permiten eludir la búsqueda de usuario y evadir el conteo de fallos o el chequeo de bloqueo activo.
+> Caso crítico de fiscalización de seguridad. Variantes: `"solicitante@uach.cl"`, `"SOLICITANTE@UACH.CL"`, `"Solicitante@Uach.Cl"`, `"  solicitante@uach.cl  "` y `"  SOLICITANTE@uach.cl "`. Hallazgo esperado: `entrar` busca la cuenta con `email__iexact` sobre el correo sin recortar, mientras `AuthenticationForm` sí lo recorta; con espacios laterales los fallos no se cuentan y un bloqueo vigente no se revisa.
 
 ### [AC5-010]
 > **Firma Implementación:** `test_ac5_010_no_filtracion_existencia_multiples_fallos`
 
 1. **Setup (Precondiciones):**
-    - Parámetros del sistema por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
-    - Usuario registrado activo con rol `Solicitante` (`existente@uach.cl`, clave `"ClaveCorrecta123"`).
-    - Correo inexistente (`inexistente@uach.cl`).
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Usuario registrado activo (`existente@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Enviar 6 peticiones `POST` fallidas consecutivas a `/solicitante/entrar/` para `existente@uach.cl` (llegando y superando el umbral de bloqueo) y registrar las respuestas de los intentos 5 y 6.
-    - Enviar 6 peticiones `POST` fallidas consecutivas a `/solicitante/entrar/` para `inexistente@uach.cl` y registrar las respuestas de los intentos 5 y 6.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Enviar 6 peticiones `POST` fallidas consecutivas para `existente@uach.cl`.
+    - Enviar 6 peticiones `POST` fallidas consecutivas para `inexistente@uach.cl`
+    - y normalizar las respuestas de los intentos 5 y 6 de ambos correos.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - En los intentos 5 y 6, las respuestas para `existente@uach.cl` e `inexistente@uach.cl` devuelven el mismo código HTTP (`200`), el mismo texto de error genérico y la misma estructura HTML (normalizando CSRF y `username`).
-    - El sistema no cambia el mensaje a `"Cuenta bloqueada"` ni revela cuántos intentos restan para la cuenta existente.
+    - ===================
+    - En los intentos 5 y 6 ambos correos reciben el mismo código HTTP `200`.
+    - En los intentos 5 y 6 ambos correos reciben el mensaje genérico.
+    - En los intentos 5 y 6 el HTML normalizado es idéntico entre ambos correos.
+    - La respuesta no anuncia `"Cuenta bloqueada"` ni los intentos restantes.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -994,20 +1469,39 @@
 > **Firma Implementación:** `test_ac5_011_respeto_parametros_configurables_seguridad`
 
 1. **Setup (Precondiciones):**
-    - Modificar la configuración persistida en `Parametros.cargar()` a valores distintos de los por defecto: `intentos_maximos=3` y `minutos_bloqueo=7`.
-    - Usuario registrado activo con rol `Solicitante` (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`).
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Configurar `Parametros` con `intentos_maximos=3` y `minutos_bloqueo=7`.
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
     - Reloj controlado en `t0` mediante `mock.patch("django.utils.timezone.now")`.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Enviar 3 intentos fallidos consecutivos a `/solicitante/entrar/` en `t0`.
-    - Intentar ingresar con contraseña correcta en `t0 + 6 minutos` (aún bloqueado).
-    - Intentar ingresar con contraseña correcta en `t0 + 7 minutos y 1 segundo` (bloqueo expirado).
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Enviar 3 intentos fallidos consecutivos en `t0`
+    - y registrar el estado del usuario.
+    - ===================
+    - Avanzar el reloj simulado a `t0 + 6 minutos` e ingresar con la contraseña correcta.
+    - Avanzar el reloj simulado a `t0 + 7 minutos y 1 segundo` e ingresar con la contraseña correcta.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - El bloqueo se activa exactamente en el 3.º fallo (no en el 5.º), fijando `bloqueado_hasta = t0 + 7 minutos`.
-    - El mensaje de error refleja los parámetros vigentes (`"Tras 3 intentos seguidos la cuenta se bloquea 7 minutos."`).
-    - En `t0 + 6m` el acceso con clave correcta es rechazado (`HTTP 200`, sin sesión).
-    - En `t0 + 7m 01s` el acceso con clave correcta es aceptado (`HTTP 204`, `HX-Redirect: /solicitar/`).
+    - ===================
+    - El bloqueo se activa en el 3.º fallo hasta `t0 + 7 minutos`.
+    - El mensaje de error refleja los parámetros vigentes (`"Correo o contraseña incorrectos. Tras 3 intentos seguidos la cuenta se bloquea 7 minutos."`).
+    - ===================
+    - En `t0 + 6 minutos` el acceso con clave correcta es rechazado con código HTTP `200 OK` y sin sesión.
+    - En `t0 + 7 minutos y 1 segundo` el acceso responde `204` con `HX-Redirect: /solicitar/`.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Restaurar el patch de `timezone.now`, cerrar sesión (`client.logout()`) y reversión transaccional automática de `Parametros` y BD por `pytest-django`.
+    - ===================
+    - Restaurar el reloj (`parche.stop()`).
+    - Restaurar los parámetros por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Cerrar sesión del cliente HTTP (`client.logout()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -1020,15 +1514,27 @@
 > **Firma Implementación:** `test_ac6_001_visibilidad_opcion_cambio_contrasena`
 
 1. **Setup (Precondiciones):**
-    - Cliente HTTP (`client`) sin sesión autenticada.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Realizar una petición `GET` a `/solicitante/entrar/`.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Realizar una petición `GET` a `/solicitante/entrar/`
+    - y parsear la estructura HTML de la página.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - La respuesta retorna HTTP `200 OK`.
-    - El HTML contiene un enlace visible para solicitar el cambio de contraseña con texto `"¿Olvidaste tu contraseña?"` y atributo `href="/clave/"` (`reverse("password_reset")`).
-    - El acceso a esta opción no exige sesión autenticada previa.
+    - ===================
+    - La respuesta retorna código HTTP `200 OK`.
+    - Existe un enlace con texto `"¿Olvidaste tu contraseña?"`
+    - que apunta a `/clave/` (`href="/clave/"`).
+    - El acceso se ofrece sin sesión autenticada previa.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -1041,42 +1547,82 @@
 > **Firma Implementación:** `test_ac6_002_navegacion_formulario_solicitud_clave`
 
 1. **Setup (Precondiciones):**
-    - Cliente HTTP (`client`) sin sesión autenticada.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Realizar `GET` a `/clave/` (`reverse("password_reset")`).
+    - ===================
+    - Resuelve dinámicamente la ruta /clave/ a partir del nombre de vista
+    - Realizar una petición `GET` a `/clave/`
+    - y parsear la estructura HTML de la página.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - La respuesta retorna HTTP `200 OK` sin redirigir al login.
-    - La página muestra el título `"Recuperar contraseña"` y un `<form method="post">` con token CSRF.
-    - Existe la etiqueta `"Correo electrónico"` asociada al campo de correo (`id="id_email"`, `name="email"`, `type="email"`).
-    - Existe un botón de envío con texto `"Enviar enlace"`.
-    - Existe un enlace de retorno al inicio de sesión (`href="/solicitante/entrar/"`, texto `"Volver a iniciar sesión"`).
+    - ===================
+    - La respuesta retorna código HTTP `200 OK` sin redirigir al login.
+    - La página muestra el título `"Recuperar contraseña"`.
+    - ===================
+    - Existe un formulario con `method="post"`
+    - que incluye el token CSRF (`<input name="csrfmiddlewaretoken">`).
+    - ===================
+    - Existe `<label for="id_email">`
+    - con texto `"Correo electrónico"`
+    - vinculado al `<input id="id_email" name="email">`
+    - el cual posee `type="email"`.
+    - ===================
+    - Existe un botón de envío
+    - con texto `"Enviar enlace"`.
+    - ===================
+    - Existe un enlace de retorno con texto `"Volver a iniciar sesión"`
+    - que apunta a `/solicitante/entrar/`.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Reversión transaccional automática de la base de datos por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
     - Ninguna.
 
 #### Notas:
-> Comprueba la estructura completa y navegabilidad de `personas/clave_pedir.html`.
+> Comprueba la estructura completa y navegabilidad de `personas/clave_pedir.html`. El botón no declara `type`, así que su valor por defecto es `submit`.
 
 ### [AC6-003]
 > **Firma Implementación:** `test_ac6_003_solicitud_cambio_correo_registrado`
 
 1. **Setup (Precondiciones):**
-    - Usuario registrado activo con rol `Solicitante` (`solicitante@uach.cl`, clave `"ClaveAntigua123"`).
-    - Bandeja de salida de correos de prueba (`django.core.mail.outbox`) vacía.
-    - Cliente HTTP (`client`) sin sesión autenticada.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveAntigua123"`) con rol `Solicitante`.
+    - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+    - ===================
 2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Resuelve dinámicamente la ruta /clave/ a partir del nombre de vista
     - Enviar `POST` a `/clave/` con `email="solicitante@uach.cl"`.
-    - Seguir la redirección hacia `/clave/enviada/`.
+    - Seguir la redirección hacia la confirmación
+    - y parsear su estructura HTML.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - El `POST` retorna redirección HTTP `302` hacia `/clave/enviada/` (`reverse("password_reset_done")`).
-    - La vista de destino responde HTTP `200 OK` con confirmación neutra (`"Revisa tu correo"` / `"Si ese correo tiene una cuenta, le llegó un enlace..."`).
-    - Se registra exactamente 1 correo en `mail.outbox` dirigido a `["solicitante@uach.cl"]`.
-    - El cuerpo del correo contiene un enlace de restablecimiento válido con formato `/clave/<uidb64>/<token>/`.
+    - ===================
+    - El `POST` retorna redirección `302`
+    - hacia `/clave/enviada/`.
+    - La confirmación responde código HTTP `200 OK`
+    - con el título neutro `"Revisa tu correo"`.
+    - ===================
+    - Se envía exactamente 1 correo
+    - dirigido a `solicitante@uach.cl`
+    - cuyo cuerpo contiene un enlace con formato `/clave/<uidb64>/<token>/`.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Limpieza de `mail.outbox` y reversión transaccional automática por `pytest-django`.
+    - ===================
+    - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -1089,18 +1635,30 @@
 > **Firma Implementación:** `test_ac6_004_solicitud_cambio_correo_no_registrado`
 
 1. **Setup (Precondiciones):**
-    - Base de datos sin ninguna cuenta asociada a `"desconocido@uach.cl"`.
-    - Bandeja `mail.outbox` vacía.
-    - Cliente HTTP (`client`) sin sesión autenticada.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+    - ===================
 2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Resuelve dinámicamente la ruta /clave/ a partir del nombre de vista
     - Enviar `POST` a `/clave/` con `email="desconocido@uach.cl"`.
-    - Seguir la redirección hacia `/clave/enviada/`.
+    - Seguir la redirección hacia la confirmación
+    - y parsear su estructura HTML.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - El `POST` retorna exactamente la misma redirección HTTP `302` hacia `/clave/enviada/` que un correo registrado.
-    - La página `/clave/enviada/` retorna HTTP `200 OK` con el mismo texto neutro, sin revelar que el correo no existe.
-    - `len(mail.outbox) == 0` (no se envía ningún correo).
+    - ===================
+    - El `POST` retorna la misma redirección `302` hacia `/clave/enviada/`.
+    - La confirmación responde código HTTP `200 OK` con el mismo título neutro `"Revisa tu correo"`.
+    - No se envía ningún correo.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Limpieza de `mail.outbox` y reversión transaccional automática por `pytest-django`.
+    - ===================
+    - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -1113,46 +1671,80 @@
 > **Firma Implementación:** `test_ac6_005_validacion_correo_vacio_o_invalido_recuperacion`
 
 1. **Setup (Precondiciones):**
-    - Entradas inválidas para el campo `email`: `""`, `"   "`, `"no-es-correo"`, `"usuario@"`, `"@uach.cl"`.
-    - Bandeja `mail.outbox` vacía.
-    - Cliente HTTP (`client`) sin sesión autenticada.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Entradas inválidas para `email`: vacía, solo espacios, sin arroba, sin dominio y sin usuario.
+    - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Enviar `POST` a `/clave/` para cada entrada inválida.
+    - ===================
+    - Resuelve dinámicamente la ruta /clave/ a partir del nombre de vista
+    - Enviar `POST` a `/clave/` por cada entrada inválida.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - Cada petición responde HTTP `200 OK` permaneciendo en el formulario `/clave/` (sin redirigir a `/clave/enviada/` y sin error HTTP `500`).
-    - El formulario en el contexto (`response.context["form"]`) registra errores en el campo `email`.
-    - `len(mail.outbox) == 0` (no se emite ningún correo).
+    - ===================
+    - Cada petición responde código HTTP `200 OK` permaneciendo en `/clave/` (sin redirección ni error `500`).
+    - El formulario registra errores en el campo `email`.
+    - No se envía ningún correo.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Limpieza de `mail.outbox` y reversión transaccional automática por `pytest-django`.
+    - ===================
+    - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
     - Ninguna.
 
 #### Notas:
-> Verifica validación de formulario en el servidor al omitir controles HTML5 del navegador.
+> Verifica validación de formulario en el servidor al omitir controles HTML5 del navegador. Entradas: `""`, `"   "`, `"no-es-correo"`, `"usuario@"` y `"@uach.cl"`.
 
 ### [AC6-006]
 > **Firma Implementación:** `test_ac6_006_flujo_completo_restablecimiento_e_ingreso`
 
 1. **Setup (Precondiciones):**
-    - Usuario registrado activo con rol `Solicitante` y área activa (`solicitante@uach.cl`, clave inicial `"ClaveOriginal123"`).
-    - Bandeja `mail.outbox` vacía.
-    - Cliente HTTP (`client`) sin sesión autenticada.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
+    - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Solicitar restablecimiento mediante `POST` a `/clave/` con `email="solicitante@uach.cl"`.
-    - Extraer el enlace `/clave/<uidb64>/<token>/` del correo generado en `mail.outbox`.
-    - Realizar `GET` al enlace extraído siguiendo la redirección interna de token (`follow=True`) para cargar el formulario de nueva contraseña.
-    - Enviar `POST` a la URL del formulario de confirmación con `new_password1="NuevaClaveSegura456"` y `new_password2="NuevaClaveSegura456"`.
-    - Intentar iniciar sesión en `/solicitante/entrar/` con la contraseña anterior `"ClaveOriginal123"`.
-    - Iniciar sesión en `/solicitante/entrar/` con la contraseña nueva `"NuevaClaveSegura456"`.
+    - ===================
+    - Resuelve dinámicamente la ruta /clave/ a partir del nombre de vista
+    - Solicitar el restablecimiento mediante `POST` a `/clave/` con `email="solicitante@uach.cl"`.
+    - Extraer el enlace `/clave/<uidb64>/<token>/` del correo enviado.
+    - Abrir el enlace siguiendo la redirección interna del token (`follow=True`).
+    - Enviar `POST` al formulario con `new_password1` y `new_password2` iguales a `"NuevaClaveSegura456"`.
+    - Seguir la redirección hacia la página final.
+    - ===================
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Intentar iniciar sesión con la contraseña anterior `"ClaveOriginal123"`.
+    - Iniciar sesión con la contraseña nueva `"NuevaClaveSegura456"`.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - El `GET` al enlace de restablecimiento muestra el formulario de nueva contraseña (`validlink` verdadero, campos `new_password1` y `new_password2`).
-    - El `POST` de cambio de contraseña redirige (`302`) a `/clave/lista/` (`reverse("password_reset_complete")`), que responde HTTP `200 OK` mostrando `"Listo"` y el enlace para iniciar sesión.
-    - El intento de login con `"ClaveOriginal123"` es rechazado (`HTTP 200`, mensaje genérico, sin sesión).
-    - El intento de login con `"NuevaClaveSegura456"` es exitoso (`HTTP 204`, `HX-Redirect: /solicitar/`, sesión autenticada creada).
+    - ===================
+    - El enlace muestra el formulario de nueva contraseña (`validlink` verdadero)
+    - con los campos `new_password1` y `new_password2`.
+    - El cambio redirige (`302`) a `/clave/lista/`.
+    - La página final responde código HTTP `200 OK` con el título `"Listo"`.
+    - ===================
+    - El ingreso con la contraseña anterior es rechazado con código HTTP `200 OK`
+    - y el mensaje genérico.
+    - El ingreso con la contraseña nueva responde `204` con `HX-Redirect: /solicitar/`
+    - y crea la sesión autenticada.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Cerrar sesión (`client.logout()`), limpiar `mail.outbox` y reversión transaccional automática por `pytest-django`.
+    - ===================
+    - Cerrar sesión del cliente HTTP (`client.logout()`).
+    - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
@@ -1165,49 +1757,107 @@
 > **Firma Implementación:** `test_ac6_007_validacion_nueva_clave_e_integridad_enlace`
 
 1. **Setup (Precondiciones):**
-    - Usuario registrado activo con rol `Solicitante` (`solicitante@uach.cl`, clave inicial `"ClaveOriginal123"`).
-    - `uidb64` válido codificado para el usuario y generación de tokens de prueba (`default_token_generator`).
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
+    - `uidb64` válido codificado para el usuario.
+    - Token válido generado con `default_token_generator`.
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Subcaso A (contraseñas no coincidentes): Abrir enlace válido y enviar `POST` con `new_password1="NuevaClaveSegura456"` y `new_password2="OtraClaveDistinta789"`.
-    - Subcaso B (enlace inválido / manipulado): Realizar `GET` a `/clave/<uidb64>/token-invalido-manipulado/` y a `/clave/uid-invalido/token-invalido/`.
-    - Subcaso C (enlace expirado): Generar un token válido y simular avance del tiempo superior a `settings.PASSWORD_RESET_TIMEOUT` (o `override_settings(PASSWORD_RESET_TIMEOUT=0)`), realizando `GET` al enlace.
-    - Subcaso D (reutilización de enlace): Completar un cambio de contraseña con un enlace válido y luego volver a realizar `GET` al mismo enlace original.
+    - ===================
+    - Subcaso A: abrir el enlace válido siguiendo la redirección del token
+    - enviar `POST` con contraseñas que no coinciden
+    - y registrar si la contraseña original se conserva.
+    - ===================
+    - Subcaso B: realizar `GET` a un enlace con token manipulado
+    - y a un enlace con `uidb64` y token inválidos.
+    - ===================
+    - Subcaso C: abrir el enlace válido con el reloj del generador de tokens adelantado más allá de `PASSWORD_RESET_TIMEOUT`.
+    - ===================
+    - Subcaso D: abrir nuevamente el enlace válido
+    - completar el cambio con contraseñas coincidentes
+    - y reutilizar el mismo enlace original.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - Subcaso A: Responde HTTP `200 OK` mostrando error de validación en el formulario; la contraseña en BD sigue siendo `"ClaveOriginal123"`.
-    - Subcaso B: Responde HTTP `200 OK` con `validlink` falso, mensaje `"El enlace ya no sirve: se usó o venció. Pide uno nuevo."` y enlace `"Pedir otro enlace"`, sin mostrar los campos de contraseña.
-    - Subcaso C: Responde HTTP `200 OK` con `validlink` falso y mensaje de enlace inválido/vencido; no permite cambiar la contraseña.
-    - Subcaso D: Al reutilizar el enlace ya consumido, responde HTTP `200 OK` con `validlink` falso y mensaje de enlace ya usado/vencido.
+    - ===================
+    - Subcaso A: responde código HTTP `200 OK` con error de validación en `new_password2`
+    - y la contraseña original se conserva.
+    - ===================
+    - Subcaso B: ambos enlaces inválidos responden código HTTP `200 OK` con `validlink` falso
+    - con el mensaje `"El enlace ya no sirve: se usó o venció. Pide uno nuevo."`
+    - con el enlace `"Pedir otro enlace"` hacia `/clave/`
+    - y sin campos de contraseña.
+    - ===================
+    - Subcaso C: el enlace vencido responde código HTTP `200 OK` con `validlink` falso.
+    - ===================
+    - Subcaso D: el cambio con el enlace válido redirige (`302`) a `/clave/lista/`
+    - y al reutilizar el enlace consumido responde código HTTP `200 OK` con `validlink` falso.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Restaurar overrides de settings o mocks de reloj y reversión transaccional automática por `pytest-django`.
+    - ===================
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
     - Ninguna.
 
 #### Notas:
-> Valida integridad criptográfica, vigencia temporal y propiedad de un solo uso (single-use) del token firmado de Django.
+> Valida integridad criptográfica, vigencia temporal y propiedad de un solo uso (single-use) del token firmado de Django. El vencimiento se simula adelantando `PasswordResetTokenGenerator._now`, porque `PASSWORD_RESET_TIMEOUT=0` no vence un token generado en el mismo segundo.
 
 ### [AC6-008]
 > **Firma Implementación:** `test_ac6_008_cambio_contrasena_cuentas_estado_especial`
 
 1. **Setup (Precondiciones):**
-    - Usuario A activo con rol `Solicitante` y bloqueo temporal activo (`bloqueado@uach.cl`, clave `"ClaveAntigua123"`, `bloqueado_hasta = timezone.now() + timedelta(minutes=15)`).
-    - Usuario B con rol `Solicitante` pero cuenta desactivada (`desactivado@uach.cl`, clave `"ClaveAntigua123"`, `is_active=False`).
-    - Bandeja `mail.outbox` vacía.
+    - ===================
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+    - ===================
+    - Usuario A con rol `Solicitante` y bloqueo temporal activo de 15 minutos (`bloqueado@uach.cl`, clave `"ClaveAntigua123"`).
+    - Usuario B con rol `Solicitante` y cuenta desactivada (`desactivado@uach.cl`, clave `"ClaveAntigua123"`).
+    - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+    - ===================
 2. **Ejecución (Pasos a seguir):**
-    - Escenario 1 (cuenta bloqueada temporalmente): Enviar `POST` a `/clave/` con `email="bloqueado@uach.cl"`; extraer el enlace del correo enviado y completar el cambio a `"NuevaClaveSegura456"`; intentar ingresar con `"ClaveAntigua123"` y con `"NuevaClaveSegura456"` (tanto durante la vigencia del bloqueo como tras su expiración).
-    - Escenario 2 (cuenta desactivada): Limpiar `mail.outbox`, enviar `POST` a `/clave/` con `email="desactivado@uach.cl"` y seguir redirección a `/clave/enviada/`.
+    - ===================
+    - Resuelve dinámicamente la ruta /clave/ a partir del nombre de vista
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - ===================
+    - Escenario 1: enviar `POST` a `/clave/` con `email="bloqueado@uach.cl"`
+    - y registrar los correos enviados.
+    - Escenario 1: abrir el enlace del correo y completar el cambio a `"NuevaClaveSegura456"`.
+    - Escenario 1: durante el bloqueo, intentar ingresar con la contraseña nueva.
+    - Escenario 1: simular la expiración del bloqueo adelantando el reloj 15 minutos y 1 segundo
+    - e intentar ingresar con la contraseña anterior
+    - y con la contraseña nueva.
+    - Escenario 1: cerrar sesión del cliente HTTP.
+    - ===================
+    - Escenario 2: vaciar la bandeja y enviar `POST` a `/clave/` con `email="desactivado@uach.cl"`
+    - e intentar ingresar con la contraseña de la cuenta desactivada.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
-    - Escenario 1 (bloqueada temporalmente):
-    - `POST /clave/` redirige (`302`) a `/clave/enviada/` y envía exactamente 1 correo con enlace válido.
-    - El restablecimiento se completa sin error de servidor redirigiendo a `/clave/lista/` y actualiza la contraseña en BD (`usuario_a.check_password("NuevaClaveSegura456") is True`).
-    - La contraseña anterior (`"ClaveAntigua123"`) queda invalidada y, una vez expirado el bloqueo temporal (o según política de desbloqueo), el inicio de sesión con `"NuevaClaveSegura456"` responde HTTP `204` con `HX-Redirect: /solicitar/`.
-    - Escenario 2 (desactivada):
-    - `POST /clave/` redirige (`302`) a la misma confirmación neutra `/clave/enviada/` (sin filtrar estado de la cuenta).
-    - `len(mail.outbox) == 0` (no se envía correo de recuperación a cuentas desactivadas).
-    - La cuenta continúa con `is_active=False` y sin posibilidad de iniciar sesión.
+    - ===================
+    - Escenario 1: la solicitud redirige (`302`) a `/clave/enviada/`
+    - y envía exactamente 1 correo.
+    - Escenario 1: el cambio redirige a `/clave/lista/`
+    - y actualiza la contraseña en base de datos.
+    - Escenario 1: durante el bloqueo, el ingreso con la contraseña nueva es rechazado con código HTTP `200 OK`.
+    - Escenario 1: tras expirar el bloqueo, la contraseña anterior es rechazada con código HTTP `200 OK`
+    - y la contraseña nueva responde `204` con `HX-Redirect: /solicitar/`.
+    - ===================
+    - Escenario 2: la solicitud redirige (`302`) a la misma confirmación neutra `/clave/enviada/`
+    - sin enviar correo de recuperación.
+    - Escenario 2: la cuenta sigue desactivada
+    - y el ingreso es rechazado con código HTTP `200 OK` sin sesión.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
-    - Restaurar mocks de reloj (si aplica), cerrar sesión (`client.logout()`), limpiar `mail.outbox` y reversión transaccional automática por `pytest-django`.
+    - ===================
+    - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar los usuarios de prueba creados en base de datos.
+    - ===================
 5. **Métricas (No aplicables):**
     - Ninguna.
 6. **Diagnóstico (Detalle por métrica):**
