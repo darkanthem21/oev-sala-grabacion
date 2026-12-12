@@ -1,4 +1,5 @@
 import csv
+import gc
 import re
 import subprocess
 import time
@@ -80,12 +81,20 @@ class FasesTest:
     @contextmanager
     def _medir(self, nombre):
         self.usado = True
-        t0 = time.perf_counter()
+        if nombre not in self.duraciones:
+            yield
+            return
+        gc_activo = gc.isenabled()
+        if gc_activo:
+            gc.collect()
+            gc.disable()
+        t0 = time.process_time()
         try:
             yield
         finally:
-            if nombre in self.duraciones:
-                self.duraciones[nombre] += time.perf_counter() - t0
+            self.duraciones[nombre] += time.process_time() - t0
+            if gc_activo:
+                gc.enable()
 
     def setup(self):
         return self._medir('setup')
@@ -126,10 +135,12 @@ def recolectar_metricas(request, db):
     Fixture invisible que envuelve cada test. Inicia el rastreo de memoria
     y captura las consultas SQL efectuadas durante la prueba.
     """
+    gc.collect()
     tracemalloc.start()
     with CaptureQueriesContext(connection) as ctx:
         yield  # Aquí se ejecuta el test real
 
+    gc.collect()
     current, peak = tracemalloc.get_traced_memory()
     tracemalloc.stop()
 
@@ -162,6 +173,25 @@ def recolectar_metricas(request, db):
         'memoria_peak_mb': round(peak / (1024 * 1024), 3),
         'memoria_final_mb': round(current / (1024 * 1024), 3)
     }
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_call(item):
+    """Aísla el GC y mide tiempo de CPU en tests que no usan la fixture `fases`."""
+    if 'fases' in getattr(item, 'fixturenames', ()):
+        yield
+        return
+    gc_activo = gc.isenabled()
+    if gc_activo:
+        gc.collect()
+        gc.disable()
+    t0 = time.process_time()
+    try:
+        yield
+    finally:
+        item._duracion_cpu_call = time.process_time() - t0
+        if gc_activo:
+            gc.enable()
 
 
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
@@ -207,7 +237,8 @@ def pytest_runtest_makereport(item, call):
             registro['duracion_ejecucion'] = round(tracker.duraciones['ejecucion'], 4)
             registro['duracion_verificacion'] = round(tracker.duraciones['verificacion'], 4)
         else:
-            registro['duracion_ejecucion'] = round(reporte.duration, 4)
+            duracion_cpu = getattr(item, '_duracion_cpu_call', reporte.duration)
+            registro['duracion_ejecucion'] = round(duracion_cpu, 4)
             registro['duracion_verificacion'] = 0.0
     elif reporte.when == 'teardown':
         metricas = getattr(item, 'metricas_rendimiento', {})
