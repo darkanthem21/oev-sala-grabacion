@@ -170,6 +170,8 @@ class FasesTest:
             'verificacion': 0.0,
             'teardown': 0.0,
         }
+        self.consultas_ejecucion = []
+        self._profundidad_ejecucion = 0
         self.usado = False
 
     @contextmanager
@@ -184,8 +186,21 @@ class FasesTest:
     def setup(self):
         return self._medir('setup')
 
+    @contextmanager
     def ejecucion(self):
-        return self._medir('ejecucion')
+        es_externo = self._profundidad_ejecucion == 0
+        self._profundidad_ejecucion += 1
+        inicio_consultas = len(connection.queries_log) if es_externo else None
+        try:
+            with self._medir('ejecucion'):
+                yield
+        finally:
+            self._profundidad_ejecucion -= 1
+            if es_externo:
+                fin_consultas = len(connection.queries_log)
+                self.consultas_ejecucion.extend(
+                    list(connection.queries_log)[inicio_consultas:fin_consultas]
+                )
 
     def verificacion(self):
         return self._medir('verificacion')
@@ -214,7 +229,8 @@ def recolectar_metricas(request, db):
     current, peak = tracemalloc.get_traced_memory()
     tracemalloc.stop()
 
-    queries = ctx.captured_queries
+    tracker = getattr(request.node, '_fases_test', None)
+    queries = tracker.consultas_ejecucion if (tracker and tracker.usado) else ctx.captured_queries
     total_queries = len(queries)
 
     # Cálculos de rendimiento de DB
