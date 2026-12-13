@@ -115,7 +115,7 @@
 >
 
 ### [AC1-002]
-> **Firma Implementación:** `test_ac1_002_semantica_accesibilidad_tipos_campo`
+> **Firma Implementación:** `test_ac1_002_contrato_envio_y_proteccion_csrf`
 
 1. **Setup (Precondiciones):**
     - ===================
@@ -175,7 +175,7 @@
 > Eleva el contrato de envío a prueba activa de seguridad, verificando en tiempo de ejecución el rechazo por `CsrfViewMiddleware` ante tokens ausentes o manipulados.
 
 ### [AC1-003]
-> **Firma Implementación:** `test_ac1_003_contrato_estructural_envio_formulario`
+> **Firma Implementación:** `test_ac1_003_redireccion_login_heredado_con_next`
 
 1. **Setup (Precondiciones):**
     - ===================
@@ -227,7 +227,7 @@
 > Fiscaliza que la redirección heredada desde `/login/` no descarte la query string `?next=` al transferir hacia `/solicitante/entrar/`.
 
 ### [AC1-004]
-> **Firma Implementación:** `test_ac1_004_ruta_heredada_y_preservacion_next`
+> **Firma Implementación:** `test_ac1_004_conservacion_correo_y_foco_tras_error`
 
 1. **Setup (Precondiciones):**
     - ===================

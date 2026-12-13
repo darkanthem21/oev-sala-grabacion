@@ -21,9 +21,6 @@ def get_git_revision_hash():
         return ''
 
 
-# Política de reemplazo: Cantidad máxima de filas (tests) a conservar en el historial
-MAX_RESULTADOS = 1000
-
 # tracemalloc encarece cada asignación: con él activo los tiempos salen inflados.
 # El runner QA lo pide solo en una repetición (QA_MEMORIA=0 en las demás).
 MEDIR_MEMORIA = os.environ.get("QA_MEMORIA", "1") == "1"
@@ -322,7 +319,6 @@ def pytest_sessionfinish(session, exitstatus):
                     historial = list(lector)
                     
         historial.extend(resultados)
-        historial = historial[-MAX_RESULTADOS:]
 
         with open(csv_path, mode='w', newline='', encoding='utf-8') as archivo_csv:
             escritor = csv.DictWriter(

@@ -199,4 +199,4 @@ Al finalizar la sesión (`pytest_sessionfinish`), los resultados se exportan aut
 - Pruebas con marcador `usXX` → `docs/tests/1-us-XX.csv` (ej. `@pytest.mark.us01` → `docs/tests/1-us-01.csv`).
 - Pruebas sin marcador de historia → `docs/tests/otros.csv`.
 
-Cada archivo conserva un historial máximo de **1000 registros** (`MAX_RESULTADOS = 1000`). Estos archivos CSV, junto con los documentos `docs/tests/*.md` y los comentarios en el código, sirven de entrada a la herramienta QA para auditar cobertura, trazabilidad y rendimiento histórico.
+Cada sesión agrega sus resultados al historial existente del archivo. Estos archivos CSV, junto con los documentos `docs/tests/*.md` y los comentarios en el código, sirven de entrada a la herramienta QA para auditar cobertura, trazabilidad y rendimiento histórico.

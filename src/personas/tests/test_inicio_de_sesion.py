@@ -191,7 +191,7 @@ def test_ac1_001_visualizar_formulario(fases):
             client.cookies.clear()
 
 
-def test_ac1_002_semantica_accesibilidad_tipos_campo(fases):
+def test_ac1_002_contrato_envio_y_proteccion_csrf(fases):
     """[AC1-002] Contrato de envío POST/HTMX y rechazo HTTP 403 por protección CSRF activa."""
     with fases.setup():
         # Cliente HTTP estándar (`client`)
@@ -282,7 +282,7 @@ def test_ac1_002_semantica_accesibilidad_tipos_campo(fases):
             usuario.delete()
 
 
-def test_ac1_003_contrato_estructural_envio_formulario(fases):
+def test_ac1_003_redireccion_login_heredado_con_next(fases):
     """[AC1-003] Redirección desde /login/ hacia /solicitante/entrar/ preservando ?next=."""
     with fases.setup():
         # Cliente HTTP (`client`)
@@ -364,7 +364,7 @@ def test_ac1_003_contrato_estructural_envio_formulario(fases):
             client.cookies.clear()
 
 
-def test_ac1_004_ruta_heredada_y_preservacion_next(fases):
+def test_ac1_004_conservacion_correo_y_foco_tras_error(fases):
     """[AC1-004] Conservación del correo y traslado del foco a la contraseña tras error."""
     with fases.setup():
         # Cliente HTTP (`client`)
