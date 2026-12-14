@@ -282,7 +282,6 @@ def test_ac1_002_contrato_envio_y_proteccion_csrf(fases):
             usuario.delete()
 
 
-@pytest.mark.skip(reason="Omitido por QA")
 def test_ac1_003_redireccion_login_heredado_con_next(fases):
     """[AC1-003] Redirección desde /login/ hacia /solicitante/entrar/ preservando ?next=."""
     with fases.setup():
@@ -568,7 +567,6 @@ def test_ac2_003_no_exposicion_contrasena_tras_error(fases):
             usuario.delete()
 
 
-@pytest.mark.skip(reason="Omitido por QA")
 def test_ac2_004_proteccion_credenciales_envio_post(fases):
     """[AC2-004] Las credenciales no se autentican ni se exponen por parámetros GET en la URL."""
     with fases.setup():
@@ -1762,7 +1760,6 @@ def test_ac5_008_persistencia_bloqueo_entre_sesiones(fases):
             usuario.delete()
 
 
-@pytest.mark.skip(reason="Omitido por QA")
 def test_ac5_009_prevencion_evasion_bloqueo_variaciones_correo(fases):
     """[AC5-009] Variaciones de mayúsculas o espacios del correo no evaden el conteo ni el bloqueo."""
     with fases.setup():

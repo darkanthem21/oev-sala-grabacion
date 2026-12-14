@@ -106,18 +106,6 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - ==============
-    - 1) Salud informe vs. auditoría:
-    - Sin observaciones.
-    - ==============
-    - 2) Mejoras para desarrollo:
-    - ninguna.
-    - ==============
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 >
@@ -172,18 +160,6 @@
     - Limpiar cookies del cliente HTTP con validación CSRF estricta (`cliente_csrf.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - ==============
-    - 1) Salud informe vs. auditoría:
-    - Sin observaciones.
-    - ==============
-    - 2) Mejoras para desarrollo:
-    - Ninguna.
-    - ==============
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > Eleva el contrato de envío a prueba activa de seguridad, verificando en tiempo de ejecución el rechazo por `CsrfViewMiddleware` ante tokens ausentes o manipulados.
@@ -232,12 +208,6 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Omitido
-7. **Observación QA (Comentario):**
-    - Aun tengo que ver que hacer con los test que siempre fallaron.
-8. **Etiquetas:**
-    - sin_passed
 
 #### Notas:
 > Fiscaliza que la redirección heredada desde `/login/` no descarte la query string `?next=` al transferir hacia `/solicitante/entrar/`.
@@ -279,16 +249,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - ==============
-    - 1) Salud informe vs. auditoría:
-    - Duplicadas 1: Parametros.cargar() se ejecuta dos veces en la misma petición fallida (en _registrar_fallo y en _con_error).
-    - ==============
-    - 2) Mejoras para desarrollo:
-    - cargar Parametros una sola vez en entrar() y pasarlo a _registrar_fallo y _con_error (-1 SELECT por intento fallido).
-    - ==============
 
 #### Notas:
 > Valida el contrato HTML que permite a HTMX reenfocar el campo de contraseña sin obligar al usuario a reescribir el correo.
@@ -321,18 +281,6 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - ==============
-    - 1) Salud informe vs. auditoría:
-    - Sin observaciones.
-    - ==============
-    - 2) Mejoras para desarrollo:
-    - Ninguna.
-    - ==============
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > Happy Path del criterio AC2: garantiza el enmascaramiento nativo del navegador desde el renderizado inicial del servidor.
@@ -370,18 +318,6 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - ==============
-    - 1) Salud informe vs. auditoría:
-    - Sin observaciones.
-    - ==============
-    - 2) Mejoras para desarrollo:
-    - Ninguna.
-    - ==============
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > Verifica que la opción de mostrar contraseña sea estrictamente del lado del cliente (Alpine.js) y no forme parte del payload HTTP.
@@ -419,20 +355,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - ==============
-    - 1) Salud informe vs. auditoría:
-    - Consultas DB 0 (último 24, objetivo 18):
-    - +1 SELECT por fallo desde b7b9a84 por la doble lectura de Parametros
-    - +2 SAVEPOINT/RELEASE por cada Usuario.save() desde 2aa7fc9
-    - La contraseña no se refleja en cuerpo, cabeceras ni value.
-    - ==============
-    - 2) Mejoras para desarrollo:
-    - Cargar Parametros una vez por petición (ver AC1-004).
-    - El update atómico de _registrar_fallo propuesto en AC5-001 elimina también los SAVEPOINT/RELEASE de cada fallo.
-    - ==============
 
 #### Notas:
 > Previene fuga de credenciales en el DOM tras intentos fallidos, incluso con entradas con acentos, símbolos o longitudes elevadas. Son tres fallos, por debajo del umbral de bloqueo.
@@ -468,13 +390,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Alta
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: no figura en el informe (skip -> sin_passed -> excluido); la salud global no refleja el hallazgo. Ejecutado sin la marca falla en una aserción (confirmado): el form id="ingreso" no declara method, así que sin JavaScript (htmx bloqueado o sin cargar) el navegador envía correo y contraseña por GET en la URL, donde quedan en el historial, en los logs del proxy y en la cabecera Referer.
-    - 2) Mejoras para desarrollo: en personas/_formulario_ingreso.html agregar method="post" y action="{% url ruta %}". En entrar(), cuando la petición no traiga la cabecera HX-Request, responder 302 al destino en el éxito y renderizar login.html completo en el error (hoy responde 204 con HX-Redirect y solo el fragmento del formulario, que sin htmx no navega ni se ve bien).
-8. **Etiquetas:**
-    - sin_passed
 
 #### Notas:
 > Garantiza que las credenciales no puedan autenticarse ni exponerse a través de parámetros GET en la URL. Hallazgo esperado: `<form id="ingreso">` no declara `method`, así que sin JavaScript el navegador lo enviaría por GET (valor por defecto) con la contraseña en la URL.
@@ -509,20 +424,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - ==============
-    - 1) Salud informe vs. auditoría:
-    - Ejecución 0 (0,483 -> 0,505 s; objetivo 0,49)
-    - Consultas DB 0 y Lectura 0 (35 y 20 consultas)
-    - Mem. 32/27
-    - (No miden el login: medido en HEAD, 13 de las 35 consultas son el POST de ingreso y 22 el GET /solicitar/ de US-02, cuyo crecimiento explica las caídas; el POST de ingreso es estable en los demás casos (AC4-001: 0,460-0,464 s). Las variaciones son reales, pero pertenecen a la vista de US-02.
-    - ==============
-    - 2) Mejoras para desarrollo:
-    - Ninguna en US-01.
-    - Para coordinar con US-02: el GET /solicitar/ hace 22 consultas y es lo que crece en este caso.
-    - ==============
 
 #### Notas:
 > Happy Path del criterio AC3. El inicio de sesión exitoso en este sistema utiliza HTMX respondiendo `204` + `HX-Redirect: /solicitar/`.
@@ -563,11 +464,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Consultas DB 0 (55 vs objetivo 54), Lectura 0 (39 vs 38) y T. DB total 0 (0,025 vs 0,019 s): de las 55 consultas solo 17 son de US-01 (13 del ingreso y 4 del cierre de sesión); 38 son vistas de US-02: /solicitar/ (22), mis-solicitudes (9) y mis-sanciones (7). T. DB total suma tiempos redondeados a 1 ms por consulta, así que sube con la cantidad de consultas. Ejecución ya es 100.
-    - 2) Mejoras para desarrollo: ninguna en US-01.
 
 #### Notas:
 > En Django 5.2, `LogoutView` exige método `POST` para ejecutar el cierre de sesión.
@@ -603,11 +499,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Consultas DB 0 (64 -> 72 en 2aa7fc9: +2 SAVEPOINT/RELEASE por cada uno de los 4 ingresos, alrededor del UPDATE de last_login), T. DB total 29 (sigue a la cantidad de consultas) y Mem. 8/8 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login). Ejecución ya es 100. Auditoría: el ingreso acepta el correo con mayúsculas y espacios porque AuthenticationForm lo normaliza; ese mismo valor no se normaliza al contar fallos (ver AC5-009).
-    - 2) Mejoras para desarrollo: ninguna propia; aplicar la normalización de AC5-009 para que el conteo de fallos use el mismo correo que autentica.
 
 #### Notas:
 > Evalúa insensibilidad a mayúsculas/minúsculas (`get_by_natural_key`) y tolerancia a espacios accidentales antes o después del correo.
@@ -650,11 +541,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Consultas DB 0 (17 -> 22): +2 SAVEPOINT/RELEASE de Usuario.save() en 2aa7fc9 y crecimiento de la vista mis-solicitudes de US-02 (9 de las 22 consultas en HEAD). Mem. 54/82: crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login. Ejecución, Lectura y tiempos de BD ya puntúan 100.
-    - 2) Mejoras para desarrollo: ninguna en US-01.
 
 #### Notas:
 > Valida flujos como enlaces de correo de confirmación o acceso directo a vistas internas del solicitante.
@@ -686,11 +572,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Consultas DB 0 (60 -> 68: +2 SAVEPOINT/RELEASE por cada uno de los 4 ingresos), T. DB total 50 (sigue a la cantidad de consultas) y Mem. 0/0 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login). Duplicadas 12 vienen de repetir el mismo ingreso 4 veces (mismas lecturas de usuario, rol y sesión), no de un N+1. Auditoría: url_has_allowed_host_and_scheme descarta correctamente los destinos externos.
-    - 2) Mejoras para desarrollo: ninguna.
 
 #### Notas:
 > Prueba de seguridad contra vulnerabilidad Open Redirect (CWE-601). Valores: `https://sitio-malicioso.example/phishing`, `http://evil.com`, `//evil.com/steal` y `javascript:alert(1)`.
@@ -732,11 +613,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios y el área de prueba creados en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Ejecución 5 (0,061 -> 0,080 s), Consultas DB 0, Lectura 14, T. DB total 0 y Mem. 24/26 no corresponden a la puerta de ingreso: medido en HEAD, de 69 consultas 34 son el inicio de sesión forzado del propio test, 25 son /solicitar/ (US-02), 5 la raíz y 4 el cierre de sesión; los GET a /solicitante/entrar/ hacen 0 consultas.
-    - 2) Mejoras para desarrollo: definir con la PO qué debe pasar al abrir /solicitante/entrar/ con una sesión activa (hoy responde 200 y muestra el formulario; la alternativa es redirigir al panel del rol) y comunicarlo al QA para fijarlo en el test.
 
 #### Notas:
 > Considera la arquitectura de puertas separadas por rol definida en `src/oev/urls.py` y `docs/diagramas.md`.
@@ -773,11 +649,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Consultas DB 0 (57 -> 63: +2 SAVEPOINT/RELEASE por cada uno de los 3 ingresos), T. DB total 20 (sigue a la cantidad de consultas) y Mem. 0/1 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login). Ejecución ya es 100. Auditoría: la puerta decide el destino al entrar y la raíz respeta la prioridad de roles de destino_tras_login().
-    - 2) Mejoras para desarrollo: ninguna.
 
 #### Notas:
 > Fiscaliza la separación entre destino de puerta al autenticarse y prioridad de redirección desde la raíz `/`.
@@ -811,11 +682,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Consultas DB 0 (8 -> 10 en 2aa7fc9: SAVEPOINT/RELEASE de Usuario.save(); Lectura 4 y Escritura 2 constantes) y Mem. 0/0 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login). Ejecución, Verificación y tiempos de BD ya puntúan 100. Duplicadas 1: Parametros leído dos veces en la misma petición.
-    - 2) Mejoras para desarrollo: cargar Parametros una vez por petición (ver AC1-004).
 
 #### Notas:
 > Happy Path del escenario de error de autenticación (AC4). `MENSAJE_GENERICO` es un literal del módulo de pruebas, no una constante del código bajo prueba.
@@ -847,11 +713,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Consultas DB 0 (18 -> 24: +2 SAVEPOINT/RELEASE por cada uno de los 3 fallos) y Mem. 5/2 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login); el resto en 100. Duplicadas 9: 3 fallos repetidos más la doble lectura de Parametros en cada uno.
-    - 2) Mejoras para desarrollo: cargar Parametros una vez por petición (ver AC1-004).
 
 #### Notas:
 > Confirma que, a diferencia del correo electrónico, la contraseña es estrictamente sensible a mayúsculas y minúsculas.
@@ -884,11 +745,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: solo Mem. 0/0 bajo 100 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login). Este caso sirve de control: sin Usuario.save() en el flujo, Consultas DB se mantiene en 9 durante 34 commits, lo que confirma que los saltos de los demás casos vienen de Usuario.save() y no de más trabajo del login.
-    - 2) Mejoras para desarrollo: ninguna.
 
 #### Notas:
 > Complementa la cobertura de entradas no registradas antes de la comparación de enumeración de usuarios.
@@ -924,11 +780,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Consultas DB 0 (11 -> 13: SAVEPOINT/RELEASE del fallo sobre la cuenta existente) y Mem. 0/2 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login). Auditoría: cuenta existente e inexistente reciben respuestas idénticas (estado, plantilla, mensaje y HTML).
-    - 2) Mejoras para desarrollo: ninguna.
 
 #### Notas:
 > Fiscaliza la defensa anti-enumeración (CWE-204) a nivel de código de estado, mensaje y estructura DOM.
@@ -961,11 +812,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Consultas DB 0 (13 -> 15) por el único Usuario.save() del caso: el envío con un correo existente y la clave vacía se registra como intento fallido. Mem. 0/2: crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login. Ejecución y tiempos de BD ya puntúan 100.
-    - 2) Mejoras para desarrollo: decidir con la PO si un envío con la clave vacía debe contar como intento fallido: hoy suma 1 a intentos_fallidos, por lo que se puede bloquear una cuenta sin probar ninguna contraseña. Si no debe contar, registrar el fallo solo cuando el formulario trae ambos campos.
 
 #### Notas:
 > Verifica que la validación del servidor no dependa exclusivamente del atributo HTML `required`.
@@ -995,11 +841,6 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: solo Mem. 0/0 bajo 100 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login); Consultas DB constante en 18. Auditoría: el servidor no valida el formato del correo (el campo username de AuthenticationForm es un CharField), así que cada correo mal formado hace 3 SELECT y un hash PBKDF2 completo (unos 0,45 s; 2,26 s para 5 correos).
-    - 2) Mejoras para desarrollo: opcional: validar el formato (EmailValidator) antes de autenticar, conservando el mensaje genérico. Ahorra el hash y las consultas en cada petición mal formada y reduce el costo de CPU ante abuso; la diferencia de tiempo solo revela si el formato es válido, no si la cuenta existe.
 
 #### Notas:
 > Valida el rechazo seguro en backend cuando se elude la validación `type="email"` del navegador.
@@ -1038,11 +879,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Media
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Lectura 0 (16 -> 17 en 2aa7fc9) es una señal real: al registrar el fallo de la cuenta desactivada, Usuario.save() ejecuta impedir_quedar_sin_administrador(), que hace SELECT ... FOR UPDATE sobre todos los administradores activos (confirmado capturando las consultas). Así, un POST anónimo contra una cuenta desactivada toma un bloqueo de filas de administradores. Consultas DB 0 suma esto y los SAVEPOINT/RELEASE. Mem. 8/5: crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login.
-    - 2) Mejoras para desarrollo: en _registrar_fallo usar Usuario.objects.filter(pk=...).update(...) con F('intentos_fallidos') + 1 en lugar de usuario.save(): evita el FOR UPDATE y los SAVEPOINT/RELEASE y resuelve la carrera descrita en AC5-001. Coordinar además con US-08 que Usuario.save() aplique la regla del último administrador solo cuando cambia is_active.
 
 #### Notas:
 > Evita que la puerta `/solicitante/entrar/` actúe como oráculo de estado de cuenta o pertenencia de roles.
@@ -1077,11 +913,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Ejecución 51 (4,50-4,53 s; objetivo 4,51 con tolerancia fija de 0,01 s): es menos del 1 % sobre 10 hashes PBKDF2 y no hay cambio de lógica que lo explique. Consultas DB 0 (43 -> 53: SAVEPOINT/RELEASE de 5 fallos), T. DB total 22 (sigue a la cantidad de consultas) y Mem. 0/3 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login). Duplicadas 22 vienen de repetir 10 peticiones. Auditoría: el ORM parametrizado y el autoescape de plantillas resisten las cargas probadas.
-    - 2) Mejoras para desarrollo: ninguna.
 
 #### Notas:
 > Evalúa sanitización/autoescape en plantillas Django y consultas parametrizadas del ORM frente a inyecciones básicas. Cargas: `' OR '1'='1`, `solicitante@uach.cl' --`, `admin@uach.cl'; DROP TABLE personas_usuario; --`, `<script>alert('xss')</script>@uach.cl` y `"><img src=x onerror=alert(1)>`.
@@ -1119,11 +950,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Consultas DB 0 (27 -> 33: 3 Usuario.save() con SAVEPOINT/RELEASE: el fallo, el reinicio del contador y last_login) y Mem. 0/0 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login); el resto en 100.
-    - 2) Mejoras para desarrollo: opcional: en el ingreso exitoso tras fallos, reiniciar intentos_fallidos y bloqueado_hasta con un update() en vez de entrante.save(); hoy son dos UPDATE seguidos sobre la misma fila (reinicio y last_login), cada uno con sus SAVEPOINT/RELEASE.
 
 #### Notas:
 > Verifica recuperación inmediata del flujo de inicio de sesión tras un error aislado.
@@ -1163,19 +989,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Alta
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoria:
-    - ==============
-    - Consultas DB 0 (29 -> 39: SAVEPOINT/RELEASE de 5 fallos)
-    - Mem. 8/5 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login).
-    - ==============
-    - IMPORTANTE: En la auditoría, 8 POST fallidos simultáneos dejaron intentos_fallidos = 1 y la cuenta sin bloquear.
-    - MOTIVO: Entrar() lee el usuario al inicio, calcula el hash (unos 0,45 s) y guarda contador + 1 sobre el valor leído, lo que permite fuerza bruta en paralelo sin bloqueo.
-    - ==============
-    - 2) Mejoras para desarrollo:
-    - en _registrar_fallo incrementar en BD de forma atómica (Usuario.objects.filter(pk=...).update(intentos_fallidos=F('intentos_fallidos') + 1)) y bloquear con un update condicionado (intentos_fallidos__gte=intentos_maximos) o con select_for_update; además, volver a leer el estado de bloqueo después de calcular el hash y antes de login(), porque hoy se decide con el valor leído al inicio de la petición.
 
 #### Notas:
 > Happy Path del criterio AC5: verifica activación exacta en el 5.º fallo consecutivo.
@@ -1214,11 +1027,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Consultas DB 0 (33 -> 45: SAVEPOINT/RELEASE de 6 Usuario.save(): 4 fallos, reinicio y last_login) y Mem. 3/1 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login); Lectura y tiempos ya puntúan 100. Auditoría: 4 fallos no bloquean y el 5.º intento correcto entra.
-    - 2) Mejoras para desarrollo: ninguna adicional (aplican las de AC1-004 y AC5-001).
 
 #### Notas:
 > Análisis de valor límite inferior (`intentos_maximos - 1 = 4`).
@@ -1252,11 +1060,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: solo Mem. peak y final 0. Es el mejor control del conjunto: sin Usuario.save() en el flujo, Consultas DB (6) y Ejecución (0,459-0,461 s) son constantes en los 34 commits y aun así la memoria crece un 27 % (0,312 -> 0,396 MB), con saltos en 2865189, 0036d3b, 2aa7fc9 y 72ac1e6, los mismos que en el resto de US-01. La memoria refleja el crecimiento global del proyecto, no el flujo del login.
-    - 2) Mejoras para desarrollo: ninguna en US-01.
 
 #### Notas:
 > Verifica la efectividad del bloqueo independientemente de cómo se haya activado.
@@ -1295,11 +1098,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: solo Mem. 4/4 bajo 100 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login). Durante el bloqueo no hay Usuario.save(), por eso las consultas son constantes. Auditoría: los intentos durante el bloqueo no extienden el plazo ni cambian el contador.
-    - 2) Mejoras para desarrollo: ninguna.
 
 #### Notas:
 > Previene ataques de denegación de servicio donde un tercero extiende indefinidamente el bloqueo de una cuenta enviando fallos continuos.
@@ -1344,11 +1142,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Consultas DB 0 (22 -> 26: SAVEPOINT/RELEASE del reinicio y de last_login) y Mem. 0/2 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login); el resto en 100. Auditoría: el bloqueo vence en el plazo correcto.
-    - 2) Mejoras para desarrollo: opcional, la de AC4-009.
 
 #### Notas:
 > Evalúa ambos extremos de la frontera temporal del bloqueo (`minutos_bloqueo - 1s` vs `minutos_bloqueo + 1s`).
@@ -1393,11 +1186,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Ejecución 30 (4,07 -> 4,10 s, menos del 1 % sobre 9 hashes con tolerancia fija de 0,01 s), Consultas DB 0 (66 -> 88: SAVEPOINT/RELEASE de 11 Usuario.save()), T. DB total 0 (0,019 -> 0,035 s, sigue a la cantidad de consultas) y Mem. 0/0 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login). Duplicadas 37 vienen de repetir 9 POST casi idénticos, no de un N+1. Auditoría: el umbral aplica solo a fallos consecutivos.
-    - 2) Mejoras para desarrollo: ninguna adicional (el update atómico de AC5-001 quita los SAVEPOINT/RELEASE de los fallos).
 
 #### Notas:
 > Fiscaliza estrictamente la palabra "consecutivos" del criterio AC5.
@@ -1435,11 +1223,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Consultas DB 0 (36 -> 48: SAVEPOINT/RELEASE de 6 Usuario.save()), T. DB total 0 (sigue a la cantidad de consultas) y Mem. 4/4 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login). Auditoría: bloquear una cuenta no afecta a otra.
-    - 2) Mejoras para desarrollo: ninguna.
 
 #### Notas:
 > Asegura que el bloqueo se aplique a nivel de cuenta y no por sesión o cliente compartido.
@@ -1471,11 +1254,6 @@
     - Limpiar cookies de ambos clientes HTTP.
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Consultas DB 0 (28 -> 38: SAVEPOINT/RELEASE de 5 fallos) y Mem. 0/4 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login); el resto en 100. Auditoría: el bloqueo vive en BD y no depende del navegador.
-    - 2) Mejoras para desarrollo: ninguna propia; las evasiones reales del bloqueo son por el formato del correo y por concurrencia (AC5-009 y AC5-001).
 
 #### Notas:
 > Garantiza que borrar cookies o abrir una ventana de incógnito no permite evadir el bloqueo temporal.
@@ -1511,13 +1289,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Crítica
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: no figura en el informe (skip -> sin_passed -> excluido); la salud global 76 y 'Omitidos: 0' ocultan el hallazgo más grave de la historia. Ejecutado sin la marca falla, y en PostgreSQL se confirmó: entrar() busca la cuenta con email__iexact sobre el correo tal como llega, mientras AuthenticationForm (UsernameField) lo recorta y aplica NFKC. Con un espacio antes del correo, 7 fallos dejan intentos_fallidos = 0 (fuerza bruta sin límite), y con la cuenta ya bloqueada, el correo con espacios laterales o con una s de ancho completo (U+FF53) más la clave correcta entra con 204 y sesión: el bloqueo de AC5 se elude por completo.
-    - 2) Mejoras para desarrollo: en entrar() normalizar el correo igual que el formulario antes de buscar la cuenta (unicodedata.normalize('NFKC', valor.strip())) y usar ese mismo valor para el conteo de fallos y para el chequeo de bloqueo.
-8. **Etiquetas:**
-    - sin_passed
 
 #### Notas:
 > Caso crítico de fiscalización de seguridad. Variantes: `"solicitante@uach.cl"`, `"SOLICITANTE@UACH.CL"`, `"Solicitante@Uach.Cl"`, `"  solicitante@uach.cl  "` y `"  SOLICITANTE@uach.cl "`. Hallazgo esperado: `entrar` busca la cuenta con `email__iexact` sobre el correo sin recortar, mientras `AuthenticationForm` sí lo recorta; con espacios laterales los fallos no se cuentan y un bloqueo vigente no se revisa.
@@ -1552,11 +1323,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Ejecución 38 (5,40-5,43 s, menos del 1 % sobre 12 hashes con tolerancia fija de 0,01 s), Consultas DB 0 (46 -> 56: SAVEPOINT/RELEASE de 5 fallos), T. DB total 19 (sigue a la cantidad de consultas) y Mem. 4/9 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login). Duplicadas 36 vienen de repetir 12 POST. Auditoría: bajo bloqueo, cuenta existente e inexistente siguen siendo indistinguibles.
-    - 2) Mejoras para desarrollo: ninguna.
 
 #### Notas:
 > Fiscaliza la coherencia entre AC4 (anti-enumeración) y AC5 (bloqueo temporal) bajo ataques de fuerza bruta repetidos.
@@ -1598,11 +1364,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Ejecución 12 (2,26 -> 2,28 s, menos del 1 % sobre 5 hashes con tolerancia fija de 0,01 s), Consultas DB 0 (38 -> 48: SAVEPOINT/RELEASE de 5 Usuario.save()) y Mem. 4/0 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login). Verificación ya es 100. Auditoría: intentos_maximos y minutos_bloqueo se leen de Parametros en cada petición, sin valores fijos.
-    - 2) Mejoras para desarrollo: ninguna.
 
 #### Notas:
 > Verifica la integración entre US-01 y US-04 (`configuracion.models.Parametros`) sin valores fijos en el código.
@@ -1632,13 +1393,6 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: sin observaciones; 100 en todas las métricas, coherente con lo auditado.
-    - 2) Mejoras para desarrollo: ninguna.
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > Happy Path de descubribilidad del flujo de recuperación desde la pantalla de inicio de sesión.
@@ -1680,13 +1434,6 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: sin observaciones relevantes; 100, con Mem. final 98. El renderizado creció unos 2 ms en la historia (12,0 -> 14,1 ms), igual que otras páginas que extienden base.html.
-    - 2) Mejoras para desarrollo: ninguna.
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > Comprueba la estructura completa y navegabilidad de `personas/clave_pedir.html`. El botón no declara `type`, así que su valor por defecto es `submit`.
@@ -1726,11 +1473,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: solo Mem. 39/64 bajo 100 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login). Dato útil de las métricas: este caso tarda unos 4 ms más que AC6-004 porque genera el token y envía el correo solo cuando la cuenta existe; es el canal lateral de tiempo conocido de PasswordResetView, que permitiría inferir qué correos están registrados midiendo tiempos de respuesta.
-    - 2) Mejoras para desarrollo: enviar el correo de recuperación fuera de la petición (cola o tarea asíncrona) para igualar el tiempo de respuesta entre correos existentes e inexistentes.
 
 #### Notas:
 > Fiscaliza además que la plantilla de correo configurada en `src/oev/urls.py` (`personas/clave_correo.txt`) exista y se renderice correctamente sin error `TemplateDoesNotExist`.
@@ -1763,11 +1505,6 @@
     - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: sin observaciones; 100, con Mem. final 98. Ver AC6-003 sobre la diferencia de tiempo con un correo existente.
-    - 2) Mejoras para desarrollo: la de AC6-003.
 
 #### Notas:
 > Previene enumeración de usuarios a través del formulario de recuperación de contraseña.
@@ -1799,13 +1536,6 @@
     - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: sin observaciones; 100 en todas las métricas (los ceros del informe anterior eran ruido de medición).
-    - 2) Mejoras para desarrollo: ninguna.
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > Verifica validación de formulario en el servidor al omitir controles HTML5 del navegador. Entradas: `""`, `"   "`, `"no-es-correo"`, `"usuario@"` y `"@uach.cl"`.
@@ -1853,11 +1583,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Consultas DB 0 (37 -> 45: 4 Usuario.save() con SAVEPOINT/RELEASE: set_password, fallo con la clave anterior, reinicio y last_login); el resto en 100. Auditoría: la clave nueva reemplaza a la anterior.
-    - 2) Mejoras para desarrollo: ninguna (opcional, la de AC4-009).
 
 #### Notas:
 > Prueba de extremo a extremo (E2E a nivel HTTP) del ciclo completo de recuperación y posterior autenticación.
@@ -1909,11 +1634,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Consultas DB 50 (26/30/26/28 en la historia) y Mem. final 64 (crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login); el resto en 100. Auditoría: el enlace exige confirmación, se invalida al manipularlo, vence y es de un solo uso.
-    - 2) Mejoras para desarrollo: ninguna.
 
 #### Notas:
 > Valida integridad criptográfica, vigencia temporal y propiedad de un solo uso (single-use) del token firmado de Django. El vencimiento se simula adelantando `PasswordResetTokenGenerator._now`, porque `PASSWORD_RESET_TIMEOUT=0` no vence un token generado en el mismo segundo.
@@ -1968,11 +1688,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - 1) Salud informe vs. auditoría: Ejecución 0 (2,33 -> 2,35 s, menos del 1 % sobre 5 hashes con tolerancia fija de 0,01 s) no es una regresión. Lectura 0 (28 -> 29 en 2aa7fc9) es la misma señal real de AC4-007: el fallo de la cuenta desactivada ejecuta SELECT ... FOR UPDATE sobre los administradores; Consultas DB 0 suma además los SAVEPOINT/RELEASE. Mem. final 78: crecimiento global de memoria de US-01 (ver AC5-003), no atribuible al login.
-    - 2) Mejoras para desarrollo: la corrección de _registrar_fallo de AC4-007.
 
 #### Notas:
 > Fiscaliza el comportamiento seguro de la recuperación frente a cuentas con bloqueo temporal activo y cuentas dadas de baja lógicamente.
