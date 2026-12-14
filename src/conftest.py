@@ -68,7 +68,10 @@ class FasesTest:
     """
     Delimita setup, ejecucion, verificacion y teardown dentro del cuerpo de un
     test para que cada caso sea autocontenido y editable in situ, aislando la
-    medición de tiempo y consultas SQL a la fase de ejecución.
+    medición de tiempo, consultas SQL y memoria a la fase de ejecución.
+
+    Memoria: con varios bloques de ejecución, el pico es el mayor de los bloques
+    y la memoria final es la suma de lo que cada bloque deja retenido.
     """
 
     def __init__(self):
@@ -77,6 +80,8 @@ class FasesTest:
             'verificacion': 0.0,
         }
         self.consultas_ejecucion = []
+        self.memoria_peak = 0
+        self.memoria_final = 0
         self._profundidad_ejecucion = 0
         self.usado = False
 
@@ -106,11 +111,21 @@ class FasesTest:
         es_externo = self._profundidad_ejecucion == 0
         self._profundidad_ejecucion += 1
         inicio_consultas = len(connection.queries_log) if es_externo else None
+        rastrear_memoria = es_externo and MEDIR_MEMORIA and not tracemalloc.is_tracing()
+        if rastrear_memoria:
+            gc.collect()
+            tracemalloc.start()
         try:
             with self._medir('ejecucion'):
                 yield
         finally:
             self._profundidad_ejecucion -= 1
+            if rastrear_memoria:
+                gc.collect()
+                actual, pico = tracemalloc.get_traced_memory()
+                tracemalloc.stop()
+                self.memoria_peak = max(self.memoria_peak, pico)
+                self.memoria_final += actual
             if es_externo:
                 fin_consultas = len(connection.queries_log)
                 self.consultas_ejecucion.extend(
@@ -134,22 +149,27 @@ def fases(request):
 @pytest.fixture(autouse=True)
 def recolectar_metricas(request, db):
     """
-    Fixture invisible que envuelve cada test. Inicia el rastreo de memoria
-    y captura las consultas SQL efectuadas durante la prueba.
+    Fixture invisible que envuelve cada test y captura sus consultas SQL y su
+    memoria. Si el test usa `fases`, ambas salen solo de `fases.ejecucion()`;
+    si no, abarcan el test completo.
     """
-    gc.collect()
-    if MEDIR_MEMORIA:
+    usa_fases = 'fases' in request.fixturenames
+    medir_test_completo = MEDIR_MEMORIA and not usa_fases
+    if medir_test_completo:
+        gc.collect()
         tracemalloc.start()
     with CaptureQueriesContext(connection) as ctx:
         yield  # Aquí se ejecuta el test real
 
-    gc.collect()
     current = peak = 0
-    if MEDIR_MEMORIA:
+    if medir_test_completo:
+        gc.collect()
         current, peak = tracemalloc.get_traced_memory()
         tracemalloc.stop()
 
     tracker = getattr(request.node, '_fases_test', None)
+    if tracker and tracker.usado:
+        current, peak = tracker.memoria_final, tracker.memoria_peak
     queries = tracker.consultas_ejecucion if (tracker and tracker.usado) else ctx.captured_queries
     total_queries = len(queries)
 
