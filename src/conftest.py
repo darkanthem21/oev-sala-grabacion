@@ -29,6 +29,26 @@ MEDIR_MEMORIA = os.environ.get("QA_MEMORIA", "1") == "1"
 resultados_pruebas = {}
 
 
+def pytest_configure(config):
+    """
+    Hasher de contraseñas rápido solo para las pruebas.
+
+    El hasher por defecto de Django 5.2 (PBKDF2, 1.000.000 de iteraciones) tarda
+    ~0,46 s por hash y cada creación de usuario o inicio de sesión hace uno: en
+    US-01 era el 85 % del tiempo de CPU y casi toda la `duracion_ejecucion` medida,
+    tapando cualquier variación del código propio. MD5 deja intacto el flujo de
+    autenticación (mismos resultados y mismas consultas) y hace que las métricas
+    midan el código de la aplicación y no el costo fijo de la configuración de
+    seguridad. Nunca usar fuera de las pruebas.
+    """
+    from django.conf import settings
+    from django.contrib.auth.hashers import get_hashers, get_hashers_by_algorithm
+
+    settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+    get_hashers.cache_clear()
+    get_hashers_by_algorithm.cache_clear()
+
+
 @pytest.fixture(scope="session", autouse=True)
 def preparar_entorno_pruebas(django_db_setup):
     """

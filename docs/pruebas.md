@@ -7,7 +7,7 @@ El detalle de los casos de prueba, sus precondiciones y su trazabilidad paso a p
 | Historia | Documento de pruebas | Implementación | Marcador |
 |---|---|---|---|
 | US-01 Inicio de sesión | [us-01-inicio-de-sesion.md](tests/us-01-inicio-de-sesion.md) | `src/personas/tests/test_inicio_de_sesion.py` | `us01` |
-| US-02 Solicitud de reserva | Pendiente de migración al formato actual | `src/solicitudes/tests/test_solicitud_reserva.py` | `us02` |
+| US-02 Solicitud de reserva | [us-02-solicitud-de-reserva.md](tests/us-02-solicitud-de-reserva.md) | `src/solicitudes/tests/test_solicitud_reserva.py` | `us02` |
 | US-04 Panel de administrador | Pendiente de migración al formato actual | `src/configuracion/tests/test_parametros.py` | — |
 | US-07 Panel del validador | Pendiente de migración al formato actual | `src/solicitudes/tests/test_aprobacion.py`, `test_auditoria.py` | `us07` |
 | US-12 Historial de sanciones e incidentes | Pendiente de migración al formato actual | `src/personas/tests/test_aplicar_sancion.py`, `src/uso/tests/test_historial_sanciones.py` | — |
@@ -184,6 +184,8 @@ El servidor utiliza los siguientes códigos de estado HTTP como parte del contra
 
 Durante cada sesión de `pytest`, los hooks y fixtures definidos en `src/conftest.py` instrumentan automáticamente las pruebas sin requerir configuración adicional por caso:
 
+- **Hasher de contraseñas rápido (`pytest_configure`):** durante las pruebas `PASSWORD_HASHERS` se reemplaza por `MD5PasswordHasher`. El hasher por defecto de Django 5.2 (PBKDF2 con 1.000.000 de iteraciones) tarda ~0,46 s por hash, y cada creación de usuario o inicio de sesión hace uno: en US-01 representaba el 85 % del tiempo de CPU de la suite y casi toda la `duracion_ejecucion` medida (54,5 s de 54,5 s frente a 1,6 s con MD5), de modo que las métricas medían el costo fijo de la configuración de seguridad y no el código de la aplicación. Con MD5 los resultados y las consultas a la base de datos son idénticos y una ejecución de US-01 pasa de ~104 s a ~27 s. Solo afecta a las pruebas; producción conserva PBKDF2.
+  - **Consecuencia para el historial:** las filas de los CSV generadas antes de este cambio miden también el hash PBKDF2 y no son comparables con las nuevas. Cada historia debe regenerarse con la herramienta QA (`--reemplazar`).
 - **Precalentamiento de sesión (`preparar_entorno_pruebas`):** ejecuta `django_db_setup` y precarga el resolvedor de URLs, middlewares y motores de plantillas una sola vez por sesión para evitar que el primer test absorba costos de carga perezosa en tiempo y memoria.
 - **Medición de las 4 fases:** mide únicamente las fixtures de `scope="function"` (excluyendo costos de sesión/módulo) y las combina con los bloques `fases.setup()`, `fases.ejecucion()`, `fases.verificacion()` y `fases.teardown()`. En pruebas que no usan la fixture `fases`, el tiempo de `call` se registra en `duracion_ejecucion` y `duracion_verificacion` queda en `0.0`.
 - **Métricas capturadas por ejecución:**
