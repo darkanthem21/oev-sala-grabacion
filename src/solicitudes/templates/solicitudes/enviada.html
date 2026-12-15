@@ -23,7 +23,7 @@
     <dt>Fecha</dt><dd><strong>{{ solicitud.fecha|date:"l d \d\e F \d\e Y"|capfirst }}</strong></dd>
     <dt>Horario</dt>
     <dd><strong>{% for sb in solicitud.solicitudes_bloques.all %}{{ sb.inicio|time:"H:i" }} – {{ sb.termino|time:"H:i" }}{% if not forloop.last %}, {% endif %}{% endfor %}</strong></dd>
-    <dt>Área académica</dt><dd>{{ solicitud.area }}</dd>
+    <dt>Unidad académica</dt><dd>{{ solicitud.area }}</dd>
     <dt>Motivo</dt><dd>{{ solicitud.motivo }}</dd>
     <dt>Personas en sala</dt><dd>{{ solicitud.personas }}</dd>
   </dl>

@@ -41,7 +41,7 @@ class SolicitarWizardTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "solicitudes/solicitar.html")
         self.assertContains(response, "Paso 1: Selecciona fecha y horario")
-        self.assertNotContains(response, "Cambiar área")
+        self.assertNotContains(response, "Cambiar unidad")
         self.assertEqual(self.client.session.get("solicitud_reserva", {}).get("area_id"), self.area.id)
 
     def test_ac4_001_seleccion_obligatoria_area(self):

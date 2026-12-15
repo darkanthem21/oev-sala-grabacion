@@ -92,9 +92,9 @@ class MisSolicitudesTestCase(TestCase):
 
         response = self.client.get(reverse("mis_solicitudes"))
         self.assertCountEqual(response.context["pagina"].object_list, [de_informatica, de_medicina])
-        self.assertContains(response, '<th scope="col">Área</th>', html=True)
-        self.assertContains(response, '<td data-titulo="Área">Informática</td>', html=True)
-        self.assertContains(response, '<td data-titulo="Área">Medicina</td>', html=True)
+        self.assertContains(response, '<th scope="col">Unidad</th>', html=True)
+        self.assertContains(response, '<td data-titulo="Unidad">Informática</td>', html=True)
+        self.assertContains(response, '<td data-titulo="Unidad">Medicina</td>', html=True)
 
     def test_no_muestra_solicitudes_de_otros(self):
         ajena = self._solicitud(self._solicitante("otro@uach.cl"), self.bloques[:1])
