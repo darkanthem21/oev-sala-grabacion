@@ -1,5 +1,5 @@
 {% extends "panel.html" %}
-{% block titulo %}Áreas académicas · Configuración{% endblock %}
+{% block titulo %}Unidades académicas · Configuración{% endblock %}
 {% load static %}
 {% comment %}
   US-05. Las áreas no se borran: se desactivan y dejan de ofrecerse al pedir.
@@ -11,10 +11,10 @@
 
 {% block seccion %}
 <section class="marco areas">
-  <h2>Áreas académicas</h2>
+  <h2>Unidades académicas</h2>
   <p class="detalle">
-    Cada solicitud queda ligada a un área. La nota la ve quien pide con esa área,
-    antes de elegir bloques, y el validador junto a cada solicitud. Un área
+    Cada solicitud queda ligada a una unidad. La nota la ve quien pide con esa unidad,
+    antes de elegir bloques, y el validador junto a cada solicitud. Una unidad
     desactivada deja de ofrecerse al pedir; las solicitudes que ya la usan no
     cambian.
   </p>
@@ -22,7 +22,7 @@
   {% if areas %}
     <table>
       <thead>
-        <tr><th>Área</th><th>Nota</th><th>Personas</th><th>Estado</th><th>Acciones</th></tr>
+        <tr><th>Unidad</th><th>Nota</th><th>Personas</th><th>Estado</th><th>Acciones</th></tr>
       </thead>
       <tbody>
         {% for area in areas %}
@@ -48,26 +48,26 @@
       </tbody>
     </table>
   {% else %}
-    <p class="vacio">Todavía no hay áreas. Sin un área activa, nadie puede solicitar la sala.</p>
+    <p class="vacio">Todavía no hay unidades. Sin una unidad activa, nadie puede solicitar la sala.</p>
   {% endif %}
 </section>
 
 <div class="barra">
   <button class="btn" type="button" data-abre="ultimos-cambios">Últimos cambios{% if historial %} ({{ historial|length }}){% endif %}</button>
-  <button class="btn principal" type="button" data-abre="nueva-area">Nueva área</button>
+  <button class="btn principal" type="button" data-abre="nueva-area">Nueva unidad</button>
 </div>
 
 <dialog id="nueva-area" class="dialogo" aria-labelledby="nueva-area-titulo">
-  <h2 id="nueva-area-titulo" class="dialogo-titulo">Nueva área</h2>
+  <h2 id="nueva-area-titulo" class="dialogo-titulo">Nueva unidad</h2>
   <form method="post" class="campos-area">
     {% csrf_token %}
     <input type="hidden" name="accion" value="crear">
     <label>Nombre<input type="text" name="nombre" maxlength="120" required></label>
-    <label>Nota del área (la ven quien pide y el validador)<textarea name="nota" rows="3"
+    <label>Nota de la unidad (la ven quien pide y el validador)<textarea name="nota" rows="3"
       placeholder="Por ejemplo: no graba en horario laboral."></textarea></label>
     <div class="dialogo-acciones">
       <button class="btn" type="submit" formmethod="dialog" formnovalidate>Cancelar</button>
-      <button class="btn activa" type="submit">Crear el área</button>
+      <button class="btn activa" type="submit">Crear la unidad</button>
     </div>
   </form>
 </dialog>
@@ -80,7 +80,7 @@
       <input type="hidden" name="accion" value="editar">
       <input type="hidden" name="area" value="{{ area.pk }}">
       <label>Nombre<input type="text" name="nombre" maxlength="120" required value="{{ area.nombre }}"></label>
-      <label>Nota del área (la ven quien pide y el validador)<textarea name="nota" rows="3">{{ area.nota }}</textarea></label>
+      <label>Nota de la unidad (la ven quien pide y el validador)<textarea name="nota" rows="3">{{ area.nota }}</textarea></label>
       <div class="dialogo-acciones">
         <button class="btn" type="submit" formmethod="dialog" formnovalidate>Cancelar</button>
         <button class="btn activa" type="submit">Guardar</button>
@@ -94,7 +94,7 @@
   {% if historial %}
     <div class="historial">
     <table>
-      <thead><tr><th>Cuándo</th><th>Área</th><th>Cambio</th><th>Quién</th></tr></thead>
+      <thead><tr><th>Cuándo</th><th>Unidad</th><th>Cambio</th><th>Quién</th></tr></thead>
       <tbody>
         {% for cambio in historial %}
           <tr>
@@ -108,7 +108,7 @@
     </table>
     </div>
   {% else %}
-    <p class="vacio">Nadie ha cambiado un área todavía.</p>
+    <p class="vacio">Nadie ha cambiado una unidad todavía.</p>
   {% endif %}
   <form method="dialog" class="dialogo-acciones"><button class="btn">Cerrar</button></form>
 </dialog>

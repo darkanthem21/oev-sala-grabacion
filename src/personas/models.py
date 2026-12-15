@@ -28,6 +28,8 @@ class Area(models.Model):
 
     class Meta:
         ordering = ["nombre"]
+        verbose_name = "unidad académica"
+        verbose_name_plural = "unidades académicas"
 
     def __str__(self):
         return self.nombre
@@ -54,8 +56,8 @@ class CambioArea(models.Model):
 
     class Meta:
         ordering = ["-cuando", "-id"]
-        verbose_name = "cambio de área"
-        verbose_name_plural = "cambios de áreas"
+        verbose_name = "cambio de unidad"
+        verbose_name_plural = "cambios de unidades"
 
     def __str__(self):
         return f"{self.area}: {self.etiqueta} {self.antes} → {self.despues}"
@@ -128,7 +130,7 @@ class Usuario(AbstractUser):
     username = None
     email = models.EmailField("correo electrónico", unique=True)
     # US-05 AC2: hay docentes que dictan en más de un programa.
-    areas = models.ManyToManyField(Area, related_name="usuarios", blank=True, verbose_name="áreas")
+    areas = models.ManyToManyField(Area, related_name="usuarios", blank=True, verbose_name="unidades")
 
     # US-01 AC5. El bloqueo es temporal porque uno permanente dejaría que
     # cualquiera que conozca un correo institucional saque a esa persona del
