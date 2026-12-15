@@ -19,7 +19,9 @@ from django.db import transaction
 from . import services
 from .models import Area, Rol, Usuario
 
-COLUMNAS = ["correo", "nombre", "apellido", "roles", "areas"]
+COLUMNAS = ["correo", "nombre", "apellido", "roles", "unidades"]
+# La columna se llamaba «areas»; las planillas viejas se siguen leyendo.
+ALIAS = {"areas": "unidades"}
 MAX_FILAS = 1000
 MAX_BYTES = 1_000_000
 
@@ -52,7 +54,7 @@ def leer(contenido):
     primera = texto.split("\n", 1)[0]
     separador = ";" if primera.count(";") >= primera.count(",") else ","
     lector = csv.reader(io.StringIO(texto), delimiter=separador)
-    cabecera = [_normal(c) for c in next(lector, [])]
+    cabecera = [ALIAS.get(_normal(c), _normal(c)) for c in next(lector, [])]
     faltan = [c for c in COLUMNAS if c not in cabecera]
     if faltan:
         raise ValidationError(
@@ -134,12 +136,12 @@ def revisar(crudas, quien):
             elif rol not in fila.roles:
                 fila.roles.append(rol)
         area_con_error = False
-        for nombre in _lista(cruda["areas"]):
+        for nombre in _lista(cruda["unidades"]):
             area = areas.get(_normal(nombre))
             if area is None or not area.activa:
                 area_con_error = True
-                errores.append(f"No existe el área «{nombre}»." if area is None
-                               else f"El área «{area.nombre}» está desactivada.")
+                errores.append(f"No existe la unidad «{nombre}»." if area is None
+                               else f"La unidad «{area.nombre}» está desactivada.")
             elif area not in fila.areas:
                 fila.areas.append(area)
 
@@ -161,11 +163,11 @@ def revisar(crudas, quien):
             errores.append("Solo el superusuario da el rol de administrador.")
         # Un error en la causa no se repite como error en la consecuencia.
         if fila.areas and Rol.SOLICITANTE not in roles_finales and not rol_con_error:
-            errores.append("Solo los solicitantes tienen área: agrega el rol Solicitante o quita las áreas.")
+            errores.append("Solo los solicitantes tienen unidad: agrega el rol Solicitante o quita las unidades.")
         # Solo cuando la planilla da el rol: lo que la cuenta ya traía no frena la carga.
         da_solicitante = Rol.SOLICITANTE in fila.suma_roles
         if da_solicitante and not area_con_error and not any(a.activa for a in tiene_areas | set(fila.areas)):
-            errores.append("Un solicitante necesita al menos un área activa para pedir la sala.")
+            errores.append("Un solicitante necesita al menos una unidad activa para pedir la sala.")
     return filas
 
 
