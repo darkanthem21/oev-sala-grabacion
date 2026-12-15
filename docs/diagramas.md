@@ -159,21 +159,21 @@ persona tiene. Sin sesión, `login_required` manda a la puerta del solicitante c
 `?next=/`. Cerrar sesión no tiene diagrama: es `LogoutView` de Django, que
 vuelve a esa misma puerta.
 
-### Elegir el área académica (US-02)
+### Elegir la unidad académica (US-02)
 
-La solicitud siempre queda vinculada a un área, así que es lo primero que se
-resuelve. Sin áreas activas no hay formulario; con una sola, el asistente la
-fija solo y sigue al paso 1; con varias, pasa por `/solicitar/area/`. El área
+La solicitud siempre queda vinculada a una unidad, así que es lo primero que se
+resuelve. Sin unidades activas no hay formulario; con una sola, el asistente la
+fija solo y sigue al paso 1; con varias, pasa por `/solicitar/area/`. La unidad
 queda en la sesión, como todo lo que se elige antes de enviar.
 
-![Elegir el área académica](diagramas/us-02/elegir-area.png)
+![Elegir la unidad académica](diagramas/us-02/elegir-area.png)
 
-Cambiar de área desde el paso 1 (`?cambiar=1`) borra el día y los bloques ya
+Cambiar de unidad desde el paso 1 (`?cambiar=1`) borra el día y los bloques ya
 elegidos, porque se habían elegido para la otra.
 
 ### Elegir el día y los bloques (US-02)
 
-Todos los pasos del asistente parten igual: `solicitar` lee las áreas activas
+Todos los pasos del asistente parten igual: `solicitar` lee las unidades activas
 del usuario y `SolicitudWizard.ajustar_area` fija la única que tenga, o lo
 manda a elegir si tiene varias y falta o dejó de estar activa. Después
 `validar_acceso` decide el paso: si la sesión no completó los anteriores, se
@@ -258,7 +258,7 @@ misma vista con otro envoltorio: `panel_validacion_admin` incluye
 
 El resto ocurre en el navegador. `panelValidador`, el componente de Alpine de
 `_validacion.html`, arma cada día de la semana con sus bloques y, en cada uno,
-las solicitudes que lo piden, ordenadas por prioridad del área (AC2). Un bloque
+las solicitudes que lo piden, ordenadas por prioridad de la unidad (AC2). Un bloque
 quitado de la jornada se dibuja solo si esa fecha todavía tiene algo.
 
 ### Resolver una solicitud con tope (US-07)
@@ -347,33 +347,33 @@ crea con los valores del cliente si todavía no existe (AC2).
 Cuántos cambios quedaron, o que no había nada que cambiar, llega como mensaje
 de Django en la sesión, y `base.html` lo dibuja como aviso flotante.
 
-### Crear o editar un área (US-05)
+### Crear o editar una unidad (US-05)
 
-Nueva área y Editar son dos diálogos de la pestaña Áreas que envían al mismo
+Nueva unidad y Editar son dos diálogos de la pestaña Unidades que envían al mismo
 `POST`, con `accion=crear` o `accion=editar`. `AreaForm.clean_nombre` busca otra
 con el mismo nombre sin distinguir mayúsculas, porque el índice único sí las
-distingue. Guardar y registrar van en una transacción, como en Reglas: un área
+distingue. Guardar y registrar van en una transacción, como en Reglas: una unidad
 cambiada sin su registro es lo que AC6 pide evitar.
 
-![Crear o editar un área](diagramas/us-05/guardar-area.png)
+![Crear o editar una unidad](diagramas/us-05/guardar-area.png)
 
 La administración de Django usa el mismo registro: `AreaAdmin.save_model` llama
-a `cambios_de_area` y `registrar_cambios`, y no deja borrar áreas.
+a `cambios_de_area` y `registrar_cambios`, y no deja borrar unidades.
 
-### Desactivar o reactivar un área (US-05)
+### Desactivar o reactivar una unidad (US-05)
 
-Las áreas no se borran (AC3). Desactivar es un `UPDATE` condicionado al estado
+Las unidades no se borran (AC3). Desactivar es un `UPDATE` condicionado al estado
 contrario, así un doble clic deja un solo registro. Al pedir, el solicitante
-solo ve sus áreas activas; las solicitudes que ya la usan no cambian.
+solo ve sus unidades activas; las solicitudes que ya la usan no cambian.
 
-![Desactivar o reactivar un área](diagramas/us-05/desactivar-area.png)
+![Desactivar o reactivar una unidad](diagramas/us-05/desactivar-area.png)
 
 ### Crear una cuenta (US-08)
 
 Nueva cuenta y Editar comparten la vista y el formulario. `UsuarioForm` revisa
 que el correo no se repita sin distinguir mayúsculas y que haya al menos un rol.
 `guardar_usuario` aplica las reglas que no son de un campo (el rol Administrador
-lo da solo el superusuario, un solicitante necesita un área activa) y guarda la
+lo da solo el superusuario, un solicitante necesita una unidad activa) y guarda la
 cuenta, sus roles y su registro en una transacción. La contraseña es una al azar
 que nadie conoce: la persona crea la suya con el enlace del correo, el mismo de
 recuperar la clave (US-01 AC6).
@@ -399,7 +399,7 @@ inversa, `cuenta.solicitudes`. La regla del último administrador (AC6) vive en
 La vista previa y la confirmación son dos `POST`. Entre uno y otro, lo leído
 espera en la sesión; al confirmar se revisa de nuevo contra la base, por si
 alguien cambió una cuenta entremedio. A una cuenta que ya existe solo se le
-suman roles y áreas (AC9).
+suman roles y unidades (AC9).
 
 ![Cargar cuentas desde una planilla](diagramas/us-08/cargar-planilla.png)
 
@@ -446,13 +446,13 @@ registro de los últimos bloqueos y levantamientos (US-17 AC6).
 
 El panel de cada bloqueo dice quién lo puso, y `bloqueos_por_fecha` trae el
 bloque pero no a esa persona: la plantilla hace una consulta por cada bloqueo
-del mes. La pestaña Áreas se describe en
-[Crear o editar un área (US-05)](#crear-o-editar-un-área-us-05).
+del mes. La pestaña Unidades se describe en
+[Crear o editar una unidad (US-05)](#crear-o-editar-una-unidad-us-05).
 
 ### Ver mis solicitudes (US-09)
 
 El historial lista todas las solicitudes del usuario, de cualquiera de sus
-áreas, con el área, la fecha, los bloques y el estado. Se separa en Próximas y
+unidades, con la unidad, la fecha, los bloques y el estado. Se separa en Próximas y
 Anteriores por día calendario: una solicitud es próxima si su fecha es hoy o
 posterior, aunque la hora de sus bloques ya haya pasado. Esas reglas
 viven en `SolicitudQuerySet` (`de`, `proximas`, `anteriores`, `con_detalle`) y
@@ -463,7 +463,7 @@ toca los bloques.
 ![Ver mis solicitudes](diagramas/us-09/ver-mis-solicitudes.png)
 
 La página trae 20 solicitudes y siempre hace las mismas consultas: tres
-`COUNT` (el paginador y las dos pestañas), la página con su área y los bloques
+`COUNT` (el paginador y las dos pestañas), la página con su unidad y los bloques
 de esa página. Cambiar de pestaña o de página es el mismo `GET` con htmx, que
 recibe solo `_tabla_historial.html` y actualiza la dirección. Si htmx restaura
 el historial sin tenerlo en caché, pide la página entera, y `Vary: HX-Request`
@@ -621,7 +621,7 @@ viene, porque la rejilla es de lunes a viernes.
 ### Pedir la sala con una sanción vigente (US-10)
 
 `solicitar` y `solicitar_area` preguntan primero por `Usuario.sancion_vigente`,
-antes que por el área. Con una sanción vigente devuelven
+antes que por la unidad. Con una sanción vigente devuelven
 `solicitudes/sancionado.html` con el motivo y desde cuándo se puede volver a
 pedir, también ante un POST de cualquier paso. `guardar_solicitud_completa`
 repite la pregunta dentro de una transacción con bloqueo de la cuenta, para el
@@ -673,12 +673,12 @@ de su semana.
 ![Ver el historial de sanciones e incidentes](diagramas/us-12/ver-historial.png)
 
 La página es una sola consulta, tenga las filas que tenga: los conteos, la
-sanción vigente, su estado y las áreas son subconsultas correlacionadas y no
-JOIN. Filtrar por área sí hace JOIN con `personas_usuario_areas`, pero una
-persona está a lo más una vez en cada área y los conteos no pasan por ese JOIN,
+sanción vigente, su estado y las unidades son subconsultas correlacionadas y no
+JOIN. Filtrar por unidad sí hace JOIN con `personas_usuario_areas`, pero una
+persona está a lo más una vez en cada unidad y los conteos no pasan por ese JOIN,
 así que no se repite nadie ni se inflan los números. El orden es por incidentes
 y luego por `id`, para que la paginación no repita filas. Con el COUNT del
-paginador, `Parametros`, el área del filtro y sus opciones, más la sesión, son 7
+paginador, `Parametros`, la unidad del filtro y sus opciones, más la sesión, son 7
 consultas fijas. Los filtros van por GET y htmx pide solo la tabla, como en el
 historial de US-11.
 

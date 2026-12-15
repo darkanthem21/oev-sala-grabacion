@@ -65,7 +65,7 @@ Cada módulo es una aplicación de Django dentro de [`src`](src/).
 
 | Módulo | Responsabilidad |
 |---|---|
-| [`personas`](src/personas/) | Cuentas, roles, áreas de cada usuario y sanciones. |
+| [`personas`](src/personas/) | Cuentas, roles, unidades académicas de cada usuario y sanciones. |
 | [`agenda`](src/agenda/) | Jornada semanal, excepciones por fecha y bloqueos. |
 | [`solicitudes`](src/solicitudes/) | Calendario público, reserva, resolución y confirmación de asistencia. `SolicitudBloque` vincula cada solicitud con sus bloques y `Acompanante` guarda el nombre y correo de cada acompañante. |
 | [`uso`](src/uso/) | Reservas del día, asistencia efectiva, formulario de cierre, fotos e informes en PDF. |

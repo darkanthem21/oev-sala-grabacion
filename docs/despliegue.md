@@ -119,7 +119,7 @@ El `-p grupo6` fija el nombre del proyecto, y de ahí sale el del volumen. Sin
 
 Se sigue con el paso 2 de la sección siguiente.
 
-### 5. Cargar las áreas
+### 5. Cargar las unidades
 
 En el servidor del curso, habilitar primero la cuenta de soporte con el
 correo del superusuario definido en el `.env` y entrar por
@@ -129,8 +129,8 @@ correo del superusuario definido en el `.env` y entrar por
 dc exec web python manage.py crear_administrador CORREO
 ```
 
-Las áreas no vienen cargadas y un solicitante sin un área activa no puede pedir
-la sala. En la pestaña **Áreas**, crear **Educación Continua Online** y
+Las unidades no vienen cargadas y un solicitante sin una unidad activa no puede pedir
+la sala. En la pestaña **Unidades**, crear **Educación Continua Online** y
 **Decanatura** (minuta del 27/10).
 
 ## Desplegar una versión
@@ -387,7 +387,7 @@ panel del sistema.
    contraseña. Si la cuenta ya existe, por ejemplo la técnica, le agrega el rol
    y deja la contraseña como estaba. Se puede correr más de una vez.
 2. Entrar con la cuenta de soporte por `/configuracion/entrar/`.
-3. En **Áreas**, crear **Educación Continua Online** y **Decanatura**.
+3. En **Unidades**, crear **Educación Continua Online** y **Decanatura**.
 4. Crear las cuentas en la pestaña **Usuarios**, partiendo por los
    administradores, porque ese rol solo lo da la cuenta de soporte.
 5. Cada cuenta nueva crea su contraseña con el enlace que le llega por correo.

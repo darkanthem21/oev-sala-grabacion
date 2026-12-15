@@ -16,7 +16,7 @@ Este manual cubre lo que hoy está disponible en el sistema, ordenado por rol:
 | US-07 Panel del validador | Validador y administrador | [Validador](#3-validador) |
 | US-04 Panel de administrador | Administrador | [Jornada semanal](#jornada-semanal) y [Reglas](#reglas-los-parámetros-del-sistema) |
 | US-17 Bloquear fechas de la sala | Administrador | [Bloquear fechas de la sala](#bloquear-fechas-de-la-sala) |
-| US-05 Áreas académicas | Administrador | [Áreas](#áreas) |
+| US-05 Unidades académicas | Administrador | [Unidades](#unidades) |
 | US-08 Gestión de roles y usuarios | Administrador | [Usuarios](#usuarios) |
 | US-14 Bloques del personal de apoyo | Personal de apoyo | [Bloques del día](#bloques-del-día) |
 | US-15 Checklist de cierre (prototipo anterior) | Personal de apoyo | [Referencia histórica](#checklist-de-cierre-de-la-sala-prototipo-anterior) |
@@ -38,10 +38,10 @@ adentro, el mismo ícono y color aparecen junto al nombre, bajo la banda naranja
 
 ### Dar un rol a alguien
 
-Los roles y las áreas de cada persona se asignan en la pestaña
+Los roles y las unidades de cada persona se asignan en la pestaña
 [Usuarios](#usuarios) del administrador. Una persona puede tener más de un rol y
-más de un área a la vez. Un solicitante necesita al menos un área activa; las
-áreas se crean en la pestaña [Áreas](#áreas).
+más de una unidad a la vez. Un solicitante necesita al menos una unidad activa; las
+unidades se crean en la pestaña [Unidades](#unidades).
 
 ---
 
@@ -106,25 +106,25 @@ Aquí se pide una reserva de la sala de grabación. Se entra por
 Enviar la solicitud no la confirma: queda **en revisión** hasta que la acepte un
 validador.
 
-Tu cuenta necesita el rol **Solicitante** y al menos un área académica activa
+Tu cuenta necesita el rol **Solicitante** y al menos una unidad académica activa
 (ver [Dar un rol a alguien](#dar-un-rol-a-alguien)). Si no perteneces a ninguna,
 en vez del formulario aparece el aviso **No puedes solicitar todavía**, que te
-pide pedirle al administrador que te asocie a tu área.
+pide pedirle al administrador que te asocie a tu unidad.
 
-**Elegir el área académica**
+**Elegir la unidad académica**
 
-Si perteneces a más de un área, lo primero es elegir para cuál es la grabación.
+Si perteneces a más de una unidad, lo primero es elegir para cuál es la grabación.
 Selecciónala y pulsa **Continuar al calendario**. Si perteneces a una sola, este
 paso no aparece.
 
-![Elegir el área académica](uso/us-02/elegir-area.png)
+![Elegir la unidad académica](uso/us-02/elegir-area.png)
 
-Para cambiarla después, pulsa **Cambiar área** en el paso 1. Cambiar de área
+Para cambiarla después, pulsa **Cambiar unidad** en el paso 1. Cambiar de unidad
 borra el día y los bloques que ya habías marcado.
 
 **Paso 1: elegir el día y los bloques**
 
-Si el área tiene una nota de la Oficina (por ejemplo, que no graba en horario
+Si la unidad tiene una nota de la Oficina (por ejemplo, que no graba en horario
 laboral), aparece arriba del calendario.
 
 1. En el calendario, los días que se pueden pedir aparecen destacados y con un
@@ -148,7 +148,7 @@ laboral), aparece arriba del calendario.
 
 1. Arriba se ve el día y los bloques elegidos. **Cambiar horario** vuelve al
    paso 1.
-2. **Solicitante.** Tu nombre, tu correo y el área elegida, tomados de tu
+2. **Solicitante.** Tu nombre, tu correo y la unidad elegida, tomados de tu
    cuenta. No se pueden cambiar aquí.
 3. **Motivo de la solicitud** (obligatorio, hasta 300 caracteres). Para qué
    usarás la sala, por ejemplo *grabación de cápsula para el módulo de Bases de
@@ -171,7 +171,7 @@ completo:
 **Paso 3: revisar y enviar**
 
 1. En el **Resumen de la reserva**, revisa la fecha, el horario, el solicitante,
-   el área, el motivo, la cantidad de personas y los acompañantes. Si anotaste
+   la unidad, el motivo, la cantidad de personas y los acompañantes. Si anotaste
    requerimientos, también aparecen aquí. **Modificar datos** vuelve al paso 2.
    Si superas el máximo de bloques por solicitud o el tope mensual, verás un
    aviso. Puedes enviar la solicitud igual. Para el mes de la reserva se suman
@@ -195,7 +195,7 @@ solicitud se registra recién al pulsar **Confirmar y enviar solicitud**.
 
 | Paso | Situación | Aviso |
 |---|---|---|
-| Área | No se eligió un área | Por favor, selecciona un área académica para continuar. |
+| Unidad | No se eligió una unidad | Por favor, selecciona una unidad académica para continuar. |
 | 1 | No se eligió un día | Por favor, selecciona un día disponible en el calendario. |
 | 1 | El día está fuera del período que se puede pedir | La fecha seleccionada no está dentro del período permitido. |
 | 1 | No se marcó ningún bloque | Por favor, selecciona al menos un bloque de horario para continuar. |
@@ -212,7 +212,7 @@ solicitud se registra recién al pulsar **Confirmar y enviar solicitud**.
 ### Mis solicitudes
 
 La pestaña **Mis solicitudes**, arriba junto a **Solicitar reserva**, muestra
-todas tus solicitudes, de cualquiera de tus áreas, con su estado actual. Está en
+todas tus solicitudes, de cualquiera de tus unidades, con su estado actual. Está en
 `/solicitar/mis-solicitudes/`.
 
 Se separan en dos pestañas, cada una con cuántas tiene:
@@ -221,7 +221,7 @@ Se separan en dos pestañas, cada una con cuántas tiene:
   aquí aunque su hora ya haya pasado.
 - **Anteriores**: las de días que ya pasaron, la más reciente primero.
 
-Cada fila dice el número de la solicitud, el área, la fecha, los bloques y el
+Cada fila dice el número de la solicitud, la unidad, la fecha, los bloques y el
 estado. Se muestran de a 20; si hay más, abajo aparecen **Anterior** y
 **Siguiente**.
 
@@ -267,7 +267,7 @@ asistencia** bajo el estado de cada reserva aceptada.
 | Paso | Qué pasa |
 |---|---|
 | Abrir el enlace | Sin sesión iniciada, pide entrar y después vuelve a la reserva |
-| Ver la reserva | Muestra la fecha, el horario, el área y el motivo. Abrirla no confirma nada |
+| Ver la reserva | Muestra la fecha, el horario, la unidad y el motivo. Abrirla no confirma nada |
 | **Confirmar asistencia** | La reserva queda **Confirmada** y vuelve a Mis solicitudes con el aviso |
 
 ![Confirmar asistencia](uso/us-03/confirmar-asistencia.png)
@@ -383,7 +383,7 @@ Puedes aprobarla o rechazarla aunque tenga ambas marcas.
 
 ### Sin tope
 
-Una solicitud que nadie más disputa se abre en su ficha: solicitante, área y su
+Una solicitud que nadie más disputa se abre en su ficha: solicitante, unidad y su
 prioridad, motivo, personas y acompañantes, cuándo se envió, la fecha y el
 bloque.
 
@@ -399,8 +399,8 @@ el tope**: se resuelve ahí.
 ### Con tope
 
 El tope lista las solicitudes que piden el mismo bloque en la misma fecha,
-ordenadas por la prioridad de su área, con una sugerencia según esa prioridad.
-De cada una se ve el solicitante, el área, el motivo y, si pide otros bloques,
+ordenadas por la prioridad de su unidad, con una sugerencia según esa prioridad.
+De cada una se ve el solicitante, la unidad, el motivo y, si pide otros bloques,
 cuáles. La elegida es la de mayor prioridad; marca otra para cambiarla.
 
 ![Tope con dos solicitudes](uso/us-07/tope.png)
@@ -446,7 +446,7 @@ desde su pestaña **Validación** y lo ve con las pestañas de su panel.
 
 Para acotar la lista:
 
-1. Elige cualquiera de los filtros: **Resuelta desde**, **Hasta**, **Área**,
+1. Elige cualquiera de los filtros: **Resuelta desde**, **Hasta**, **Unidad**,
    **Decisión** y **Validador**. **Validador** ofrece solo a quienes han resuelto
    algo.
 2. Pulsa **Filtrar**. La dirección de la página queda con los filtros: se puede
@@ -456,7 +456,7 @@ Para acotar la lista:
 ![Historial filtrado por rechazadas](uso/us-11/historial.png)
 
 Si **Hasta** es anterior a **Resuelta desde**, el campo lo avisa y esa fecha no
-se aplica. Un clic en **#N** abre la solicitud como se envió (solicitante, área,
+se aplica. Un clic en **#N** abre la solicitud como se envió (solicitante, unidad,
 fecha, bloques, motivo, observaciones, personas, acompañantes y cuándo se envió)
 junto con su resolución. **Volver al historial** regresa a la misma página con
 los mismos filtros.
@@ -480,7 +480,7 @@ una solicitud resuelta tampoco se puede editar ni borrar.
 ## 4. Administrador
 
 El panel del administrador tiene siete pestañas: **Bloques**, **Validación**,
-**Sanciones**, **Usuarios**, **Áreas**, **Reglas** y **Check-out**. Se entra por
+**Sanciones**, **Usuarios**, **Unidades**, **Reglas** y **Check-out**. Se entra por
 `/configuracion/entrar/`.
 
 ![Puerta de la administración](uso/us-04/puerta-administracion.png)
@@ -495,7 +495,7 @@ quien instala el sistema debe darle el rol Administrador durante la
 [puesta en marcha](despliegue.md#puesta-en-marcha). Luego sigue estos pasos.
 
 1. El superusuario entra por `/configuracion/entrar/`.
-2. En [Áreas](#áreas), crea las áreas. Sin un área activa un solicitante no
+2. En [Unidades](#unidades), crea las unidades. Sin una unidad activa un solicitante no
    puede pedir la sala.
 3. En [Usuarios](#usuarios), crea las cuentas de los administradores. Es el
    único que puede dar ese rol.
@@ -638,48 +638,48 @@ bloqueos y levantamientos, con fecha, qué se bloqueó, motivo y responsable.
 > aceptadas y no canceladas de esas fechas. En desarrollo, los correos de aviso
 > se escriben en el log del contenedor en vez de enviarse.
 
-### Áreas
+### Unidades
 
-Cada solicitud queda ligada a un área académica o unidad, y un solicitante solo
-puede pedir la sala con un área activa. La pestaña **Áreas** lista cada una con
+Cada solicitud queda ligada a una unidad académica, y un solicitante solo
+puede pedir la sala con una unidad activa. La pestaña **Unidades** lista cada una con
 su nota, cuántas personas tiene y si está activa.
 
-![Áreas](uso/us-05/areas.png)
+![Unidades](uso/us-05/areas.png)
 
 | Acción | Qué pasa |
 |---|---|
-| **Nueva área** | Pide el nombre y, si hace falta, una nota. No puede haber dos áreas con el mismo nombre, aunque cambien las mayúsculas |
-| **Editar** | Cambia el nombre o la nota. Las solicitudes que ya usan el área muestran el nombre nuevo |
-| **Desactivar** | El área deja de ofrecerse al pedir. Las solicitudes que ya la usan no cambian, y las pendientes se resuelven como siempre |
+| **Nueva unidad** | Pide el nombre y, si hace falta, una nota. No puede haber dos unidades con el mismo nombre, aunque cambien las mayúsculas |
+| **Editar** | Cambia el nombre o la nota. Las solicitudes que ya usan la unidad muestran el nombre nuevo |
+| **Desactivar** | La unidad deja de ofrecerse al pedir. Las solicitudes que ya la usan no cambian, y las pendientes se resuelven como siempre |
 | **Reactivar** | Vuelve a ofrecerse al pedir |
 
-![Nueva área](uso/us-05/nueva-area.png)
+![Nueva unidad](uso/us-05/nueva-area.png)
 
-Las áreas no se borran: una desactivada sigue en la lista, atenuada. La **nota**
-es lo que hay que tener en cuenta de esa área, por ejemplo que Educación Continua
-no graba en horario laboral. La ve quien pide con esa área, arriba del calendario,
-y el validador en la ficha de cada solicitud, como **Nota del área**.
+Las unidades no se borran: una desactivada sigue en la lista, atenuada. La **nota**
+es lo que hay que tener en cuenta de esa unidad, por ejemplo que Educación Continua
+no graba en horario laboral. La ve quien pide con esa unidad, arriba del calendario,
+y el validador en la ficha de cada solicitud, como **Nota de la unidad**.
 
-![Nota del área en el panel del validador](uso/us-05/nota-validador.png)
+![Nota de la unidad en el panel del validador](uso/us-05/nota-validador.png)
 
-**Últimos cambios (…)**, al pie, abre los últimos 15: qué área cambió, qué
+**Últimos cambios (…)**, al pie, abre los últimos 15: qué unidad cambió, qué
 campo, de qué valor a cuál, quién y cuándo. Lo que se cambie desde `/admin`
 también queda ahí.
 
-Las personas se asignan a un área desde la pestaña [Usuarios](#usuarios).
+Las personas se asignan a una unidad desde la pestaña [Usuarios](#usuarios).
 
 ### Usuarios
 
-La pestaña **Usuarios** lista cada cuenta con su nombre, correo, roles, áreas y
-estado. Se busca por nombre, apellido o correo, y se filtra por rol, área y
+La pestaña **Usuarios** lista cada cuenta con su nombre, correo, roles, unidades y
+estado. Se busca por nombre, apellido o correo, y se filtra por rol, unidad y
 estado. Cada rol aparece con el ícono y el color de su puerta.
 
 ![Usuarios](uso/us-08/usuarios.png)
 
 | Acción | Qué pasa |
 |---|---|
-| **Nueva cuenta** | Pide nombre, apellido, correo, al menos un rol y, si es solicitante, sus áreas. El correo no se puede repetir. A la persona le llega un correo para crear su contraseña; nadie más la conoce |
-| **Editar** | Cambia los datos, los roles y las áreas. Validadores y personal de apoyo no tienen área |
+| **Nueva cuenta** | Pide nombre, apellido, correo, al menos un rol y, si es solicitante, sus unidades. El correo no se puede repetir. A la persona le llega un correo para crear su contraseña; nadie más la conoce |
+| **Editar** | Cambia los datos, los roles y las unidades. Validadores y personal de apoyo no tienen unidad |
 | **Reenviar el correo de la contraseña** | Aparece mientras la persona no haya entrado nunca, por ejemplo si el enlace venció |
 | **Desactivar cuenta** | La persona ya no entra por ninguna puerta y pierde la sesión abierta. Su historial se conserva. Si tiene solicitudes pendientes o reservas aceptadas de hoy en adelante, el sistema las cuenta y pide confirmar: desactivar no las cancela |
 | **Reactivar cuenta** | Vuelve a entrar con su contraseña |
@@ -701,8 +701,9 @@ casilla, y la cuenta de otro administrador le aparece de solo lectura.
 docentes de una unidad.
 
 1. **Descargar plantilla** baja un CSV con las columnas `correo`, `nombre`,
-   `apellido`, `roles` y `areas`. Se completa una fila por persona. Varios roles
-   o áreas van en la misma celda, separados por coma.
+   `apellido`, `roles` y `unidades`. Se completa una fila por persona. Varios roles
+   o unidades van en la misma celda, separados por coma. Una planilla antigua con
+   la columna `areas` en vez de `unidades` se sigue aceptando.
 2. Se guarda como CSV (en Excel: *Guardar como → CSV*) y se sube con **Revisar**.
 3. La vista previa dice, fila por fila, si la cuenta **se crea**, **se le suma**
    algo, queda **sin cambios** o tiene un **error**. Todavía no se guarda nada.
@@ -711,7 +712,7 @@ docentes de una unidad.
 
 ![Vista previa de la carga](uso/us-08/carga.png)
 
-A una cuenta que ya existe solo se le suman los roles y las áreas de la planilla;
+A una cuenta que ya existe solo se le suman los roles y las unidades de la planilla;
 nunca se le quita nada, y su nombre no cambia. Las cuentas nuevas reciben el
 correo para crear su contraseña.
 
@@ -730,7 +731,7 @@ administrador y entra por `/configuracion/entrar/` al mismo panel. Además:
 - Entra al panel de Django, en `/admin/`, donde también crea y acorta
   [sanciones](#sanciones).
 
-`/admin/` muestra los datos tal como están guardados: cuentas, áreas, bloques,
+`/admin/` muestra los datos tal como están guardados: cuentas, unidades, bloques,
 bloqueos, solicitudes, sanciones y parámetros, cada uno con su registro de
 cambios. Es para soporte, cuando hay que corregir o revisar algo que las
 pestañas no muestran. El trabajo diario se hace en las pestañas.
@@ -739,7 +740,7 @@ pestañas no muestran. El trabajo diario se hace en las pestañas.
   `/admin/` después de entrar. No tiene formulario de ingreso propio.
 - La instalación también deja una cuenta técnica, sin rol, que entra solo a
   `/admin/`.
-- Lo que se cambie ahí en cuentas y áreas queda en los mismos **Últimos
+- Lo que se cambie ahí en cuentas y unidades queda en los mismos **Últimos
   cambios** de cada pestaña.
 - Ni las cuentas ni las sanciones se borran, y una solicitud resuelta no se
   edita ni se borra.
@@ -796,7 +797,7 @@ La pestaña **Sanciones** muestra una fila por solicitante, con:
 | Levantar | Solo si tiene una vigente: el motivo y el botón, como en el detalle |
 
 Primero van quienes tienen más incidentes. Arriba se filtra por nombre o
-correo, por área y por estado de la sanción, y **Quitar filtros** vuelve a
+correo, por unidad y por estado de la sanción, y **Quitar filtros** vuelve a
 mostrar a todos. La dirección guarda los filtros, así que se puede compartir.
 Hay 25 personas por página.
 
@@ -874,7 +875,7 @@ hoy, ordenadas por hora de inicio.
 |---|---|
 | Hora | Inicio y término del bloque |
 | Solicitante | Quién pidió la sala |
-| Área | El área académica de la reserva |
+| Unidad | La unidad académica de la reserva |
 | Personas | Cuántas personas declaró el solicitante |
 | Estado | **Aprobada** o **Confirmada**. Una **Cancelada** o **No confirmada** aparece tachada: ya no hay que esperar a nadie |
 | Check-out | **Completado** si ya se registró, **Hacer check-out** si el bloque terminó y falta, o **—** si el bloque aún no termina, se canceló o no se confirmó |
