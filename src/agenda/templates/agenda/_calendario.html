@@ -2,7 +2,7 @@
 <div id="calendario" class="calendario"
      x-data="{
        elegido: {{ elegido.pk }}, dian: {{ elegido.dian }}, propio: {{ elegido.propio }},
-       dia: '{{ elegido.dia }}', ini: '{{ elegido.ini }}', fin: '{{ elegido.fin }}',
+       dia: '{{ elegido.dia }}', ini: '{{ elegido.ini }}', fin: '{{ elegido.fin }}', areas: {{ elegido.areas }},
        min(t) { const p = t.split(':'); return +p[0] * 60 + +p[1] },
        hora(v) { return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0') },
        get duracion() { return this.ini && this.fin ? this.min(this.fin) - this.min(this.ini) : '' },
@@ -33,14 +33,14 @@
        },
        /* `dian` también va con un bloque elegido: el editor de bloqueos lo usa
           para ofrecer solo las fechas de ese día de la semana. */
-       elegir(pk, dia, i, f, dian, propio = false, omitido = null, pasado = false) {
+       elegir(pk, dia, i, f, dian, propio = false, omitido = null, pasado = false, areas = []) {
          if (this.elegido === pk) { this.cerrar(); return }
          this.elegido = pk; this.dian = dian; this.dia = dia; this.ini = i; this.fin = f; this.bloqueando = false
-         this.propio = propio; this.omitido = omitido; this.semanaPasada(pasado)
+         this.propio = propio; this.omitido = omitido; this.areas = areas; this.semanaPasada(pasado)
        },
        agregar(dian, dia, i, f, pasado = false) {
          this.elegido = null; this.dian = dian; this.dia = dia; this.ini = i; this.fin = f; this.bloqueando = false
-         this.propio = false; this.omitido = null; this.semanaPasada(pasado)
+         this.propio = false; this.omitido = null; this.areas = []; this.semanaPasada(pasado)
        },
        cerrar() { this.elegido = null; this.dian = null; this.bloqueando = false; this.omitido = null; this.confirmando = '' },
        /* Jornada por semana. `alcance` dice si el cambio es de todas las semanas o
@@ -400,13 +400,14 @@
                         {% elif bloque.pk in dia.bloqueados %}title="Bloqueado el {{ dia.fecha|date:'j \d\e F' }}: no se puede pedir"{% endif %}
                         :class="elegido === {{ bloque.pk }} ? 'elegido' : ''"
                         :aria-pressed="elegido === {{ bloque.pk }}"
-                        @click="elegir({{ bloque.pk }}, '{{ dia.fecha|date:"l" }}', '{{ bloque.inicio|time:"H:i" }}', '{{ bloque.termino|time:"H:i" }}', {{ dia.numero }}, {{ bloque.fecha|yesno:'true,false' }}, {{ bloque.omitido.pk|default:'null' }}, {{ dia.pasado|yesno:'true,false' }})"
+                        @click="elegir({{ bloque.pk }}, '{{ dia.fecha|date:"l" }}', '{{ bloque.inicio|time:"H:i" }}', '{{ bloque.termino|time:"H:i" }}', {{ dia.numero }}, {{ bloque.fecha|yesno:'true,false' }}, {{ bloque.omitido.pk|default:'null' }}, {{ dia.pasado|yesno:'true,false' }}, [{% for area in bloque.areas_vigentes %}{{ area.pk }}{% if not forloop.last %},{% endif %}{% endfor %}])"
                         {% comment %}`mouseleave` de la rejilla no se dispara al entrar
                         a un hijo, así que sin esto el aviso queda congelado al recorrer
                         los bloques.{% endcomment %}
                         @mouseenter="apunta = null">
                   <span class="desde">{{ bloque.inicio|time:"H:i" }}</span><span
                     class="hasta">–{{ bloque.termino|time:"H:i" }}</span>
+                  {% if bloque.solo_para %}<br><span class="hasta">Solo {{ bloque.solo_para }}</span>{% endif %}
                 </button>
               {% endfor %}
               {% if not dia.bloques %}
@@ -469,6 +470,19 @@
           <label>Término<input type="time" name="termino" step="300" x-model="fin" required></label>
           <label>Duración<span class="conunidad"><input type="number" min="5" max="600" step="5" x-model="duracion"><span class="unidad">min</span></span></label>
         </div>
+
+        {% comment %}US-05. Las áreas valen para todas las semanas del bloque, así
+        que un cambio de solo esta semana en uno de la plantilla no las ofrece: esa
+        semana sigue con las de la plantilla.{% endcomment %}
+        {% if areas %}
+          <fieldset class="opciones" x-show="!(alcance === 'semana' && elegido !== null && !propio)">
+            <legend>Solo para</legend>
+            {% for area in areas %}
+              <label><input type="checkbox" name="areas" value="{{ area.pk }}" x-model.number="areas"> {{ area.nombre }}</label>
+            {% endfor %}
+            <span class="pista" x-show="!areas.length">Sin marcar, lo puede pedir cualquier área.</span>
+          </fieldset>
+        {% endif %}
 
         {% if confirmando %}
           <div x-show="confirmando">

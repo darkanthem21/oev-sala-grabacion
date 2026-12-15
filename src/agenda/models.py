@@ -45,6 +45,10 @@ class Bloque(models.Model):
     # las solicitudes que ya lo apuntan siguen resolviendo.
     activo = models.BooleanField(default=True)
     fecha = models.DateField(null=True, blank=True)
+    # US-05: con áreas, lo piden solo quienes piden para una de ellas; sin
+    # áreas, cualquiera. Lo decide el administrador, así que el sistema lo
+    # impide en vez de dejárselo al validador.
+    areas = models.ManyToManyField("personas.Area", blank=True, related_name="bloques", verbose_name="áreas")
 
     class Meta:
         ordering = ["dia", "inicio"]
@@ -74,6 +78,26 @@ class Bloque(models.Model):
     @property
     def dura(self):
         return minutos(self.termino) - minutos(self.inicio)
+
+    def areas_vigentes(self):
+        """Las áreas activas del bloque. Una desactivada ya no se puede elegir,
+        así que tampoco restringe. Lee `areas.all()` para aprovechar el
+        prefetch de la jornada."""
+        return [area for area in self.areas.all() if area.activa]
+
+    def admite(self, area_id):
+        """Si se puede pedir para esa área: sin áreas vigentes, cualquiera."""
+        ids = {area.pk for area in self.areas_vigentes()}
+        return not ids or area_id in ids
+
+    @property
+    def solo_para(self):
+        """«Decanatura» o «Decanatura y Educación Continua Online»; vacío si lo
+        puede pedir cualquiera."""
+        nombres = [area.nombre for area in self.areas_vigentes()]
+        if len(nombres) < 2:
+            return "".join(nombres)
+        return f"{', '.join(nombres[:-1])} y {nombres[-1]}"
 
     def cruce(self):
         """El bloque activo con el que se pisa, si hay alguno.
@@ -274,7 +298,7 @@ def plantilla_semanal():
     """Los bloques activos de la plantilla agrupados por día de la semana. Uno
     desactivado ya no es parte de la jornada, y uno con fecha no se repite."""
     por_dia = defaultdict(list)
-    for bloque in Bloque.objects.filter(activo=True, fecha__isnull=True):
+    for bloque in Bloque.objects.filter(activo=True, fecha__isnull=True).prefetch_related("areas"):
         por_dia[bloque.dia].append(bloque)
     return por_dia
 
@@ -289,7 +313,7 @@ def jornada(desde, hasta):
     """
     plantilla = plantilla_semanal()
     propios = defaultdict(list)
-    for bloque in Bloque.objects.filter(activo=True, fecha__range=(desde, hasta)):
+    for bloque in Bloque.objects.filter(activo=True, fecha__range=(desde, hasta)).prefetch_related("areas"):
         propios[bloque.fecha].append(bloque)
     dias = {}
     fecha = desde

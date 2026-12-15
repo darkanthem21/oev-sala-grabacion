@@ -67,6 +67,8 @@ class BloqueVista:
     # en el asistente. Vacío fuera del asistente: el calendario público solo
     # muestra la cantidad.
     de_mi_unidad: List[str] = field(default_factory=list)
+    # US-05: las áreas que pueden pedirlo, si el administrador lo restringió.
+    solo_para: str = ""
 
     @property
     def disponible_para_reserva(self) -> bool:
@@ -85,8 +87,9 @@ class BloqueVista:
         return self.solicitantes - 1
 
 
-def obtener_dias_con_disponibilidad(year: int, month: int) -> set:
-    """Retorna un conjunto de números de día del mes que tienen al menos un bloque disponible."""
+def obtener_dias_con_disponibilidad(year: int, month: int, area_id=None) -> set:
+    """Retorna un conjunto de números de día del mes que tienen al menos un bloque disponible.
+    Con `area_id`, solo cuentan los bloques que se pueden pedir para esa área."""
     _, ultimo_dia = calendar.monthrange(year, month)
     desde = date(year, month, 1)
     hasta = date(year, month, ultimo_dia)
@@ -112,7 +115,7 @@ def obtener_dias_con_disponibilidad(year: int, month: int) -> set:
     dias_disponibles = set()
     for fecha, bloques in jornada_mes.items():
         for b in bloques:
-            if (fecha, b.id) not in bloques_ocupados:
+            if (fecha, b.id) not in bloques_ocupados and (area_id is None or b.admite(area_id)):
                 dias_disponibles.add(fecha.day)
                 break
 
@@ -128,8 +131,11 @@ def obtener_bloques_dia_para_usuario(fecha: date, usuario=None, area_id=None) ->
       Quien llama debe asegurarse de que el área es una de las del usuario.
     Excluye:
     - Bloques con reserva aceptada.
+    - Con `area_id`, los que el administrador dejó para otras áreas (US-05).
     """
-    bloques_plantilla = disponibilidad(fecha, fecha).get(fecha, [])
+    bloques_plantilla = [
+        b for b in disponibilidad(fecha, fecha).get(fecha, []) if area_id is None or b.admite(area_id)
+    ]
     if not bloques_plantilla:
         return []
 
@@ -192,6 +198,7 @@ def obtener_bloques_dia_para_usuario(fecha: date, usuario=None, area_id=None) ->
             es_propio=es_propio,
             solicitantes=solicitantes,
             de_mi_unidad=de_mi_unidad,
+            solo_para=b.solo_para,
         ))
 
     return resultado
@@ -219,7 +226,8 @@ def guardar_solicitud_completa(
         if isinstance(fecha_obj, str):
             fecha_obj = datetime.strptime(fecha_obj, "%Y-%m-%d").date()
         motivo = motivo_horario_invalido(
-            usuario, fecha_obj, datos_reserva.get("bloques_ids", []), datos_reserva.get("bloques_texto", "")
+            usuario, fecha_obj, datos_reserva.get("bloques_ids", []), datos_reserva.get("bloques_texto", ""),
+            area_id=area.id,
         )
         if motivo:
             raise ValidationError(f"{motivo} Elige otro horario.")
@@ -486,11 +494,11 @@ def confirmar_solicitud(usuario, solicitud_id):
         actualizado_en=timezone.now(),
     ) == 1
 
-def motivo_horario_invalido(usuario, fecha, bloques_ids, bloques_texto=""):
+def motivo_horario_invalido(usuario, fecha, bloques_ids, bloques_texto="", area_id=None):
     """Por qué ese horario ya no se puede pedir, o None si sigue libre. El
     asistente guarda el horario en la sesión, y mientras se completa la jornada
-    los bloqueos o las aprobaciones pueden cambiar."""
-    bloques = list(Bloque.objects.filter(id__in=bloques_ids).order_by("inicio"))
+    los bloqueos, las aprobaciones o las áreas de un bloque pueden cambiar."""
+    bloques = list(Bloque.objects.filter(id__in=bloques_ids).order_by("inicio").prefetch_related("areas"))
     for bloque in bloques:
         if not bloque.activo:
             return f"El bloque de las {bloque.inicio:%H:%M} ya no está en la jornada."
@@ -502,6 +510,8 @@ def motivo_horario_invalido(usuario, fecha, bloques_ids, bloques_texto=""):
         razon = impedimento(bloque, fecha)
         if razon is not None:
             return razon
+        if area_id is not None and not bloque.admite(area_id):
+            return f"El bloque de las {bloque.inicio:%H:%M} es solo para {bloque.solo_para}."
     pedidos = SolicitudBloque.objects.filter(solicitud__fecha=fecha, bloque_id__in=bloques_ids).select_related("bloque")
     reservado = pedidos.filter(
         solicitud__estado_validacion=Solicitud.EstadoValidacion.ACEPTADA

@@ -1,6 +1,8 @@
 from django import forms
 from django.utils import timezone
 
+from personas.models import Area
+
 from .models import Bloque, Bloqueo, bloqueos_por_fecha, disponibilidad
 
 
@@ -14,15 +16,21 @@ class BloqueForm(forms.ModelForm):
 
     class Meta:
         model = Bloque
-        fields = ["inicio", "termino"]
+        fields = ["inicio", "termino", "areas"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # US-05: las mismas que se pueden elegir al pedir.
+        self.fields["areas"].queryset = Area.objects.filter(activa=True)
 
 
 class HorasForm(forms.Form):
-    """Las horas de un cambio de horario. El bloque nuevo lo valida
+    """Las horas y las áreas de un cambio. El bloque nuevo lo valida
     `services.cambiar`, después de sacar el viejo, porque antes chocaría con él."""
 
     inicio = forms.TimeField()
     termino = forms.TimeField()
+    areas = forms.ModelMultipleChoiceField(queryset=Area.objects.filter(activa=True), required=False)
 
 
 # US-17 AC1: un bloque, un día completo o un rango de fechas.

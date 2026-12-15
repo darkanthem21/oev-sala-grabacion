@@ -413,8 +413,9 @@ def solicitar(request):
     if paso_actual >= PasoSolicitud.DATOS:
         fecha = date.fromisoformat(wizard.fecha_str)
         motivo = motivo_horario_invalido(
-            request.user, fecha, wizard.bloques_ids, wizard.datos.get("bloques_texto", "")
-            )
+            request.user, fecha, wizard.bloques_ids, wizard.datos.get("bloques_texto", ""),
+            area_id=wizard.area_id,
+        )
         if motivo:
             wizard.limpiar_horario()
             messages.error(request, f"{motivo} Elige otro horario.")
@@ -443,7 +444,7 @@ def _manejar_paso_horario(request, wizard: SolicitudWizard, puede_cambiar_area: 
     error_bloques = None
 
     if request.method == "POST":
-        form = SeleccionHorarioForm(request.POST, usuario=request.user)
+        form = SeleccionHorarioForm(request.POST, usuario=request.user, area_id=wizard.area_id)
         if form.is_valid():
             bloques = form.cleaned_data["bloques"]
             wizard.guardar_horario(

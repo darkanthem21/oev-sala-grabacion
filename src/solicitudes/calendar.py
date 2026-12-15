@@ -126,7 +126,9 @@ def construir_calendario_contexto(
     else:
         fecha_str = None
 
-    dias_disponibles = obtener_dias_con_disponibilidad(year=year, month=month)
+    dias_disponibles = obtener_dias_con_disponibilidad(
+        year=year, month=month, area_id=area_unidad.id if area_unidad else None
+    )
     cal = AgendaCalendar(
         dias_disponibles,
         year,

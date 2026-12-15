@@ -383,6 +383,11 @@ class SolicitudBloque(models.Model):
             if razon is not None:
                 raise ValidationError({"bloque": razon})
 
+            if not self.bloque.admite(solicitud.area_id):
+                raise ValidationError({
+                    "bloque": f"El bloque {self.inicio:%H:%M} - {self.termino:%H:%M} es solo para {self.bloque.solo_para}."
+                })
+
             ocupados = SolicitudBloque.objects.filter(
                 bloque_id=self.bloque_id,
                 solicitud__fecha=fecha,
