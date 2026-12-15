@@ -26,6 +26,3 @@ media/
 
 # No queremos saber la estadistica personal de ejecución de nadie en particular
 *.csv
-
-# Archivo que se usa para cambios
-patch.patch

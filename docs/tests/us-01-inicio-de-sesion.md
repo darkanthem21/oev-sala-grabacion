@@ -106,6 +106,12 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Sano
+7. **Observación QA (Comentario):**
+    - Sin hallazgos en el código: el formulario cumple AC1 desde `45106e9` y sus métricas se mantienen estables. No requiere acción.
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 >
@@ -160,6 +166,12 @@
     - Limpiar cookies del cliente HTTP con validación CSRF estricta (`cliente_csrf.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Sano
+7. **Observación QA (Comentario):**
+    - Sin hallazgos en el código: el formulario declara el contrato HTMX y el token CSRF, y el servidor rechaza con 403 los POST sin token válido. No requiere acción.
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Eleva el contrato de envío a prueba activa de seguridad, verificando en tiempo de ejecución el rechazo por `CsrfViewMiddleware` ante tokens ausentes o manipulados.
@@ -208,6 +220,15 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `73fdaab` hasta hoy: `/login/?next=/solicitar/mis-solicitudes/` redirige a `/solicitante/entrar/` sin la query string. El formulario no recibe `next` y, tras ingresar, el usuario cae en `/solicitar/` en vez de la página que había pedido.
+    - Causa: en `src/oev/urls.py` la ruta `login/` usa `RedirectView.as_view(pattern_name="login_solicitante", permanent=True)`, y `RedirectView` descarta la query string por defecto (`query_string=False`).
+    - Corrección: agregar `query_string=True`, como ya hace la ruta `admin/login/` en el mismo archivo. Sin query string la redirección sigue siendo `/solicitante/entrar/`, así que el caso sin `next` no cambia.
+    - Impacto: enlaces antiguos o marcadores con `/login/?next=...` pierden el destino. No abre una redirección abierta, porque `entrar` ya valida `next` con `url_has_allowed_host_and_scheme`.
+8. **Etiquetas:**
+    - !sin_passed
 
 #### Notas:
 > Fiscaliza que la redirección heredada desde `/login/` no descarte la query string `?next=` al transferir hacia `/solicitante/entrar/`.
@@ -249,6 +270,12 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 1 guardado (el contador del intento fallido): el test pasó de 8 a 10 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
 
 #### Notas:
 > Valida el contrato HTML que permite a HTMX reenfocar el campo de contraseña sin obligar al usuario a reescribir el correo.
@@ -281,6 +308,12 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Sano
+7. **Observación QA (Comentario):**
+    - Sin hallazgos en el código: la contraseña se renderiza con `type="password"` y sin `value` desde `283a6c6`. No requiere acción.
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Happy Path del criterio AC2: garantiza el enmascaramiento nativo del navegador desde el renderizado inicial del servidor.
@@ -318,6 +351,12 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Sano
+7. **Observación QA (Comentario):**
+    - Sin hallazgos en el código: el control «Ver contraseña» vive solo en Alpine (`x-data`/`x-model`, sin `name`) y nunca viaja al servidor. No requiere acción.
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Verifica que la opción de mostrar contraseña sea estrictamente del lado del cliente (Alpine.js) y no forme parte del payload HTTP.
@@ -355,6 +394,12 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 3 guardados (un contador por intento fallido): el test pasó de 18 a 24 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
+    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Previene fuga de credenciales en el DOM tras intentos fallidos, incluso con entradas con acentos, símbolos o longitudes elevadas. Son tres fallos, por debajo del umbral de bloqueo.
@@ -390,6 +435,15 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Alta
+7. **Observación QA (Comentario):**
+    - Defecto real desde `283a6c6` hasta hoy: `<form id="ingreso">` en `personas/_formulario_ingreso.html` no declara `method`, y el valor por defecto de HTML es GET.
+    - Si htmx no llega a ejecutarse (JS bloqueado, política CSP, error al servir el estático o un envío antes de que cargue), el navegador envía el formulario de forma nativa por GET y la contraseña queda en la URL: historial del navegador, logs de acceso de gunicorn o del proxy y cabecera `Referer`.
+    - Corrección: agregar `method="post"` al `<form>`. Con htmx activo, `hx-post` sigue mandando, así que el flujo actual no cambia.
+    - Opcional: para que el ingreso también funcione sin JS, que `entrar` responda `302` al destino cuando la petición no trae la cabecera `HX-Request`, en vez de `204` con `HX-Redirect`.
+8. **Etiquetas:**
+    - !sin_passed
 
 #### Notas:
 > Garantiza que las credenciales no puedan autenticarse ni exponerse a través de parámetros GET en la URL. Hallazgo esperado: `<form id="ingreso">` no declara `method`, así que sin JavaScript el navegador lo enviaría por GET (valor por defecto) con la contraseña en la URL.
@@ -424,6 +478,11 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 1 guardado (`last_login` al ingresar): el test pasó de 32 a 34 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
 
 #### Notas:
 > Happy Path del criterio AC3. El inicio de sesión exitoso en este sistema utiliza HTMX respondiendo `204` + `HX-Redirect: /solicitar/`.
@@ -464,6 +523,11 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 1 guardado (`last_login` al ingresar): el test pasó de 52 a 54 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
 
 #### Notas:
 > En Django 5.2, `LogoutView` exige método `POST` para ejecutar el cierre de sesión.
@@ -499,6 +563,11 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 4 guardados (`last_login` en cada uno de los 4 ingresos): el test pasó de 64 a 72 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
 
 #### Notas:
 > Evalúa insensibilidad a mayúsculas/minúsculas (`get_by_natural_key`) y tolerancia a espacios accidentales antes o después del correo.
@@ -541,6 +610,11 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 1 guardado (`last_login` al ingresar): el test pasó de 20 a 22 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
 
 #### Notas:
 > Valida flujos como enlaces de correo de confirmación o acceso directo a vistas internas del solicitante.
@@ -572,6 +646,11 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 4 guardados (`last_login` en cada uno de los 4 ingresos): el test pasó de 60 a 68 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
 
 #### Notas:
 > Prueba de seguridad contra vulnerabilidad Open Redirect (CWE-601). Valores: `https://sitio-malicioso.example/phishing`, `http://evil.com`, `//evil.com/steal` y `javascript:alert(1)`.
@@ -613,6 +692,11 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios y el área de prueba creados en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 2 guardados (`last_login` en cada `force_login`): el test pasó de 64 a 68 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
 
 #### Notas:
 > Considera la arquitectura de puertas separadas por rol definida en `src/oev/urls.py` y `docs/diagramas.md`.
@@ -649,6 +733,11 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 3 guardados (`last_login` en cada uno de los 3 ingresos): el test pasó de 57 a 63 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
 
 #### Notas:
 > Fiscaliza la separación entre destino de puerta al autenticarse y prioridad de redirección desde la raíz `/`.
@@ -682,6 +771,12 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 1 guardado (el contador del intento fallido): el test pasó de 8 a 10 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
+    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Happy Path del escenario de error de autenticación (AC4). `MENSAJE_GENERICO` es un literal del módulo de pruebas, no una constante del código bajo prueba.
@@ -713,6 +808,12 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 3 guardados (un contador por variante): el test pasó de 18 a 24 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
+    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Confirma que, a diferencia del correo electrónico, la contraseña es estrictamente sensible a mayúsculas y minúsculas.
@@ -745,6 +846,10 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Sano
+7. **Observación QA (Comentario):**
+    - Sin hallazgos en el código: un correo no registrado recibe el mismo mensaje genérico, no crea sesión y no toca el contador de otras cuentas. No requiere acción.
 
 #### Notas:
 > Complementa la cobertura de entradas no registradas antes de la comparación de enumeración de usuarios.
@@ -780,6 +885,12 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 1 guardado (el contador de la cuenta registrada): el test pasó de 11 a 13 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
+    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Fiscaliza la defensa anti-enumeración (CWE-204) a nivel de código de estado, mensaje y estructura DOM.
@@ -812,6 +923,12 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 1 guardado (el contador del correo registrado con contraseña vacía): el test pasó de 13 a 15 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
+    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Verifica que la validación del servidor no dependa exclusivamente del atributo HTML `required`.
@@ -841,6 +958,10 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Sano
+7. **Observación QA (Comentario):**
+    - Sin hallazgos en el código: los correos mal formados se rechazan con el mensaje genérico, sin error 500 y con un número de consultas estable desde `b7b9a84`. No requiere acción.
 
 #### Notas:
 > Valida el rechazo seguro en backend cuando se elude la validación `type="email"` del navegador.
@@ -879,6 +1000,13 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Un intento fallido sobre una cuenta desactivada guarda el contador con `Usuario.save()` y, como `is_active` es False, ejecuta `impedir_quedar_sin_administrador`: un `SELECT ... FOR UPDATE` que bloquea las filas de los administradores activos en cada intento, y que cualquiera sin sesión puede provocar (+1 lectura en este test). La misma corrección de `update_fields` lo evita, porque el contador no cambia `is_active`.
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 2 guardados (el contador de la cuenta desactivada y el de la cuenta de referencia): el test pasó de 21 a 26 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
+    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Evita que la puerta `/solicitante/entrar/` actúe como oráculo de estado de cuenta o pertenencia de roles.
@@ -913,6 +1041,12 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 5 guardados (un contador por cada carga enviada en la contraseña): el test pasó de 43 a 53 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
+    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Evalúa sanitización/autoescape en plantillas Django y consultas parametrizadas del ORM frente a inyecciones básicas. Cargas: `' OR '1'='1`, `solicitante@uach.cl' --`, `admin@uach.cl'; DROP TABLE personas_usuario; --`, `<script>alert('xss')</script>@uach.cl` y `"><img src=x onerror=alert(1)>`.
@@ -950,6 +1084,12 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 3 guardados (contador del fallo, reinicio del contador y `last_login`): el test pasó de 27 a 33 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
+    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Verifica recuperación inmediata del flujo de inicio de sesión tras un error aislado.
@@ -989,6 +1129,13 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 5 guardados (uno por fallo; el 5.º además fija `bloqueado_hasta`): el test pasó de 29 a 39 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
+    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
+    - Además (sin prueba que lo cubra todavía): `_registrar_fallo` lee, suma y guarda `intentos_fallidos`. Con peticiones simultáneas se pierden incrementos y se pueden probar más claves que el umbral antes del bloqueo. Usar `Usuario.objects.filter(pk=usuario.pk).update(intentos_fallidos=F("intentos_fallidos") + 1)`, decidir el bloqueo con el valor actualizado y, de paso, no pasar por `Usuario.save()`.
 
 #### Notas:
 > Happy Path del criterio AC5: verifica activación exacta en el 5.º fallo consecutivo.
@@ -1027,6 +1174,12 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 6 guardados (4 contadores, reinicio del contador y `last_login`): el test pasó de 33 a 45 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
+    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Análisis de valor límite inferior (`intentos_maximos - 1 = 4`).
@@ -1060,6 +1213,10 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Sano
+7. **Observación QA (Comentario):**
+    - Sin hallazgos en el código: con bloqueo vigente se rechaza incluso la contraseña correcta y el bloqueo no cambia. No requiere acción.
 
 #### Notas:
 > Verifica la efectividad del bloqueo independientemente de cómo se haya activado.
@@ -1098,6 +1255,10 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Sano
+7. **Observación QA (Comentario):**
+    - Sin hallazgos en el código: los intentos durante el bloqueo no extienden `bloqueado_hasta`, no tocan el contador y no generan escrituras. No requiere acción.
 
 #### Notas:
 > Previene ataques de denegación de servicio donde un tercero extiende indefinidamente el bloqueo de una cuenta enviando fallos continuos.
@@ -1142,6 +1303,11 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 2 guardados (reinicio del contador y `last_login`): el test pasó de 22 a 26 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
 
 #### Notas:
 > Evalúa ambos extremos de la frontera temporal del bloqueo (`minutos_bloqueo - 1s` vs `minutos_bloqueo + 1s`).
@@ -1186,6 +1352,12 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 11 guardados (7 contadores, 2 reinicios y 2 `last_login`): el test pasó de 66 a 88 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
+    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Fiscaliza estrictamente la palabra "consecutivos" del criterio AC5.
@@ -1223,6 +1395,12 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 6 guardados (5 contadores de A y `last_login` de B): el test pasó de 36 a 48 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
+    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Asegura que el bloqueo se aplique a nivel de cuenta y no por sesión o cliente compartido.
@@ -1254,6 +1432,12 @@
     - Limpiar cookies de ambos clientes HTTP.
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 5 guardados (uno por fallo): el test pasó de 28 a 38 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
+    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Garantiza que borrar cookies o abrir una ventana de incógnito no permite evadir el bloqueo temporal.
@@ -1289,6 +1473,16 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Crítica
+7. **Observación QA (Comentario):**
+    - Defecto de seguridad real desde `283a6c6` hasta hoy: el bloqueo de AC5 se evade agregando espacios antes o después del correo.
+    - Causa: `entrar` busca la cuenta con `Usuario.objects.filter(email__iexact=request.POST.get("username", ""))` usando el texto sin recortar, pero `AuthenticationForm` sí recorta (su `UsernameField` es un `CharField` con `strip=True`) y autentica `"  solicitante@uach.cl  "`. Con espacios, `usuario` queda en `None`: el fallo no se cuenta y no se revisa `esta_bloqueado`.
+    - Consecuencias: (1) se pueden probar contraseñas sin límite usando el correo con espacios; (2) una cuenta bloqueada entra con la clave correcta y el correo con espacios, y ese ingreso además reinicia `intentos_fallidos` y `bloqueado_hasta`. En este test solo 3 de las 5 variantes suman fallos, por eso la cuenta nunca llega a bloquearse.
+    - Corrección: buscar la cuenta con el mismo valor que usa el formulario. Llamar primero a `form.is_valid()` y usar `form.cleaned_data.get("username", "")` (ya recortado y normalizado) en el `filter(email__iexact=...)`. `cleaned_data` conserva el correo aunque la clave sea incorrecta. Así el conteo, la revisión del bloqueo y la autenticación usan siempre el mismo correo, y la clave se sigue revisando antes de responder.
+    - Al corregir, el caso AC3-003 (normalización al ingresar con éxito) debe seguir pasando.
+8. **Etiquetas:**
+    - !sin_passed
 
 #### Notas:
 > Caso crítico de fiscalización de seguridad. Variantes: `"solicitante@uach.cl"`, `"SOLICITANTE@UACH.CL"`, `"Solicitante@Uach.Cl"`, `"  solicitante@uach.cl  "` y `"  SOLICITANTE@uach.cl "`. Hallazgo esperado: `entrar` busca la cuenta con `email__iexact` sobre el correo sin recortar, mientras `AuthenticationForm` sí lo recorta; con espacios laterales los fallos no se cuentan y un bloqueo vigente no se revisa.
@@ -1323,6 +1517,12 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 5 guardados (los 5 primeros fallos; el 6.º ya está bloqueado y no guarda): el test pasó de 46 a 56 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
+    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Fiscaliza la coherencia entre AC4 (anti-enumeración) y AC5 (bloqueo temporal) bajo ataques de fuerza bruta repetidos.
@@ -1364,6 +1564,12 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 5 guardados (3 contadores, reinicio del contador y `last_login`): el test pasó de 38 a 48 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
+    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Verifica la integración entre US-01 y US-04 (`configuracion.models.Parametros`) sin valores fijos en el código.
@@ -1393,6 +1599,12 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Sano
+7. **Observación QA (Comentario):**
+    - Sin hallazgos en el código: el enlace «¿Olvidaste tu contraseña?» lleva a `/clave/` sin sesión. No requiere acción.
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Happy Path de descubribilidad del flujo de recuperación desde la pantalla de inicio de sesión.
@@ -1434,6 +1646,12 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Sano
+7. **Observación QA (Comentario):**
+    - Sin hallazgos en el código: `/clave/` muestra el formulario completo, con CSRF, campo de correo, botón y enlace de regreso. No requiere acción.
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Comprueba la estructura completa y navegabilidad de `personas/clave_pedir.html`. El botón no declara `type`, así que su valor por defecto es `submit`.
@@ -1473,6 +1691,10 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Sano
+7. **Observación QA (Comentario):**
+    - Sin hallazgos en el código: un correo registrado recibe un único enlace `/clave/<uidb64>/<token>/` y la pantalla es neutra. No requiere acción.
 
 #### Notas:
 > Fiscaliza además que la plantilla de correo configurada en `src/oev/urls.py` (`personas/clave_correo.txt`) exista y se renderice correctamente sin error `TemplateDoesNotExist`.
@@ -1505,6 +1727,10 @@
     - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Sano
+7. **Observación QA (Comentario):**
+    - Sin hallazgos en el código: un correo no registrado recibe la misma confirmación neutra y no se envía nada. No requiere acción.
 
 #### Notas:
 > Previene enumeración de usuarios a través del formulario de recuperación de contraseña.
@@ -1536,6 +1762,12 @@
     - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Sano
+7. **Observación QA (Comentario):**
+    - Sin hallazgos en el código: el servidor rechaza correos vacíos o mal formados sin enviar correo ni fallar. No requiere acción.
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Verifica validación de formulario en el servidor al omitir controles HTML5 del navegador. Entradas: `""`, `"   "`, `"no-es-correo"`, `"usuario@"` y `"@uach.cl"`.
@@ -1583,6 +1815,12 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 4 guardados (nueva contraseña, contador del intento con la clave antigua, reinicio del contador y `last_login`): el test pasó de 37 a 45 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
+    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Prueba de extremo a extremo (E2E a nivel HTTP) del ciclo completo de recuperación y posterior autenticación.
@@ -1634,6 +1872,11 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 1 guardado (la nueva contraseña del subcaso D): el test pasó de 26 a 28 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
 
 #### Notas:
 > Valida integridad criptográfica, vigencia temporal y propiedad de un solo uso (single-use) del token firmado de Django. El vencimiento se simula adelantando `PasswordResetTokenGenerator._now`, porque `PASSWORD_RESET_TIMEOUT=0` no vence un token generado en el mismo segundo.
@@ -1688,6 +1931,13 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Un intento fallido sobre una cuenta desactivada guarda el contador con `Usuario.save()` y, como `is_active` es False, ejecuta `impedir_quedar_sin_administrador`: un `SELECT ... FOR UPDATE` que bloquea las filas de los administradores activos en cada intento, y que cualquiera sin sesión puede provocar (+1 lectura en este test). La misma corrección de `update_fields` lo evita, porque el contador no cambia `is_active`.
+    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 5 guardados (nueva contraseña, contador tras expirar el bloqueo, reinicio, `last_login` y contador de la cuenta desactivada): el test pasó de 50 a 61 consultas sin cambiar lecturas ni escrituras.
+    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
+    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Fiscaliza el comportamiento seguro de la recuperación frente a cuentas con bloqueo temporal activo y cuentas dadas de baja lógicamente.

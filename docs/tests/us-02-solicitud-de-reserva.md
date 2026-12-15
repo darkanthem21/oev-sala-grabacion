@@ -154,6 +154,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y las áreas de prueba creados en base de datos.
     - ===================
+5. **Ajustes de gráficos (Parámetros manuales):**
+    - duracion_ejecucion: obj=0.0237, max=0.02931
 
 #### Notas:
 >
@@ -285,6 +287,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Falla hoy por un defecto real: el paso 2 no dibuja el campo de requerimientos (`observaciones`), aunque el formulario lo procesa.
@@ -437,6 +441,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Falla hoy por un defecto real: el servidor rechaza los requerimientos de 501 caracteres, pero el error no se muestra porque el campo no se dibuja (ver AC3-001).
@@ -560,6 +566,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Falla hoy por un defecto real: el resumen del paso 3 no muestra los requerimientos, que sí quedan guardados.
@@ -832,6 +840,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y las áreas de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Pendiente de implementación: el sistema no tiene bloques exclusivos por área.
@@ -1129,6 +1139,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Falla hoy: con un acompañante de más el envío se rechaza, pero el mensaje dice «faltan los datos de 0 acompañante(s)» en vez de informar que sobra uno.
@@ -1334,6 +1346,8 @@
     - Eliminar el bloque del sábado.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Falla hoy por un defecto real: la grilla del calendario incluye las columnas «Sáb» y «Dom»; los fines de semana no son seleccionables.
@@ -1359,6 +1373,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y las áreas de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Pendiente de implementación: los bloques no se habilitan por área o rol.
@@ -1394,6 +1410,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Falla hoy por un defecto real: `month=13` provoca un error interno (500) en lugar de mostrar el calendario.
@@ -1476,6 +1494,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Pendiente de implementación: el asistente no permite solicitar un mismo horario en un rango de fechas.
@@ -1500,6 +1520,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Pendiente de implementación: el asistente no permite solicitar un mismo horario en un rango de fechas.
@@ -1524,6 +1546,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Pendiente de implementación: el asistente no permite solicitar un mismo horario en un rango de fechas.
@@ -1548,6 +1572,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Pendiente de implementación: el asistente no permite solicitar un mismo horario en un rango de fechas.
@@ -1572,6 +1598,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Pendiente de implementación: el asistente no permite solicitar un mismo horario en un rango de fechas.
@@ -1596,6 +1624,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Pendiente de implementación: el asistente no permite solicitar un mismo horario en un rango de fechas.
@@ -1620,6 +1650,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Pendiente de implementación: el asistente no permite solicitar un mismo horario en un rango de fechas.
@@ -1644,6 +1676,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Pendiente de implementación: el asistente no permite solicitar un mismo horario en un rango de fechas.
@@ -1813,6 +1847,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Falla hoy por un defecto real: el calendario marca como seleccionable un día en que el usuario ya pidió todos sus bloques, aunque el panel del día los muestra todos deshabilitados.
@@ -1985,6 +2021,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Falla hoy por un defecto real: el servidor acepta como aceptación cualquier valor no vacío (`"0"`, `"false"`).
@@ -2043,6 +2081,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Falla hoy por un defecto real: con los términos vacíos se ofrece la casilla y la solicitud se registra.
@@ -2067,6 +2107,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Pendiente de implementación: la solicitud no guarda la evidencia de la aceptación de los términos.
