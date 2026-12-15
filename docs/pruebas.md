@@ -1,90 +1,204 @@
-# Índice de Pruebas
+# 1. Índice de Pruebas
 
-Este documento sirve como índice centralizado para los casos de prueba y criterios de aceptación del sistema de gestión de horarios y uso de la sala de grabación de la Facultad de Ciencias de la Ingeniería, UACh.
+El detalle de los casos de prueba, sus precondiciones y su trazabilidad paso a paso se documentan en `docs/tests/`, junto con los archivos de métricas generados tras la ejecución de la batería automatizada.
 
-El detalle técnico, precondiciones y el paso a paso de cada prueba se encuentran documentados en sus respectivos archivos dentro de la carpeta `tests/`.
+## Historias de Usuario y Suites
 
-## Historias de Usuario
+| Historia | Documento de pruebas | Implementación | Marcador |
+|---|---|---|---|
+| US-01 Inicio de sesión | [us-01-inicio-de-sesion.md](tests/us-01-inicio-de-sesion.md) | `src/personas/tests/test_inicio_de_sesion.py` | `us01` |
+| US-02 Solicitud de reserva | [us-02-solicitud-de-reserva.md](tests/us-02-solicitud-de-reserva.md) | `src/solicitudes/tests/test_solicitud_reserva.py` | `us02` |
+| US-04 Panel de administrador | Pendiente de migración al formato actual | `src/configuracion/tests/test_parametros.py` | — |
+| US-07 Panel del validador | Pendiente de migración al formato actual | `src/solicitudes/tests/test_aprobacion.py`, `test_auditoria.py` | `us07` |
+| US-12 Historial de sanciones e incidentes | Pendiente de migración al formato actual | `src/personas/tests/test_aplicar_sancion.py`, `src/uso/tests/test_historial_sanciones.py` | — |
+| US-14 Bloques del personal de apoyo | Pendiente de migración al formato actual | `src/uso/tests/test_vista_apoyo.py` | `us14` |
+| US-20 Listado configurable de check-out | Pendiente de migración al formato actual | `src/uso/checkout/tests/test_checkout.py`, `test_historial.py` | — |
 
-| Historia | Quién la usa | Documento de pruebas |
-|---|---|---|
-| US-01 Inicio de sesión | Todos | [1-us-01.md](tests/1-us-01.md) |
-| US-02 Solicitud de reserva | Solicitante | [1-us-02.md](tests/1-us-02.md) |
-| US-04 Panel de administrador | Administrador | [1-us-04.md](tests/1-us-04.md) |
-| US-07 Panel del validador | Validador | [1-us-07.md](tests/1-us-07.md) |
-| US-09 Historial y retiro de solicitudes | Solicitante | [1-us-09.md](tests/1-us-09.md) |
-| US-10 Historial de sanciones | Solicitante y administrador | [1-us-10.md](tests/1-us-10.md) |
-| US-11 Historial de resoluciones | Validador y administrador | [1-us-11.md](tests/1-us-11.md) |
-| US-12 Historial de sanciones (administrador) | Administrador | [1-us-12.md](tests/1-us-12.md) |
-| US-14 Bloques del personal de apoyo | Personal de apoyo | [1-us-14.md](tests/1-us-14.md) |
-| US-17 Bloquear fechas de la sala | Administrador | [1-us-17.md](tests/1-us-17.md) |
-| US-20 Listado configurable y reportes de check-out | Administrador y personal de apoyo | [1-us-20.md](tests/1-us-20.md) |
+> **Nota:** Los documentos de prueba siguen la convención de nombres `docs/tests/us-XX-<slug>.md`, tomando como referencia [`docs/tests/us-01-inicio-de-sesion.md`](tests/us-01-inicio-de-sesion.md).
 
-La [revisión técnica de US-20](revision-us-20.md) documenta el análisis de
-referencias, duplicaciones, compatibilidad y la verificación de la limpieza
-del código de check-out.
+## Estructura de los Documentos de Prueba
 
-La [revisión técnica de US-11](revision-us-11.md) reúne la matriz de
-trazabilidad del historial de resoluciones y su verificación.
+Cada documento en `docs/tests/` sigue un formato estándar para asegurar la trazabilidad entre los requisitos, el código de pruebas y la herramienta de auditoría QA:
 
-## Estructura de los documentos
+1. **Historia de Usuario y Ruta de Implementación:** definición formal (*Como / Quiero / Para*) y ruta relativa exacta del archivo de pruebas (ej. `**Ruta Implementación:** \`src/personas/tests/test_inicio_de_sesion.py\``).
+2. **Criterios de Aceptación (AC):** listado de criterios (`AC1`, `AC2`, ...) desglosados en sus casos numerados (`[001]`, `[002]`, ...) con el objetivo de cada uno.
+3. **Casos de Prueba (`[ACX-NNN]`):** cada caso declara su `Firma Implementación` (`test_acX_NNN_<descripcion>`) y consta de los siguientes apartados:
+   - **1. Setup (Precondiciones):** estado inicial requerido antes de ejecutar la acción principal.
+   - **2. Ejecución (Pasos a seguir):** acciones exactas que se efectúan sobre el sistema.
+   - **3. Verificación (Resultado Esperado / Oráculo):** aserciones observables sobre código HTTP, estructura HTML, sesión, correos o base de datos.
+   - **4. Teardown (Postcondiciones/Limpieza):** limpieza explícita posterior a la prueba (cookies/sesión de clientes HTTP, registros creados en base de datos, mocks o archivos temporales), complementando la reversión transaccional automática de `pytest-django`.
+   - **5. Métricas (No aplicables):** métricas excluidas de evaluación para el caso (`Ninguna.` por defecto).
+   - **6. Diagnóstico (Detalle por métrica):** anotaciones de análisis de rendimiento o estabilidad (`Ninguna.` por defecto).
+   - **7. Ajustes de gráficos (Parámetros manuales):** *(opcional)* umbrales u objetivos manuales para los gráficos de la herramienta QA (ej. `duracion_setup: obj=0.24519`).
+   - **Notas:** contexto técnico o aclaraciones relevantes del caso.
 
-Cada documento enlazado en este índice sigue un formato estándar para asegurar la trazabilidad de la calidad del software:
+---
 
-1. **Historia de Usuario y Criterios de Aceptación (AC):** Definición del requerimiento formal.
-2. **Enfoque de Pruebas:** Resumen de la estrategia aplicada a los criterios (UI, Happy Path, Casos Negativos, Seguridad).
-3. **Casos de Prueba (Test Cases):**
-   * **Setup (Precondiciones):** Estado necesario del sistema antes de ejecutar.
-   * **Ejecución:** Pasos exactos que debe seguir el evaluador.
-   * **Verificación (Oráculo):** Resultados esperados observables por el usuario o en el servidor.
-   * **Teardown:** Limpieza posterior a la prueba.
+# 2. Lineamientos de Diseño e Implementación de Pruebas
 
-> **Nota para evaluadores:** Para la correcta ejecución de los casos documentados aquí, se asume que el sistema está desplegado en un entorno local de desarrollo o pruebas controlado, tal como se especifica en el manual de despliegue.
+Las pruebas nuevas y las migradas al formato actual deben cumplir los siguientes lineamientos para garantizar la compatibilidad con la herramienta QA y la confiabilidad de los oráculos.
 
-# Estrategia y Métricas de Pruebas
+## 2.1. Separación en 4 Fases con la Fixture `fases`
 
-Este documento define la estructura general de pruebas automatizadas y el sistema de recolección de métricas para el sistema **Sala de grabación OEV**.
+Todo caso de prueba documentado debe recibir la fixture `fases` (definida en `src/conftest.py`) y delimitar explícitamente sus cuatro fases:
+
+- `with fases.setup():` preparación de clientes HTTP, usuarios, fixtures de datos y precondiciones.
+- `with fases.ejecucion():` invocación de la acción bajo prueba (peticiones HTTP, llamadas a servicios, parseo de respuesta).
+- `with fases.verificacion():` aserciones que comprueban el resultado esperado.
+- `with fases.teardown():` limpieza final, siempre dentro de un bloque `finally:` para asegurar su ejecución y medición incluso si falla una verificación.
+
+## 2.2. Trazabilidad 1 a 1 entre Documentación y Código
+
+Cada ítem con guión (`-`) declarado en las cuatro fases (**Setup**, **Ejecución**, **Verificación** y **Teardown**) del documento Markdown debe describir una **acción concreta y verificable en el código**, y esa misma acción debe estar comentada (`# ...`) en la implementación utilizando **exactamente el mismo texto**.
+
+- **Motivo:** la herramienta QA empareja automáticamente los guiones documentados en `docs/tests/*.md` con los comentarios presentes en el código de `src/<modulo>/tests/test_*.py` para auditar correspondencia y cobertura paso a paso.
+- **Granularidad:** cada guión debe corresponder a un paso verificable concreto. Evitar descripciones genéricas o que agrupen múltiples verificaciones sin reflejarlas individualmente en comentarios idénticos.
+- **Teardown explícito (sin `pass`):** no se debe dejar la fase de *Teardown* con `pass`, ya que la herramienta QA marca los pasos sin sentencias ejecutables como no verificados (`(?)`). Todo caso implementado debe ejecutar limpieza explícita de los recursos creados o usados durante la prueba (ej. `client.cookies.clear()`, cierre de sesión, eliminación de entidades de prueba o restauración de mocks).
+- **Agrupación visual:** los separadores `- ===================` en Markdown pueden utilizarse para agrupar bloques lógicos dentro de una fase sin afectar la coincidencia literal de los guiones de acción.
+
+## 2.3. Literales Explícitos (*Hardcoding*) y Semántica HTML
+
+1. **Cadenas esperadas literales (*hardcodeadas*):**
+   Todo texto, etiqueta visible, nombre de campo, tipo o mensaje que forme parte de lo que se verifica debe escribirse de forma literal (*hardcodeada*) en las aserciones del test —por ejemplo, `"Iniciar sesión"`, `"Correo electrónico"`, `"Contraseña"`, `"username"`, `"password"`, `"email"`—. Estos valores no deben obtenerse dinámicamente desde formularios, modelos o constantes del propio código bajo prueba, ya que ello acopla el oráculo a la implementación y puede ocultar regresiones ante cambios accidentales.
+
+2. **Búsqueda y verificación acordes a la semántica HTML:**
+   Al inspeccionar el HTML renderizado (por ejemplo, mediante `_extraer_estructura` en `test_inicio_de_sesion.py`), la localización de elementos y sus aserciones deben respetar la relación semántica real del estándar HTML:
+   - **Correcto:** localizar primero el `<label>` por su atributo `for`, verificar su texto visible, buscar después el `<input>` cuyo atributo **`id`** coincide con `label["attrs"]["for"]` (que es el vínculo semántico real para accesibilidad y foco en HTML) y, sobre ese elemento, verificar su atributo `name`, `type`, `required`, `autocomplete`, entre otros.
+   - **Incorrecto (antipatrón a evitar):** localizar el `<input>` por su atributo `name` y luego verificar su `id`. Invertir esa búsqueda no valida adecuadamente la asociación `<label for="...">` → `<input id="...">` y debilita la verificación semántica del documento.
+
+## 2.4. Ejemplo de Referencia (`test_ac1_001_visualizar_formulario`)
+
+Extracto del caso `[AC1-001]` en [`docs/tests/us-01-inicio-de-sesion.md`](tests/us-01-inicio-de-sesion.md):
+
+```markdown
+1. **Setup (Precondiciones):**
+    - Cliente HTTP (`client`)
+    - sin sesión autenticada.
+2. **Ejecución (Pasos a seguir):**
+    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+    - Realizar una petición `GET` a `/solicitante/entrar/`
+    - y parsear la estructura HTML del formulario.
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - La respuesta retorna código HTTP `200 OK`
+    - Existe el formulario de ingreso (`<form id="ingreso"...>`)
+    - Existe `<label for="username">`
+    - con texto `"Correo electrónico"`
+    - vinculado al `<input id="username" name="username">`
+    - el cual posee `type="email"`
+    - atributo `required` y `autocomplete="username"`.
+4. **Teardown (Postcondiciones/Limpieza):**
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+```
+
+Implementación correspondiente en `src/personas/tests/test_inicio_de_sesion.py`:
+
+```python
+def test_ac1_001_visualizar_formulario(fases):
+    """[AC1-001] Visualización, semántica y accesibilidad del formulario (Happy Path)."""
+    with fases.setup():
+        # Cliente HTTP (`client`)
+        client = Client()
+        # sin sesión autenticada.
+        client.cookies.clear()
+
+    try:
+        with fases.ejecucion():
+            # Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+            url = reverse("login_solicitante")
+            # Realizar una petición `GET` a `/solicitante/entrar/`
+            response = client.get(url)
+            # y parsear la estructura HTML del formulario.
+            estructura = _extraer_estructura(response.content.decode("utf-8"))
+
+        with fases.verificacion():
+            # La respuesta retorna código HTTP `200 OK`
+            assert response.status_code == 200
+
+            # Existe el formulario de ingreso (`<form id="ingreso"...>`)
+            form = next((f for f in estructura["formularios"] if f["attrs"].get("id") == "ingreso"), None)
+            assert form is not None
+
+            # Existe `<label for="username">`
+            label_user = next((lb for lb in form["labels"] if lb["attrs"].get("for") == "username"), None)
+            assert label_user is not None
+            # con texto `"Correo electrónico"`
+            assert label_user["texto"] == "Correo electrónico"
+            # vinculado al `<input id="username" name="username">`
+            input_user = next((inp for inp in form["inputs"] if inp.get("id") == label_user["attrs"]["for"]), None)
+            assert input_user is not None
+            assert input_user.get("name") == "username"
+            # el cual posee `type="email"`
+            assert input_user.get("type") == "email"
+            # atributo `required` y `autocomplete="username"`.
+            assert "required" in input_user
+            assert input_user.get("autocomplete") == "username"
+    finally:
+        with fases.teardown():
+            # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+            client.cookies.clear()
+```
+
+---
+
+# 3. Estrategia, Ejecución y Métricas de Pruebas
 
 ## Stack de Pruebas
-Las pruebas están construidas utilizando **`pytest`** y **`pytest-django`**.
-- Las pruebas de cada módulo viven en su respectivo directorio `tests/` dentro de la aplicación de Django (ej. `src/solicitudes/tests/`, `src/personas/tests/`).
-- La configuración base de las pruebas está definida en el archivo `pytest.ini` en la raíz del proyecto.
+
+Las pruebas automatizadas están construidas con **`pytest`** y **`pytest-django`**, con configuración base en `pytest.ini` (raíz del repositorio) e instrumentación común en `src/conftest.py`.
+
+- Las pruebas de cada módulo viven en `src/<modulo>/tests/` (ej. `src/personas/tests/`, `src/solicitudes/tests/`, `src/uso/tests/`).
+- El subpaquete `src/uso/checkout/tests/` utiliza `django.test.TestCase` y puede ejecutarse tanto con `pytest` como con `python src/manage.py test uso.checkout.tests`.
 
 ## Ejecución
-Para ejecutar toda la batería de pruebas del proyecto, sitúate en la raíz del repositorio (donde vive `pytest.ini`) y ejecuta:
+
+Desde la raíz del repositorio (con el entorno virtual y la base de datos activos):
 
 ```sh
+# Ejecutar toda la batería de pruebas
 pytest
+
+# Ejecutar solo las pruebas de una historia mediante su marcador
+pytest -m us01
+
+# Incluir pruebas marcadas como pendientes de decisión (@pytest.mark.decision_pendiente)
+pytest --run-decision-pendiente
 ```
 
-## Visualización y Auditoría de Métricas (`view_tests.py`)
+En integración continua (`.github/workflows/imagen.yml`), cada pull request y push a `main` verifica que no existan migraciones pendientes (`python src/manage.py makemigrations --check --dry-run`) y ejecuta la suite con `pytest` contra PostgreSQL 17.
 
-Para complementar la ejecución automatizada con `pytest` y `pytest-django`, el proyecto incluye una herramienta interactiva en consola para auditar el rendimiento y la salud del código a lo largo del tiempo.
+> **Casos omitidos (`SKIPPED`):** las pruebas decoradas con `@pytest.mark.decision_pendiente` se saltan automáticamente salvo que se indique `--run-decision-pendiente`. Asimismo, los casos documentados pendientes de implementación mantienen su estructura de 4 fases con `pytest.skip("Pendiente de implementación")` dentro de `fases.ejecucion()`.
 
-### Almacenamiento Local de Datos
+## Códigos de Estado HTTP
 
-Cada vez que ejecutas la batería de pruebas desde la raíz del repositorio, un interceptor oculto captura métricas de rendimiento (tiempos de ejecución por fases, volumen SQL, consultas duplicadas y consumo de memoria RAM) y las anota en el archivo `src/pruebas.csv`.
+El servidor utiliza los siguientes códigos de estado HTTP como parte del contrato verificado por las pruebas:
 
-Este archivo tiene un carácter estrictamente **local e individual para cada desarrollador**. No se sube al repositorio (Git). Esto se decide por tres razones fundamentales:
+- `200 OK`: petición procesada correctamente (incluye renderizado inicial y re-renderizado de formularios con errores de validación).
+- `204 No Content`: petición exitosa sin cuerpo de respuesta (habitual en respuestas HTMX acompañadas de cabeceras como `HX-Redirect`).
+- `301 Moved Permanently` / `302 Found`: redirección hacia otra URL (ej. rutas heredadas como `/login/`, redirección al ingreso por falta de sesión o patrón Post/Redirect/Get).
+- `400 Bad Request`: parámetros, datos o acción inválidos en la petición.
+- `403 Forbidden`: petición rechazada por falta de permisos, plazo vencido o fallo de validación CSRF.
+- `404 Not Found`: recurso no encontrado o fuera del alcance autorizado.
+- `405 Method Not Allowed`: método HTTP no permitido para la vista solicitada.
 
-* **Contexto de hardware:** Los tiempos de ejecución varían drásticamente entre el equipo de un desarrollador y otro, por lo que cruzar estas métricas invalidaría la base de comparación.
-* **Estado del entorno:** El volumen de datos locales y la concurrencia de la máquina afectan la latencia de las consultas SQL, haciendo que la métrica de rendimiento de la base de datos sea relativa al entorno.
-* **Aislamiento de experimentación:** El objetivo principal es que el desarrollador compare su propio código base histórico contra el código en el que está trabajando actualmente (antes de hacer un *commit*). Si un desarrollador introduce accidentalmente un problema N+1, su métrica individual lo alertará de inmediato.
+## Recolección Automática de Métricas (`src/conftest.py`)
 
-### Uso de la Herramienta
+Durante cada sesión de `pytest`, los hooks y fixtures definidos en `src/conftest.py` instrumentan automáticamente las pruebas sin requerir configuración adicional por caso:
 
-Para abrir la interfaz de auditoría, sitúate en la raíz del proyecto y ejecuta:
+- **Hasher de contraseñas rápido (`pytest_configure`):** durante las pruebas `PASSWORD_HASHERS` se reemplaza por `MD5PasswordHasher`. El hasher por defecto de Django 5.2 (PBKDF2 con 1.000.000 de iteraciones) tarda ~0,46 s por hash, y cada creación de usuario o inicio de sesión hace uno: en US-01 representaba el 85 % del tiempo de CPU de la suite y casi toda la `duracion_ejecucion` medida (54,5 s de 54,5 s frente a 1,6 s con MD5), de modo que las métricas medían el costo fijo de la configuración de seguridad y no el código de la aplicación. Con MD5 los resultados y las consultas a la base de datos son idénticos y una ejecución de US-01 pasa de ~104 s a ~27 s. Solo afecta a las pruebas; producción conserva PBKDF2.
+  - **Consecuencia para el historial:** las filas de los CSV generadas antes de este cambio miden también el hash PBKDF2 y no son comparables con las nuevas. Cada historia debe regenerarse con la herramienta QA (`--reemplazar`).
+- **Precalentamiento de sesión (`preparar_entorno_pruebas`):** ejecuta `django_db_setup` y precarga el resolvedor de URLs, middlewares y motores de plantillas una sola vez por sesión para evitar que el primer test absorba costos de carga perezosa en tiempo y memoria.
+- **Medición de las 4 fases:** mide únicamente las fixtures de `scope="function"` (excluyendo costos de sesión/módulo) y las combina con los bloques `fases.setup()`, `fases.ejecucion()`, `fases.verificacion()` y `fases.teardown()`. En pruebas que no usan la fixture `fases`, el tiempo de `call` se registra en `duracion_ejecucion` y `duracion_verificacion` queda en `0.0`.
+- **Métricas capturadas por ejecución:**
+  - **Tiempos por fase:** `duracion_setup`, `duracion_ejecucion`, `duracion_verificacion`, `duracion_teardown`.
+  - **Base de datos (`CaptureQueriesContext`):** `consultas_db`, `consultas_lectura` (`SELECT`), `consultas_escritura` (`INSERT`/`UPDATE`/`DELETE`), `tiempo_db_total_s`, `tiempo_db_promedio_s`, `consulta_mas_lenta_s` y `consultas_duplicadas` (detección de consultas idénticas / N+1).
+  - **Memoria RAM (`tracemalloc`):** `memoria_peak_mb` y `memoria_final_mb`.
+  - **Trazabilidad:** `fecha_ejecucion`, `modulo_archivo`, `nombre_caso_prueba`, `resultado_final`, `mensaje_error`, `marcadores`, `ruta_completa` y `git_version` (hash `HEAD` de Git).
 
-```sh
-python src/view_tests.py
+### Almacenamiento de Resultados CSV
 
-```
+Al finalizar la sesión (`pytest_sessionfinish`), los resultados se exportan automáticamente en `docs/tests/`, separados por historia de usuario según el marcador `@pytest.mark.usXX`:
 
-El script procesará el histórico del archivo `.csv` y presentará un menú interactivo. Al seleccionar una métrica, la consola desplegará una línea de tiempo para cada caso de prueba.
+- Pruebas con marcador `usXX` → `docs/tests/1-us-XX.csv` (ej. `@pytest.mark.us01` → `docs/tests/1-us-01.csv`).
+- Pruebas sin marcador de historia → `docs/tests/otros.csv`.
 
-La herramienta está diseñada para no requerir esfuerzo cognitivo al auditar:
-
-* **Ordenamiento estructurado:** Los datos se agrupan por nombre del caso de prueba y se ordenan cronológicamente en bloques delimitados.
-* **Destacado automático:** La ejecución más reciente de cada prueba se identifica con una flecha (`->`) y texto cyan. Tu mirada siempre sabrá cuál es el estado actual frente a los registros anteriores en gris.
-* **Precisión y visualización combinadas:** Cada línea muestra los valores numéricos exactos seguidos de una barra de proporción ASCII.
-* **Semántica de colores:** Las barras apiladas utilizan colores para segmentar datos (ej. amarillo para *Setup*, verde para *Call*, magenta para *Teardown*) y alertan en rojo cuando existen problemas graves (como consultas duplicadas o alta retención de memoria que indique fugas).
+Cada sesión agrega sus resultados al historial existente del archivo. Estos archivos CSV, junto con los documentos `docs/tests/*.md` y los comentarios en el código, sirven de entrada a la herramienta QA para auditar cobertura, trazabilidad y rendimiento histórico.

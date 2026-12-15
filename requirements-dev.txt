@@ -3,3 +3,4 @@ pytest
 pytest-django~=4.14
 pytest-mock~=3.17
 pypdf>=6,<7
+whitenoise>=6.9,<7
