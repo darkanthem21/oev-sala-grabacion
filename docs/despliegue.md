@@ -221,7 +221,9 @@ relaciones entre tablas también están dibujadas en `docs/diagramas.md`, en
 
 Es el servidor que asignó la profesora en noviembre. A diferencia del servidor
 del curso, lo administramos nosotros. No hay red compartida ni proxy de otro
-grupo, y el stack trae el suyo.
+grupo, y el stack trae el suyo. **La máquina la comparte un WordPress de la
+profesora**, que no es parte de este proyecto y no se toca. Las reglas están en
+[Convivencia con el WordPress](#convivencia-con-el-wordpress).
 
 | Dato | Valor |
 |---|---|
@@ -233,6 +235,7 @@ grupo, y el stack trae el suyo.
 | Volúmenes | `oev_pgdata`, `oev_checkoutmedia` y `oev_caddy_data` (certificados) |
 | Puertos públicos | 80 y 443, de Caddy. La aplicación y la base no publican puertos |
 | Memoria | Tope de 400 MB para `web` y 200 MB para `tareas`; la base y Caddy, sin tope |
+| Otro stack en la máquina | `wordpress-docker`, de la profesora: WordPress y MariaDB (`wordpress-docker-wordpress-1`, `wordpress-docker-db-1`), con su carpeta, volúmenes e imagen propios |
 
 Caddy (`produccion/Caddyfile`) saca y renueva el certificado de Let's Encrypt,
 redirige http a https, agrega HSTS y comprime. gunicorn queda detrás, sin
@@ -241,6 +244,34 @@ recibir conexiones directas de internet. Para que Caddy obtenga el certificado,
 que estar abiertos. Un cambio en el `Caddyfile` se aplica en el despliegue
 siguiente, porque el script recarga Caddy. Si el archivo es inválido, el script
 avisa y Caddy sigue con el anterior.
+
+### Convivencia con el WordPress
+
+El stack `wordpress-docker` es trabajo de la profesora. Todo lo que se hace en
+el servidor se limita al proyecto `oev`:
+
+| Qué | Regla |
+|---|---|
+| Docker | Solo `produccion/desplegar.sh`, `produccion/respaldar.sh` y `docker compose` desde `~/oev`. Los dos scripts ya se limitan al proyecto `oev` y a la imagen de OEV en GHCR |
+| Contenedores, volúmenes y redes | Solo los que empiezan con `oev-` u `oev_` |
+| Limpieza | Ningún `docker … prune`, porque alcanza a todo el servidor. El *build cache* y los volúmenes sin uso son del WordPress y no se limpian aunque el disco se llene. Si falta espacio, se ve con la profesora |
+| Reinicio, `apt`, `ufw`, `systemctl` | Afectan también al WordPress. Solo se hacen acordados con la profesora |
+| Memoria | Es compartida. Los topes de `web` y `tareas` no se suben sin verlo con ella |
+| Caddy | Atiende solo el dominio de `DOMINIO` en el 80 y el 443. No se le agregan otros sitios ni puertos |
+
+`produccion/servidor-compartido.sh` aplica esas reglas en las sesiones
+interactivas de `despliegue`. Bloquea los `prune`, borrar o detener lo que no
+sea de OEV, lo que nombre `wordpress` o `mariadb` y `docker compose` fuera de
+`~/oev`. Antes de `sudo reboot`, `apt`, `ufw` o `systemctl` pide confirmar que
+está acordado. Se instala una vez, con el archivo ya copiado a
+`~/oev/produccion/`:
+
+```sh
+grep -q servidor-compartido ~/.bashrc || echo '[[ $- == *i* ]] && [ -f ~/oev/produccion/servidor-compartido.sh ] && . ~/oev/produccion/servidor-compartido.sh' >> ~/.bashrc
+```
+
+Los scripts y el despliegue automático no la cargan, porque no abren una
+sesión interactiva. Para saltarla a propósito: `command docker …`.
 
 ### Preparación del servidor
 
@@ -292,7 +323,8 @@ Docker se instala con los pasos de
   `permission denied`.
 - Cuando una actualización pide reiniciar existe `/var/run/reboot-required`. Se
   reinicia con `sudo reboot` y los contenedores vuelven solos
-  (`restart: unless-stopped`).
+  (`restart: unless-stopped`). El reinicio baja también el WordPress de la
+  profesora y se acuerda con ella antes.
 
 **La clave autorizada es una sola, la del grupo.** Es un par creado para este
 servidor, que comparten los integrantes en vez de usar cada uno su clave
@@ -611,4 +643,5 @@ docker exec grupo6_db psql -U oev oev -c "
 | 502 desde el Caddy | El contenedor está caído o no coincide con la regla | `docker ps`; revisar `container_name` y `PUERTO` |
 | `manifest unknown` al hacer `pull` | El workflow no terminó, el `TAG` está mal escrito o la versión ya no está entre las 15 que se conservan | Revisar *Actions* y el nombre de la etiqueta |
 | `unauthorized` al hacer `pull` | El paquete de GHCR es privado | Hacerlo público en GitHub, o `docker login ghcr.io` con un token con permiso `read:packages` |
+| Disco casi lleno en el servidor propio | El *build cache* y los volúmenes del WordPress de la profesora. Las imágenes de OEV no crecen: `desplegar.sh` deja las 5 más recientes | Nunca `prune`. Avisarle a la profesora ([Convivencia con el WordPress](#convivencia-con-el-wordpress)) |
 | SSH responde `Connection timed out` | Pasó en septiembre sin explicación, con el sitio funcionando | Preguntar en el Discord del curso si a otros grupos les responde el puerto 22 |
