@@ -23,7 +23,7 @@
       <dt>Solicitante</dt>
       <dd>{{ solicitud.solicitante.get_full_name|default:solicitud.solicitante.email }}
         <span class="suave">{{ solicitud.solicitante.email }}</span></dd>
-      <dt>Área</dt>
+      <dt>Unidad</dt>
       <dd>{{ solicitud.area.nombre }}</dd>
       <dt>Fecha</dt>
       <dd><time datetime="{{ solicitud.fecha|date:'Y-m-d' }}">{{ solicitud.fecha|date:"l d/m/Y"|capfirst }}</time></dd>

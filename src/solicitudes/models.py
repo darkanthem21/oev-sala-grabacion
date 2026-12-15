@@ -113,7 +113,7 @@ class Solicitud(models.Model):
         Area,
         on_delete=models.PROTECT,
         related_name="solicitudes",
-        verbose_name="área académica",
+        verbose_name="unidad académica",
     )
     motivo = models.CharField(
         max_length=300,

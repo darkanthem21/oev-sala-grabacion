@@ -42,7 +42,7 @@
       <thead>
         <tr>
           <th scope="col">N.º</th>
-          <th scope="col">Área</th>
+          <th scope="col">Unidad</th>
           <th scope="col">Fecha</th>
           <th scope="col">Bloque</th>
           <th scope="col">Estado</th>
@@ -52,7 +52,7 @@
         {% for solicitud in pagina.object_list %}
           <tr>
             <td data-titulo="N.º">#{{ solicitud.id }}</td>
-            <td data-titulo="Área">{{ solicitud.area.nombre }}</td>
+            <td data-titulo="Unidad">{{ solicitud.area.nombre }}</td>
             <td data-titulo="Fecha">
               <time datetime="{{ solicitud.fecha|date:'Y-m-d' }}">{{ solicitud.fecha|date:"l d/m/Y"|capfirst }}</time>
             </td>
