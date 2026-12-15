@@ -166,7 +166,7 @@ def areas(request):
             messages.info(request, "No había nada que cambiar.")
         else:
             area = services.guardar_area(formulario, request.user)
-            messages.success(request, f"Creaste el área «{area}»." if accion == "crear" else f"Guardaste «{area}».")
+            messages.success(request, f"Creaste la unidad «{area}»." if accion == "crear" else f"Guardaste «{area}».")
         return redirect("panel_areas")
 
     return render(request, "personas/areas.html", {

@@ -54,12 +54,12 @@
 
   <fieldset class="opciones{% if form.areas.errors %} con-error{% endif %}" x-show="solicitante"
             {% if not solicitante %}style="display: none"{% endif %}>
-    <legend>Áreas</legend>
-    <p class="detalle">Las que puede elegir al pedir la sala. Solo los solicitantes tienen área.</p>
+    <legend>Unidades</legend>
+    <p class="detalle">Las que puede elegir al pedir la sala. Solo los solicitantes tienen unidad.</p>
     {% for opcion in form.areas %}
       <label>{{ opcion.tag }} {{ opcion.choice_label }}</label>
     {% empty %}
-      <p class="vacio">No hay áreas activas: créalas en la pestaña Áreas.</p>
+      <p class="vacio">No hay unidades activas: créalas en la pestaña Unidades.</p>
     {% endfor %}
     {% for error in form.areas.errors %}<p class="error">{{ error }}</p>{% endfor %}
   </fieldset>
