@@ -261,10 +261,11 @@ el servidor se limita al proyecto `oev`:
 
 `produccion/servidor-compartido.sh` aplica esas reglas en las sesiones
 interactivas de `despliegue`. Bloquea los `prune`, borrar o detener lo que no
-sea de OEV, lo que nombre `wordpress` o `mariadb` y `docker compose` fuera de
-`~/oev`. Antes de `sudo reboot`, `apt`, `ufw` o `systemctl` pide confirmar que
-está acordado. Se instala una vez, con el archivo ya copiado a
-`~/oev/produccion/`:
+sea de OEV y `docker compose` fuera de `~/oev`. Tampoco deja pasar un comando
+que nombre `wordpress` o `mariadb`, salvo los de lectura como `docker ps` o
+`docker logs`. Antes de `sudo reboot`, `apt`, `ufw`, `systemctl` o una sesión de
+root pide confirmar que está acordado. Se instala una vez, con el archivo ya
+copiado a `~/oev/produccion/`:
 
 ```sh
 grep -q servidor-compartido ~/.bashrc || echo '[[ $- == *i* ]] && [ -f ~/oev/produccion/servidor-compartido.sh ] && . ~/oev/produccion/servidor-compartido.sh' >> ~/.bashrc
