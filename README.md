@@ -26,7 +26,7 @@ Seis módulos de negocio, una app de Django cada uno:
 
 | Módulo | Responsabilidad |
 |---|---|
-| `personas` | Usuario, rol, área, pertenencia usuario–área y sanción. Único módulo con datos personales |
+| `personas` | Usuario, rol, unidad, pertenencia usuario–unidad y sanción. Único módulo con datos personales |
 | `agenda` | Bloques, bloqueos puntuales, disponibilidad y calendario |
 | `solicitudes` | Solicitud, ticket, impedimentos, agrupación y resolución |
 | `uso` | Confirmación, marcaje, check-out, incidentes y propuesta de sanción |
