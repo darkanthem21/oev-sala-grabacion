@@ -1,0 +1,765 @@
+# Documentación de Pruebas: US-05: Definición de áreas académicas
+
+## Historia de Usuario
+> **Como** administrador,
+<br>
+> **Quiero** crear y editar las áreas académicas y asociarles usuarios,
+<br>
+> **Para** que cada solicitud quede vinculada al área que necesita la grabación.
+
+---
+
+**Ruta Implementación:** `src/personas/tests/test_areas_academicas.py`
+
+## Criterios de Aceptación
+- **AC1: Edición y desactivación de áreas académicas:** El sistema debe permitir editar y desactivar áreas académicas con nombre y un identificador.
+  - **[001]:** Creación de un área con nombre e identificador (confirmar el flujo principal en que el administrador registra un área nueva, que queda activa con su nombre y un identificador propio y aparece en el listado de áreas)
+  - **[002]:** Edición del nombre de un área existente (verificar que el cambio de nombre se guarda sobre la misma área, conservando su identificador, y que las solicitudes que ya la usan muestran el nombre nuevo)
+  - **[003]:** Nombre vacío o duplicado (asegurar que se rechaza un nombre vacío, con solo espacios o igual al de otra área aunque cambien las mayúsculas, sin guardar nada y con un mensaje claro)
+  - **[004]:** Desactivación y reactivación de un área (comprobar que el área cambia de estado sin eliminarse, que sigue en el listado marcada como inactiva y que puede volver a activarse)
+  - **[005]:** Acción repetida, desconocida o sobre un área inexistente (garantizar que desactivar dos veces o reactivar un área ya activa no altera nada, y que una acción desconocida o un identificador inexistente se rechazan sin efectos)
+  - **[006]:** Gestión de áreas restringida al administrador (impedir que usuarios sin sesión o sin el rol Administrador vean el listado o creen, editen o desactiven áreas, aun enviando la petición directamente)
+- **AC2: Pertenencia de un usuario a varias áreas:** Un usuario debe poder pertenecer a más de un área: hay docentes que dictan en más de un programa.
+  - **[001]:** Asociación de un usuario a varias áreas (confirmar que el administrador puede asignar dos o más áreas activas a un mismo usuario y que todas quedan registradas en su cuenta)
+  - **[002]:** Áreas del usuario disponibles al solicitar (verificar que un solicitante con varias áreas puede pedir la sala con cualquiera de ellas y que cada solicitud queda ligada al área elegida)
+  - **[003]:** Retiro de una de sus áreas (asegurar que quitar un área al usuario conserva las demás, que deja de poder pedir con la retirada y que sus solicitudes ya enviadas con ella no cambian)
+  - **[004]:** Solicitante sin ninguna área activa (impedir que se guarde una cuenta con el rol Solicitante sin al menos un área activa, informando el motivo)
+  - **[005]:** Conteo de personas por área (comprobar que el listado de áreas cuenta al usuario en cada una de las áreas a las que pertenece)
+- **AC3: Desactivación sin pérdida de historial:** Desactivar un área debe sacarla del formulario de solicitud sin borrar su historial.
+  - **[001]:** Área desactivada fuera del formulario de solicitud (confirmar que un área desactivada deja de ofrecerse en el selector de áreas del asistente y que quien solo tenía esa área recibe el aviso de que no puede pedir)
+  - **[002]:** Envío con un área desactivada (asegurar que el servidor rechaza una solicitud con un área desactivada, aunque se manipule el formulario o el área se desactive a mitad del asistente)
+  - **[003]:** Conservación del historial de solicitudes del área (verificar que las solicitudes ya registradas con el área desactivada la conservan, siguen visibles para el solicitante y en el historial de validación, y las pendientes pueden resolverse)
+  - **[004]:** Imposibilidad de borrar un área (garantizar que un área no puede eliminarse desde el panel ni desde la administración de Django, de modo que su historial nunca se pierde)
+  - **[005]:** Área desactivada en la cuenta de sus usuarios (verificar que los usuarios conservan la asociación con el área desactivada, que esta no se ofrece para asignaciones nuevas y que al reactivarla vuelven a pedir con ella sin reasignarla)
+- **AC5: Áreas iniciales como datos cargados:** Las áreas iniciales son datos cargados, no valores fijos en el código. La lista real la confirma el cliente.
+  - **[001]:** Áreas almacenadas como registros editables (confirmar que las áreas se leen de la base de datos y que una creada desde el panel aparece en las cuentas, el asistente de solicitud y los filtros sin cambiar código)
+  - **[002]:** Instalación nueva sin áreas fijas en el código (verificar que un sistema recién instalado no impone áreas definidas en el código y que el administrador puede registrar la lista real que confirme el cliente)
+  - **[003]:** Validación de áreas contra los datos cargados (asegurar que la carga de cuentas por planilla reconoce solo las áreas registradas en la base, aceptando una recién creada y rechazando una inexistente)
+- **AC6: Bloques de la jornada reservados para algunas áreas:** El administrador debe poder dejar un bloque de la jornada solo para algunas áreas. Quien pide con otra área no lo ve y el sistema rechaza su solicitud.
+  - **[001]:** Restricción de un bloque a una o más áreas (confirmar que el administrador puede marcar un bloque de la jornada como exclusivo de ciertas áreas activas y que la jornada lo muestra con la indicación «Solo …»)
+  - **[002]:** Bloque exclusivo oculto para otras áreas (verificar que quien pide con un área no incluida no ve el bloque al elegir horario, y que un día cuyos bloques libres son todos exclusivos de otras áreas no es seleccionable)
+  - **[003]:** Rechazo en servidor de un bloque exclusivo ajeno (asegurar que una solicitud que incluye un bloque reservado para otras áreas se rechaza, aunque se manipule el formulario o el bloque cambie de áreas a mitad del asistente)
+  - **[004]:** Usuario con varias áreas (garantizar que la disponibilidad del bloque depende del área elegida para la solicitud y no de las demás áreas del usuario)
+  - **[005]:** Bloque sin áreas o con áreas desactivadas (comprobar que un bloque sin áreas lo puede pedir cualquiera y que un área desactivada deja de restringir el bloque)
+  - **[006]:** Restricción de un bloque con solicitudes existentes (verificar que restringir un bloque no altera las reservas ya aprobadas ni su horario, y que las solicitudes pendientes de otras áreas quedan para que el validador las resuelva)
+  - **[007]:** Restricción vigente en todas las semanas (asegurar que las áreas de un bloque se aplican en todas las semanas de la jornada, también cuando su horario cambia solo en una semana)
+
+---
+
+## Casos de Prueba
+
+### [AC1-001]
+> **Firma Implementación:** `test_ac1_001_creacion_de_un_area`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador (`admin@uach.cl`) con sesión iniciada en el cliente HTTP.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar `POST` a `/configuracion/areas/` con `accion=crear`, nombre `"Instituto de Informática"` y una nota.
+    - Leer el área creada y parsear el listado de áreas.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La respuesta final retorna `200 OK` con el aviso `"Creaste el área «Instituto de Informática»."`.
+    - El área existe, está activa y conserva su nota.
+    - Tiene un identificador propio (clave primaria numérica).
+    - El listado muestra la fila del área con estado `"Activa"`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar el área y el administrador creados en base de datos.
+    - ===================
+
+#### Notas:
+> El identificador del área es su clave primaria: el modelo `Area` no tiene otro código. Si el criterio pide un identificador distinto (por ejemplo, una sigla), hay que agregarlo al modelo.
+
+### [AC1-002]
+> **Firma Implementación:** `test_ac1_002_edicion_del_nombre_de_un_area`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada y área activa `"Educacion Continua"` (nombre mal escrito).
+    - Solicitante de esa área con una solicitud pendiente registrada, con sesión iniciada.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar `POST` con `accion=editar` y el nombre `"Educación Continua"` para esa área.
+    - Realizar `GET` a `/solicitar/mis-solicitudes/` como el solicitante.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Se muestra el aviso `"Guardaste «Educación Continua»."`.
+    - El área conserva su identificador y ahora se llama `"Educación Continua"`.
+    - La solicitud sigue ligada a la misma área.
+    - El historial del solicitante muestra el nombre nuevo y no el anterior.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
+    - Eliminar la solicitud, los usuarios y el área de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC1-003]
+> **Firma Implementación:** `test_ac1_003_nombre_vacio_o_duplicado`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada y área activa `"Decanatura"`.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar `accion=crear` con nombre vacío, con solo espacios y con `"DECANATURA"`.
+    - Enviar `accion=editar` de otra área nueva con el nombre `"decanatura"`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - El nombre vacío y el de solo espacios avisan `"Escribe el nombre del área. No se guardó nada."`.
+    - El duplicado avisa `"Ya existe un área con ese nombre. No se guardó nada."`, al crear y al editar.
+    - No se creó ninguna área y la editada conserva su nombre.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar el administrador y las áreas de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC1-004]
+> **Firma Implementación:** `test_ac1_004_desactivacion_y_reactivacion`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada y área activa `"Decanatura"`.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar `accion=desactivar` para el área y leer su estado y su fila del listado.
+    - Enviar `accion=reactivar` para el área y leer su estado.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Desactivar avisa `"Desactivaste «Decanatura». Ya no se ofrece al pedir; las solicitudes que la usan no cambian."`.
+    - El área sigue existiendo, inactiva, y el listado la muestra con estado `"Inactiva"`.
+    - Reactivar avisa `"Reactivaste «Decanatura». Vuelve a ofrecerse al pedir."` y el área queda activa.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar el administrador y el área de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC1-005]
+> **Firma Implementación:** `test_ac1_005_accion_repetida_o_desconocida`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada y área inactiva `"Decanatura"`.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar `accion=desactivar` sobre el área ya inactiva.
+    - Enviar `accion=borrar` (acción desconocida) y `accion=desactivar` sobre un identificador inexistente.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La acción repetida avisa `"«Decanatura» ya estaba inactiva."` y no agrega registros de cambio.
+    - La acción desconocida retorna `400 Bad Request`.
+    - El identificador inexistente retorna `404 Not Found`.
+    - El área sigue existiendo e inactiva.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar el administrador y el área de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC1-006]
+> **Firma Implementación:** `test_ac1_006_gestion_restringida_al_administrador`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Área activa `"Decanatura"`, un cliente sin sesión y un solicitante y un validador con sesión iniciada.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Realizar `GET` a `/configuracion/areas/` con cada cliente.
+    - Enviar `accion=crear` y `accion=desactivar` con cada cliente.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Cada `GET` y cada `POST` redirige con `302` al ingreso de administración `/configuracion/entrar/`.
+    - No se creó ninguna área y `"Decanatura"` sigue activa.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de los clientes HTTP.
+    - Eliminar los usuarios y el área de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC2-001]
+> **Firma Implementación:** `test_ac2_001_asociacion_a_varias_areas`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada y áreas activas `"Decanatura"` y `"Educación Continua"`.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar `POST` a `/configuracion/usuarios/nueva/` con el rol Solicitante y ambas áreas.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La cuenta se crea y queda con las dos áreas.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar los usuarios y las áreas de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC2-002]
+> **Firma Implementación:** `test_ac2_002_areas_disponibles_al_solicitar`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Áreas activas `"Decanatura"` y `"Educación Continua"`.
+    - Solicitante con ambas áreas y sesión iniciada.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar una solicitud completa del bloque de las 08:10 eligiendo `"Decanatura"`.
+    - Enviar otra solicitud del bloque de las 09:40 eligiendo `"Educación Continua"`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Ambos envíos redirigen con `302` a la confirmación de la solicitud.
+    - Quedan dos solicitudes, cada una ligada al área elegida.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar las solicitudes, el usuario y las áreas de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC2-003]
+> **Firma Implementación:** `test_ac2_003_retiro_de_una_de_sus_areas`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada y áreas activas `"Decanatura"` y `"Educación Continua"`.
+    - Solicitante con ambas áreas, sesión iniciada y una solicitud pendiente con `"Educación Continua"`.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar `POST` a `/configuracion/usuarios/<id>/` dejando solo `"Decanatura"`.
+    - Como el solicitante, realizar `GET` a `/solicitar/`, avanzar el paso 1 y parsear el paso 2.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - El usuario queda solo con `"Decanatura"`.
+    - El asistente fija `"Decanatura"` como área de la solicitud nueva.
+    - La solicitud ya enviada conserva `"Educación Continua"`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
+    - Eliminar la solicitud, los usuarios y las áreas de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC2-004]
+> **Firma Implementación:** `test_ac2_004_solicitante_sin_area_activa`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada y área inactiva `"Decanatura"`.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar la creación de un solicitante sin áreas.
+    - Enviar la creación de un solicitante solo con el área inactiva.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Sin áreas, la página retorna `200 OK` con `"Un solicitante necesita al menos un área activa para pedir la sala."`.
+    - Con el área inactiva, la página retorna `200 OK` sin crear la cuenta.
+    - No se creó ninguna de las dos cuentas.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar el administrador y el área de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC2-005]
+> **Firma Implementación:** `test_ac2_005_conteo_de_personas_por_area`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada y áreas activas `"Decanatura"` y `"Educación Continua"`.
+    - Un solicitante con ambas áreas y otro solo con `"Decanatura"`.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Realizar `GET` a `/configuracion/areas/` y leer la columna `"Personas"` de cada área.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - `"Decanatura"` cuenta `2` personas y `"Educación Continua"` cuenta `1`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar los usuarios y las áreas de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC3-001]
+> **Firma Implementación:** `test_ac3_001_area_desactivada_fuera_del_formulario`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Áreas activas `"Decanatura"` y `"Rectoría"` e inactiva `"Educación Continua"`.
+    - Solicitante con las tres áreas y otro solo con `"Educación Continua"`, ambos con sesión iniciada.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Realizar `GET` a `/solicitar/area/` con el primero y leer las opciones del selector.
+    - Realizar `GET` a `/solicitar/` con el segundo.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - El selector ofrece exactamente `"Decanatura"` y `"Rectoría"`.
+    - Quien solo tiene el área inactiva ve el título `"No puedes solicitar todavía"`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
+    - Eliminar los usuarios y las áreas de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC3-002]
+> **Firma Implementación:** `test_ac3_002_envio_con_un_area_desactivada`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Áreas activas `"Decanatura"`, `"Rectoría"` e `"Instituto de Informática"`, e inactiva `"Educación Continua"`.
+    - Solicitante con las cuatro áreas y sesión iniciada.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar el selector de área con el identificador de `"Educación Continua"` (manipulado).
+    - Elegir `"Rectoría"`, enviar el paso 1 y desactivar `"Rectoría"` antes del paso 2.
+    - Enviar el paso 2.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - El área manipulada retorna `200 OK` con el selector y sin avanzar.
+    - Con el área desactivada a mitad del asistente, el paso 2 redirige con `302` a `/solicitar/area/?cambiar=1`.
+    - No se registró ninguna solicitud.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar el usuario y las áreas de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC3-003]
+> **Firma Implementación:** `test_ac3_003_conservacion_del_historial`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador y validador con sesión iniciada, y área activa `"Educación Continua"`.
+    - Solicitante del área con sesión iniciada, una solicitud pendiente y otra aceptada.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Desactivar `"Educación Continua"` desde el panel de áreas.
+    - Aprobar la solicitud pendiente como validador.
+    - Leer el historial del solicitante y el historial de validación.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Ambas solicitudes conservan el área desactivada.
+    - La pendiente se pudo aprobar (`200 OK`) y quedó aceptada.
+    - El historial del solicitante y el historial de validación muestran `"Educación Continua"`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de los clientes HTTP.
+    - Eliminar las solicitudes, los usuarios y el área de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC3-004]
+> **Firma Implementación:** `test_ac3_004_imposibilidad_de_borrar_un_area`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Superusuario de soporte con sesión iniciada y área activa `"Decanatura"`.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Realizar `GET` y `POST` a `/admin/personas/area/<id>/delete/`.
+    - Enviar `accion=eliminar` al panel de áreas.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La administración de Django responde `403 Forbidden` al borrado.
+    - El panel responde `400 Bad Request`.
+    - El área sigue existiendo.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar el superusuario y el área de prueba.
+    - ===================
+
+#### Notas:
+> El panel de Django niega el borrado (`has_delete_permission`) y el modelo protege el historial con `PROTECT` en las solicitudes y en `CambioArea`.
+
+### [AC3-005]
+> **Firma Implementación:** `test_ac3_005_area_desactivada_en_la_cuenta`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada y área activa `"Educación Continua"`.
+    - Solicitante solo de esa área, con sesión iniciada.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Desactivar el área y leer las casillas de área del formulario de cuenta nueva.
+    - Reactivar el área y realizar `GET` a `/solicitar/` como el solicitante.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - El solicitante conserva el área mientras está desactivada.
+    - El formulario de cuenta nueva no ofrece el área desactivada.
+    - Tras reactivarla, el asistente abre con el título `"Paso 1: Selecciona fecha y horario"`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
+    - Eliminar los usuarios y el área de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC5-001]
+> **Firma Implementación:** `test_ac5_001_areas_como_registros_editables`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Crear el área `"Instituto de Informática"` desde el panel de áreas.
+    - Leer las casillas del formulario de cuenta nueva y el filtro de áreas de `/configuracion/usuarios/`.
+    - Crear un solicitante con esa área y realizar `GET` a `/solicitar/` con su sesión.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - El formulario de cuentas ofrece el área nueva.
+    - El filtro de usuarios la ofrece por su identificador.
+    - El solicitante de esa área llega al paso 1 del asistente.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de los clientes HTTP.
+    - Eliminar los usuarios y el área de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC5-002]
+> **Firma Implementación:** `test_ac5_002_instalacion_sin_areas_fijas`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Base de datos recién migrada y administrador con sesión iniciada.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Contar las áreas existentes y realizar `GET` a `/configuracion/areas/`.
+    - Crear `"Decanatura"` y `"Educación Continua Online"` desde el panel.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La instalación no trae áreas y el panel lo dice con `"Todavía no hay áreas. Sin un área activa, nadie puede solicitar la sala."`.
+    - El nombre del área no tiene opciones fijas en el modelo.
+    - Las áreas creadas son exactamente las registradas por el administrador.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar el administrador y las áreas creadas.
+    - ===================
+
+#### Notas:
+> La base de pruebas se crea con todas las migraciones, igual que una instalación nueva: ninguna migración carga áreas.
+
+### [AC5-003]
+> **Firma Implementación:** `test_ac5_003_validacion_contra_los_datos_cargados`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada y área activa `"Educación Continua"` recién creada.
+    - Planilla CSV con una fila para `"Educación Continua"` y otra para `"Área Fantasma"`.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar la planilla a `/configuracion/usuarios/cargar/` con `accion=revisar`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La respuesta retorna `200 OK` con la vista previa.
+    - La fila de `"Educación Continua"` reconoce el área.
+    - La fila de `"Área Fantasma"` marca el error `"No existe el área «Área Fantasma»."`.
+    - No se creó ninguna cuenta.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar el administrador y el área de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC6-001]
+> **Firma Implementación:** `test_ac6_001_restriccion_de_un_bloque`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada, áreas activas `"Decanatura"` y `"Educación Continua"` e inactiva `"Rectoría"`.
+    - Bloque de la jornada de las 08:10 del día de la primera fecha pedible.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar el mismo horario del bloque con `"Decanatura"` y `"Educación Continua"` en «Solo para».
+    - Enviar el mismo bloque solo con `"Rectoría"` (inactiva).
+    - Realizar `GET` a la jornada semanal de esa fecha.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Se muestra el aviso `"Ahora el bloque del lunes de 08:10 a 09:40 es solo para Decanatura y Educación Continua."`.
+    - El bloque queda restringido exactamente a esas dos áreas.
+    - El área inactiva no se acepta y la restricción no cambia.
+    - La jornada muestra el bloque con `"Solo Decanatura y Educación Continua"`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Quitar la restricción del bloque y eliminar el administrador y las áreas de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC6-002]
+> **Firma Implementación:** `test_ac6_002_bloque_exclusivo_oculto`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Áreas activas `"Decanatura"` y `"Educación Continua"`.
+    - Solicitante solo de `"Educación Continua"`, con sesión iniciada y el asistente abierto.
+    - El bloque de las 08:10 de la primera fecha pedible queda solo para `"Decanatura"`.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Consultar los bloques que el asistente ofrece esa fecha.
+    - Dejar todos los bloques de ese día de la semana solo para `"Decanatura"` y leer la celda de la fecha.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - El bloque de `"08:10 - 09:40"` no se ofrece y el de `"09:40 - 11:10"` sí.
+    - Con todos sus bloques exclusivos de otra área, el día no es seleccionable.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Quitar las restricciones y eliminar el usuario y las áreas de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC6-003]
+> **Firma Implementación:** `test_ac6_003_rechazo_en_servidor`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Áreas activas `"Decanatura"` y `"Educación Continua"`.
+    - Solicitante solo de `"Educación Continua"`, con sesión iniciada y el asistente abierto.
+    - El bloque de las 08:10 de la primera fecha pedible queda solo para `"Decanatura"`.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar el paso 1 con el bloque exclusivo (envío manipulado).
+    - Enviar el paso 1 con el bloque de las 09:40, dejarlo solo para `"Decanatura"` y realizar `GET` al paso 2.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - El envío manipulado retorna `200 OK` sin avanzar al paso 2.
+    - Al cambiar las áreas a mitad del asistente, vuelve al paso 1 con `"El bloque de las 09:40 es solo para Decanatura. Elige otro horario."`.
+    - No se registró ninguna solicitud.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Quitar las restricciones y eliminar el usuario y las áreas de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC6-004]
+> **Firma Implementación:** `test_ac6_004_usuario_con_varias_areas`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Áreas activas `"Decanatura"` y `"Educación Continua"`.
+    - Solicitante con ambas áreas y sesión iniciada.
+    - El bloque de las 08:10 de la primera fecha pedible queda solo para `"Decanatura"`.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Elegir `"Educación Continua"` y consultar los bloques ofrecidos esa fecha.
+    - Cambiar a `"Decanatura"` y consultar de nuevo.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Con `"Educación Continua"` no se ofrece `"08:10 - 09:40"`.
+    - Con `"Decanatura"` sí se ofrece.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Quitar la restricción y eliminar el usuario y las áreas de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC6-005]
+> **Firma Implementación:** `test_ac6_005_bloque_sin_areas_o_con_areas_inactivas`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Áreas activas `"Decanatura"` y `"Educación Continua"`.
+    - Solicitante solo de `"Educación Continua"`, con sesión iniciada y el asistente abierto.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Consultar los bloques ofrecidos con el bloque de las 08:10 sin áreas.
+    - Dejar el bloque solo para `"Decanatura"`, desactivar `"Decanatura"` y consultar de nuevo.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Sin áreas, el bloque `"08:10 - 09:40"` se ofrece.
+    - Con su única área desactivada, el bloque vuelve a ofrecerse a cualquiera.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Quitar la restricción y eliminar el usuario y las áreas de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC6-006]
+> **Firma Implementación:** `test_ac6_006_restriccion_con_solicitudes_existentes`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada, y áreas activas `"Decanatura"` y `"Educación Continua"`.
+    - Solicitante de `"Educación Continua"` con una reserva aceptada a las 08:10 y una pendiente a las 09:40.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Dejar ambos bloques solo para `"Decanatura"` desde la jornada semanal.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La reserva aceptada sigue aceptada con el mismo bloque y horario `08:10 - 09:40`.
+    - La solicitud pendiente sigue pendiente, a resolver por el validador.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Quitar las restricciones y eliminar las solicitudes, los usuarios y las áreas de prueba.
+    - ===================
+
+#### Notas:
+>
+
+### [AC6-007]
+> **Firma Implementación:** `test_ac6_007_restriccion_en_todas_las_semanas`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada, y áreas activas `"Decanatura"` y `"Educación Continua"`.
+    - Solicitante solo de `"Educación Continua"`, con sesión iniciada y el asistente abierto.
+    - El bloque de las 08:10 queda solo para `"Decanatura"`.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Consultar los bloques ofrecidos en la primera fecha pedible y una semana después.
+    - Cambiar el horario del bloque a `08:00 - 09:30` solo en la semana de la primera fecha.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - El bloque exclusivo no se ofrece en ninguna de las dos semanas.
+    - El bloque movido de esa semana conserva la restricción a `"Decanatura"`.
+    - Y tampoco se ofrece con su nuevo horario `"08:00 - 09:30"`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
+    - Quitar la restricción y eliminar el bloque movido, los usuarios y las áreas de prueba.
+    - ===================
+
+#### Notas:
+> El cambio de horario «solo esta semana» crea un bloque con fecha que hereda las áreas del bloque de la jornada (`agenda.services.cambiar`).
