@@ -53,6 +53,7 @@
                       <span>Nadie lo ha solicitado aún</span>
                       {% endif %}
                     </span>
+                  {% if bloque.solo_para %}<span class="bloque-demanda">Solo para {{ bloque.solo_para }}</span>{% endif %}
               </div>
         </label>
         {% comment %}

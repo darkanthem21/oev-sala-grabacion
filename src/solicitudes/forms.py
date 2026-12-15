@@ -75,6 +75,8 @@ class SeleccionHorarioForm(FechaReservaForm):
 
     Con exigir_todos (el asistente) basta un bloque tomado para rechazar la
     selección; sin él (el calendario público) se acepta lo que siga libre.
+    Con area_id, los bloques que el administrador dejó para otras áreas no
+    están libres.
     Si es válido, cleaned_data["bloques"] son los bloques del día elegidos.
     """
 
@@ -82,10 +84,11 @@ class SeleccionHorarioForm(FechaReservaForm):
         error_messages={"required": "Por favor, selecciona al menos un bloque de horario para continuar."},
     )
 
-    def __init__(self, *args, usuario=None, exigir_todos=True, **kwargs):
+    def __init__(self, *args, usuario=None, exigir_todos=True, area_id=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.usuario = usuario
         self.exigir_todos = exigir_todos
+        self.area_id = area_id
 
     @property
     def ids_enviados(self):
@@ -99,7 +102,7 @@ class SeleccionHorarioForm(FechaReservaForm):
             # disponible_para_reserva deja fuera también los que el usuario
             # ya tiene pendientes, igual que la pantalla.
             libres = [
-                b for b in obtener_bloques_dia_para_usuario(fecha=fecha, usuario=self.usuario)
+                b for b in obtener_bloques_dia_para_usuario(fecha=fecha, usuario=self.usuario, area_id=self.area_id)
                 if b.id in ids and b.disponible_para_reserva
             ]
             if self.exigir_todos and len(libres) != len(ids):

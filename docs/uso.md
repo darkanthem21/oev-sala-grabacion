@@ -519,13 +519,16 @@ desde ahí también se bloquea un bloque en una fecha. Para cambiar de semana us
 1. Pulsa **+** junto al nombre del día, o haz clic en un hueco de su columna.
 2. En el recuadro, ajusta **Inicio** y **Término**, o la **Duración**, que se
    calcula sola.
-3. Pulsa **Agregar el bloque**.
+3. Si el bloque es solo para algunas áreas, márcalas en **Solo para**. Sin
+   marcar, lo puede pedir cualquier área.
+4. Pulsa **Agregar el bloque**.
 
 **Cambiar o quitar un bloque**
 
 1. Haz clic sobre el bloque. Se abre un recuadro junto a él.
-2. Cambia las horas y pulsa **Guardar el bloque**, o pulsa **Quitar de la
-   jornada**. **Cancelar** o Esc lo cierran sin cambios.
+2. Cambia las horas o las áreas de **Solo para** y pulsa **Guardar el
+   bloque**, o pulsa **Quitar de la jornada**. **Cancelar** o Esc lo cierran
+   sin cambios.
 
 ![Cambiar un bloque](uso/us-04/bloques-editar.png)
 
@@ -535,6 +538,20 @@ el error aparece en el recuadro y el otro bloque queda marcado. Quitar un bloque
 no pide confirmación; el aviso trae **Reponerlo**, por si fue un error. Un
 bloque quitado nunca se borra, así que las solicitudes que ya lo apuntan siguen
 siendo válidas.
+
+**Bloques solo para algunas áreas**
+
+| Quién | Qué ve |
+|---|---|
+| Administrador | **Solo …** bajo el horario del bloque, por ejemplo *Solo Decanatura* |
+| Solicitante que pide con otra área | No ve el bloque al elegir el horario. Si la solicitud llega igual, el sistema la rechaza |
+| Calendario público | El bloque con **Solo para …** |
+
+Las áreas valen para todas las semanas del bloque. Por eso un cambio de **solo
+esta semana** en un bloque de la jornada no las ofrece. Cambiar solo las áreas
+no cambia el horario. Las reservas aprobadas siguen igual, y las solicitudes
+pendientes que ya lo pedían desde otra área las resuelve el validador. Un área
+desactivada deja de restringir.
 
 **Vista mensual**
 

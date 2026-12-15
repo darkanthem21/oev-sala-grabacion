@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django.views.decorators.http import require_POST
 
+from personas.models import Area
 from personas.permisos import solo_administradores
 
 from . import services
@@ -260,7 +261,7 @@ def _registro():
 
 # Lo que la plantilla mete en el x-data de Alpine. Sin nada elegido va la palabra
 # `null`, para que el objeto de JavaScript se escriba igual en los dos casos.
-SIN_ELEGIR = {"pk": "null", "dian": "null", "dia": "", "ini": "", "fin": "", "propio": "false"}
+SIN_ELEGIR = {"pk": "null", "dian": "null", "dia": "", "ini": "", "fin": "", "propio": "false", "areas": "[]"}
 
 
 def _elegido(bloque):
@@ -277,6 +278,8 @@ def _elegido(bloque):
         "ini": f"{bloque.inicio:%H:%M}" if bloque.inicio else "",
         "fin": f"{bloque.termino:%H:%M}" if bloque.termino else "",
         "propio": "true" if bloque.fecha else "false",
+        # Las áreas marcadas en el editor, que vuelven tal cual si algo falla.
+        "areas": "[" + ",".join(a for a in getattr(bloque, "areas_pedidas", []) if a.isdigit()) + "]",
     }
 
 
@@ -346,6 +349,8 @@ def _contexto(datos, error=None, elegido=None, quitado=None, choca=None, bloqueo
         # de cada uno; uno de varios días aparece en varias celdas.
         "bloqueos_mes": list({b.pk: b for bs in bloqueos.values() for b in bs}.values()) if vista == "mes" else [],
         "jornada": [{"numero": d, "bloques": plantilla[d]} for d in Dia.values],
+        # US-05: para qué áreas se puede pedir un bloque. Vacío, cualquiera.
+        "areas": Area.objects.filter(activa=True),
         # «Fuera de jornada» lo pone el editor del bloque, no se elige.
         "motivos": [(v, e) for v, e in Motivo.choices if v != Motivo.FUERA_DE_JORNADA],
         "modos": MODOS,
@@ -467,6 +472,7 @@ def editar_bloque(request):
         if dia not in {str(d) for d in Dia.values}:
             return HttpResponseBadRequest("Día fuera de la semana laboral")
         bloque = Bloque(dia=int(dia))
+    bloque.areas_pedidas = request.POST.getlist("areas")
     fecha = _semana_de(request, bloque)
     if fecha is not None and fecha < timezone.localdate():
         return _responder(request, error="Esa fecha ya pasó: elige «Siguientes semanas» u otra semana.",
@@ -510,7 +516,8 @@ def editar_bloque(request):
         if formulario.is_valid():
             formulario.save()
             vale = "" if fecha else " Vale para las siguientes semanas."
-            messages.success(request, f"Agregaste {services.nombre(bloque, fecha)}.{vale}")
+            solo = f" Es solo para {bloque.solo_para}." if bloque.solo_para else ""
+            messages.success(request, f"Agregaste {services.nombre(bloque, fecha)}.{vale}{solo}")
             return _responder(request)
         # `cruce()` de nuevo solo en el camino del error, para señalar el otro.
         return _responder(request, error=_mensaje(formulario), elegido=bloque, choca=bloque.cruce())
@@ -520,11 +527,23 @@ def editar_bloque(request):
     if not horas.is_valid():
         return _responder(request, error=_mensaje(horas), elegido=bloque)
     inicio, termino = horas.cleaned_data["inicio"], horas.cleaned_data["termino"]
+    # US-05: las áreas valen para todas las semanas del bloque. Un cambio de
+    # solo esta semana en uno de la plantilla no las toca: la copia de esa
+    # semana hereda las de la plantilla.
+    areas = None if bloque.fecha is None and fecha is not None else set(horas.cleaned_data["areas"])
+    otras_areas = areas is not None and areas != set(bloque.areas_vigentes())
     if (inicio, termino) == (bloque.inicio, bloque.termino):
-        messages.info(request, "No había nada que cambiar.")
+        if not otras_areas:
+            messages.info(request, "No había nada que cambiar.")
+            return _responder(request)
+        # Sin otro horario no hay reservas que digan otra hora: se cambia en
+        # el lugar. Las pendientes de otras áreas las ve el validador.
+        bloque.areas.set(areas)
+        messages.success(request, _quien_lo_pide(bloque))
         return _responder(request)
     # Lo que vuelve al editor si falta confirmar o algo choca: las horas pedidas.
     propuesto = Bloque(pk=bloque.pk, dia=bloque.dia, fecha=bloque.fecha, inicio=inicio, termino=termino)
+    propuesto.areas_pedidas = bloque.areas_pedidas
     try:
         services.validar_cambio(bloque, inicio, termino, fecha)
     except ValidationError as error:
@@ -533,13 +552,22 @@ def editar_bloque(request):
     if _sin_confirmar(request, afectadas):
         return _responder(request, elegido=propuesto, afectadas=afectadas, confirmando="guardar")
     try:
-        services.cambiar(bloque, inicio, termino, request.user, afectadas, fecha)
+        nuevo = services.cambiar(bloque, inicio, termino, request.user, afectadas, fecha, areas)
     except ValidationError as error:
         return _responder(request, error=" ".join(error.messages), elegido=propuesto)
     donde = "" if bloque.fecha else (", solo esa semana" if fecha else ", en las siguientes semanas")
+    solo = ""
+    if otras_areas:
+        solo = f" Es solo para {nuevo.solo_para}." if nuevo.solo_para else " Lo puede pedir cualquier área."
     messages.success(request, f"Cambiaste {services.nombre(bloque, fecha)}: ahora es de {inicio:%H:%M} a "
-                              f"{termino:%H:%M}{donde}.{_quienes(afectadas)}")
+                              f"{termino:%H:%M}{donde}.{solo}{_quienes(afectadas)}")
     return _responder(request)
+
+
+def _quien_lo_pide(bloque):
+    if bloque.solo_para:
+        return f"Ahora {services.nombre(bloque, bloque.fecha)} es solo para {bloque.solo_para}."
+    return f"Ahora cualquier área puede pedir {services.nombre(bloque, bloque.fecha)}."
 
 
 def _responder_mes(request, listo=False, **extra):

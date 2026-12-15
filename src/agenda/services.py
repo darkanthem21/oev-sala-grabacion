@@ -118,13 +118,14 @@ def quitar(bloque, quien, afectadas=(), fecha=None):
 
 
 @transaction.atomic
-def cambiar(bloque, inicio, termino, quien, afectadas=(), fecha=None):
+def cambiar(bloque, inicio, termino, quien, afectadas=(), fecha=None, areas=None):
     """Otro horario para el bloque, en todas las semanas o solo en `fecha`.
 
     No se edita en el lugar: el viejo se desactiva (o, si es de plantilla y el
     cambio es de una semana, se saca esa fecha) y se crea otro. Así las reservas
     que ya pasaron siguen diciendo la hora que tuvieron. Si el nuevo choca con
-    algo, `full_clean` lo dice y la transacción deshace todo.
+    algo, `full_clean` lo dice y la transacción deshace todo. Sin `areas`, el
+    nuevo se puede pedir para las mismas que el viejo (US-05).
     """
     semana = bloque.fecha or fecha
     if bloque.fecha is None and fecha is not None:
@@ -139,6 +140,7 @@ def cambiar(bloque, inicio, termino, quien, afectadas=(), fecha=None):
     nuevo = Bloque(dia=bloque.dia, inicio=inicio, termino=termino, fecha=semana)
     nuevo.full_clean()
     nuevo.save()
+    nuevo.areas.set(bloque.areas.all() if areas is None else areas)
     _anunciar(
         afectadas,
         f"{nombre(bloque, semana).capitalize()} cambió de horario: ahora es {_horas(nuevo)}.",
