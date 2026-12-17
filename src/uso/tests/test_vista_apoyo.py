@@ -531,7 +531,6 @@ def test_ac6_005_indicador_checkout_dia_futuro(client, apoyo_user, solicitante_u
 
 # --- AC7 (Grupo A): Asignación específica (PENDIENTE) ---
 
-@pytest.mark.skip(reason="Decisión pendiente: el modelo de datos actual no tiene asignación específica por persona de apoyo (Grupo A)")
 def test_ac7_001_cada_persona_ve_solo_sus_bloques(client, apoyo_user, apoyo_user_dos, solicitante_user, area_informatica):
     hoy = timezone.localdate()
     b1 = crear_reserva(solicitante_user, area_informatica, hoy, [(9, 10)], Solicitud.EstadoValidacion.ACEPTADA)
@@ -550,7 +549,6 @@ def test_ac7_001_cada_persona_ve_solo_sus_bloques(client, apoyo_user, apoyo_user
     assert "09:00" not in content_dos
 
 
-@pytest.mark.skip(reason="Decisión pendiente: el modelo de datos actual no tiene asignación específica por persona de apoyo (Grupo A)")
 def test_ac7_002_bloque_sin_personal_asignado(client, apoyo_user, solicitante_user, area_informatica):
     hoy = timezone.localdate()
     crear_reserva(solicitante_user, area_informatica, hoy, [(10, 11)], Solicitud.EstadoValidacion.ACEPTADA)
@@ -562,7 +560,6 @@ def test_ac7_002_bloque_sin_personal_asignado(client, apoyo_user, solicitante_us
     assert "10:00" not in content
 
 
-@pytest.mark.skip(reason="Decisión pendiente: el modelo de datos actual no tiene asignación específica por persona de apoyo (Grupo A)")
 def test_ac7_003_reasignacion_bloque(client, apoyo_user, apoyo_user_dos, solicitante_user, area_informatica):
     hoy = timezone.localdate()
     reserva = crear_reserva(solicitante_user, area_informatica, hoy, [(10, 11)], Solicitud.EstadoValidacion.ACEPTADA)
