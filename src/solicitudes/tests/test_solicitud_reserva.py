@@ -1,26 +1,43 @@
 """US-02: Solicitud de reserva."""
 
 import calendar
-import json
 from datetime import date, time, timedelta
-from html.parser import HTMLParser
 from unittest import mock
 
 import pytest
-from django.contrib.auth.models import Group
 from django.db import DatabaseError
-from django.test import Client
 from django.urls import reverse
 
 from agenda.models import Bloque, Bloqueo, Motivo, primera_fecha_pedible
 from configuracion.models import Parametros
-from personas.models import Area, Rol, Usuario
+from personas.models import Rol
 from solicitudes.models import Acompanante, Solicitud, SolicitudBloque
 from solicitudes.wizard import obtener_limites_reserva
+# Las ayudas compartidas conservan aquí el nombre privado que tenían en este archivo:
+# las pruebas usan variables locales `bloque`, `celdas`, `ficha` y `url`.
+from utiles_pruebas import datos_json
+from utiles_pruebas import bloque as _bloque
+from utiles_pruebas import bloques_del_dia as _bloques_del_dia
+from utiles_pruebas import celdas as _celdas
+from utiles_pruebas import cliente as _cliente
+from utiles_pruebas import control_de as _control_de
+from utiles_pruebas import crear_area as _crear_area
+from utiles_pruebas import crear_usuario as _crear_usuario
+from utiles_pruebas import dom as _dom
+from utiles_pruebas import elegir_area as _elegir_area
+from utiles_pruebas import eliminar as _eliminar
+from utiles_pruebas import fecha_base as _fecha_base
+from utiles_pruebas import ficha as _ficha
+from utiles_pruebas import post_confirmacion as _post_confirmacion
+from utiles_pruebas import post_datos as _post_datos
+from utiles_pruebas import post_horario as _post_horario
+from utiles_pruebas import preparar_confirmacion as _preparar_confirmacion
+from utiles_pruebas import seleccionable as _seleccionable
+from utiles_pruebas import solicitud_directa as _solicitud_directa
+from utiles_pruebas import titulo as _titulo
+from utiles_pruebas import url as _url
 
 pytestmark = [pytest.mark.django_db, pytest.mark.us02]
-
-CLAVE = "ClaveValida123"
 
 # Nombres de días y meses como los escribe la interfaz en español.
 DIAS = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
@@ -29,118 +46,10 @@ MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto
 MESES_TITULO = ("Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto",
                 "Septiembre", "Octubre", "Noviembre", "Diciembre")
 
-# Elementos HTML sin etiqueta de cierre.
-VACIOS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
-
 
 # ---------------------------------------------------------------------------
-# Lectura del HTML
+# Ayudas propias de US-02 (las comunes están en `src/utiles_pruebas.py`)
 # ---------------------------------------------------------------------------
-
-class _Nodo:
-    """Un elemento del documento con sus atributos, hijos y texto."""
-
-    def __init__(self, tag, attrs, padre=None):
-        self.tag = tag
-        self.attrs = {k: ("" if v is None else v) for k, v in attrs}
-        self.padre = padre
-        self.hijos = []
-
-    @property
-    def clases(self):
-        return self.attrs.get("class", "").split()
-
-    @property
-    def texto(self):
-        partes = []
-        for hijo in self.hijos:
-            partes.append(hijo if isinstance(hijo, str) else hijo.texto)
-        return " ".join(" ".join(partes).split())
-
-    def buscar(self, tag=None, clase=None, **attrs):
-        """Descendientes con esa etiqueta, esa clase y esos atributos (`data_date` es `data-date`)."""
-        esperados = {k.replace("_", "-"): v for k, v in attrs.items()}
-        encontrados = []
-        for hijo in self.hijos:
-            if isinstance(hijo, str):
-                continue
-            if ((tag is None or hijo.tag == tag)
-                    and (clase is None or clase in hijo.clases)
-                    and all(hijo.attrs.get(k) == v for k, v in esperados.items())):
-                encontrados.append(hijo)
-            encontrados.extend(hijo.buscar(tag, clase, **attrs))
-        return encontrados
-
-    def primero(self, tag=None, clase=None, **attrs):
-        encontrados = self.buscar(tag, clase, **attrs)
-        return encontrados[0] if encontrados else None
-
-
-class _Lector(HTMLParser):
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.raiz = _Nodo("documento", [])
-        self.actual = self.raiz
-
-    def handle_starttag(self, tag, attrs):
-        nodo = _Nodo(tag, attrs, self.actual)
-        self.actual.hijos.append(nodo)
-        if tag not in VACIOS:
-            self.actual = nodo
-
-    def handle_startendtag(self, tag, attrs):
-        self.actual.hijos.append(_Nodo(tag, attrs, self.actual))
-
-    def handle_endtag(self, tag):
-        nodo = self.actual
-        while nodo is not None and nodo.tag != tag:
-            nodo = nodo.padre
-        if nodo is not None and nodo.padre is not None:
-            self.actual = nodo.padre
-
-    def handle_data(self, data):
-        self.actual.hijos.append(data)
-
-
-def _dom(response):
-    """El documento de la respuesta como árbol de nodos."""
-    lector = _Lector()
-    lector.feed(response.content.decode("utf-8"))
-    return lector.raiz
-
-
-def _titulo(raiz):
-    """El texto del `<h1>` del contenido principal (`<main>`), no el de la cabecera del sitio."""
-    main = raiz.primero("main")
-    h1 = main.primero("h1") if main else None
-    return h1.texto if h1 else None
-
-
-def _control_de(raiz, texto_label):
-    """El `<label>` con ese texto y el control cuyo `id` coincide con su atributo `for`."""
-    label = next((lb for lb in raiz.buscar("label") if lb.texto == texto_label), None)
-    if label is None or not label.attrs.get("for"):
-        return label, None
-    control = next((n for n in raiz.buscar() if n.attrs.get("id") == label.attrs["for"]), None)
-    return label, control
-
-
-def _ficha(raiz, contenedor=None):
-    """Los pares `<dt>`/`<dd>` de la primera `<dl class="ficha">`, en orden."""
-    base = contenedor or raiz
-    dl = base.primero("dl", clase="ficha")
-    if dl is None:
-        return {}
-    pares, termino = {}, None
-    for hijo in dl.hijos:
-        if isinstance(hijo, str):
-            continue
-        if hijo.tag == "dt":
-            termino = hijo.texto
-        elif hijo.tag == "dd" and termino is not None:
-            pares[termino] = hijo.texto
-    return pares
-
 
 def _errores(raiz):
     """Los mensajes de error visibles: avisos `role="alert"`, errores de campo y avisos flotantes."""
@@ -153,16 +62,6 @@ def _errores(raiz):
     return mensajes
 
 
-def _celdas(raiz):
-    """Las celdas del calendario mensual por fecha (`data-date`)."""
-    return {td.attrs["data-date"]: td for td in raiz.buscar("td") if "data-date" in td.attrs}
-
-
-def _seleccionable(td):
-    """Si la celda del calendario permite elegir el día."""
-    return td is not None and "dia-seleccionable" in td.clases and td.primero("a") is not None
-
-
 def _tarjetas_bloques(raiz):
     """Las casillas de bloques del panel del día, por su texto de horario."""
     tarjetas = {}
@@ -173,136 +72,9 @@ def _tarjetas_bloques(raiz):
     return tarjetas
 
 
-def _datos_panel(response):
-    """Los datos que el panel del validador entrega a su componente (`json_script`)."""
-    script = _dom(response).primero("script", id="datos-panel")
-    return json.loads(script.texto) if script else None
-
-
 def _fecha_larga(fecha):
     """La fecha como la escribe el resumen: «Lunes 05 de enero de 2027»."""
     return f"{DIAS[fecha.weekday()]} {fecha.day:02d} de {MESES[fecha.month - 1]} de {fecha.year}"
-
-
-# ---------------------------------------------------------------------------
-# Datos de prueba
-# ---------------------------------------------------------------------------
-
-def _crear_area(nombre, activa=True, prioridad=3):
-    return Area.objects.create(nombre=nombre, activa=activa, prioridad=prioridad)
-
-
-def _crear_usuario(correo, roles=(Rol.SOLICITANTE,), areas=(), nombre="", apellido=""):
-    """Cuenta de prueba con sus roles (grupos) y áreas."""
-    usuario = Usuario.objects.create_user(email=correo, password=CLAVE, first_name=nombre, last_name=apellido)
-    for rol in roles:
-        usuario.groups.add(Group.objects.get_or_create(name=rol)[0])
-    usuario.areas.add(*areas)
-    return usuario
-
-
-def _cliente(usuario=None):
-    """Cliente HTTP con la sesión del usuario iniciada (o sin sesión)."""
-    client = Client()
-    if usuario is not None:
-        client.force_login(usuario)
-    return client
-
-
-def _fecha_base():
-    """El lunes de la primera semana que se puede pedir hoy."""
-    return primera_fecha_pedible()
-
-
-def _bloque(fecha, inicio):
-    """El bloque de la jornada semanal que empieza a esa hora el día de la semana de `fecha`."""
-    hora, minuto = (int(p) for p in inicio.split(":"))
-    return Bloque.objects.get(activo=True, fecha__isnull=True, dia=fecha.weekday(), inicio=time(hora, minuto))
-
-
-def _bloques_del_dia(fecha):
-    return list(Bloque.objects.filter(activo=True, fecha__isnull=True, dia=fecha.weekday()).order_by("inicio"))
-
-
-def _url(nombre, **query):
-    url = reverse(nombre)
-    if query:
-        url += "?" + "&".join(f"{k}={v}" for k, v in query.items())
-    return url
-
-
-def _post_horario(client, fecha, bloques):
-    """Envía el paso 1 con la fecha y los bloques indicados."""
-    return client.post(_url("solicitar", paso=1), {
-        "paso": "1",
-        "fecha": fecha if isinstance(fecha, str) else fecha.isoformat(),
-        "bloques": [b if isinstance(b, (int, str)) else b.id for b in bloques],
-    })
-
-
-def _datos_actividad(motivo="Grabación de cápsula de Bases de Datos", observaciones="",
-                     personas=1, acompanantes=(), total_filas=4):
-    """El POST del paso 2: motivo, requerimientos, personas y filas de acompañantes."""
-    datos = {
-        "paso": "2",
-        "motivo": motivo,
-        "observaciones": observaciones,
-        "personas": str(personas),
-        "form-TOTAL_FORMS": str(total_filas),
-        "form-INITIAL_FORMS": "0",
-        "form-MIN_NUM_FORMS": "0",
-        "form-MAX_NUM_FORMS": "4",
-    }
-    for i in range(total_filas):
-        nombre, correo = acompanantes[i] if i < len(acompanantes) else ("", "")
-        datos[f"form-{i}-nombre"] = nombre
-        datos[f"form-{i}-correo"] = correo
-    return datos
-
-
-def _post_datos(client, **kwargs):
-    return client.post(_url("solicitar", paso=2), _datos_actividad(**kwargs))
-
-
-def _post_confirmacion(client, acepta="1"):
-    datos = {"paso": "3"}
-    if acepta is not None:
-        datos["acepta_terminos"] = acepta
-    return client.post(_url("solicitar", paso=3), datos)
-
-
-def _preparar_confirmacion(client, fecha, bloques, **datos):
-    """Deja el asistente listo en el paso 3: horario y datos de la actividad ya enviados."""
-    paso1 = _post_horario(client, fecha, bloques)
-    assert paso1.status_code == 302, "El paso 1 de la preparación no avanzó."
-    paso2 = _post_datos(client, **datos)
-    assert paso2.status_code == 302, "El paso 2 de la preparación no avanzó."
-
-
-def _solicitud_directa(solicitante, area, fecha, bloques, estado=Solicitud.EstadoValidacion.PENDIENTE):
-    """Una solicitud registrada directamente en base de datos, con sus bloques."""
-    solicitud = Solicitud.objects.create(
-        solicitante=solicitante, area=area, fecha=fecha, motivo="Solicitud previa", estado_validacion=estado,
-    )
-    for bloque in bloques:
-        SolicitudBloque.objects.create(solicitud=solicitud, bloque=bloque)
-    return solicitud
-
-
-def _eliminar(usuarios=(), areas=(), bloqueos=()):
-    """Borra lo creado por el test, en el orden que permiten las claves foráneas."""
-    Solicitud.objects.filter(solicitante__in=[u for u in usuarios if u is not None]).delete()
-    for bloqueo in bloqueos:
-        bloqueo.delete()
-    for usuario in usuarios:
-        if usuario is not None:
-            usuario.delete()
-    for area in areas:
-        area.delete()
-
-
-def _elegir_area(client, area):
-    return client.post(reverse("solicitar_area"), {"area": area.id})
 
 
 def _control_con(raiz, fragmento):
@@ -351,8 +123,8 @@ def test_ac1_001_solicitante_con_una_sola_area(fases):
             # El paso 1 avanza con redirección `302` a `/solicitar/?paso=2`.
             assert paso1.status_code == 302
             assert paso1["Location"] == "/solicitar/?paso=2"
-            # La ficha del solicitante muestra `"Unidad académica"` = `"Comunicación Audiovisual"`.
-            assert _ficha(raiz_paso2).get("Unidad académica") == "Comunicación Audiovisual"
+            # La ficha del solicitante muestra `"Área académica"` = `"Comunicación Audiovisual"`.
+            assert _ficha(raiz_paso2).get("Área académica") == "Comunicación Audiovisual"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -385,13 +157,13 @@ def test_ac1_002_solicitante_con_multiples_areas(fases):
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert response.status_code == 200
-            # Existe `<label>` con texto `"Unidad académica"` vinculado a un `<select name="area">`.
-            label, selector = _control_de(raiz, "Unidad académica")
+            # Existe `<label>` con texto `"Área académica"` vinculado a un `<select name="area">`.
+            label, selector = _control_de(raiz, "Área académica")
             assert label is not None and selector is not None
             assert selector.tag == "select" and selector.attrs.get("name") == "area"
             opciones = selector.buscar("option")
-            # La opción vacía dice `"Selecciona una unidad académica"`.
-            assert [o.texto for o in opciones if not o.attrs.get("value")] == ["Selecciona una unidad académica"]
+            # La opción vacía dice `"Selecciona un área académica"`.
+            assert [o.texto for o in opciones if not o.attrs.get("value")] == ["Selecciona un área académica"]
             # Las opciones elegibles son exactamente `"Comunicación Audiovisual"` y `"Magíster en Educación"`.
             elegibles = {o.attrs["value"]: o.texto for o in opciones if o.attrs.get("value")}
             assert sorted(elegibles.values()) == ["Comunicación Audiovisual", "Magíster en Educación"]
@@ -570,59 +342,58 @@ def test_ac1_005_acceso_restringido_a_solicitantes(fases):
 # AC3 — Contenido de la solicitud de reserva
 # ---------------------------------------------------------------------------
 
-# Comentado: falla en CI contra main (ver auditoría QA). Descomentar al corregir.
-# def test_ac3_001_presencia_y_semantica_de_los_campos(fases):
-#     """[AC3-001] Presencia, semántica y accesibilidad de los campos exigidos."""
-#     with fases.setup():
-#         # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
-#         area = _crear_area("Comunicación Audiovisual")
-#         usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
-#         client = _cliente(usuario)
-#         # Paso 1 ya enviado con la fecha pedible y el bloque de las 08:10.
-#         fecha = _fecha_base()
-#         _post_horario(client, fecha, [_bloque(fecha, "08:10")])
-#
-#     try:
-#         with fases.ejecucion():
-#             # Realizar `GET` a `/solicitar/?paso=2` y parsear su HTML.
-#             response = client.get(_url("solicitar", paso=2))
-#             raiz = _dom(response)
-#
-#         with fases.verificacion():
-#             # La respuesta retorna código HTTP `200 OK` con el título `"Paso 2: Datos de la actividad"`.
-#             assert response.status_code == 200
-#             assert _titulo(raiz) == "Paso 2: Datos de la actividad"
-#             # Bloques solicitados: el resumen del horario muestra `"Bloques: 08:10 - 09:40"`.
-#             resumen = raiz.primero("div", clase="tarjeta-resumen-horario")
-#             assert resumen is not None and "Bloques: 08:10 - 09:40" in resumen.texto
-#             # Área académica: la ficha muestra `"Unidad académica"` = `"Comunicación Audiovisual"`.
-#             assert _ficha(raiz).get("Unidad académica") == "Comunicación Audiovisual"
-#             # Motivo: existe `<label>` con texto `"Motivo de la solicitud"`
-#             label, motivo = _control_de(raiz, "Motivo de la solicitud")
-#             assert label is not None
-#             # vinculado a un `<textarea name="motivo">` con atributo `required`.
-#             assert motivo is not None and motivo.tag == "textarea"
-#             assert motivo.attrs.get("name") == "motivo" and "required" in motivo.attrs
-#             # Requerimientos: existe un `<label>` cuyo texto incluye `"requerimientos"`
-#             label, requerimientos = _control_con(raiz, "requerimientos")
-#             assert label is not None, "El formulario no ofrece un campo de requerimientos."
-#             # vinculado a un `<textarea name="observaciones">`.
-#             assert requerimientos is not None and requerimientos.tag == "textarea"
-#             assert requerimientos.attrs.get("name") == "observaciones"
-#             # Cantidad de personas: existe `<label>` con texto `"Cantidad de personas en sala (máximo 5)"`
-#             label, personas = _control_de(raiz, "Cantidad de personas en sala (máximo 5)")
-#             assert label is not None
-#             # vinculado a un `<input name="personas" type="number">` con `min="1"` y `max="5"`.
-#             assert personas is not None and personas.attrs.get("name") == "personas"
-#             assert personas.attrs.get("type") == "number"
-#             assert personas.attrs.get("min") == "1" and personas.attrs.get("max") == "5"
-#     finally:
-#         with fases.teardown():
-#             # Cerrar sesión y limpiar cookies del cliente HTTP.
-#             client.logout()
-#             client.cookies.clear()
-#             # Eliminar el usuario y el área de prueba creados en base de datos.
-#             _eliminar(usuarios=[usuario], areas=[area])
+def test_ac3_001_presencia_y_semantica_de_los_campos(fases):
+    """[AC3-001] Presencia, semántica y accesibilidad de los campos exigidos."""
+    with fases.setup():
+        # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
+        area = _crear_area("Comunicación Audiovisual")
+        usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
+        client = _cliente(usuario)
+        # Paso 1 ya enviado con la fecha pedible y el bloque de las 08:10.
+        fecha = _fecha_base()
+        _post_horario(client, fecha, [_bloque(fecha, "08:10")])
+
+    try:
+        with fases.ejecucion():
+            # Realizar `GET` a `/solicitar/?paso=2` y parsear su HTML.
+            response = client.get(_url("solicitar", paso=2))
+            raiz = _dom(response)
+
+        with fases.verificacion():
+            # La respuesta retorna código HTTP `200 OK` con el título `"Paso 2: Datos de la actividad"`.
+            assert response.status_code == 200
+            assert _titulo(raiz) == "Paso 2: Datos de la actividad"
+            # Bloques solicitados: el resumen del horario muestra `"Bloques: 08:10 - 09:40"`.
+            resumen = raiz.primero("div", clase="tarjeta-resumen-horario")
+            assert resumen is not None and "Bloques: 08:10 - 09:40" in resumen.texto
+            # Área académica: la ficha muestra `"Área académica"` = `"Comunicación Audiovisual"`.
+            assert _ficha(raiz).get("Área académica") == "Comunicación Audiovisual"
+            # Motivo: existe `<label>` con texto `"Motivo de la solicitud"`
+            label, motivo = _control_de(raiz, "Motivo de la solicitud")
+            assert label is not None
+            # vinculado a un `<textarea name="motivo">` con atributo `required`.
+            assert motivo is not None and motivo.tag == "textarea"
+            assert motivo.attrs.get("name") == "motivo" and "required" in motivo.attrs
+            # Requerimientos: existe un `<label>` cuyo texto incluye `"requerimientos"`
+            label, requerimientos = _control_con(raiz, "requerimientos")
+            assert label is not None, "El formulario no ofrece un campo de requerimientos."
+            # vinculado a un `<textarea name="observaciones">`.
+            assert requerimientos is not None and requerimientos.tag == "textarea"
+            assert requerimientos.attrs.get("name") == "observaciones"
+            # Cantidad de personas: existe `<label>` con texto `"Cantidad de personas en sala (máximo 5)"`
+            label, personas = _control_de(raiz, "Cantidad de personas en sala (máximo 5)")
+            assert label is not None
+            # vinculado a un `<input name="personas" type="number">` con `min="1"` y `max="5"`.
+            assert personas is not None and personas.attrs.get("name") == "personas"
+            assert personas.attrs.get("type") == "number"
+            assert personas.attrs.get("min") == "1" and personas.attrs.get("max") == "5"
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            client.logout()
+            client.cookies.clear()
+            # Eliminar el usuario y el área de prueba creados en base de datos.
+            _eliminar(usuarios=[usuario], areas=[area])
 
 
 def test_ac3_002_registro_integro_de_solicitud_completa(fases):
@@ -795,48 +566,47 @@ def test_ac3_005_validacion_del_motivo(fases):
             _eliminar(usuarios=[usuario], areas=[area])
 
 
-# Comentado: falla en CI contra main (ver auditoría QA). Descomentar al corregir.
-# def test_ac3_006_validacion_de_los_requerimientos(fases):
-#     """[AC3-006] Validación de los requerimientos."""
-#     with fases.setup():
-#         # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
-#         area = _crear_area("Comunicación Audiovisual")
-#         usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
-#         client = _cliente(usuario)
-#         # Paso 1 ya enviado con la fecha pedible y el bloque de las 08:10.
-#         fecha = _fecha_base()
-#         _post_horario(client, fecha, [_bloque(fecha, "08:10")])
-#
-#     try:
-#         with fases.ejecucion():
-#             # Enviar el paso 2 con requerimientos de 501 caracteres,
-#             largo = _post_datos(client, observaciones="r" * 501)
-#             # con requerimientos de 500 caracteres
-#             limite = _post_datos(client, observaciones="r" * 500)
-#             # y sin requerimientos.
-#             vacio = _post_datos(client, observaciones="")
-#             # Enviar el paso 3 con `acepta_terminos=1`.
-#             envio = _post_confirmacion(client)
-#
-#         with fases.verificacion():
-#             # Los requerimientos de 501 caracteres retornan `200 OK` sin avanzar
-#             assert largo.status_code == 200
-#             # con el error `"Asegúrese de que este valor tenga menos de 500 caracteres (tiene 501)."` visible.
-#             assert "Asegúrese de que este valor tenga menos de 500 caracteres (tiene 501)." in _errores(_dom(largo))
-#             # Los de 500 caracteres y los vacíos se aceptan con `302` a `/solicitar/?paso=3`.
-#             assert limite.status_code == 302 and limite["Location"] == "/solicitar/?paso=3"
-#             assert vacio.status_code == 302 and vacio["Location"] == "/solicitar/?paso=3"
-#             # Sin requerimientos, la solicitud se registra con requerimientos vacíos.
-#             assert envio.status_code == 302
-#             solicitud = Solicitud.objects.get(solicitante=usuario)
-#             assert solicitud.observaciones == ""
-#     finally:
-#         with fases.teardown():
-#             # Cerrar sesión y limpiar cookies del cliente HTTP.
-#             client.logout()
-#             client.cookies.clear()
-#             # Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
-#             _eliminar(usuarios=[usuario], areas=[area])
+def test_ac3_006_validacion_de_los_requerimientos(fases):
+    """[AC3-006] Validación de los requerimientos."""
+    with fases.setup():
+        # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
+        area = _crear_area("Comunicación Audiovisual")
+        usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
+        client = _cliente(usuario)
+        # Paso 1 ya enviado con la fecha pedible y el bloque de las 08:10.
+        fecha = _fecha_base()
+        _post_horario(client, fecha, [_bloque(fecha, "08:10")])
+
+    try:
+        with fases.ejecucion():
+            # Enviar el paso 2 con requerimientos de 501 caracteres,
+            largo = _post_datos(client, observaciones="r" * 501)
+            # con requerimientos de 500 caracteres
+            limite = _post_datos(client, observaciones="r" * 500)
+            # y sin requerimientos.
+            vacio = _post_datos(client, observaciones="")
+            # Enviar el paso 3 con `acepta_terminos=1`.
+            envio = _post_confirmacion(client)
+
+        with fases.verificacion():
+            # Los requerimientos de 501 caracteres retornan `200 OK` sin avanzar
+            assert largo.status_code == 200
+            # con el error `"Asegúrese de que este valor tenga menos de 500 caracteres (tiene 501)."` visible.
+            assert "Asegúrese de que este valor tenga menos de 500 caracteres (tiene 501)." in _errores(_dom(largo))
+            # Los de 500 caracteres y los vacíos se aceptan con `302` a `/solicitar/?paso=3`.
+            assert limite.status_code == 302 and limite["Location"] == "/solicitar/?paso=3"
+            assert vacio.status_code == 302 and vacio["Location"] == "/solicitar/?paso=3"
+            # Sin requerimientos, la solicitud se registra con requerimientos vacíos.
+            assert envio.status_code == 302
+            solicitud = Solicitud.objects.get(solicitante=usuario)
+            assert solicitud.observaciones == ""
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            client.logout()
+            client.cookies.clear()
+            # Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
+            _eliminar(usuarios=[usuario], areas=[area])
 
 
 def test_ac3_007_cantidad_de_personas_fuera_de_rango(fases):
@@ -946,7 +716,7 @@ def test_ac3_008_bloques_invalidos_o_manipulados(fases):
             desactivado.activo = True
             desactivado.save()
             # Eliminar el bloqueo, las solicitudes, los usuarios y las áreas de prueba creados en base de datos.
-            _eliminar(usuarios=[usuario, otro], areas=[area, otra_area], bloqueos=[bloqueo])
+            _eliminar(usuarios=[usuario, otro], areas=[area, otra_area], otros=[bloqueo])
 
 
 def test_ac3_009_prioridad_de_la_solicitud(fases):
@@ -969,7 +739,7 @@ def test_ac3_009_prioridad_de_la_solicitud(fases):
             envio = _post_confirmacion(client)
             # Con el validador, realizar `GET` a `/validador/` y leer los datos del panel (`datos-panel`).
             panel = client_validador.get(reverse("panel_validador"))
-            datos = _datos_panel(panel)
+            datos = datos_json(panel, "datos-panel")
 
         with fases.verificacion():
             # La solicitud se registra asociada al área `"Educación Continua"`.
@@ -993,59 +763,58 @@ def test_ac3_009_prioridad_de_la_solicitud(fases):
             _eliminar(usuarios=[usuario, validador], areas=[area])
 
 
-# Comentado: falla en CI contra main (ver auditoría QA). Descomentar al corregir.
-# def test_ac3_010_resumen_previo_coherente_con_lo_registrado(fases):
-#     """[AC3-010] Resumen previo al envío coherente con lo registrado."""
-#     with fases.setup():
-#         # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
-#         area = _crear_area("Comunicación Audiovisual")
-#         usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
-#         client = _cliente(usuario)
-#         # Asistente en el paso 3 con los bloques de las 08:10 y 09:40, motivo `"Grabación de cápsula"`, requerimientos `"Micrófono de solapa"`, 2 personas y el acompañante `"Camila Rojas"` (`camila.rojas@uach.cl`).
-#         fecha = _fecha_base()
-#         _preparar_confirmacion(
-#             client, fecha, [_bloque(fecha, "08:10"), _bloque(fecha, "09:40")],
-#             motivo="Grabación de cápsula", observaciones="Micrófono de solapa", personas=2,
-#             acompanantes=[("Camila Rojas", "camila.rojas@uach.cl")],
-#         )
-#
-#     try:
-#         with fases.ejecucion():
-#             # Realizar `GET` a `/solicitar/?paso=3` y parsear el resumen.
-#             response = client.get(_url("solicitar", paso=3))
-#             raiz = _dom(response)
-#             seccion = raiz.primero("section", clase="resumen-confirmacion")
-#             # Enviar el paso 3 con `acepta_terminos=1`.
-#             _post_confirmacion(client)
-#
-#         with fases.verificacion():
-#             ficha = _ficha(raiz, seccion)
-#             # El resumen muestra la fecha larga de la fecha pedible (`"<Día> DD de <mes> de AAAA"`).
-#             assert ficha.get("Fecha") == _fecha_larga(fecha)
-#             # Muestra el horario `"08:10 - 09:40, 09:40 - 11:10"`.
-#             assert ficha.get("Horario") == "08:10 - 09:40, 09:40 - 11:10"
-#             # Muestra el área `"Comunicación Audiovisual"`, el motivo `"Grabación de cápsula"` y `"2 personas"`.
-#             assert ficha.get("Unidad académica") == "Comunicación Audiovisual"
-#             assert ficha.get("Motivo") == "Grabación de cápsula"
-#             assert ficha.get("Personas en sala") == "2 personas"
-#             # Muestra el acompañante `"Camila Rojas · camila.rojas@uach.cl"`.
-#             assert "Camila Rojas · camila.rojas@uach.cl" in [li.texto for li in seccion.buscar("li")]
-#             # Muestra los requerimientos `"Micrófono de solapa"`.
-#             assert "Micrófono de solapa" in seccion.texto, "El resumen omite los requerimientos."
-#             # La solicitud registrada coincide con cada dato del resumen.
-#             solicitud = Solicitud.objects.get(solicitante=usuario)
-#             assert solicitud.fecha == fecha and solicitud.area == area
-#             assert solicitud.motivo == "Grabación de cápsula" and solicitud.personas == 2
-#             assert solicitud.observaciones == "Micrófono de solapa"
-#             assert [b.inicio.strftime("%H:%M") for b in solicitud.bloques.order_by("inicio")] == ["08:10", "09:40"]
-#             assert list(solicitud.acompanantes.values_list("nombre", "correo")) == [("Camila Rojas", "camila.rojas@uach.cl")]
-#     finally:
-#         with fases.teardown():
-#             # Cerrar sesión y limpiar cookies del cliente HTTP.
-#             client.logout()
-#             client.cookies.clear()
-#             # Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
-#             _eliminar(usuarios=[usuario], areas=[area])
+def test_ac3_010_resumen_previo_coherente_con_lo_registrado(fases):
+    """[AC3-010] Resumen previo al envío coherente con lo registrado."""
+    with fases.setup():
+        # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
+        area = _crear_area("Comunicación Audiovisual")
+        usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
+        client = _cliente(usuario)
+        # Asistente en el paso 3 con los bloques de las 08:10 y 09:40, motivo `"Grabación de cápsula"`, requerimientos `"Micrófono de solapa"`, 2 personas y el acompañante `"Camila Rojas"` (`camila.rojas@uach.cl`).
+        fecha = _fecha_base()
+        _preparar_confirmacion(
+            client, fecha, [_bloque(fecha, "08:10"), _bloque(fecha, "09:40")],
+            motivo="Grabación de cápsula", observaciones="Micrófono de solapa", personas=2,
+            acompanantes=[("Camila Rojas", "camila.rojas@uach.cl")],
+        )
+
+    try:
+        with fases.ejecucion():
+            # Realizar `GET` a `/solicitar/?paso=3` y parsear el resumen.
+            response = client.get(_url("solicitar", paso=3))
+            raiz = _dom(response)
+            seccion = raiz.primero("section", clase="resumen-confirmacion")
+            # Enviar el paso 3 con `acepta_terminos=1`.
+            _post_confirmacion(client)
+
+        with fases.verificacion():
+            ficha = _ficha(raiz, seccion)
+            # El resumen muestra la fecha larga de la fecha pedible (`"<Día> DD de <mes> de AAAA"`).
+            assert ficha.get("Fecha") == _fecha_larga(fecha)
+            # Muestra el horario `"08:10 - 09:40, 09:40 - 11:10"`.
+            assert ficha.get("Horario") == "08:10 - 09:40, 09:40 - 11:10"
+            # Muestra el área `"Comunicación Audiovisual"`, el motivo `"Grabación de cápsula"` y `"2 personas"`.
+            assert ficha.get("Área académica") == "Comunicación Audiovisual"
+            assert ficha.get("Motivo") == "Grabación de cápsula"
+            assert ficha.get("Personas en sala") == "2 personas"
+            # Muestra el acompañante `"Camila Rojas · camila.rojas@uach.cl"`.
+            assert "Camila Rojas · camila.rojas@uach.cl" in [li.texto for li in seccion.buscar("li")]
+            # Muestra los requerimientos `"Micrófono de solapa"`.
+            assert "Micrófono de solapa" in seccion.texto, "El resumen omite los requerimientos."
+            # La solicitud registrada coincide con cada dato del resumen.
+            solicitud = Solicitud.objects.get(solicitante=usuario)
+            assert solicitud.fecha == fecha and solicitud.area == area
+            assert solicitud.motivo == "Grabación de cápsula" and solicitud.personas == 2
+            assert solicitud.observaciones == "Micrófono de solapa"
+            assert [b.inicio.strftime("%H:%M") for b in solicitud.bloques.order_by("inicio")] == ["08:10", "09:40"]
+            assert list(solicitud.acompanantes.values_list("nombre", "correo")) == [("Camila Rojas", "camila.rojas@uach.cl")]
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            client.logout()
+            client.cookies.clear()
+            # Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
+            _eliminar(usuarios=[usuario], areas=[area])
 
 
 def test_ac3_011_vigencia_del_horario_al_enviar(fases):
@@ -1100,7 +869,7 @@ def test_ac3_011_vigencia_del_horario_al_enviar(fases):
                 client.logout()
                 client.cookies.clear()
             # Eliminar el bloqueo, las solicitudes, los usuarios y el área de prueba creados en base de datos.
-            _eliminar(usuarios=[uno, dos, otro], areas=[area], bloqueos=[bloqueo])
+            _eliminar(usuarios=[uno, dos, otro], areas=[area], otros=[bloqueo])
 
 
 def test_ac3_012_secuencia_obligatoria_de_los_pasos(fases):
@@ -1223,10 +992,10 @@ def test_ac4_002_seleccion_valida_y_persistencia_del_area(fases):
             # La elección redirige con `302` a `/solicitar/`.
             assert eleccion.status_code == 302
             assert eleccion["Location"] == "/solicitar/"
-            # El paso 2 muestra `"Unidad académica"` = `"Magíster en Educación"`.
-            assert ficha_paso2.get("Unidad académica") == "Magíster en Educación"
-            # El resumen del paso 3 muestra `"Unidad académica"` = `"Magíster en Educación"`.
-            assert ficha_paso3.get("Unidad académica") == "Magíster en Educación"
+            # El paso 2 muestra `"Área académica"` = `"Magíster en Educación"`.
+            assert ficha_paso2.get("Área académica") == "Magíster en Educación"
+            # El resumen del paso 3 muestra `"Área académica"` = `"Magíster en Educación"`.
+            assert ficha_paso3.get("Área académica") == "Magíster en Educación"
             # La solicitud se registra con el área `"Magíster en Educación"` y no con `"Comunicación Audiovisual"`.
             assert envio.status_code == 302
             solicitud = Solicitud.objects.get(solicitante=usuario)
@@ -1258,11 +1027,11 @@ def test_ac4_003_envio_del_selector_sin_elegir_area(fases):
             inicio = client.get(reverse("solicitar"))
 
         with fases.verificacion():
-            # La respuesta retorna `200 OK` con el título `"Selecciona la unidad académica"`.
+            # La respuesta retorna `200 OK` con el título `"Selecciona el área académica"`.
             assert response.status_code == 200
-            assert _titulo(_dom(response)) == "Selecciona la unidad académica"
-            # Muestra el error `"Por favor, selecciona una unidad académica para continuar."`.
-            assert "Por favor, selecciona una unidad académica para continuar." in _errores(_dom(response))
+            assert _titulo(_dom(response)) == "Selecciona el área académica"
+            # Muestra el error `"Por favor, selecciona un área académica para continuar."`.
+            assert "Por favor, selecciona un área académica para continuar." in _errores(_dom(response))
             # El asistente sigue sin área: `/solicitar/` redirige con `302` a `/solicitar/area/`.
             assert inicio.status_code == 302
             assert inicio["Location"] == "/solicitar/area/"
@@ -1343,9 +1112,9 @@ def test_ac4_005_cambio_de_area_durante_el_flujo(fases):
             paso1 = client.get(reverse("solicitar"))
 
         with fases.verificacion():
-            # El selector de cambio responde `200 OK` con el título `"Selecciona la unidad académica"`.
+            # El selector de cambio responde `200 OK` con el título `"Selecciona el área académica"`.
             assert selector.status_code == 200
-            assert _titulo(_dom(selector)) == "Selecciona la unidad académica"
+            assert _titulo(_dom(selector)) == "Selecciona el área académica"
             # El cambio redirige con `302` a `/solicitar/`.
             assert cambio.status_code == 302
             assert cambio["Location"] == "/solicitar/"
@@ -1403,8 +1172,8 @@ def test_ac4_006_sin_selector_para_usuarios_de_una_sola_area(fases):
             # El envío forzado del selector redirige con `302` a `/solicitar/` sin aplicar el área ajena.
             assert forzado.status_code == 302
             assert forzado["Location"] == "/solicitar/"
-            # El paso 2 sigue mostrando `"Unidad académica"` = `"Comunicación Audiovisual"`.
-            assert _ficha(_dom(paso2)).get("Unidad académica") == "Comunicación Audiovisual"
+            # El paso 2 sigue mostrando `"Área académica"` = `"Comunicación Audiovisual"`.
+            assert _ficha(_dom(paso2)).get("Área académica") == "Comunicación Audiovisual"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -1608,7 +1377,7 @@ def test_ac5_003_estado_pendiente_visible_para_solicitante_y_validador(fases):
             # Realizar `GET` a `/solicitar/mis-solicitudes/`.
             historial = client.get(reverse("mis_solicitudes"))
             # Con el validador, realizar `GET` a `/validador/` y leer los datos del panel.
-            datos = _datos_panel(client_validador.get(reverse("panel_validador")))
+            datos = datos_json(client_validador.get(reverse("panel_validador")), "datos-panel")
 
         with fases.verificacion():
             solicitud = Solicitud.objects.get(solicitante=usuario)
@@ -1839,47 +1608,46 @@ def test_ac6_002_solicitante_como_unica_persona(fases):
             _eliminar(usuarios=[usuario], areas=[area])
 
 
-# Comentado: falla en CI contra main (ver auditoría QA). Descomentar al corregir.
-# def test_ac6_003_discrepancia_entre_cantidad_e_identificados(fases):
-#     """[AC6-003] Discrepancia entre la cantidad declarada y las personas identificadas."""
-#     with fases.setup():
-#         # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
-#         area = _crear_area("Comunicación Audiovisual")
-#         usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
-#         client = _cliente(usuario)
-#         # Paso 1 ya enviado con el bloque de las 08:10 de la fecha pedible.
-#         fecha = _fecha_base()
-#         _post_horario(client, fecha, [_bloque(fecha, "08:10")])
-#
-#     try:
-#         with fases.ejecucion():
-#             # Enviar el paso 2 con 3 personas y un solo acompañante (faltan).
-#             faltan = _post_datos(client, personas=3, acompanantes=[("Camila Rojas", "camila.rojas@uach.cl")])
-#             # Enviar el paso 2 con 1 persona y un acompañante (sobra).
-#             sobra = _post_datos(client, personas=1, acompanantes=[("Camila Rojas", "camila.rojas@uach.cl")])
-#             # Realizar `GET` a `/solicitar/?paso=3`.
-#             avance = client.get(_url("solicitar", paso=3))
-#
-#         with fases.verificacion():
-#             # Con faltantes, retorna `200 OK` con el error `"Declaraste 3 personas en sala, así que faltan los datos de 2 acompañante(s); tienes 1 completo(s)."`.
-#             assert faltan.status_code == 200
-#             assert ("Declaraste 3 personas en sala, así que faltan los datos de 2 acompañante(s); tienes 1 completo(s)."
-#                     in _errores(_dom(faltan)))
-#             # Con un acompañante de más, retorna `200 OK` sin avanzar
-#             assert sobra.status_code == 200
-#             # con un error que informa que sobran acompañantes.
-#             errores_sobra = _errores(_dom(sobra))
-#             assert any("sobra" in e.lower() for e in errores_sobra), errores_sobra
-#             # El paso 3 no es accesible: redirige con `302` a `/solicitar/?paso=2`.
-#             assert avance.status_code == 302
-#             assert avance["Location"] == "/solicitar/?paso=2"
-#     finally:
-#         with fases.teardown():
-#             # Cerrar sesión y limpiar cookies del cliente HTTP.
-#             client.logout()
-#             client.cookies.clear()
-#             # Eliminar el usuario y el área de prueba creados en base de datos.
-#             _eliminar(usuarios=[usuario], areas=[area])
+def test_ac6_003_discrepancia_entre_cantidad_e_identificados(fases):
+    """[AC6-003] Discrepancia entre la cantidad declarada y las personas identificadas."""
+    with fases.setup():
+        # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
+        area = _crear_area("Comunicación Audiovisual")
+        usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
+        client = _cliente(usuario)
+        # Paso 1 ya enviado con el bloque de las 08:10 de la fecha pedible.
+        fecha = _fecha_base()
+        _post_horario(client, fecha, [_bloque(fecha, "08:10")])
+
+    try:
+        with fases.ejecucion():
+            # Enviar el paso 2 con 3 personas y un solo acompañante (faltan).
+            faltan = _post_datos(client, personas=3, acompanantes=[("Camila Rojas", "camila.rojas@uach.cl")])
+            # Enviar el paso 2 con 1 persona y un acompañante (sobra).
+            sobra = _post_datos(client, personas=1, acompanantes=[("Camila Rojas", "camila.rojas@uach.cl")])
+            # Realizar `GET` a `/solicitar/?paso=3`.
+            avance = client.get(_url("solicitar", paso=3))
+
+        with fases.verificacion():
+            # Con faltantes, retorna `200 OK` con el error `"Declaraste 3 personas en sala, así que faltan los datos de 2 acompañante(s); tienes 1 completo(s)."`.
+            assert faltan.status_code == 200
+            assert ("Declaraste 3 personas en sala, así que faltan los datos de 2 acompañante(s); tienes 1 completo(s)."
+                    in _errores(_dom(faltan)))
+            # Con un acompañante de más, retorna `200 OK` sin avanzar
+            assert sobra.status_code == 200
+            # con un error que informa que sobran acompañantes.
+            errores_sobra = _errores(_dom(sobra))
+            assert any("sobra" in e.lower() for e in errores_sobra), errores_sobra
+            # El paso 3 no es accesible: redirige con `302` a `/solicitar/?paso=2`.
+            assert avance.status_code == 302
+            assert avance["Location"] == "/solicitar/?paso=2"
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            client.logout()
+            client.cookies.clear()
+            # Eliminar el usuario y el área de prueba creados en base de datos.
+            _eliminar(usuarios=[usuario], areas=[area])
 
 
 def test_ac6_004_datos_de_acompanante_incompletos_o_invalidos(fases):
@@ -2035,7 +1803,7 @@ def test_ac6_007_identificacion_disponible_para_el_validador(fases):
             # Enviar el paso 3 con `acepta_terminos=1`.
             _post_confirmacion(client)
             # Con el validador, realizar `GET` a `/validador/` y leer los datos del panel.
-            datos = _datos_panel(client_validador.get(reverse("panel_validador")))
+            datos = datos_json(client_validador.get(reverse("panel_validador")), "datos-panel")
 
         with fases.verificacion():
             solicitud = Solicitud.objects.get(solicitante=usuario)
@@ -2182,43 +1950,42 @@ def test_ac7_001_vista_mensual_por_defecto(fases):
             _eliminar(usuarios=[usuario], areas=[area])
 
 
-# Comentado: falla en CI contra main (ver auditoría QA). Descomentar al corregir.
-# def test_ac7_002_calendario_restringido_a_dias_habiles(fases):
-#     """[AC7-002] Calendario restringido a días hábiles."""
-#     with fases.setup():
-#         # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
-#         area = _crear_area("Comunicación Audiovisual")
-#         usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
-#         client = _cliente(usuario)
-#         # Primera fecha pedible y el sábado de esa misma semana con un bloque agregado solo para ese día (10:00 - 11:30).
-#         fecha = _fecha_base()
-#         sabado = fecha + timedelta(days=5)
-#         extra = Bloque.objects.create(dia=5, inicio=time(10, 0), termino=time(11, 30), fecha=sabado)
-#
-#     try:
-#         with fases.ejecucion():
-#             # Realizar `GET` al calendario del mes de la primera fecha pedible y al del mes del sábado.
-#             raices = [_calendario(client, fecha), _calendario(client, sabado)]
-#
-#         with fases.verificacion():
-#             for raiz in raices:
-#                 # Los encabezados de columna son exactamente `"Lun"`, `"Mar"`, `"Mié"`, `"Jue"` y `"Vie"`.
-#                 encabezados = [th.texto for th in raiz.primero("div", clase="calendario").buscar("th")
-#                                if "month" not in th.clases]
-#                 assert encabezados == ["Lun", "Mar", "Mié", "Jue", "Vie"]
-#                 # Ninguna celda de sábado o domingo es seleccionable.
-#                 for texto, td in _celdas(raiz).items():
-#                     if date.fromisoformat(texto).weekday() >= 5:
-#                         assert not _seleccionable(td), texto
-#     finally:
-#         with fases.teardown():
-#             # Cerrar sesión y limpiar cookies del cliente HTTP.
-#             client.logout()
-#             client.cookies.clear()
-#             # Eliminar el bloque del sábado.
-#             extra.delete()
-#             # Eliminar el usuario y el área de prueba creados en base de datos.
-#             _eliminar(usuarios=[usuario], areas=[area])
+def test_ac7_002_calendario_restringido_a_dias_habiles(fases):
+    """[AC7-002] Calendario restringido a días hábiles."""
+    with fases.setup():
+        # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
+        area = _crear_area("Comunicación Audiovisual")
+        usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
+        client = _cliente(usuario)
+        # Primera fecha pedible y el sábado de esa misma semana con un bloque agregado solo para ese día (10:00 - 11:30).
+        fecha = _fecha_base()
+        sabado = fecha + timedelta(days=5)
+        extra = Bloque.objects.create(dia=5, inicio=time(10, 0), termino=time(11, 30), fecha=sabado)
+
+    try:
+        with fases.ejecucion():
+            # Realizar `GET` al calendario del mes de la primera fecha pedible y al del mes del sábado.
+            raices = [_calendario(client, fecha), _calendario(client, sabado)]
+
+        with fases.verificacion():
+            for raiz in raices:
+                # Los encabezados de columna son exactamente `"Lun"`, `"Mar"`, `"Mié"`, `"Jue"` y `"Vie"`.
+                encabezados = [th.texto for th in raiz.primero("div", clase="calendario").buscar("th")
+                               if "month" not in th.clases]
+                assert encabezados == ["Lun", "Mar", "Mié", "Jue", "Vie"]
+                # Ninguna celda de sábado o domingo es seleccionable.
+                for texto, td in _celdas(raiz).items():
+                    if date.fromisoformat(texto).weekday() >= 5:
+                        assert not _seleccionable(td), texto
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            client.logout()
+            client.cookies.clear()
+            # Eliminar el bloque del sábado.
+            extra.delete()
+            # Eliminar el usuario y el área de prueba creados en base de datos.
+            _eliminar(usuarios=[usuario], areas=[area])
 
 
 def test_ac7_003_bloques_segun_area_o_rol(fases):
@@ -2248,66 +2015,65 @@ def test_ac7_003_bloques_segun_area_o_rol(fases):
             _eliminar(usuarios=[usuario], areas=[area_a, area_b])
 
 
-# Comentado: falla en CI contra main (ver auditoría QA). Descomentar al corregir.
-# def test_ac7_004_navegacion_entre_meses_dentro_de_limites(fases):
-#     """[AC7-004] Navegación entre meses dentro de los límites permitidos."""
-#     with fases.setup():
-#         # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella,
-#         area = _crear_area("Comunicación Audiovisual")
-#         usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
-#         # con sesión iniciada en un cliente HTTP que devuelve los errores internos como respuesta.
-#         client = _cliente(usuario)
-#         client.raise_request_exception = False
-#         # Límites de reserva: primera fecha pedible (`minima`) y último día pedible (`maxima`).
-#         minima, maxima = _limites()
-#         siguiente = _mes_siguiente(minima.year, minima.month)
-#         antes_de_minima = _mes_anterior(minima.year, minima.month)
-#         despues_de_maxima = _mes_siguiente(maxima.year, maxima.month)
-#
-#     try:
-#         with fases.ejecucion():
-#             # Realizar `GET` al paso 1 con el mes siguiente al de la primera fecha pedible.
-#             r_siguiente = client.get(_url("solicitar", year=siguiente[0], month=siguiente[1]))
-#             # Realizar `GET` con el mes anterior al de la primera fecha pedible y con el posterior al del máximo.
-#             r_antes = client.get(_url("solicitar", year=antes_de_minima[0], month=antes_de_minima[1]))
-#             r_despues = client.get(_url("solicitar", year=despues_de_maxima[0], month=despues_de_maxima[1]))
-#             # Realizar `GET` con parámetros inválidos: `month=13`, `month=0`, `month=abc` y `year=abc`.
-#             invalidos = {
-#                 "month=13": client.get(_url("solicitar", year=minima.year, month=13)),
-#                 "month=0": client.get(_url("solicitar", year=minima.year, month=0)),
-#                 "month=abc": client.get(_url("solicitar", year=minima.year, month="abc")),
-#                 "year=abc": client.get(_url("solicitar", year="abc", month=minima.month)),
-#             }
-#             # Realizar `GET` al calendario en el mes de la primera fecha pedible y en el del máximo.
-#             r_inicio = _calendario(client, minima)
-#             r_final = _calendario(client, maxima)
-#
-#         with fases.verificacion():
-#             # El mes siguiente se muestra en vista mensual (`"<Mes> <año>"`).
-#             assert r_siguiente.status_code == 200
-#             assert _mes_actual(_dom(r_siguiente)) == f"{MESES_TITULO[siguiente[1] - 1]} {siguiente[0]}"
-#             # Un mes anterior al período muestra el mes de la primera fecha pedible.
-#             assert _mes_actual(_dom(r_antes)) == f"{MESES_TITULO[minima.month - 1]} {minima.year}"
-#             # Un mes posterior al máximo muestra el mes del máximo.
-#             assert _mes_actual(_dom(r_despues)) == f"{MESES_TITULO[maxima.month - 1]} {maxima.year}"
-#             # Ningún parámetro inválido provoca un error interno: todos responden `200 OK` con el calendario.
-#             for nombre, response in invalidos.items():
-#                 assert response.status_code == 200, nombre
-#                 assert _mes_actual(_dom(response)) is not None, nombre
-#             # En el mes de la primera fecha pedible, `"Anterior"` está deshabilitado (`aria-disabled="true"`)
-#             assert r_inicio.primero("a", aria_label="Ir al mes anterior") is None
-#             assert r_inicio.primero("span", clase="deshabilitado", aria_disabled="true") is not None
-#             # y `"Siguiente"` es un enlace con `aria-label="Ir al mes siguiente"`.
-#             assert r_inicio.primero("a", aria_label="Ir al mes siguiente") is not None
-#             # En el mes del máximo, `"Siguiente"` está deshabilitado.
-#             assert r_final.primero("a", aria_label="Ir al mes siguiente") is None
-#     finally:
-#         with fases.teardown():
-#             # Cerrar sesión y limpiar cookies del cliente HTTP.
-#             client.logout()
-#             client.cookies.clear()
-#             # Eliminar el usuario y el área de prueba creados en base de datos.
-#             _eliminar(usuarios=[usuario], areas=[area])
+def test_ac7_004_navegacion_entre_meses_dentro_de_limites(fases):
+    """[AC7-004] Navegación entre meses dentro de los límites permitidos."""
+    with fases.setup():
+        # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella,
+        area = _crear_area("Comunicación Audiovisual")
+        usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
+        # con sesión iniciada en un cliente HTTP que devuelve los errores internos como respuesta.
+        client = _cliente(usuario)
+        client.raise_request_exception = False
+        # Límites de reserva: primera fecha pedible (`minima`) y último día pedible (`maxima`).
+        minima, maxima = _limites()
+        siguiente = _mes_siguiente(minima.year, minima.month)
+        antes_de_minima = _mes_anterior(minima.year, minima.month)
+        despues_de_maxima = _mes_siguiente(maxima.year, maxima.month)
+
+    try:
+        with fases.ejecucion():
+            # Realizar `GET` al paso 1 con el mes siguiente al de la primera fecha pedible.
+            r_siguiente = client.get(_url("solicitar", year=siguiente[0], month=siguiente[1]))
+            # Realizar `GET` con el mes anterior al de la primera fecha pedible y con el posterior al del máximo.
+            r_antes = client.get(_url("solicitar", year=antes_de_minima[0], month=antes_de_minima[1]))
+            r_despues = client.get(_url("solicitar", year=despues_de_maxima[0], month=despues_de_maxima[1]))
+            # Realizar `GET` con parámetros inválidos: `month=13`, `month=0`, `month=abc` y `year=abc`.
+            invalidos = {
+                "month=13": client.get(_url("solicitar", year=minima.year, month=13)),
+                "month=0": client.get(_url("solicitar", year=minima.year, month=0)),
+                "month=abc": client.get(_url("solicitar", year=minima.year, month="abc")),
+                "year=abc": client.get(_url("solicitar", year="abc", month=minima.month)),
+            }
+            # Realizar `GET` al calendario en el mes de la primera fecha pedible y en el del máximo.
+            r_inicio = _calendario(client, minima)
+            r_final = _calendario(client, maxima)
+
+        with fases.verificacion():
+            # El mes siguiente se muestra en vista mensual (`"<Mes> <año>"`).
+            assert r_siguiente.status_code == 200
+            assert _mes_actual(_dom(r_siguiente)) == f"{MESES_TITULO[siguiente[1] - 1]} {siguiente[0]}"
+            # Un mes anterior al período muestra el mes de la primera fecha pedible.
+            assert _mes_actual(_dom(r_antes)) == f"{MESES_TITULO[minima.month - 1]} {minima.year}"
+            # Un mes posterior al máximo muestra el mes del máximo.
+            assert _mes_actual(_dom(r_despues)) == f"{MESES_TITULO[maxima.month - 1]} {maxima.year}"
+            # Ningún parámetro inválido provoca un error interno: todos responden `200 OK` con el calendario.
+            for nombre, response in invalidos.items():
+                assert response.status_code == 200, nombre
+                assert _mes_actual(_dom(response)) is not None, nombre
+            # En el mes de la primera fecha pedible, `"Anterior"` está deshabilitado (`aria-disabled="true"`)
+            assert r_inicio.primero("a", aria_label="Ir al mes anterior") is None
+            assert r_inicio.primero("span", clase="deshabilitado", aria_disabled="true") is not None
+            # y `"Siguiente"` es un enlace con `aria-label="Ir al mes siguiente"`.
+            assert r_inicio.primero("a", aria_label="Ir al mes siguiente") is not None
+            # En el mes del máximo, `"Siguiente"` está deshabilitado.
+            assert r_final.primero("a", aria_label="Ir al mes siguiente") is None
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            client.logout()
+            client.cookies.clear()
+            # Eliminar el usuario y el área de prueba creados en base de datos.
+            _eliminar(usuarios=[usuario], areas=[area])
 
 
 def test_ac7_005_bloques_del_dia_y_su_estado(fases):
@@ -2351,7 +2117,7 @@ def test_ac7_005_bloques_del_dia_y_su_estado(fases):
             client.logout()
             client.cookies.clear()
             # Eliminar el bloqueo, las solicitudes, los usuarios y el área de prueba creados en base de datos.
-            _eliminar(usuarios=[usuario, otro], areas=[area], bloqueos=[bloqueo])
+            _eliminar(usuarios=[usuario, otro], areas=[area], otros=[bloqueo])
 
 
 def test_ac7_006_semantica_y_accesibilidad_del_calendario(fases):
@@ -2751,7 +2517,7 @@ def test_ac9_004_dia_bloqueado_por_la_oficina(fases):
             client.logout()
             client.cookies.clear()
             # Eliminar los bloqueos, el usuario y el área de prueba creados en base de datos.
-            _eliminar(usuarios=[usuario], areas=[area], bloqueos=[completo, parcial])
+            _eliminar(usuarios=[usuario], areas=[area], otros=[completo, parcial])
 
 
 def test_ac9_005_dias_fuera_del_periodo_permitido(fases):
@@ -2805,38 +2571,37 @@ def test_ac9_005_dias_fuera_del_periodo_permitido(fases):
             _eliminar(usuarios=[usuario], areas=[area])
 
 
-# Comentado: falla en CI contra main (ver auditoría QA). Descomentar al corregir.
-# def test_ac9_006_dia_con_bloques_libres_ya_pedidos_por_el_usuario(fases):
-#     """[AC9-006] Día cuyos bloques libres ya fueron pedidos por el mismo usuario."""
-#     with fases.setup():
-#         # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
-#         area = _crear_area("Comunicación Audiovisual")
-#         usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
-#         client = _cliente(usuario)
-#         # El solicitante ya tiene pendientes los seis bloques de la primera fecha pedible.
-#         fecha = _fecha_base()
-#         _solicitud_directa(usuario, area, fecha, _bloques_del_dia(fecha))
-#
-#     try:
-#         with fases.ejecucion():
-#             # Realizar `GET` al calendario del mes de la fecha y leer su celda.
-#             celda = _celdas(_calendario(client, fecha)).get(fecha.isoformat())
-#             # Consultar los bloques de esa fecha.
-#             tarjetas = _tarjetas_bloques(_dom(client.get(_url("bloques_dia", fecha=fecha.isoformat(), paso=1))))
-#
-#         with fases.verificacion():
-#             # Todos los bloques del día aparecen sin poder elegirse (casillas `disabled`).
-#             assert len(tarjetas) == 6
-#             assert all("disabled" in t["casilla"].attrs for t in tarjetas.values())
-#             # La celda del día no es seleccionable.
-#             assert celda is not None and not _seleccionable(celda)
-#     finally:
-#         with fases.teardown():
-#             # Cerrar sesión y limpiar cookies del cliente HTTP.
-#             client.logout()
-#             client.cookies.clear()
-#             # Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
-#             _eliminar(usuarios=[usuario], areas=[area])
+def test_ac9_006_dia_con_bloques_libres_ya_pedidos_por_el_usuario(fases):
+    """[AC9-006] Día cuyos bloques libres ya fueron pedidos por el mismo usuario."""
+    with fases.setup():
+        # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
+        area = _crear_area("Comunicación Audiovisual")
+        usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
+        client = _cliente(usuario)
+        # El solicitante ya tiene pendientes los seis bloques de la primera fecha pedible.
+        fecha = _fecha_base()
+        _solicitud_directa(usuario, area, fecha, _bloques_del_dia(fecha))
+
+    try:
+        with fases.ejecucion():
+            # Realizar `GET` al calendario del mes de la fecha y leer su celda.
+            celda = _celdas(_calendario(client, fecha)).get(fecha.isoformat())
+            # Consultar los bloques de esa fecha.
+            tarjetas = _tarjetas_bloques(_dom(client.get(_url("bloques_dia", fecha=fecha.isoformat(), paso=1))))
+
+        with fases.verificacion():
+            # Todos los bloques del día aparecen sin poder elegirse (casillas `disabled`).
+            assert len(tarjetas) == 6
+            assert all("disabled" in t["casilla"].attrs for t in tarjetas.values())
+            # La celda del día no es seleccionable.
+            assert celda is not None and not _seleccionable(celda)
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            client.logout()
+            client.cookies.clear()
+            # Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
+            _eliminar(usuarios=[usuario], areas=[area])
 
 
 def test_ac9_007_cambios_de_jornada_reflejados(fases):
@@ -3050,42 +2815,41 @@ def test_ac10_003_envio_con_los_terminos_aceptados(fases):
             _eliminar(usuarios=[usuario], areas=[area])
 
 
-# Comentado: falla en CI contra main (ver auditoría QA). Descomentar al corregir.
-# def test_ac10_004_interpretacion_estricta_de_la_aceptacion(fases):
-#     """[AC10-004] Interpretación estricta de la aceptación."""
-#     with fases.setup():
-#         # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
-#         area = _crear_area("Comunicación Audiovisual")
-#         usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
-#         client = _cliente(usuario)
-#         # Valores manipulados de la casilla, cada uno con un bloque distinto de la fecha pedible: `""` (08:10), `"0"` (09:40) y `"false"` (11:10).
-#         fecha = _fecha_base()
-#         casos = {"": "08:10", "0": "09:40", "false": "11:10"}
-#
-#     try:
-#         with fases.ejecucion():
-#             respuestas = {}
-#             for valor, hora in casos.items():
-#                 # Dejar el asistente en el paso 3 con el bloque del caso
-#                 _preparar_confirmacion(client, fecha, [_bloque(fecha, hora)])
-#                 # y enviar el paso 3 con `acepta_terminos=<valor>`.
-#                 respuestas[valor] = _post_confirmacion(client, acepta=valor)
-#
-#         with fases.verificacion():
-#             for valor, response in respuestas.items():
-#                 # Ningún valor redirige a la confirmación
-#                 assert response.status_code == 200, repr(valor)
-#                 # y todos muestran `"Tienes que aceptar los términos y condiciones para enviar la solicitud."`.
-#                 assert "Tienes que aceptar los términos y condiciones para enviar la solicitud." in _errores(_dom(response)), repr(valor)
-#             # No se registra ninguna solicitud del usuario.
-#             assert not Solicitud.objects.filter(solicitante=usuario).exists()
-#     finally:
-#         with fases.teardown():
-#             # Cerrar sesión y limpiar cookies del cliente HTTP.
-#             client.logout()
-#             client.cookies.clear()
-#             # Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
-#             _eliminar(usuarios=[usuario], areas=[area])
+def test_ac10_004_interpretacion_estricta_de_la_aceptacion(fases):
+    """[AC10-004] Interpretación estricta de la aceptación."""
+    with fases.setup():
+        # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
+        area = _crear_area("Comunicación Audiovisual")
+        usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
+        client = _cliente(usuario)
+        # Valores manipulados de la casilla, cada uno con un bloque distinto de la fecha pedible: `""` (08:10), `"0"` (09:40) y `"false"` (11:10).
+        fecha = _fecha_base()
+        casos = {"": "08:10", "0": "09:40", "false": "11:10"}
+
+    try:
+        with fases.ejecucion():
+            respuestas = {}
+            for valor, hora in casos.items():
+                # Dejar el asistente en el paso 3 con el bloque del caso
+                _preparar_confirmacion(client, fecha, [_bloque(fecha, hora)])
+                # y enviar el paso 3 con `acepta_terminos=<valor>`.
+                respuestas[valor] = _post_confirmacion(client, acepta=valor)
+
+        with fases.verificacion():
+            for valor, response in respuestas.items():
+                # Ningún valor redirige a la confirmación
+                assert response.status_code == 200, repr(valor)
+                # y todos muestran `"Tienes que aceptar los términos y condiciones para enviar la solicitud."`.
+                assert "Tienes que aceptar los términos y condiciones para enviar la solicitud." in _errores(_dom(response)), repr(valor)
+            # No se registra ninguna solicitud del usuario.
+            assert not Solicitud.objects.filter(solicitante=usuario).exists()
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            client.logout()
+            client.cookies.clear()
+            # Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
+            _eliminar(usuarios=[usuario], areas=[area])
 
 
 def test_ac10_005_terminos_actualizados_por_administracion(fases):
@@ -3128,46 +2892,45 @@ def test_ac10_005_terminos_actualizados_por_administracion(fases):
             _eliminar(usuarios=[usuario], areas=[area])
 
 
-# Comentado: falla en CI contra main (ver auditoría QA). Descomentar al corregir.
-# def test_ac10_006_terminos_sin_contenido_configurado(fases):
-#     """[AC10-006] Términos sin contenido configurado."""
-#     with fases.setup():
-#         # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
-#         area = _crear_area("Comunicación Audiovisual")
-#         usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
-#         client = _cliente(usuario)
-#         # Asistente en el paso 3 con el bloque de las 08:10 de la fecha pedible.
-#         fecha = _fecha_base()
-#         _preparar_confirmacion(client, fecha, [_bloque(fecha, "08:10")])
-#         # La administración dejó vacío el texto de los términos (originales guardados para restaurarlos).
-#         parametros = Parametros.cargar()
-#         originales = parametros.terminos
-#         parametros.terminos = ""
-#         parametros.save()
-#
-#     try:
-#         with fases.ejecucion():
-#             # Realizar `GET` a `/solicitar/?paso=3`.
-#             raiz = _dom(client.get(_url("solicitar", paso=3)))
-#             # Enviar el paso 3 con `acepta_terminos=1`.
-#             envio = _post_confirmacion(client)
-#
-#         with fases.verificacion():
-#             # El paso 3 no ofrece la casilla para aceptar términos vacíos.
-#             assert raiz.primero("input", name="acepta_terminos") is None
-#             # El envío no registra la solicitud.
-#             assert envio.status_code != 302 or "/solicitar/enviada/" not in envio["Location"]
-#             assert not Solicitud.objects.filter(solicitante=usuario).exists()
-#     finally:
-#         with fases.teardown():
-#             # Restaurar los términos originales.
-#             parametros.terminos = originales
-#             parametros.save()
-#             # Cerrar sesión y limpiar cookies del cliente HTTP.
-#             client.logout()
-#             client.cookies.clear()
-#             # Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
-#             _eliminar(usuarios=[usuario], areas=[area])
+def test_ac10_006_terminos_sin_contenido_configurado(fases):
+    """[AC10-006] Términos sin contenido configurado."""
+    with fases.setup():
+        # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
+        area = _crear_area("Comunicación Audiovisual")
+        usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
+        client = _cliente(usuario)
+        # Asistente en el paso 3 con el bloque de las 08:10 de la fecha pedible.
+        fecha = _fecha_base()
+        _preparar_confirmacion(client, fecha, [_bloque(fecha, "08:10")])
+        # La administración dejó vacío el texto de los términos (originales guardados para restaurarlos).
+        parametros = Parametros.cargar()
+        originales = parametros.terminos
+        parametros.terminos = ""
+        parametros.save()
+
+    try:
+        with fases.ejecucion():
+            # Realizar `GET` a `/solicitar/?paso=3`.
+            raiz = _dom(client.get(_url("solicitar", paso=3)))
+            # Enviar el paso 3 con `acepta_terminos=1`.
+            envio = _post_confirmacion(client)
+
+        with fases.verificacion():
+            # El paso 3 no ofrece la casilla para aceptar términos vacíos.
+            assert raiz.primero("input", name="acepta_terminos") is None
+            # El envío no registra la solicitud.
+            assert envio.status_code != 302 or "/solicitar/enviada/" not in envio["Location"]
+            assert not Solicitud.objects.filter(solicitante=usuario).exists()
+    finally:
+        with fases.teardown():
+            # Restaurar los términos originales.
+            parametros.terminos = originales
+            parametros.save()
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            client.logout()
+            client.cookies.clear()
+            # Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
+            _eliminar(usuarios=[usuario], areas=[area])
 
 
 def test_ac10_007_evidencia_de_la_aceptacion(fases):
