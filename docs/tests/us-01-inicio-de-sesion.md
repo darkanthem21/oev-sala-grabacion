@@ -110,8 +110,6 @@
     - Sano
 7. **Observación QA (Comentario):**
     - Sin hallazgos en el código: el formulario cumple AC1 desde `45106e9` y sus métricas se mantienen estables. No requiere acción.
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 >
@@ -170,8 +168,6 @@
     - Sano
 7. **Observación QA (Comentario):**
     - Sin hallazgos en el código: el formulario declara el contrato HTMX y el token CSRF, y el servidor rechaza con 403 los POST sin token válido. No requiere acción.
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > Eleva el contrato de envío a prueba activa de seguridad, verificando en tiempo de ejecución el rechazo por `CsrfViewMiddleware` ante tokens ausentes o manipulados.
@@ -227,8 +223,6 @@
     - Causa: en `src/oev/urls.py` la ruta `login/` usa `RedirectView.as_view(pattern_name="login_solicitante", permanent=True)`, y `RedirectView` descarta la query string por defecto (`query_string=False`).
     - Corrección: agregar `query_string=True`, como ya hace la ruta `admin/login/` en el mismo archivo. Sin query string la redirección sigue siendo `/solicitante/entrar/`, así que el caso sin `next` no cambia.
     - Impacto: enlaces antiguos o marcadores con `/login/?next=...` pierden el destino. No abre una redirección abierta, porque `entrar` ya valida `next` con `url_has_allowed_host_and_scheme`.
-8. **Etiquetas:**
-    - !sin_passed
 
 #### Notas:
 > Fiscaliza que la redirección heredada desde `/login/` no descarte la query string `?next=` al transferir hacia `/solicitante/entrar/`.
@@ -312,8 +306,6 @@
     - Sano
 7. **Observación QA (Comentario):**
     - Sin hallazgos en el código: la contraseña se renderiza con `type="password"` y sin `value` desde `283a6c6`. No requiere acción.
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > Happy Path del criterio AC2: garantiza el enmascaramiento nativo del navegador desde el renderizado inicial del servidor.
@@ -355,8 +347,6 @@
     - Sano
 7. **Observación QA (Comentario):**
     - Sin hallazgos en el código: el control «Ver contraseña» vive solo en Alpine (`x-data`/`x-model`, sin `name`) y nunca viaja al servidor. No requiere acción.
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > Verifica que la opción de mostrar contraseña sea estrictamente del lado del cliente (Alpine.js) y no forme parte del payload HTTP.
@@ -442,8 +432,6 @@
     - Si htmx no llega a ejecutarse (JS bloqueado, política CSP, error al servir el estático o un envío antes de que cargue), el navegador envía el formulario de forma nativa por GET y la contraseña queda en la URL: historial del navegador, logs de acceso de gunicorn o del proxy y cabecera `Referer`.
     - Corrección: agregar `method="post"` al `<form>`. Con htmx activo, `hx-post` sigue mandando, así que el flujo actual no cambia.
     - Opcional: para que el ingreso también funcione sin JS, que `entrar` responda `302` al destino cuando la petición no trae la cabecera `HX-Request`, en vez de `204` con `HX-Redirect`.
-8. **Etiquetas:**
-    - !sin_passed
 
 #### Notas:
 > Garantiza que las credenciales no puedan autenticarse ni exponerse a través de parámetros GET en la URL. Hallazgo esperado: `<form id="ingreso">` no declara `method`, así que sin JavaScript el navegador lo enviaría por GET (valor por defecto) con la contraseña en la URL.
@@ -1481,8 +1469,6 @@
     - Consecuencias: (1) se pueden probar contraseñas sin límite usando el correo con espacios; (2) una cuenta bloqueada entra con la clave correcta y el correo con espacios, y ese ingreso además reinicia `intentos_fallidos` y `bloqueado_hasta`. En este test solo 3 de las 5 variantes suman fallos, por eso la cuenta nunca llega a bloquearse.
     - Corrección: buscar la cuenta con el mismo valor que usa el formulario. Llamar primero a `form.is_valid()` y usar `form.cleaned_data.get("username", "")` (ya recortado y normalizado) en el `filter(email__iexact=...)`. `cleaned_data` conserva el correo aunque la clave sea incorrecta. Así el conteo, la revisión del bloqueo y la autenticación usan siempre el mismo correo, y la clave se sigue revisando antes de responder.
     - Al corregir, el caso AC3-003 (normalización al ingresar con éxito) debe seguir pasando.
-8. **Etiquetas:**
-    - !sin_passed
 
 #### Notas:
 > Caso crítico de fiscalización de seguridad. Variantes: `"solicitante@uach.cl"`, `"SOLICITANTE@UACH.CL"`, `"Solicitante@Uach.Cl"`, `"  solicitante@uach.cl  "` y `"  SOLICITANTE@uach.cl "`. Hallazgo esperado: `entrar` busca la cuenta con `email__iexact` sobre el correo sin recortar, mientras `AuthenticationForm` sí lo recorta; con espacios laterales los fallos no se cuentan y un bloqueo vigente no se revisa.
@@ -1603,8 +1589,6 @@
     - Sano
 7. **Observación QA (Comentario):**
     - Sin hallazgos en el código: el enlace «¿Olvidaste tu contraseña?» lleva a `/clave/` sin sesión. No requiere acción.
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > Happy Path de descubribilidad del flujo de recuperación desde la pantalla de inicio de sesión.
@@ -1650,8 +1634,6 @@
     - Sano
 7. **Observación QA (Comentario):**
     - Sin hallazgos en el código: `/clave/` muestra el formulario completo, con CSRF, campo de correo, botón y enlace de regreso. No requiere acción.
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > Comprueba la estructura completa y navegabilidad de `personas/clave_pedir.html`. El botón no declara `type`, así que su valor por defecto es `submit`.
@@ -1766,8 +1748,6 @@
     - Sano
 7. **Observación QA (Comentario):**
     - Sin hallazgos en el código: el servidor rechaza correos vacíos o mal formados sin enviar correo ni fallar. No requiere acción.
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > Verifica validación de formulario en el servidor al omitir controles HTML5 del navegador. Entradas: `""`, `"   "`, `"no-es-correo"`, `"usuario@"` y `"@uach.cl"`.

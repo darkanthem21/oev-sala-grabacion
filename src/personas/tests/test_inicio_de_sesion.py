@@ -18,6 +18,7 @@ from django.utils.http import urlsafe_base64_encode
 
 from configuracion.models import Parametros
 from personas.models import Area, Rol, Usuario
+from utiles_pruebas import crear_usuario
 
 pytestmark = [pytest.mark.django_db, pytest.mark.us01]
 
@@ -88,14 +89,6 @@ def _extraer_estructura(html):
         for attrs, texto in RE_TITULO.findall(html)
     ]
     return {"parrafos": parrafos, "formularios": formularios, "enlaces": enlaces, "titulos": titulos}
-
-
-def _crear_usuario(correo, clave, roles=(), areas=(), **campos):
-    """Cuenta de prueba con sus roles (grupos) y áreas."""
-    usuario = Usuario.objects.create_user(email=correo, password=clave, **campos)
-    usuario.groups.add(*Group.objects.filter(name__in=roles))
-    usuario.areas.add(*areas)
-    return usuario
 
 
 def _formulario(estructura, id_formulario="ingreso"):
@@ -282,87 +275,86 @@ def test_ac1_002_contrato_envio_y_proteccion_csrf(fases):
             usuario.delete()
 
 
-# Comentado: falla en CI contra main (ver auditoría QA). Descomentar al corregir.
-# def test_ac1_003_redireccion_login_heredado_con_next(fases):
-#     """[AC1-003] Redirección desde /login/ hacia /solicitante/entrar/ preservando ?next=."""
-#     with fases.setup():
-#         # Cliente HTTP (`client`)
-#         client = Client()
-#         # sin sesión autenticada.
-#         client.cookies.clear()
-#
-#         # Ruta heredada de inicio de sesión `/login/`.
-#         url_login_heredado = "/login/"
-#         # Ruta de destino interna de prueba `/solicitar/mis-solicitudes/` resuelta dinámicamente.
-#         destino_next = reverse("mis_solicitudes")
-#
-#     try:
-#         with fases.ejecucion():
-#             # Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
-#             url_entrar = reverse("login_solicitante")
-#             # Realizar una petición `GET` a `/login/` sin seguir redirecciones.
-#             resp_login = client.get(url_login_heredado)
-#
-#             # Realizar una petición `GET` directa a `/solicitante/entrar/?next=/solicitar/mis-solicitudes/`
-#             resp_directo_next = client.get(f"{url_entrar}?next={destino_next}")
-#             # y parsear la estructura HTML del formulario directo.
-#             estructura_directo = _extraer_estructura(resp_directo_next.content.decode("utf-8"))
-#
-#             # Realizar una petición `GET` a `/login/?next=/solicitar/mis-solicitudes/` siguiendo redirecciones (`follow=True`)
-#             resp_login_next = client.get(f"{url_login_heredado}?next={destino_next}", follow=True)
-#             # y parsear la estructura HTML del formulario redirigido.
-#             estructura_heredado = _extraer_estructura(resp_login_next.content.decode("utf-8"))
-#
-#         with fases.verificacion():
-#             # `GET /login/` retorna redirección (`301` o `302`)
-#             assert resp_login.status_code in (301, 302)
-#             # cuya cabecera `Location` apunta a `/solicitante/entrar/`.
-#             assert resp_login["Location"] == "/solicitante/entrar/"
-#
-#             # `GET /solicitante/entrar/?next=/solicitar/mis-solicitudes/` retorna código HTTP `200 OK`.
-#             assert resp_directo_next.status_code == 200
-#             # Existe el formulario de ingreso (`<form id="ingreso"...>`) en la vista directa.
-#             form_directo = next(
-#                 (f for f in estructura_directo["formularios"] if f["attrs"].get("id") == "ingreso"),
-#                 None,
-#             )
-#             assert form_directo is not None
-#             # Incluye `<input name="next">` dentro del formulario directo
-#             input_next_directo = next(
-#                 (inp for inp in form_directo["inputs"] if inp.get("name") == "next"),
-#                 None,
-#             )
-#             assert input_next_directo is not None
-#             # con `type="hidden"` en el formulario directo
-#             assert input_next_directo.get("type") == "hidden"
-#             # y `value="/solicitar/mis-solicitudes/"` en el formulario directo.
-#             assert input_next_directo.get("value") == "/solicitar/mis-solicitudes/"
-#
-#             # `GET /login/?next=/solicitar/mis-solicitudes/` retorna código HTTP `200 OK` tras seguir redirecciones.
-#             assert resp_login_next.status_code == 200
-#             # Existe una cadena de redirección desde `/login/` hacia `/solicitante/entrar/`.
-#             assert resp_login_next.redirect_chain, "Se esperaba redirección desde /login/."
-#             assert resp_login_next.redirect_chain[-1][0].startswith("/solicitante/entrar/")
-#             # Existe el formulario de ingreso (`<form id="ingreso"...>`) tras la redirección.
-#             form_heredado = next(
-#                 (f for f in estructura_heredado["formularios"] if f["attrs"].get("id") == "ingreso"),
-#                 None,
-#             )
-#             assert form_heredado is not None
-#             # Incluye `<input name="next">` preservado tras la redirección
-#             input_next_heredado = next(
-#                 (inp for inp in form_heredado["inputs"] if inp.get("name") == "next"),
-#                 None,
-#             )
-#             assert input_next_heredado is not None, "La redirección desde /login/ perdió el parámetro ?next=."
-#             # con `type="hidden"` en el formulario redirigido
-#             assert input_next_heredado.get("type") == "hidden"
-#             # y `value="/solicitar/mis-solicitudes/"` en el formulario redirigido.
-#             assert input_next_heredado.get("value") == "/solicitar/mis-solicitudes/"
-#     finally:
-#         with fases.teardown():
-#             # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
-#             client.cookies.clear()
+def test_ac1_003_redireccion_login_heredado_con_next(fases):
+    """[AC1-003] Redirección desde /login/ hacia /solicitante/entrar/ preservando ?next=."""
+    with fases.setup():
+        # Cliente HTTP (`client`)
+        client = Client()
+        # sin sesión autenticada.
+        client.cookies.clear()
+
+        # Ruta heredada de inicio de sesión `/login/`.
+        url_login_heredado = "/login/"
+        # Ruta de destino interna de prueba `/solicitar/mis-solicitudes/` resuelta dinámicamente.
+        destino_next = reverse("mis_solicitudes")
+
+    try:
+        with fases.ejecucion():
+            # Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+            url_entrar = reverse("login_solicitante")
+            # Realizar una petición `GET` a `/login/` sin seguir redirecciones.
+            resp_login = client.get(url_login_heredado)
+
+            # Realizar una petición `GET` directa a `/solicitante/entrar/?next=/solicitar/mis-solicitudes/`
+            resp_directo_next = client.get(f"{url_entrar}?next={destino_next}")
+            # y parsear la estructura HTML del formulario directo.
+            estructura_directo = _extraer_estructura(resp_directo_next.content.decode("utf-8"))
+
+            # Realizar una petición `GET` a `/login/?next=/solicitar/mis-solicitudes/` siguiendo redirecciones (`follow=True`)
+            resp_login_next = client.get(f"{url_login_heredado}?next={destino_next}", follow=True)
+            # y parsear la estructura HTML del formulario redirigido.
+            estructura_heredado = _extraer_estructura(resp_login_next.content.decode("utf-8"))
+
+        with fases.verificacion():
+            # `GET /login/` retorna redirección (`301` o `302`)
+            assert resp_login.status_code in (301, 302)
+            # cuya cabecera `Location` apunta a `/solicitante/entrar/`.
+            assert resp_login["Location"] == "/solicitante/entrar/"
+
+            # `GET /solicitante/entrar/?next=/solicitar/mis-solicitudes/` retorna código HTTP `200 OK`.
+            assert resp_directo_next.status_code == 200
+            # Existe el formulario de ingreso (`<form id="ingreso"...>`) en la vista directa.
+            form_directo = next(
+                (f for f in estructura_directo["formularios"] if f["attrs"].get("id") == "ingreso"),
+                None,
+            )
+            assert form_directo is not None
+            # Incluye `<input name="next">` dentro del formulario directo
+            input_next_directo = next(
+                (inp for inp in form_directo["inputs"] if inp.get("name") == "next"),
+                None,
+            )
+            assert input_next_directo is not None
+            # con `type="hidden"` en el formulario directo
+            assert input_next_directo.get("type") == "hidden"
+            # y `value="/solicitar/mis-solicitudes/"` en el formulario directo.
+            assert input_next_directo.get("value") == "/solicitar/mis-solicitudes/"
+
+            # `GET /login/?next=/solicitar/mis-solicitudes/` retorna código HTTP `200 OK` tras seguir redirecciones.
+            assert resp_login_next.status_code == 200
+            # Existe una cadena de redirección desde `/login/` hacia `/solicitante/entrar/`.
+            assert resp_login_next.redirect_chain, "Se esperaba redirección desde /login/."
+            assert resp_login_next.redirect_chain[-1][0].startswith("/solicitante/entrar/")
+            # Existe el formulario de ingreso (`<form id="ingreso"...>`) tras la redirección.
+            form_heredado = next(
+                (f for f in estructura_heredado["formularios"] if f["attrs"].get("id") == "ingreso"),
+                None,
+            )
+            assert form_heredado is not None
+            # Incluye `<input name="next">` preservado tras la redirección
+            input_next_heredado = next(
+                (inp for inp in form_heredado["inputs"] if inp.get("name") == "next"),
+                None,
+            )
+            assert input_next_heredado is not None, "La redirección desde /login/ perdió el parámetro ?next=."
+            # con `type="hidden"` en el formulario redirigido
+            assert input_next_heredado.get("type") == "hidden"
+            # y `value="/solicitar/mis-solicitudes/"` en el formulario redirigido.
+            assert input_next_heredado.get("value") == "/solicitar/mis-solicitudes/"
+    finally:
+        with fases.teardown():
+            # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+            client.cookies.clear()
 
 
 def test_ac1_004_conservacion_correo_y_foco_tras_error(fases):
@@ -528,7 +520,7 @@ def test_ac2_003_no_exposicion_contrasena_tras_error(fases):
         # sin sesión autenticada.
         client.cookies.clear()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
         # Contraseñas erróneas de prueba: estándar, con acentos y símbolos, y extensa de 128 caracteres.
         claves = ["ClaveErronea#2026", "Ñandú$%&/()=¿?¡!@<>", ("ClaveExtensa#2026" * 8)[:128]]
 
@@ -568,47 +560,46 @@ def test_ac2_003_no_exposicion_contrasena_tras_error(fases):
             usuario.delete()
 
 
-# Comentado: falla en CI contra main (ver auditoría QA). Descomentar al corregir.
-# def test_ac2_004_proteccion_credenciales_envio_post(fases):
-#     """[AC2-004] Las credenciales no se autentican ni se exponen por parámetros GET en la URL."""
-#     with fases.setup():
-#         # Cliente HTTP (`client`)
-#         client = Client()
-#         # sin sesión autenticada.
-#         client.cookies.clear()
-#         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveSegura123"`) con rol `Solicitante`.
-#         usuario = _crear_usuario("solicitante@uach.cl", "ClaveSegura123", roles=[Rol.SOLICITANTE])
-#
-#     try:
-#         with fases.ejecucion():
-#             # Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
-#             url = reverse("login_solicitante")
-#             # Enviar `GET` a `/solicitante/entrar/?username=solicitante@uach.cl&password=ClaveSegura123`
-#             response = client.get(url, {"username": "solicitante@uach.cl", "password": "ClaveSegura123"})
-#             # y parsear la estructura HTML del formulario.
-#             estructura = _extraer_estructura(response.content.decode("utf-8"))
-#
-#         with fases.verificacion():
-#             # La respuesta retorna código HTTP `200 OK` mostrando el formulario de ingreso
-#             assert response.status_code == 200
-#             form = _formulario(estructura)
-#             assert form is not None
-#             # sin cabecera `HX-Redirect`.
-#             assert not response.has_header("HX-Redirect")
-#             # No se crea sesión autenticada (`"_auth_user_id"` ausente en `client.session`).
-#             assert "_auth_user_id" not in client.session
-#             # La contraseña enviada por query string no se refleja en el HTML renderizado.
-#             assert "ClaveSegura123" not in response.content.decode("utf-8")
-#             # El formulario envía las credenciales por POST/HTMX (`hx-post="/solicitante/entrar/"`)
-#             assert form["attrs"].get("hx-post") == "/solicitante/entrar/"
-#             # y declara `method="post"`, para que sin JavaScript la contraseña no viaje en la URL.
-#             assert form["attrs"].get("method", "get").lower() == "post"
-#     finally:
-#         with fases.teardown():
-#             # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
-#             client.cookies.clear()
-#             # Eliminar el usuario de prueba creado en base de datos.
-#             usuario.delete()
+def test_ac2_004_proteccion_credenciales_envio_post(fases):
+    """[AC2-004] Las credenciales no se autentican ni se exponen por parámetros GET en la URL."""
+    with fases.setup():
+        # Cliente HTTP (`client`)
+        client = Client()
+        # sin sesión autenticada.
+        client.cookies.clear()
+        # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveSegura123"`) con rol `Solicitante`.
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveSegura123", roles=[Rol.SOLICITANTE])
+
+    try:
+        with fases.ejecucion():
+            # Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+            url = reverse("login_solicitante")
+            # Enviar `GET` a `/solicitante/entrar/?username=solicitante@uach.cl&password=ClaveSegura123`
+            response = client.get(url, {"username": "solicitante@uach.cl", "password": "ClaveSegura123"})
+            # y parsear la estructura HTML del formulario.
+            estructura = _extraer_estructura(response.content.decode("utf-8"))
+
+        with fases.verificacion():
+            # La respuesta retorna código HTTP `200 OK` mostrando el formulario de ingreso
+            assert response.status_code == 200
+            form = _formulario(estructura)
+            assert form is not None
+            # sin cabecera `HX-Redirect`.
+            assert not response.has_header("HX-Redirect")
+            # No se crea sesión autenticada (`"_auth_user_id"` ausente en `client.session`).
+            assert "_auth_user_id" not in client.session
+            # La contraseña enviada por query string no se refleja en el HTML renderizado.
+            assert "ClaveSegura123" not in response.content.decode("utf-8")
+            # El formulario envía las credenciales por POST/HTMX (`hx-post="/solicitante/entrar/"`)
+            assert form["attrs"].get("hx-post") == "/solicitante/entrar/"
+            # y declara `method="post"`, para que sin JavaScript la contraseña no viaje en la URL.
+            assert form["attrs"].get("method", "get").lower() == "post"
+    finally:
+        with fases.teardown():
+            # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+            client.cookies.clear()
+            # Eliminar el usuario de prueba creado en base de datos.
+            usuario.delete()
 
 
 def test_ac3_001_inicio_sesion_exitoso_redireccion_panel(fases):
@@ -621,7 +612,7 @@ def test_ac3_001_inicio_sesion_exitoso_redireccion_panel(fases):
         # Área académica activa (`"Informática"`).
         area = Area.objects.create(nombre="Informática", activa=True)
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveValida123"`) con rol `Solicitante` asociado al área activa.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveValida123", roles=[Rol.SOLICITANTE], areas=[area])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveValida123", roles=[Rol.SOLICITANTE], areas=[area])
 
     try:
         with fases.ejecucion():
@@ -662,7 +653,7 @@ def test_ac3_002_persistencia_sesion_y_cierre_efectivo(fases):
         # Área académica activa (`"Informática"`).
         area = Area.objects.create(nombre="Informática", activa=True)
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveValida123"`) con rol `Solicitante` asociado al área activa.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveValida123", roles=[Rol.SOLICITANTE], areas=[area])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveValida123", roles=[Rol.SOLICITANTE], areas=[area])
 
     try:
         with fases.ejecucion():
@@ -707,7 +698,7 @@ def test_ac3_003_normalizacion_correo_al_autenticar(fases):
         # sin sesión autenticada.
         client.cookies.clear()
         # Usuario registrado activo (`docente.prueba@uach.cl`, clave `"ClaveValida123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("docente.prueba@uach.cl", "ClaveValida123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("docente.prueba@uach.cl", clave="ClaveValida123", roles=[Rol.SOLICITANTE])
         # Variantes del correo: mayúsculas totales, capitalización mixta y espacios laterales.
         variantes = [
             "DOCENTE.PRUEBA@UACH.CL",
@@ -756,7 +747,7 @@ def test_ac3_004_redireccion_post_login_con_next_valido(fases):
         # sin sesión autenticada.
         client.cookies.clear()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveValida123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveValida123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveValida123", roles=[Rol.SOLICITANTE])
 
     try:
         with fases.ejecucion():
@@ -815,7 +806,7 @@ def test_ac3_005_proteccion_contra_redireccion_abierta(fases):
         # sin sesión autenticada.
         client.cookies.clear()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveValida123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveValida123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveValida123", roles=[Rol.SOLICITANTE])
         # Valores maliciosos para `next`: URL externa https, URL externa http, URL relativa al protocolo y esquema `javascript:`.
         valores_maliciosos = [
             "https://sitio-malicioso.example/phishing",
@@ -861,9 +852,9 @@ def test_ac3_006_acceso_login_con_sesion_activa(fases):
         # Área académica activa (`"Informática"`).
         area = Area.objects.create(nombre="Informática", activa=True)
         # Usuario A activo con rol `Solicitante` y el área activa (`solicitante@uach.cl`).
-        usuario_a = _crear_usuario("solicitante@uach.cl", "ClaveValida123", roles=[Rol.SOLICITANTE], areas=[area])
+        usuario_a = crear_usuario("solicitante@uach.cl", clave="ClaveValida123", roles=[Rol.SOLICITANTE], areas=[area])
         # Usuario B activo solo con rol `Validador` (`validador@uach.cl`).
-        usuario_b = _crear_usuario("validador@uach.cl", "ClaveValida123", roles=[Rol.VALIDADOR])
+        usuario_b = crear_usuario("validador@uach.cl", clave="ClaveValida123", roles=[Rol.VALIDADOR])
 
     try:
         with fases.ejecucion():
@@ -920,13 +911,13 @@ def test_ac3_007_redireccion_coherente_multiples_roles(fases):
         # sin sesión autenticada.
         client.cookies.clear()
         # Usuario multi-rol activo (`multirol@uach.cl`, clave `"ClaveValida123"`) con roles `Administrador`, `Validador` y `Solicitante`.
-        multirol = _crear_usuario(
-            "multirol@uach.cl", "ClaveValida123", roles=[Rol.ADMINISTRADOR, Rol.VALIDADOR, Rol.SOLICITANTE],
+        multirol = crear_usuario(
+            "multirol@uach.cl", clave="ClaveValida123", roles=[Rol.ADMINISTRADOR, Rol.VALIDADOR, Rol.SOLICITANTE],
         )
         # Usuario multi-rol activo (`val_sol@uach.cl`, clave `"ClaveValida123"`) con roles `Validador` y `Solicitante`.
-        val_sol = _crear_usuario("val_sol@uach.cl", "ClaveValida123", roles=[Rol.VALIDADOR, Rol.SOLICITANTE])
+        val_sol = crear_usuario("val_sol@uach.cl", clave="ClaveValida123", roles=[Rol.VALIDADOR, Rol.SOLICITANTE])
         # Usuario multi-rol activo (`apoyo_sol@uach.cl`, clave `"ClaveValida123"`) con roles `Personal de apoyo` y `Solicitante`.
-        apoyo_sol = _crear_usuario("apoyo_sol@uach.cl", "ClaveValida123", roles=[Rol.APOYO, Rol.SOLICITANTE])
+        apoyo_sol = crear_usuario("apoyo_sol@uach.cl", clave="ClaveValida123", roles=[Rol.APOYO, Rol.SOLICITANTE])
 
     try:
         with fases.ejecucion():
@@ -972,7 +963,7 @@ def test_ac4_001_contrasena_incorrecta_correo_registrado(fases):
         # sin sesión autenticada.
         client.cookies.clear()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
 
     try:
         with fases.ejecucion():
@@ -1009,7 +1000,7 @@ def test_ac4_002_sensibilidad_mayusculas_contrasena(fases):
         # sin sesión autenticada.
         client.cookies.clear()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveMixta2026"`) con rol `Solicitante`.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveMixta2026", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveMixta2026", roles=[Rol.SOLICITANTE])
         # Variantes de capitalización errónea: `"clavemixta2026"`, `"CLAVEMIXTA2026"` y `"cLAVEmIXTA2026"`.
         variantes = ["clavemixta2026", "CLAVEMIXTA2026", "cLAVEmIXTA2026"]
 
@@ -1045,7 +1036,7 @@ def test_ac4_003_correo_no_registrado_y_ambos_incorrectos(fases):
         # sin sesión autenticada.
         client.cookies.clear()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
 
     try:
         with fases.ejecucion():
@@ -1084,7 +1075,7 @@ def test_ac4_004_prevencion_enumeracion_usuarios(fases):
         # sin sesión autenticada.
         client.cookies.clear()
         # Usuario registrado activo (`registrado@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("registrado@uach.cl", "ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("registrado@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
 
     try:
         with fases.ejecucion():
@@ -1126,7 +1117,7 @@ def test_ac4_005_envio_campos_vacios_o_incompletos(fases):
         # sin sesión autenticada.
         client.cookies.clear()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
         # Combinaciones incompletas: ambos vacíos, solo correo, solo contraseña y solo espacios en blanco.
         combinaciones = [
             {"username": "", "password": ""},
@@ -1206,13 +1197,13 @@ def test_ac4_007_cuenta_desactivada_o_sin_rol_solicitante(fases):
         # sin sesión autenticada.
         client.cookies.clear()
         # Usuario A con rol `Solicitante` desactivado (`inactivo@uach.cl`, clave `"ClaveCorrecta123"`).
-        usuario_a = _crear_usuario("inactivo@uach.cl", "ClaveCorrecta123", roles=[Rol.SOLICITANTE], is_active=False)
+        usuario_a = crear_usuario("inactivo@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE], is_active=False)
         # Usuario B activo solo con rol `Validador` (`solo.validador@uach.cl`, clave `"ClaveCorrecta123"`).
-        usuario_b = _crear_usuario("solo.validador@uach.cl", "ClaveCorrecta123", roles=[Rol.VALIDADOR])
+        usuario_b = crear_usuario("solo.validador@uach.cl", clave="ClaveCorrecta123", roles=[Rol.VALIDADOR])
         # Usuario C activo sin roles (`sin.rol@uach.cl`, clave `"ClaveCorrecta123"`).
-        usuario_c = _crear_usuario("sin.rol@uach.cl", "ClaveCorrecta123")
+        usuario_c = crear_usuario("sin.rol@uach.cl", clave="ClaveCorrecta123", roles=())
         # Usuario D activo con rol `Solicitante` (`referencia@uach.cl`, clave `"ClaveCorrecta123"`).
-        usuario_d = _crear_usuario("referencia@uach.cl", "ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        usuario_d = crear_usuario("referencia@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
 
     try:
         with fases.ejecucion():
@@ -1261,7 +1252,7 @@ def test_ac4_008_robustez_entradas_maliciosas_sqli_xss(fases):
         # sin sesión autenticada.
         client.cookies.clear()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
         # Cargas maliciosas de SQL Injection y XSS.
         cargas = [
             "' OR '1'='1",
@@ -1311,7 +1302,7 @@ def test_ac4_009_reintento_exitoso_tras_intento_fallido(fases):
         # sin sesión autenticada.
         client.cookies.clear()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
 
     try:
         with fases.ejecucion():
@@ -1359,7 +1350,7 @@ def test_ac5_001_bloqueo_temporal_tras_cinco_fallos(fases):
         # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
         Parametros.cargar()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
         # Reloj controlado en `t0` mediante `mock.patch("django.utils.timezone.now")`.
         t0 = timezone.now()
         parche = mock.patch("django.utils.timezone.now", return_value=t0)
@@ -1411,7 +1402,7 @@ def test_ac5_002_cuatro_fallos_no_bloquean_cuenta(fases):
         # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
         Parametros.cargar()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
 
     try:
         with fases.ejecucion():
@@ -1461,7 +1452,7 @@ def test_ac5_003_rechazo_credenciales_correctas_durante_bloqueo(fases):
         # sin sesión autenticada.
         client.cookies.clear()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
         # Bloqueo temporal activo durante los próximos 10 minutos (`bloqueado_hasta`).
         Usuario.objects.filter(pk=usuario.pk).update(bloqueado_hasta=timezone.now() + timedelta(minutes=10))
 
@@ -1502,7 +1493,7 @@ def test_ac5_004_intentos_durante_bloqueo_no_extienden_plazo(fases):
         # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
         Parametros.cargar()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
         # Reloj controlado en `t0` mediante `mock.patch("django.utils.timezone.now")`.
         t0 = timezone.now()
         parche = mock.patch("django.utils.timezone.now", return_value=t0)
@@ -1556,7 +1547,7 @@ def test_ac5_005_expiracion_bloqueo_y_rehabilitacion_acceso(fases):
         # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
         Parametros.cargar()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
         # Reloj controlado en `t0` mediante `mock.patch("django.utils.timezone.now")`.
         t0 = timezone.now()
         parche = mock.patch("django.utils.timezone.now", return_value=t0)
@@ -1617,7 +1608,7 @@ def test_ac5_006_reinicio_contador_tras_login_exitoso(fases):
         # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
         Parametros.cargar()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
 
     try:
         with fases.ejecucion():
@@ -1682,9 +1673,9 @@ def test_ac5_007_aislamiento_bloqueo_por_cuenta(fases):
         # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
         Parametros.cargar()
         # Usuario A activo con rol `Solicitante` (`usuario.a@uach.cl`, clave `"ClaveA123"`).
-        usuario_a = _crear_usuario("usuario.a@uach.cl", "ClaveA123", roles=[Rol.SOLICITANTE])
+        usuario_a = crear_usuario("usuario.a@uach.cl", clave="ClaveA123", roles=[Rol.SOLICITANTE])
         # Usuario B activo con rol `Solicitante` (`usuario.b@uach.cl`, clave `"ClaveB123"`).
-        usuario_b = _crear_usuario("usuario.b@uach.cl", "ClaveB123", roles=[Rol.SOLICITANTE])
+        usuario_b = crear_usuario("usuario.b@uach.cl", clave="ClaveB123", roles=[Rol.SOLICITANTE])
 
     try:
         with fases.ejecucion():
@@ -1727,7 +1718,7 @@ def test_ac5_008_persistencia_bloqueo_entre_sesiones(fases):
         # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
         Parametros.cargar()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
         # Dos clientes HTTP independientes (`cliente_navegador_1` y `cliente_navegador_2`) sin cookies compartidas.
         cliente_navegador_1 = Client()
         cliente_navegador_2 = Client()
@@ -1762,59 +1753,58 @@ def test_ac5_008_persistencia_bloqueo_entre_sesiones(fases):
             usuario.delete()
 
 
-# Comentado: falla en CI contra main (ver auditoría QA). Descomentar al corregir.
-# def test_ac5_009_prevencion_evasion_bloqueo_variaciones_correo(fases):
-#     """[AC5-009] Variaciones de mayúsculas o espacios del correo no evaden el conteo ni el bloqueo."""
-#     with fases.setup():
-#         # Cliente HTTP (`client`)
-#         client = Client()
-#         # sin sesión autenticada.
-#         client.cookies.clear()
-#         # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
-#         Parametros.cargar()
-#         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
-#         usuario = _crear_usuario("solicitante@uach.cl", "ClaveCorrecta123", roles=[Rol.SOLICITANTE])
-#         # Cinco variantes del mismo correo con mayúsculas y espacios laterales.
-#         variantes = [
-#             "solicitante@uach.cl",
-#             "SOLICITANTE@UACH.CL",
-#             "Solicitante@Uach.Cl",
-#             "  solicitante@uach.cl  ",
-#             "  SOLICITANTE@uach.cl ",
-#         ]
-#
-#     try:
-#         with fases.ejecucion():
-#             # Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
-#             url = reverse("login_solicitante")
-#             # Enviar un intento fallido por cada una de las 5 variantes del correo.
-#             for variante in variantes:
-#                 client.post(url, {"username": variante, "password": "ClaveErronea"})
-#             # Registrar el estado de bloqueo del usuario.
-#             usuario.refresh_from_db()
-#             bloqueado_tras_variantes = usuario.esta_bloqueado
-#             # Enviar intentos con `password="ClaveCorrecta123"` usando `"solicitante@uach.cl"`, `"SOLICITANTE@UACH.CL"` y `"  solicitante@uach.cl  "`.
-#             correctos = [
-#                 client.post(url, {"username": correo, "password": "ClaveCorrecta123"})
-#                 for correo in ("solicitante@uach.cl", "SOLICITANTE@UACH.CL", "  solicitante@uach.cl  ")
-#             ]
-#
-#         with fases.verificacion():
-#             # Las 5 variantes acumulan fallos sobre el mismo usuario hasta bloquear la cuenta.
-#             assert bloqueado_tras_variantes
-#             # Los intentos con contraseña correcta retornan código HTTP `200 OK` con el mensaje genérico
-#             assert [r.status_code for r in correctos] == [200, 200, 200]
-#             assert all(_mensaje_error(r) == MENSAJE_GENERICO for r in correctos)
-#             # y sin crear sesión autenticada.
-#             assert "_auth_user_id" not in client.session
-#     finally:
-#         with fases.teardown():
-#             # Cerrar sesión del cliente HTTP (`client.logout()`).
-#             client.logout()
-#             # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
-#             client.cookies.clear()
-#             # Eliminar el usuario de prueba creado en base de datos.
-#             usuario.delete()
+def test_ac5_009_prevencion_evasion_bloqueo_variaciones_correo(fases):
+    """[AC5-009] Variaciones de mayúsculas o espacios del correo no evaden el conteo ni el bloqueo."""
+    with fases.setup():
+        # Cliente HTTP (`client`)
+        client = Client()
+        # sin sesión autenticada.
+        client.cookies.clear()
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
+        # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        # Cinco variantes del mismo correo con mayúsculas y espacios laterales.
+        variantes = [
+            "solicitante@uach.cl",
+            "SOLICITANTE@UACH.CL",
+            "Solicitante@Uach.Cl",
+            "  solicitante@uach.cl  ",
+            "  SOLICITANTE@uach.cl ",
+        ]
+
+    try:
+        with fases.ejecucion():
+            # Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
+            url = reverse("login_solicitante")
+            # Enviar un intento fallido por cada una de las 5 variantes del correo.
+            for variante in variantes:
+                client.post(url, {"username": variante, "password": "ClaveErronea"})
+            # Registrar el estado de bloqueo del usuario.
+            usuario.refresh_from_db()
+            bloqueado_tras_variantes = usuario.esta_bloqueado
+            # Enviar intentos con `password="ClaveCorrecta123"` usando `"solicitante@uach.cl"`, `"SOLICITANTE@UACH.CL"` y `"  solicitante@uach.cl  "`.
+            correctos = [
+                client.post(url, {"username": correo, "password": "ClaveCorrecta123"})
+                for correo in ("solicitante@uach.cl", "SOLICITANTE@UACH.CL", "  solicitante@uach.cl  ")
+            ]
+
+        with fases.verificacion():
+            # Las 5 variantes acumulan fallos sobre el mismo usuario hasta bloquear la cuenta.
+            assert bloqueado_tras_variantes
+            # Los intentos con contraseña correcta retornan código HTTP `200 OK` con el mensaje genérico
+            assert [r.status_code for r in correctos] == [200, 200, 200]
+            assert all(_mensaje_error(r) == MENSAJE_GENERICO for r in correctos)
+            # y sin crear sesión autenticada.
+            assert "_auth_user_id" not in client.session
+    finally:
+        with fases.teardown():
+            # Cerrar sesión del cliente HTTP (`client.logout()`).
+            client.logout()
+            # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+            client.cookies.clear()
+            # Eliminar el usuario de prueba creado en base de datos.
+            usuario.delete()
 
 
 def test_ac5_010_no_filtracion_existencia_multiples_fallos(fases):
@@ -1827,7 +1817,7 @@ def test_ac5_010_no_filtracion_existencia_multiples_fallos(fases):
         # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
         Parametros.cargar()
         # Usuario registrado activo (`existente@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("existente@uach.cl", "ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("existente@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
 
     try:
         with fases.ejecucion():
@@ -1873,7 +1863,7 @@ def test_ac5_011_respeto_parametros_configurables_seguridad(fases):
         parametros.minutos_bloqueo = 7
         parametros.save()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
         # Reloj controlado en `t0` mediante `mock.patch("django.utils.timezone.now")`.
         t0 = timezone.now()
         parche = mock.patch("django.utils.timezone.now", return_value=t0)
@@ -2017,7 +2007,7 @@ def test_ac6_003_solicitud_cambio_correo_registrado(fases):
         # sin sesión autenticada.
         client.cookies.clear()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveAntigua123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveAntigua123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveAntigua123", roles=[Rol.SOLICITANTE])
         # Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
         mail.outbox.clear()
 
@@ -2138,7 +2128,7 @@ def test_ac6_006_flujo_completo_restablecimiento_e_ingreso(fases):
         # sin sesión autenticada.
         client.cookies.clear()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveOriginal123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveOriginal123", roles=[Rol.SOLICITANTE])
         # Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
         mail.outbox.clear()
 
@@ -2205,7 +2195,7 @@ def test_ac6_007_validacion_nueva_clave_e_integridad_enlace(fases):
         # sin sesión autenticada.
         client.cookies.clear()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
-        usuario = _crear_usuario("solicitante@uach.cl", "ClaveOriginal123", roles=[Rol.SOLICITANTE])
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveOriginal123", roles=[Rol.SOLICITANTE])
         # `uidb64` válido codificado para el usuario.
         uidb64 = urlsafe_base64_encode(force_bytes(usuario.pk))
         # Token válido generado con `default_token_generator`.
@@ -2284,10 +2274,10 @@ def test_ac6_008_cambio_contrasena_cuentas_estado_especial(fases):
         client.cookies.clear()
         # Usuario A con rol `Solicitante` y bloqueo temporal activo de 15 minutos (`bloqueado@uach.cl`, clave `"ClaveAntigua123"`).
         ahora = timezone.now()
-        usuario_a = _crear_usuario("bloqueado@uach.cl", "ClaveAntigua123", roles=[Rol.SOLICITANTE])
+        usuario_a = crear_usuario("bloqueado@uach.cl", clave="ClaveAntigua123", roles=[Rol.SOLICITANTE])
         Usuario.objects.filter(pk=usuario_a.pk).update(bloqueado_hasta=ahora + timedelta(minutes=15))
         # Usuario B con rol `Solicitante` y cuenta desactivada (`desactivado@uach.cl`, clave `"ClaveAntigua123"`).
-        usuario_b = _crear_usuario("desactivado@uach.cl", "ClaveAntigua123", roles=[Rol.SOLICITANTE], is_active=False)
+        usuario_b = crear_usuario("desactivado@uach.cl", clave="ClaveAntigua123", roles=[Rol.SOLICITANTE], is_active=False)
         # Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
         mail.outbox.clear()
 

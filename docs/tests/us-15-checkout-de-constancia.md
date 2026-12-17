@@ -18,6 +18,7 @@
   - **[003]:** Bloque aún no terminado (asegurar que no se puede abrir ni enviar el check-out de un bloque antes de su hora de término, aunque se use la dirección directa)
   - **[004]:** Bloque que no corresponde revisar (impedir el check-out de bloques de reservas canceladas, no confirmadas o pendientes, y de un código de bloque inexistente)
   - **[005]:** Check-out restringido al personal de apoyo (impedir que usuarios sin sesión o sin el rol Personal de apoyo abran el checklist o lo envíen)
+  - **[006]:** Plazo tomado de la configuración (verificar que los dos días se leen del plazo de confirmación previa configurado y que cambiarlo cambia las reservas identificadas)
 - **AC2: Ítems obligatorios marcados:** El formulario no debe poder enviarse con ítems obligatorios del checklist sin marcar.
   - **[001]:** Envío con todos los ítems respondidos (confirmar que el formulario se acepta cuando todos los ítems obligatorios están marcados)
   - **[002]:** Envío con ítems obligatorios sin marcar (asegurar que el servidor rechaza el formulario si falta cualquier ítem obligatorio, indicando cuáles, y no registra nada)
@@ -35,6 +36,7 @@
   - **[002]:** Segundo envío para el mismo bloque (asegurar que un bloque con check-out registrado no admite otro envío, aunque se repita la petición o se envíe dos veces a la vez)
   - **[003]:** Edición de un check-out enviado (verificar que un check-out enviado no se puede modificar, ni por quien lo registró ni por otra persona)
   - **[004]:** Conservación del checklist respondido (comprobar que el registro conserva las preguntas tal como se respondieron, aunque el administrador cambie después el listado)
+  - **[005]:** Confirmar y cancelar a la vez (garantizar que si se confirma y se cancela la misma reserva al mismo tiempo, queda en un solo estado coherente)
 - **AC5: Autor y fecha registrados automáticamente:** El check-out debe registrar automáticamente quién lo completó y la fecha y hora de envío.
   - **[001]:** Autor, fecha y hora del envío (confirmar que el registro guarda automáticamente quién completó el check-out y cuándo lo envió)
   - **[002]:** Autor y hora no falsificables (asegurar que el autor y la hora se toman de la sesión y del servidor, ignorando valores enviados en la petición)
@@ -938,3 +940,33 @@
 
 #### Notas:
 > Pendiente de implementación (ver AC8-001). El servidor ya rechaza un segundo check-out del mismo bloque (AC4-002); falta el envío diferido.
+
+### [AC1-006]
+> **Firma Implementación:** `test_ac1_006_plazo_tomado_de_la_configuracion`
+
+1. **Setup (Precondiciones):**
+    - Pendiente de definir.
+2. **Ejecución (Pasos a seguir):**
+    - Pendiente de definir.
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - Pendiente de definir.
+4. **Teardown (Postcondiciones/Limpieza):**
+    - Pendiente de definir.
+
+#### Notas:
+>
+
+### [AC4-005]
+> **Firma Implementación:** `test_ac4_005_confirmar_y_cancelar_a_la_vez`
+
+1. **Setup (Precondiciones):**
+    - Pendiente de definir.
+2. **Ejecución (Pasos a seguir):**
+    - Pendiente de definir.
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - Pendiente de definir.
+4. **Teardown (Postcondiciones/Limpieza):**
+    - Pendiente de definir.
+
+#### Notas:
+>

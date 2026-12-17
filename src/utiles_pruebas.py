@@ -1,21 +1,25 @@
-"""Ayudas compartidas por las pruebas de aceptación (US-03, US-04, US-05, US-07,
-US-08, US-14 y US-15).
+"""Ayudas compartidas por las pruebas de aceptación (US-01 a US-05, US-07, US-08,
+US-14 y US-15).
 
 No es un archivo de pruebas: lo importan los `test_*.py`. Reúne la lectura del
 HTML, la creación de datos de prueba y la limpieza, que antes cada archivo
 copiaba (ver `solicitudes/tests/test_solicitud_reserva.py`).
+
+Los modelos se importan dentro de cada función, no al cargar el módulo. La
+herramienta QA ejecuta estas pruebas sobre commits antiguos de `main`: con los
+imports arriba, un modelo que aún no existía hacía fallar la colección de todas
+las historias que usan este archivo, aunque sus pruebas no lo necesitaran.
+Además, el runner copia este archivo en cada commit (ruta fija): si una ayuda que
+corre en Ejecución cambia, hay que regenerar los CSV de las historias que la usan.
 """
 import json
 from datetime import time
 from html.parser import HTMLParser
 
+from django.apps import apps
 from django.contrib.auth.models import Group
 from django.test import Client
 from django.urls import reverse
-
-from agenda.models import Bloque, primera_fecha_pedible
-from personas.models import Area, Rol, Usuario
-from solicitudes.models import Solicitud, SolicitudBloque
 
 CLAVE = "ClaveValida123"
 
@@ -141,15 +145,32 @@ def datos_json(response, id_script):
 # Datos de prueba
 # ---------------------------------------------------------------------------
 
+def _modelo(app, nombre):
+    """El modelo `app.nombre`, o None si en este commit todavía no existe."""
+    try:
+        return apps.get_model(app, nombre)
+    except LookupError:
+        return None
+
+
 def crear_area(nombre, activa=True, prioridad=3, nota=""):
-    return Area.objects.create(nombre=nombre, activa=activa, prioridad=prioridad, nota=nota)
+    """Área de prueba. `nota` solo se envía si trae texto: el campo llegó después
+    (US-05) y las historias anteriores se miden también en commits sin él."""
+    from personas.models import Area
+
+    campos = {"nota": nota} if nota else {}
+    return Area.objects.create(nombre=nombre, activa=activa, prioridad=prioridad, **campos)
 
 
-def crear_usuario(correo, roles=(Rol.SOLICITANTE,), areas=(), nombre="", apellido="", **extra):
-    """Cuenta de prueba con sus roles (grupos) y áreas."""
-    usuario = Usuario.objects.create_user(
-        email=correo, password=CLAVE, first_name=nombre, last_name=apellido, **extra
-    )
+def crear_usuario(correo, roles=None, areas=(), nombre="", apellido="", clave=CLAVE, **extra):
+    """Cuenta de prueba con sus roles (grupos) y áreas. Sin `roles`, solo Solicitante."""
+    from personas.models import Rol, Usuario
+
+    if roles is None:
+        roles = (Rol.SOLICITANTE,)
+    # Nombre y apellido solo si traen texto, igual que `nota` en `crear_area`.
+    campos = {k: v for k, v in (("first_name", nombre), ("last_name", apellido)) if v}
+    usuario = Usuario.objects.create_user(email=correo, password=clave, **campos, **extra)
     for rol in roles:
         usuario.groups.add(Group.objects.get_or_create(name=rol)[0])
     usuario.areas.add(*areas)
@@ -174,16 +195,22 @@ def cerrar(*clientes):
 
 def fecha_base():
     """El lunes de la primera semana que se puede pedir hoy."""
+    from agenda.models import primera_fecha_pedible
+
     return primera_fecha_pedible()
 
 
 def bloque(fecha, inicio):
     """El bloque de la jornada semanal que empieza a esa hora el día de la semana de `fecha`."""
+    from agenda.models import Bloque
+
     hora, minuto = (int(p) for p in inicio.split(":"))
     return Bloque.objects.get(activo=True, fecha__isnull=True, dia=fecha.weekday(), inicio=time(hora, minuto))
 
 
 def bloques_del_dia(fecha):
+    from agenda.models import Bloque
+
     return list(Bloque.objects.filter(activo=True, fecha__isnull=True, dia=fecha.weekday()).order_by("inicio"))
 
 
@@ -194,13 +221,18 @@ def url(nombre, *args, **query):
     return destino
 
 
-def solicitud_directa(solicitante, area, fecha, bloques, estado=Solicitud.EstadoValidacion.PENDIENTE,
+def solicitud_directa(solicitante, area, fecha, bloques, estado=None,
                       confirmacion=None, motivo="Solicitud previa", personas=1, **extra):
     """Una solicitud registrada directamente en base de datos, con sus bloques.
 
     Los bloques se agregan mientras la solicitud está pendiente, porque el
     modelo no deja agregar un bloque ya aprobado para otra; el estado final se
-    fija después con un UPDATE, sin pasar por las reglas de la vista."""
+    fija después con un UPDATE, sin pasar por las reglas de la vista. Sin
+    `estado`, queda pendiente de validación."""
+    from solicitudes.models import Solicitud, SolicitudBloque
+
+    if estado is None:
+        estado = Solicitud.EstadoValidacion.PENDIENTE
     solicitud = Solicitud.objects.create(
         solicitante=solicitante, area=area, fecha=fecha, motivo=motivo, personas=personas, **extra,
     )
@@ -221,9 +253,12 @@ def eliminar(usuarios=(), areas=(), solicitudes=(), otros=()):
     """Borra lo creado por el test, en el orden que permiten las claves foráneas.
 
     Las solicitudes, las sanciones y los registros de cambios protegen a sus
-    cuentas y áreas (PROTECT); se borran primero con un DELETE directo."""
-    from configuracion.models import CambioParametro
-    from personas.models import CambioArea, CambioUsuario, Sancion
+    cuentas y áreas (PROTECT); se borran primero con un DELETE directo. Los
+    registros que en un commit antiguo todavía no existen se saltan."""
+    from django.db.models import Q
+
+    from personas.models import Area, Usuario
+    from solicitudes.models import Solicitud
 
     usuarios = [u for u in usuarios if u is not None and u.pk]
     areas = [a for a in areas if a is not None and a.pk]
@@ -231,15 +266,20 @@ def eliminar(usuarios=(), areas=(), solicitudes=(), otros=()):
         if objeto is not None and objeto.pk:
             type(objeto).objects.filter(pk=objeto.pk).delete()
     ids = [s.pk for s in solicitudes if s is not None and s.pk]
-    from django.db.models import Q
     borrar = Solicitud.objects.filter(Q(pk__in=ids) | Q(solicitante__in=usuarios) | Q(area__in=areas))
     # `asignada_a` protege a la solicitud que ganó un tope: se suelta antes de borrar.
-    Solicitud.objects.filter(asignada_a__in=borrar).update(asignada_a=None)
+    if any(f.name == "asignada_a" for f in Solicitud._meta.get_fields()):
+        Solicitud.objects.filter(asignada_a__in=borrar).update(asignada_a=None)
     borrar.delete()
-    Sancion.objects.filter(usuario__in=usuarios).delete()
-    CambioUsuario.objects.filter(usuario__in=usuarios).delete()
-    CambioArea.objects.filter(area__in=areas).delete()
-    CambioParametro.objects.filter(quien__in=usuarios).delete()
+    for app, nombre, campo, objetos in (
+        ("personas", "Sancion", "usuario", usuarios),
+        ("personas", "CambioUsuario", "usuario", usuarios),
+        ("personas", "CambioArea", "area", areas),
+        ("configuracion", "CambioParametro", "quien", usuarios),
+    ):
+        modelo = _modelo(app, nombre)
+        if modelo is not None:
+            modelo.objects.filter(**{f"{campo}__in": objetos}).delete()
     Usuario.objects.filter(pk__in=[u.pk for u in usuarios]).delete()
     Area.objects.filter(pk__in=[a.pk for a in areas]).delete()
 
@@ -336,13 +376,18 @@ def post_confirmacion(client, acepta="1", **extra):
     return client.post(url("solicitar", paso=3), datos)
 
 
+def preparar_confirmacion(client, fecha, bloques, **datos):
+    """Deja el asistente listo en el paso 3: horario y datos de la actividad ya enviados."""
+    paso1 = post_horario(client, fecha, bloques)
+    assert paso1.status_code == 302, "El paso 1 de la preparación no avanzó."
+    paso2 = post_datos(client, **datos)
+    assert paso2.status_code == 302, "El paso 2 de la preparación no avanzó."
+
+
 def enviar_solicitud(client, fecha, bloques, area=None, **datos):
     """Recorre el asistente completo y devuelve la respuesta del envío del paso 3."""
     if area is not None:
         elegir_area(client, area)
     client.get(url("solicitar"))
-    paso1 = post_horario(client, fecha, bloques)
-    assert paso1.status_code == 302, "El paso 1 de la preparación no avanzó."
-    paso2 = post_datos(client, **datos)
-    assert paso2.status_code == 302, "El paso 2 de la preparación no avanzó."
+    preparar_confirmacion(client, fecha, bloques, **datos)
     return post_confirmacion(client)
