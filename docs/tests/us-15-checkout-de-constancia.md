@@ -12,9 +12,9 @@
 **Ruta Implementación:** `src/uso/checkout/tests/test_checkout_de_constancia.py`
 
 ## Criterios de Aceptación
-- **AC1: Checklist por bloque finalizado:** El sistema debe ofrecer un checklist de check-out por cada bloque finalizado, con los ítems: asistencia, limpieza, sin daños, sin faltantes y puntualidad.
+- **AC1: Checklist por bloque finalizado:** El sistema debe ofrecer un checklist de check-out por cada bloque finalizado, con los ítems: asistencia, limpieza, sin daños, sin faltantes y puntualidad. Esos son los ítems del listado inicial; el administrador puede cambiarlos después (US-20) y el contenido del listado queda bajo su responsabilidad.
   - **[001]:** Checklist disponible al terminar el bloque (confirmar que el bloque de una reserva aprobada o confirmada ofrece su check-out en cuanto termina y presenta el checklist)
-  - **[002]:** Ítems exigidos en el checklist (verificar que el checklist incluye asistencia, limpieza, ausencia de daños, ausencia de faltantes y puntualidad, cada uno identificable y accesible)
+  - **[002]:** Ítems exigidos en el checklist (verificar que el listado inicial incluye asistencia, limpieza, ausencia de daños, ausencia de faltantes y puntualidad, cada uno identificable y accesible)
   - **[003]:** Bloque aún no terminado (asegurar que no se puede abrir ni enviar el check-out de un bloque antes de su hora de término, aunque se use la dirección directa)
   - **[004]:** Bloque que no corresponde revisar (impedir el check-out de bloques de reservas canceladas, no confirmadas o pendientes, y de un código de bloque inexistente)
   - **[005]:** Check-out restringido al personal de apoyo (impedir que usuarios sin sesión o sin el rol Personal de apoyo abran el checklist o lo envíen)
@@ -24,22 +24,22 @@
   - **[003]:** Asistencia sin indicar (asegurar que no se puede registrar el check-out sin indicar si el solicitante asistió)
   - **[004]:** Respuestas manipuladas (verificar que se rechazan respuestas con valores no válidos, para ítems que no existen en el checklist o armadas sobre una versión anterior del checklist)
   - **[005]:** Ítem incumplido sin antecedentes (comprobar que un ítem marcado como incumplido exige su observación, de al menos 10 caracteres, y su fotografía antes de aceptar el envío)
-- **AC3: Observaciones e imagen de evidencia:** El formulario debe incluir un campo de observaciones y permitir adjuntar al menos una imagen como evidencia.
+- **AC3: Observaciones e imagen de evidencia:** El formulario debe incluir un campo de observaciones y permitir adjuntar al menos una imagen como evidencia. Cada ítem incumplido exige una observación de al menos 10 caracteres y su propia foto. La foto final del cierre es obligatoria aunque se cumplan todos los ítems. Solo se aceptan imágenes JPEG, PNG o WebP de hasta 5 MB.
   - **[001]:** Observaciones y fotografía de evidencia (confirmar que el formulario incluye un campo de observaciones y permite adjuntar una imagen, y que ambas quedan guardadas con el registro)
   - **[002]:** Archivo que no es una imagen válida (asegurar que se rechazan archivos de un tipo no permitido o que solo aparentan ser imágenes, sin registrar el check-out)
   - **[003]:** Imagen que excede el tamaño máximo (verificar que una imagen mayor al límite permitido se rechaza con un mensaje claro)
   - **[004]:** Acceso restringido a la evidencia (comprobar que las imágenes adjuntas solo pueden verse con una sesión del personal de apoyo o de administración)
   - **[005]:** Robustez ante caracteres especiales o maliciosos (proteger la consulta del registro frente a observaciones con código HTML o JavaScript, mostrándolas como texto)
-- **AC4: Registro asociado al bloque y no editable:** Una vez enviado, el registro debe quedar asociado al bloque y no debe ser editable.
+- **AC4: Registro asociado al bloque y no editable:** Una vez enviado, el registro debe quedar asociado al bloque y no debe ser editable por otras personas ni pasados 10 minutos desde su registro. Dentro de ese plazo, su autor puede corregirlo; editar no reinicia el plazo.
   - **[001]:** Registro asociado al bloque (confirmar que el check-out enviado queda vinculado al bloque y la fecha de la reserva y se consulta desde ese bloque)
   - **[002]:** Segundo envío para el mismo bloque (asegurar que un bloque con check-out registrado no admite otro envío, aunque se repita la petición o se envíe dos veces a la vez)
-  - **[003]:** Edición de un check-out enviado (verificar que un check-out enviado no se puede modificar, ni por quien lo registró ni por otra persona)
+  - **[003]:** Edición de un check-out enviado (verificar que solo su autor puede corregir el check-out durante los 10 minutos siguientes a su registro, y que pasado ese plazo, o por otra persona, se rechaza sin cambios)
   - **[004]:** Conservación del checklist respondido (comprobar que el registro conserva las preguntas tal como se respondieron, aunque el administrador cambie después el listado)
 - **AC5: Autor y fecha registrados automáticamente:** El check-out debe registrar automáticamente quién lo completó y la fecha y hora de envío.
   - **[001]:** Autor, fecha y hora del envío (confirmar que el registro guarda automáticamente quién completó el check-out y cuándo lo envió)
   - **[002]:** Autor y hora no falsificables (asegurar que el autor y la hora se toman de la sesión y del servidor, ignorando valores enviados en la petición)
   - **[003]:** Autor y hora visibles en el registro (verificar que al consultar el check-out se muestran quién lo registró y cuándo)
-- **AC6: Ausencia registrada como inasistencia:** Si el ítem de asistencia se marca como ausencia, la reserva debe quedar registrada como inasistencia en el historial del solicitante.
+- **AC6: Ausencia registrada como inasistencia:** Si el ítem de asistencia se marca como ausencia, la reserva debe quedar registrada como inasistencia en el historial del solicitante. Cuentan como inasistencia la ausencia marcada en el check-out, la reserva no confirmada a tiempo (US-03) y la cancelada en su misma semana. Una reserva de varios bloques es una sola inasistencia.
   - **[001]:** Ausencia registrada como inasistencia (confirmar que al marcar la ausencia la reserva queda como inasistencia en el historial del solicitante)
   - **[002]:** Asistencia sin inasistencia (verificar que marcar la asistencia no agrega una inasistencia al solicitante)
   - **[003]:** Inasistencia considerada para sancionar (comprobar que la inasistencia registrada por el check-out cuenta en el total que usa la administración para sancionar)
@@ -49,8 +49,8 @@
   - **[002]:** Bloque pendiente para el administrador (verificar que el administrador puede ver los bloques terminados sin check-out señalados como pendientes)
   - **[003]:** Fin del señalamiento al completar (asegurar que en cuanto se registra el check-out el bloque deja de figurar como pendiente para ambos)
   - **[004]:** Bloques que no requieren check-out (comprobar que los bloques cancelados, no confirmados o aún no terminados no se señalan como pendientes)
-- **AC8: Respaldo en el navegador ante cortes de conexión:** Que se registre en caché del navegador por si se corta el internet. Se puede enviar cuando vuelva el internet.
-  - **[001]:** Respuestas conservadas ante un corte de conexión (verificar que lo ingresado en el checklist se guarda en el navegador y se recupera si se pierde la conexión o se recarga la página)
+- **AC8: Respaldo en el navegador ante cortes de conexión:** Que se registre en caché del navegador por si se corta el internet. Se puede enviar cuando vuelva el internet. Se guardan las respuestas y las observaciones, sin las fotos, hasta el fin del día; la copia se borra al registrarse el check-out, y el envío diferido de un bloque que otra persona ya registró se rechaza sin duplicarlo.
+  - **[001]:** Respuestas conservadas ante un corte de conexión (verificar que las respuestas y observaciones del checklist, sin las fotos, se guardan en el navegador hasta el fin del día y se recuperan si se pierde la conexión o se recarga la página)
   - **[002]:** Envío al recuperar la conexión (confirmar que el check-out guardado sin conexión se puede enviar al volver la conexión y queda registrado una sola vez)
   - **[003]:** Limpieza de la copia local tras el envío (asegurar que al registrarse el check-out se borra la copia guardada en el navegador, para que no se reenvíe ni quede expuesta)
   - **[004]:** Envío diferido de un bloque ya registrado (comprobar que si otra persona registró el check-out mientras no había conexión, el envío diferido se rechaza sin duplicar el registro)
@@ -109,7 +109,7 @@
     - ===================
 
 #### Notas:
-> El checklist es configurable (US-20): estas preguntas son las del listado por defecto (`listado_inicial`). La asistencia se pregunta antes del listado, en su propio paso. Si el administrador cambia el listado, el AC1 exige que siga cubriendo estos ítems.
+> El checklist es configurable (US-20): estas preguntas son las del listado por defecto (`listado_inicial`). La asistencia se pregunta antes del listado, en su propio paso. Si el administrador cambia el listado, los ítems quedan bajo su responsabilidad (ADR-G-15).
 
 ### [AC1-003]
 > **Firma Implementación:** `test_ac1_003_bloque_aun_no_terminado`
@@ -522,17 +522,19 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Archivos subidos en una carpeta temporal.
-    - Dos cuentas de apoyo con sesión iniciada y un check-out recién registrado por la primera.
+    - Dos cuentas de apoyo con sesión iniciada y un check-out con asistencia recién registrado por la primera.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Abrir `/apoyo/checkout/<código>/editar/` como su autor y como la otra cuenta.
-    - Enviar como su autor un cambio a inasistencia.
+    - Abrir `/apoyo/checkout/<código>/editar/` como la otra cuenta y enviarle un cambio a inasistencia.
+    - Abrir la edición como su autor y enviar un cambio a inasistencia dentro de los 10 minutos.
+    - Con el reloj adelantado 10 minutos y 1 segundo desde el registro, enviar como su autor el check-out completo con asistencia.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Ninguna de las dos cuentas puede abrir la edición (`403` o `404`).
-    - El cambio se rechaza y el registro conserva la asistencia.
+    - La otra cuenta no puede abrir ni enviar la edición (`403` o `404`) y el registro no cambia.
+    - El autor abre la edición (`200 OK`) y su cambio se acepta: el registro pasa a inasistencia y guarda quién y cuándo lo editó.
+    - Pasados 10 minutos del registro, el envío del autor se rechaza (`403`) y el registro sigue como inasistencia.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -541,7 +543,7 @@
     - ===================
 
 #### Notas:
-> Marcado `@pytest.mark.decision_pendiente`: el AC4 dice que el registro no es editable, pero US-20 agregó que su autor puede modificarlo durante los primeros 10 minutos (ver docs/uso.md). El equipo debe decidir cuál criterio manda y ajustar el AC4 o la funcionalidad.
+> Manda US-20 (ADR-G-02): el autor puede corregir el check-out durante los 10 minutos siguientes a su registro (ver docs/uso.md). A los 10 minutos exactos todavía puede; el caso prueba un segundo después.
 
 ### [AC4-004]
 > **Firma Implementación:** `test_ac4_004_conservacion_del_checklist_respondido`
@@ -746,7 +748,7 @@
     - ===================
 
 #### Notas:
-> La inasistencia se cuenta por reserva y no por bloque.
+> La inasistencia se cuenta por reserva y no por bloque (ADR-G-05).
 
 ### [AC7-001]
 > **Firma Implementación:** `test_ac7_001_pendiente_para_el_personal_de_apoyo`
@@ -870,7 +872,7 @@
     - ===================
 
 #### Notas:
-> Pendiente de implementación: no hay respaldo del formulario en el navegador. Al implementarlo, estos casos necesitan una prueba de navegador (JavaScript), no solo de servidor.
+> Pendiente de implementación: no hay respaldo del formulario en el navegador. Al implementarlo, estos casos necesitan una prueba de navegador (JavaScript), no solo de servidor; cómo hacerla se decide entonces (ADR-G-13). Las fotos no se guardan en el navegador porque no se pueden proteger allí (ADR-15-01).
 
 ### [AC8-002]
 > **Firma Implementación:** `test_ac8_002_envio_al_recuperar_la_conexion`

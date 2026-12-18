@@ -12,7 +12,7 @@
 **Ruta Implementación:** `src/personas/tests/test_areas_academicas.py`
 
 ## Criterios de Aceptación
-- **AC1: Edición y desactivación de áreas académicas:** El sistema debe permitir editar y desactivar áreas académicas con nombre y un identificador.
+- **AC1: Edición y desactivación de áreas académicas:** El sistema debe permitir editar y desactivar áreas académicas con nombre y un identificador. Cada área tiene también una prioridad: es la prioridad de las solicitudes hechas con esa área (US-02 AC3) y ordena las solicitudes en competencia (US-07 AC2).
   - **[001]:** Creación de un área con nombre e identificador (confirmar el flujo principal en que el administrador registra un área nueva, que queda activa con su nombre y un identificador propio y aparece en el listado de áreas)
   - **[002]:** Edición del nombre de un área existente (verificar que el cambio de nombre se guarda sobre la misma área, conservando su identificador, y que las solicitudes que ya la usan muestran el nombre nuevo)
   - **[003]:** Nombre vacío o duplicado (asegurar que se rechaza un nombre vacío, con solo espacios o igual al de otra área aunque cambien las mayúsculas, sin guardar nada y con un mensaje claro)
@@ -35,7 +35,7 @@
   - **[001]:** Áreas almacenadas como registros editables (confirmar que las áreas se leen de la base de datos y que una creada desde el panel aparece en las cuentas, el asistente de solicitud y los filtros sin cambiar código)
   - **[002]:** Instalación nueva sin áreas fijas en el código (verificar que un sistema recién instalado no impone áreas definidas en el código y que el administrador puede registrar la lista real que confirme el cliente)
   - **[003]:** Validación de áreas contra los datos cargados (asegurar que la carga de cuentas por planilla reconoce solo las áreas registradas en la base, aceptando una recién creada y rechazando una inexistente)
-- **AC6: Bloques de la jornada reservados para algunas áreas:** El administrador debe poder dejar un bloque de la jornada solo para algunas áreas. Quien pide con otra área no lo ve y el sistema rechaza su solicitud.
+- **AC6: Bloques de la jornada reservados para algunas áreas:** El administrador debe poder dejar un bloque de la jornada solo para algunas áreas. Quien pide con otra área no lo ve y el sistema rechaza su solicitud. Estos casos cubren también la exclusividad que piden US-02 AC4 y AC7.
   - **[001]:** Restricción de un bloque a una o más áreas (confirmar que el administrador puede marcar un bloque de la jornada como exclusivo de ciertas áreas activas y que la jornada lo muestra con la indicación «Solo …»)
   - **[002]:** Bloque exclusivo oculto para otras áreas (verificar que quien pide con un área no incluida no ve el bloque al elegir horario, y que un día cuyos bloques libres son todos exclusivos de otras áreas no es seleccionable)
   - **[003]:** Rechazo en servidor de un bloque exclusivo ajeno (asegurar que una solicitud que incluye un bloque reservado para otras áreas se rechaza, aunque se manipule el formulario o el bloque cambie de áreas a mitad del asistente)

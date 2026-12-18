@@ -37,17 +37,18 @@
   - **[004]:** Guardado inválido o sin cambios (asegurar que un guardado rechazado o que no modifica valores no agrega registros)
   - **[005]:** Inmutabilidad del registro (impedir que los registros de cambios se editen o se borren, incluso desde la administración de Django)
   - **[006]:** Consulta del registro en el panel (verificar que el panel muestra los últimos cambios con su autor, su fecha y sus valores)
-- **AC5: Términos y condiciones editables:** El panel debe permitir editar el texto de los términos y condiciones sin recompilar. Requisito explícito del cliente (06/08, 31:41).
+- **AC5: Términos y condiciones editables:** El panel debe permitir editar el texto de los términos y condiciones sin recompilar. Requisito explícito del cliente (06/08, 31:41). El texto no puede quedar vacío: el panel rechaza guardarlo vacío o con solo espacios.
   - **[001]:** Edición del texto de los términos (confirmar que el administrador puede cambiar el texto desde el panel y que queda guardado)
   - **[002]:** Texto actualizado visible al solicitar (verificar que el paso de confirmación de la solicitud muestra el texto nuevo de inmediato, sin reiniciar ni recompilar)
   - **[003]:** Formato y caracteres especiales del texto (asegurar que los saltos de línea y caracteres especiales se conservan y que el código HTML o JavaScript se muestra como texto)
+  - **[004]:** Términos vacíos (impedir que se guarden los términos vacíos o con solo espacios, para que el solicitante nunca tenga que aceptar un texto que no se muestra)
 - **AC6: Otros parámetros configurables:** ¿Qué más debe ser configurable? Candidatos sin definir: tope de reservas por usuario, duración mínima de una reserva, periodicidad con que se resuelven las solicitudes.
   - **[001]:** Tope de reservas por usuario (verificar que el tope de reservas por usuario tiene un valor por defecto, se puede editar y se aplica a las solicitudes nuevas)
   - **[002]:** Duración mínima de una reserva (comprobar que se puede definir una duración mínima de reserva y que se aplica al solicitar)
   - **[003]:** Periodicidad de resolución de las solicitudes (verificar que se puede ajustar cada cuánto se resuelven las solicitudes y que el sistema la respeta)
-- **AC7: Límite de bloques por oficina y por persona:** limite de bloques por oficina y persona.
-  - **[001]:** Límite de bloques por persona (confirmar que se puede configurar cuántos bloques puede pedir una persona y que una solicitud que lo excede se trata de la forma definida)
-  - **[002]:** Límite de bloques por oficina (verificar que se puede configurar un límite de bloques por área académica que suma las solicitudes de todas sus personas)
+- **AC7: Límite de bloques por oficina y por persona:** limite de bloques por oficina y persona. La oficina es el área académica (US-05). Los límites por persona y por área se cuentan por mes calendario, sumando las solicitudes pendientes y las aceptadas; la solicitud que los supera se registra y llega marcada al validador. La solicitud con más bloques que el máximo por solicitud se rechaza en el servidor.
+  - **[001]:** Límite de bloques por persona (confirmar que se puede configurar cuántos bloques puede pedir una persona en el mes calendario y que la solicitud que lo excede se registra y llega marcada al validador)
+  - **[002]:** Límite de bloques por oficina (verificar que se puede configurar un límite mensual de bloques por área académica que suma las solicitudes pendientes y aceptadas de todas sus personas, y que la que lo excede llega marcada al validador)
   - **[003]:** Límite de bloques por solicitud (asegurar que una solicitud con más bloques que el máximo configurado se rechaza en el servidor, aunque se manipule el formulario)
 
 ---
@@ -172,12 +173,13 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Administrador con sesión iniciada y área activa `"Decanatura"`.
-    - Reserva aceptada sin confirmar para la primera fecha pedible, a más de 2 días de hoy.
+    - Reserva aceptada sin confirmar para la primera fecha pedible, a más de 2 días hábiles de hoy.
+    - Reloj fijado hoy a las 10:00, dentro del horario de envío de los avisos.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Correr la tarea de recordatorios con el plazo por defecto de 2 días.
-    - Guardar en Reglas un plazo igual a los días que faltan para la reserva y volver a correr la tarea.
+    - Correr la tarea de recordatorios con el plazo por defecto de 2 días hábiles.
+    - Guardar en Reglas un plazo igual a los días hábiles que faltan para la reserva y volver a correr la tarea.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
@@ -191,7 +193,7 @@
     - ===================
 
 #### Notas:
->
+> El plazo se cuenta en días hábiles y los avisos salen desde las 08:00 (US-03 AC1, ADR-03-01 y ADR-G-09).
 
 ### [AC1-006]
 > **Firma Implementación:** `test_ac1_006_valores_fuera_de_rango`
@@ -688,6 +690,33 @@
 #### Notas:
 >
 
+### [AC5-004]
+> **Firma Implementación:** `test_ac5_004_terminos_vacios`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada.
+    - Términos vigentes `"Respetar el horario y dejar la sala ordenada."`.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Guardar en Reglas los términos vacíos y después con solo espacios.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Ninguno de los dos guardados muestra el aviso de cambios guardados.
+    - Los términos siguen siendo `"Respetar el horario y dejar la sala ordenada."`.
+    - No se agrega ningún registro de cambio.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar los registros de cambio y el administrador.
+    - ===================
+
+#### Notas:
+> Impide en su origen el caso de los términos vacíos (ADR-G-08), que antes probaba US-02 AC10-006 desde el asistente. Quien implemente el rechazo agrega aquí el texto literal del error.
+
 ### [AC6-001]
 > **Firma Implementación:** `test_ac6_001_tope_de_reservas_por_usuario`
 
@@ -713,7 +742,7 @@
     - ===================
 
 #### Notas:
-> Marcado `@pytest.mark.decision_pendiente` porque el AC6 es una pregunta abierta. El tope existe en Reglas (por defecto 8, editable); falta decidir cómo se aplica a la solicitud que lo supera.
+> Marcado `@pytest.mark.decision_pendiente` porque el AC6 es una pregunta abierta (ADR-G-06). El tope existe en Reglas (por defecto 8, editable). Ya está decidido cómo se aplica (ADR-G-04): la solicitud que lo supera se registra y llega marcada al validador, como verifica AC7-001. Si el tope entra en AC6, este oráculo pasa a esa forma.
 
 ### [AC6-002]
 > **Firma Implementación:** `test_ac6_002_duracion_minima_de_una_reserva`
@@ -772,11 +801,11 @@
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Enviar dos solicitudes de la misma persona en el mes y revisar cómo llega la segunda al validador.
+    - Con una solicitud aceptada de un bloque de la persona en el mes, enviar otra en el mismo mes y revisar cómo llega al validador.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - La segunda solicitud llega marcada al validador por superar el tope.
+    - La segunda solicitud se registra y llega marcada al validador por superar el tope mensual, que cuenta las pendientes y las aceptadas.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -796,11 +825,11 @@
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Configurar un límite de bloques para `"Decanatura"` y enviar solicitudes de dos personas del área.
+    - Configurar un límite mensual de `1` bloque para `"Decanatura"` y enviar en el mismo mes una solicitud de un bloque de cada una de dos personas del área.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El límite suma los bloques de todas las personas del área.
+    - La segunda solicitud se registra y llega marcada al validador: el límite suma los bloques pendientes y aceptados de todas las personas del área en el mes calendario.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -834,4 +863,4 @@
     - ===================
 
 #### Notas:
-> Marcado `@pytest.mark.decision_pendiente`: el caso pide rechazar en el servidor, pero el panel de Reglas define que la solicitud sobre el máximo «llega marcada» al validador en vez de rechazarse.
+> El máximo por solicitud se rechaza en el servidor y los topes mensuales se marcan (ADR-G-04). El texto del panel de Reglas todavía dice que la solicitud sobre el máximo «llega marcada».

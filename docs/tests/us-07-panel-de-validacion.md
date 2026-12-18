@@ -24,13 +24,13 @@
   - **[003]:** Solicitudes de varios bloques que coinciden en uno (asegurar que dos solicitudes que comparten solo uno de sus bloques se muestran en competencia, indicando qué otros bloques pide cada una)
   - **[004]:** Orden por prioridad del área (comprobar que dentro del grupo las solicitudes se ordenan por la prioridad de su área y se sugiere la de mayor prioridad)
   - **[005]:** Solicitud sin competencia (verificar que una solicitud que nadie más disputa se presenta sola, sin agruparse con otras)
-- **AC3: Una sola aprobación por bloque y fecha:** El validador debe poder aprobar a lo más una solicitud por bloque y fecha.
+- **AC3: Una sola aprobación por bloque y fecha:** El validador debe poder aprobar a lo más una solicitud por bloque y fecha. Al aprobar una solicitud, las que piden alguno de sus bloques en esa fecha se rechazan enteras, aunque pidan también otros bloques; las que no compiten no cambian.
   - **[001]:** Aprobación de una solicitud en competencia (confirmar que aprobar una solicitud rechaza enteras las que piden alguno de sus bloques en esa fecha, y solo esas)
   - **[002]:** Segunda aprobación del mismo bloque y fecha (asegurar que no se puede aprobar una solicitud si cualquiera de sus bloques ya está aprobado para otra ese día)
   - **[003]:** Aprobaciones simultáneas de dos validadores (garantizar que si dos validadores aprueban a la vez solicitudes que compiten, solo una queda aceptada)
   - **[004]:** Solicitud ya resuelta o retirada (verificar que resolver una solicitud que otro validador ya resolvió, o que el solicitante retiró, se rechaza con un aviso y sin cambios)
   - **[005]:** Bloque liberado por una cancelación (comprobar que si la reserva aprobada se cancela, el bloque puede aprobarse de nuevo para otra solicitud de esa fecha)
-- **AC4: Rechazo con motivo comunicado al solicitante:** Rechazar debe exigir un motivo (puede ser que la sala esta ocupada), y ese motivo debe llegarle al solicitante.
+- **AC4: Rechazo con motivo comunicado al solicitante:** Rechazar debe exigir un motivo (puede ser que la sala esta ocupada), de al menos 10 caracteres, y ese motivo debe llegarle al solicitante.
   - **[001]:** Rechazo con motivo (confirmar que al rechazar con un motivo válido la solicitud queda rechazada con ese motivo guardado)
   - **[002]:** Rechazo sin motivo o con un motivo insuficiente (asegurar que se rechaza la acción si el motivo está vacío, tiene solo espacios o no alcanza el largo mínimo, sin cambiar la solicitud)
   - **[003]:** Motivo comunicado al solicitante (verificar que el solicitante recibe un correo con el motivo y lo ve en el historial de sus solicitudes)
@@ -43,11 +43,12 @@
   - **[004]:** Inmutabilidad de la resolución (impedir que una solicitud resuelta se edite o se borre, desde el panel o desde la administración de Django)
   - **[005]:** Datos de resolución no falsificables (asegurar que el validador y la hora se toman de la sesión y del servidor, no de valores enviados en la petición)
   - **[006]:** Consulta del registro (comprobar que el historial de validación muestra cada resolución con su validador, su hora y su motivo)
-- **AC6: Ninguna solicitud aprobada sin validador:** Ninguna solicitud debe aprobarse sola: toda reserva pasa por el validador.
+- **AC6: Ninguna solicitud aprobada sin validador:** Ninguna solicitud debe aprobarse sola: toda reserva pasa por el validador. Una solicitud que nadie resolvió antes de su fecha vence sola: queda rechazada sin validador, con un motivo automático, sale de la bandeja del validador y se avisa al solicitante.
   - **[001]:** Solicitud nueva sin aprobación automática (confirmar que toda solicitud enviada queda pendiente, aunque no tenga competencia ni restricciones)
   - **[002]:** Aprobación forzada desde el envío (impedir que el solicitante registre una solicitud aprobada manipulando el formulario o enviando campos de estado)
-  - **[003]:** Solicitud sin resolver al llegar su fecha (verificar que una solicitud que nadie resolvió no pasa a aprobada por el paso del tiempo)
+  - **[003]:** Solicitud sin resolver al llegar su fecha (verificar que una solicitud que nadie resolvió no pasa a aprobada por el paso del tiempo, sino que vence: queda rechazada con un motivo automático y sale de la bandeja)
   - **[004]:** Aprobación por un rol no autorizado (asegurar que solo un validador o un administrador puede aprobar, y que la acción de un solicitante o del personal de apoyo se rechaza)
+  - **[005]:** Aviso de la solicitud vencida (comprobar que, cuando una solicitud vence sin resolverse, el solicitante recibe un correo con el motivo, y nadie más)
 
 ---
 
@@ -793,7 +794,8 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - La solicitud sigue pendiente, sin validador ni hora de resolución.
+    - La solicitud no pasa a aprobada: queda rechazada, sin validador y con un motivo automático.
+    - La solicitud ya no aparece en el panel del validador.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -802,7 +804,7 @@
     - ===================
 
 #### Notas:
->
+> La solicitud que nadie resolvió vence sola al pasar su fecha (ADR-07-03).
 
 ### [AC6-004]
 > **Firma Implementación:** `test_ac6_004_aprobacion_por_un_rol_no_autorizado`
@@ -829,3 +831,30 @@
 
 #### Notas:
 >
+
+### [AC6-005]
+> **Firma Implementación:** `test_ac6_005_aviso_de_la_solicitud_vencida`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Dos solicitudes pendientes por el bloque de las 08:10, de `uno@uach.cl` y `dos@uach.cl`.
+    - La de `uno@uach.cl` con fecha de ayer; la de `dos@uach.cl` sigue en su fecha futura.
+    - Bandeja de correo vacía.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Correr la tarea de recordatorios.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Sale un solo correo, dirigido a `uno@uach.cl`.
+    - El correo incluye el motivo automático guardado en la solicitud vencida.
+    - La solicitud de `dos@uach.cl` sigue pendiente.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Eliminar las solicitudes, los usuarios y el área de prueba.
+    - ===================
+
+#### Notas:
+> La solicitud vencida se rechaza sola con un motivo automático (ADR-07-03). Quien implemente el vencimiento escribe aquí el texto literal del motivo. El caso supone que lo hace la tarea que corre cada hora; si el vencimiento va en otra tarea, se cambia el paso de ejecución.

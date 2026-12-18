@@ -10,8 +10,8 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
-| ADR-01-01 | El código de 6 dígitos frente al enlace de recuperación | Conflicto | Propuesto |
-| ADR-01-02 | Reglas del código de 6 dígitos | Criterio abierto | Propuesto |
+| ADR-01-01 | El código de 6 dígitos frente al enlace de recuperación | Conflicto | Aceptado |
+| ADR-01-02 | Reglas del código de 6 dígitos | Criterio abierto | Aceptado |
 
 ---
 
@@ -19,7 +19,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Conflicto |
 | Criterios | US-01 AC6, AC7 |
 | Casos afectados | US-01 AC6-003, AC6-006, AC6-007, AC6-008, AC7-001 a AC7-008 |
@@ -34,7 +34,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 
 **Propuesta de QA.** Opción 1: un solo mecanismo de recuperación es más fácil de probar y de explicar. Un código corto es más cómodo en el celular que un enlace largo.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -42,7 +42,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Criterio abierto |
 | Criterios | US-01 AC7 |
 | Casos afectados | US-01 AC7-001, AC7-003, AC7-007, AC7-008 |
@@ -63,5 +63,5 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 
 **Propuesta de QA.** Confirmar los cinco supuestos; para el límite de los 10 minutos, que a los 10:00 exactos ya no sirva. Agregar al criterio el límite de intentos.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 

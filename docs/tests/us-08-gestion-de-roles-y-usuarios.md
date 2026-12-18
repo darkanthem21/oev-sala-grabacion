@@ -12,7 +12,7 @@
 **Ruta Implementación:** `src/personas/tests/test_gestion_de_usuarios.py`
 
 ## Criterios de Aceptación
-- **AC1: Creación de usuarios con uno o más roles:** El administrador puede crear un usuario indicando nombre, correo electrónico y al menos un rol (solicitante, validador, administrador, personal de apoyo; puede tener más de un rol).
+- **AC1: Creación de usuarios con uno o más roles:** El administrador puede crear un usuario indicando nombre, correo electrónico y al menos un rol (solicitante, validador, administrador, personal de apoyo; puede tener más de un rol). El administrador no define la contraseña: al crearse la cuenta, la persona recibe un correo para crearla.
   - **[001]:** Presencia, semántica y accesibilidad del formulario de cuenta (garantizar que el formulario ofrece el nombre, el correo y la elección de roles con etiquetas vinculadas a sus campos, y marca como obligatorios los datos exigidos)
   - **[002]:** Creación de un usuario con un rol (confirmar el flujo principal en que el administrador crea una cuenta activa con nombre, correo y un rol, y la persona recibe el correo para crear su contraseña)
   - **[003]:** Creación de un usuario con varios roles (verificar que una cuenta puede crearse con más de un rol a la vez y que obtiene el acceso de cada uno)
@@ -30,26 +30,26 @@
   - **[003]:** Cambio de correo a uno ya en uso (verificar que no se puede cambiar el correo al de otra cuenta, mientras que conservar el propio no se considera duplicado)
   - **[004]:** Cambio de roles y acceso resultante (comprobar que al quitar o agregar un rol la persona pierde o gana el acceso correspondiente en su siguiente acción)
   - **[005]:** Guardado sin cambios (verificar que guardar una cuenta sin modificar nada no altera la cuenta ni registra cambios)
-- **AC4: Desactivación de cuentas sin pérdida de historial:** Al haber un usuario desactivado: no puede iniciar sesión, si lo intenta, ve un mensaje de cuenta desactivada. Si tenía sesión abierta, pierde el acceso en su siguiente acción. La cuenta no se elimina, sus reservas pasadas se conservan sin cambios *** y siguen apareciendo en historiales y reportes.
+- **AC4: Desactivación de cuentas sin pérdida de historial:** Al haber un usuario desactivado: no puede iniciar sesión; si lo intenta, ve el mismo mensaje genérico de cualquier error de ingreso (US-01 AC4), para no revelar qué cuentas existen. Si tenía sesión abierta, pierde el acceso en su siguiente acción. La cuenta no se elimina, sus reservas pasadas se conservan sin cambios y siguen apareciendo en el historial de validación y en las sanciones.
   - **[001]:** Desactivación y reactivación de una cuenta (confirmar que el administrador desactiva una cuenta sin eliminarla y que al reactivarla vuelve a entrar con su contraseña, sus roles y sus áreas)
-  - **[002]:** Ingreso con una cuenta desactivada (verificar que una cuenta desactivada no puede iniciar sesión por ninguna puerta y que ve un mensaje que indica que su cuenta está desactivada)
+  - **[002]:** Ingreso con una cuenta desactivada (verificar que una cuenta desactivada no puede iniciar sesión por ninguna puerta y que ve el mensaje genérico de error de ingreso, sin revelar que la cuenta existe)
   - **[003]:** Pérdida del acceso con sesión abierta (asegurar que quien tenía una sesión abierta al ser desactivado pierde el acceso en su siguiente acción y es dirigido al ingreso)
   - **[004]:** Conservación de reservas e historial (comprobar que las solicitudes y reservas pasadas de la cuenta desactivada se conservan sin cambios y siguen apareciendo en el historial de validación, las sanciones y los reportes)
   - **[005]:** Imposibilidad de eliminar una cuenta (garantizar que una cuenta no puede borrarse desde el panel ni desde la administración de Django)
-- **AC5: Acceso a pantallas según el rol:** Cada usuario tiene acceso solamente a las pantallas que le corresponden según su rol (o roles).
+- **AC5: Acceso a pantallas según el rol:** Cada usuario tiene acceso solamente a las pantallas que le corresponden según su rol (o roles). Cada rol tiene su propia puerta de ingreso: una cuenta solo entra por la puerta de un rol que tiene y, si tiene varios, llega al panel de la puerta por la que entró. En la raíz `/`, una cuenta con varios roles va al panel del primero de sus roles en este orden de prioridad: administrador, validador, personal de apoyo y solicitante. El administrador también accede al historial de validación.
   - **[001]:** Acceso a las pantallas de cada rol (confirmar que cada rol accede a las suyas: el solicitante al asistente y sus solicitudes, el validador al panel de validación, el personal de apoyo a sus bloques y el administrador al panel de administración)
   - **[002]:** Bloqueo de pantallas ajenas al rol (verificar que un usuario autenticado no accede a las pantallas de un rol que no tiene, aun escribiendo la dirección, y es redirigido sin ver datos)
   - **[003]:** Usuario con varios roles (asegurar que quien tiene más de un rol accede a las pantallas de todos ellos y a ninguna otra)
   - **[004]:** Acciones protegidas por rol (impedir que un usuario sin el rol correspondiente ejecute acciones por envío directo, como aprobar una solicitud, registrar un check-out o cambiar parámetros)
   - **[005]:** Ingreso por la puerta de un rol que no se tiene (comprobar que una cuenta no puede iniciar sesión por la puerta de un rol que no posee)
   - **[006]:** Cuenta técnica sin rol (verificar que una cuenta de soporte sin roles accede solo a la administración de Django y a ninguna pantalla de rol)
-- **AC6: Al menos un administrador activo:** Debe existir siempre al menos un administrador activo: el sistema no debe permitir desactivar el último. *** POR DISCUTIR: superusuario, administrador, ¿se pueden crear nuevos administradores? ¿Se puede eliminar el rol administrador de un usuario?
+- **AC6: Al menos un administrador activo:** Debe existir siempre al menos un administrador activo: el sistema no debe permitir desactivar el último ni quitarle el rol, tampoco desde la administración de Django. Solo el superusuario da o quita el rol de administrador y edita la cuenta de otro administrador. Nadie puede desactivarse ni quitarse el rol de administrador a sí mismo.
   - **[001]:** Desactivación del último administrador (asegurar que el sistema rechaza desactivar al único administrador activo con un mensaje claro y que la cuenta sigue activa)
   - **[002]:** Retiro del rol al último administrador (verificar que tampoco se puede quitar el rol de administrador al único administrador activo, desde el panel ni desde la administración de Django)
   - **[003]:** Desactivación de un administrador cuando queda otro activo (comprobar que, si queda otro administrador activo, la desactivación sí se permite)
   - **[004]:** Bajas simultáneas de administradores (garantizar que si los dos únicos administradores se desactivan entre sí al mismo tiempo, al menos uno queda activo)
   - **[005]:** Autodesactivación y retiro del propio rol (impedir que un administrador desactive su propia cuenta o se quite a sí mismo el rol de administrador)
-  - **[006]:** Asignación y retiro del rol de administrador (verificar la regla vigente mientras se discute: solo el superusuario da o quita el rol de administrador y edita la cuenta de otro administrador)
+  - **[006]:** Asignación y retiro del rol de administrador (verificar que solo el superusuario da o quita el rol de administrador y edita la cuenta de otro administrador)
 
 ---
 
@@ -477,6 +477,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Área activa `"Decanatura"` y solicitante desactivado `rosa@uach.cl` con validador desactivado `vera@uach.cl`.
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -485,7 +486,7 @@
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - La puerta responde `200 OK` sin crear sesión.
-    - El mensaje indica que la cuenta está desactivada.
+    - El mensaje es el genérico `"Correo o contraseña incorrectos. Tras 5 intentos seguidos la cuenta se bloquea 15 minutos."`, sin mencionar la desactivación.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -494,7 +495,7 @@
     - ===================
 
 #### Notas:
-> Marcado `@pytest.mark.decision_pendiente`: el criterio pide un mensaje de cuenta desactivada, pero US-01 AC4 exige el mismo mensaje para cualquier error de ingreso, para no revelar qué cuentas existen. El equipo debe decidir cuál criterio manda.
+> Manda US-01 AC4 (ADR-G-01): la cuenta desactivada recibe el mismo mensaje que cualquier error de ingreso, para que una contraseña correcta no revele el estado de la cuenta.
 
 ### [AC4-003]
 > **Firma Implementación:** `test_ac4_003_perdida_del_acceso_con_sesion_abierta`

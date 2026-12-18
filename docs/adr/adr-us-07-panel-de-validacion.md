@@ -10,9 +10,9 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
-| ADR-07-01 | Largo mínimo del motivo de rechazo | Valor sin criterio | Propuesto |
-| ADR-07-02 | Rechazo de solicitudes en competencia de varios bloques | Interpretación | Propuesto |
-| ADR-07-03 | Solicitud pendiente que nadie resuelve | Interpretación | Propuesto |
+| ADR-07-01 | Largo mínimo del motivo de rechazo | Valor sin criterio | Aceptado |
+| ADR-07-02 | Rechazo de solicitudes en competencia de varios bloques | Interpretación | Aceptado |
+| ADR-07-03 | Solicitud pendiente que nadie resuelve | Interpretación | Aceptado |
 
 ---
 
@@ -20,7 +20,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Valor sin criterio |
 | Criterios | US-07 AC4 ("Rechazar debe exigir un motivo") |
 | Casos afectados | US-07 AC4-002, AC4-005 |
@@ -31,7 +31,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 
 **Propuesta de QA.** Confirmar 10 y escribirlo en AC4: evita motivos como "no" que no le dicen nada al solicitante.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -39,7 +39,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Interpretación |
 | Criterios | US-07 AC3 ("aprobar a lo más una solicitud por bloque y fecha") |
 | Casos afectados | US-07 AC3-001, AC5-002 |
@@ -53,7 +53,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 
 **Propuesta de QA.** Opción 1: una solicitud describe una actividad y partirla puede dejar horarios que ya no le sirven al solicitante.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -61,7 +61,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Interpretación |
 | Criterios | US-07 AC6 ("Ninguna solicitud debe aprobarse sola") |
 | Casos afectados | US-07 AC6-003 |
@@ -75,4 +75,4 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 
 **Propuesta de QA.** Opción 2: una solicitud vencida ya no se puede atender y llena la bandeja.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.

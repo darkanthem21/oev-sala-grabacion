@@ -50,7 +50,7 @@ Cómo cerrar un ADR:
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Conflicto |
 | Criterios | US-01 AC4, US-08 AC4 |
 | Casos afectados | US-01 AC4-007, US-08 AC4-002 (marcado `decision_pendiente`) |
@@ -65,7 +65,7 @@ Cómo cerrar un ADR:
 
 **Propuesta de QA.** Opción 1. Es la única que no abre una vía para saber qué cuentas existen y no requiere código.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -73,7 +73,7 @@ Cómo cerrar un ADR:
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Conflicto |
 | Criterios | US-15 AC4; US-20 (sin documento de casos) |
 | Casos afectados | US-15 AC4-003 (marcado `decision_pendiente`) |
@@ -87,7 +87,7 @@ Cómo cerrar un ADR:
 
 **Propuesta de QA.** Opción 2: el sistema ya funciona así y la regla es verificable. Conviene escribir también los casos de US-20, que hoy no tiene documento.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -95,7 +95,7 @@ Cómo cerrar un ADR:
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Conflicto |
 | Criterios | US-02 AC4 y AC7, US-05 AC6 |
 | Casos afectados | US-02 AC4-007 y AC7-003 (pendientes de implementación); US-05 AC6-002 a AC6-004 |
@@ -109,7 +109,7 @@ Cómo cerrar un ADR:
 
 **Propuesta de QA.** Opción 2, aclarando en US-02 AC7 que "rol" se refiere al área elegida. Evita casos duplicados.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -117,7 +117,7 @@ Cómo cerrar un ADR:
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Conflicto |
 | Criterios | US-04 AC6 y AC7; repercute en US-02 (asistente) y US-07 (panel del validador) |
 | Casos afectados | US-04 AC6-001 y AC7-003 (`decision_pendiente`), US-04 AC7-001 (pendiente de implementación) |
@@ -132,7 +132,7 @@ Cómo cerrar un ADR:
 
 **Propuesta de QA.** Opción 3: el máximo por solicitud es un dato del formulario y el tope mensual depende de criterio humano. Requiere decidir antes ADR-G-07.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -140,7 +140,7 @@ Cómo cerrar un ADR:
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Conflicto |
 | Criterios | US-15 AC6; repercute en US-03 (no confirmar a tiempo) y en las sanciones (US-10/US-12, sin documento de casos) |
 | Casos afectados | US-15 AC6-001 a AC6-004 (hoy fallan) |
@@ -155,7 +155,7 @@ Cómo cerrar un ADR:
 
 **Propuesta de QA.** Opción 1. Conviene documentar también US-10/US-12 para que la regla quede con casos propios.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -190,7 +190,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Criterio abierto |
 | Criterios | US-04 AC7; repercute en US-02 (al solicitar) y US-05 (si "oficina" es el área académica) |
 | Casos afectados | US-04 AC7-001 y AC7-002 (pendientes de implementación), AC7-003 (`decision_pendiente`) |
@@ -205,7 +205,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 **Propuesta de QA.** Oficina = área académica; límites por mes calendario contando pendientes y aceptadas, para que no se pueda saturar la bandeja del validador.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -213,7 +213,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Criterio abierto |
 | Criterios | US-02 AC10, US-04 AC5 |
 | Casos afectados | US-02 AC10-006 (hoy falla), US-02 AC10-007 (pendiente de implementación), US-04 AC5-001 a AC5-003 |
@@ -229,7 +229,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 **Propuesta de QA.** Opción 1 y evidencia (a): impedir el error en su origen y dejar trazabilidad de qué aceptó cada solicitante.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -237,7 +237,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Valor sin criterio |
 | Criterios | US-03 AC1 ("a dos días"), US-04 AC1 ("el plazo de confirmación previa" es configurable) |
 | Casos afectados | US-03 AC1-001 a AC1-006, US-04 AC1-005 |
@@ -251,7 +251,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 **Propuesta de QA.** Opción 1.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -259,7 +259,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Interpretación |
 | Criterios | US-01 AC3 ("panel principal de reservas"), US-08 AC5 (acceso según el rol) |
 | Casos afectados | US-01 AC3-006, AC3-007; US-08 AC5-003, AC5-005 |
@@ -273,7 +273,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 **Propuesta de QA.** Confirmar la regla actual y escribirla en US-08 AC5, que es el criterio de acceso por rol; US-01 AC3 queda solo para el solicitante.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -281,7 +281,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Interpretación |
 | Criterios | US-02 AC3 ("prioridad de la solicitud"); repercute en US-05 (las áreas tienen prioridad) y US-07 AC2 (orden de las solicitudes en competencia) |
 | Casos afectados | US-02 AC3-009, US-07 AC2-004 |
@@ -296,7 +296,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 **Propuesta de QA.** Opción 1: es lo implementado y evita que cada solicitante se asigne la máxima prioridad.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -304,7 +304,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Alcance de las pruebas |
 | Criterios | US-02 AC5, US-03 AC4, US-07 AC3, US-08 AC2 y AC6 |
 | Casos afectados | US-03 AC4-005, US-07 AC3-003, US-08 AC2-004, US-08 AC6-004; falta un caso en US-02 AC5 |
@@ -318,7 +318,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 **Propuesta de QA.** Opción 1 para los casos actuales y un caso nuevo con hilos solo para el doble envío de US-02, que es el único sin protección en el código.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -326,7 +326,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Alcance de las pruebas |
 | Criterios | US-01 AC2, US-07 AC1 y AC2, US-15 AC8 |
 | Casos afectados | US-01 AC2-002; US-07 AC1-001, AC2-001, AC2-004; US-15 AC8-001 a AC8-004 |
@@ -340,7 +340,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 **Propuesta de QA.** Opción 1 hasta que se implemente US-15 AC8, que no tiene alternativa; entonces evaluar la opción 2.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -348,7 +348,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Alcance de las pruebas |
 | Criterios | US-01 AC7, US-02 AC8 |
 | Casos afectados | US-01 AC7-001 a AC7-008, US-02 AC8-001 a AC8-008 |
@@ -362,7 +362,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 **Propuesta de QA.** Opción 1, con revisión de QA en el pull request.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -370,7 +370,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Alcance de las pruebas |
 | Criterios | US-15 AC1 (ítems: asistencia, limpieza, sin daños, sin faltantes y puntualidad); US-20 (listado configurable) |
 | Casos afectados | US-15 AC1-002 |
@@ -384,7 +384,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 **Propuesta de QA.** Opción 2, si el cliente acepta que el listado es responsabilidad del administrador; si no, opción 1.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -392,7 +392,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Valor sin criterio |
 | Criterios | US-01 AC5; repercute en US-04 AC1 y AC2 (los parámetros se editan en el panel de Reglas) |
 | Casos afectados | US-01 AC5-001 a AC5-011, US-04 AC2-002 |
@@ -406,4 +406,4 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 **Propuesta de QA.** Opción 1.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.

@@ -1,12 +1,14 @@
 """US-02: Solicitud de reserva."""
 
 import calendar
+import threading
 from datetime import date, time, timedelta
+from http.cookies import SimpleCookie
 from unittest import mock
 
 import pytest
 from django.core.exceptions import ValidationError
-from django.db import DatabaseError
+from django.db import DatabaseError, connection
 from django.urls import reverse
 
 from agenda.models import Bloque, Bloqueo, Motivo, primera_fecha_pedible
@@ -1184,33 +1186,6 @@ def test_ac4_006_sin_selector_para_usuarios_de_una_sola_area(fases):
             _eliminar(usuarios=[usuario], areas=[area, ajena])
 
 
-def test_ac4_007_exclusividad_de_bloques_por_area(fases):
-    """[AC4-007] Exclusividad de bloques por área."""
-    with fases.setup():
-        # Áreas activas `"Comunicación Audiovisual"` y `"Educación Continua"`.
-        area_a = _crear_area("Comunicación Audiovisual")
-        area_b = _crear_area("Educación Continua")
-        # Solicitante con ambas áreas (`multiarea@uach.cl`), con sesión iniciada.
-        usuario = _crear_usuario("multiarea@uach.cl", areas=[area_a, area_b])
-        client = _cliente(usuario)
-
-    try:
-        with fases.ejecucion():
-            # Reservar el bloque de las 08:10 de la fecha pedible de forma exclusiva para `"Comunicación Audiovisual"` y consultar y enviar ese bloque con `"Educación Continua"` elegida.
-            pytest.skip("Pendiente de implementación")
-
-        with fases.verificacion():
-            # Con `"Educación Continua"`, el bloque exclusivo de `"Comunicación Audiovisual"` no se ofrece ni se acepta.
-            pass
-    finally:
-        with fases.teardown():
-            # Cerrar sesión y limpiar cookies del cliente HTTP.
-            client.logout()
-            client.cookies.clear()
-            # Eliminar el usuario y las áreas de prueba creados en base de datos.
-            _eliminar(usuarios=[usuario], areas=[area_a, area_b])
-
-
 def test_ac4_008_informacion_de_la_unidad_acotada_al_area(fases):
     """[AC4-008] Información de la unidad acotada al área elegida."""
     with fases.setup():
@@ -1529,6 +1504,61 @@ def test_ac5_006_solicitud_pendiente_propia_repetida(fases):
             client.logout()
             client.cookies.clear()
             # Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
+            _eliminar(usuarios=[usuario], areas=[area])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_ac5_007_doble_envio_simultaneo(fases):
+    """[AC5-007] Doble envío simultáneo."""
+    with fases.setup():
+        # Base de datos con transacciones reales, sin la transacción envolvente de cada test, para que los dos envíos se vean entre sí.
+        if connection.vendor == "sqlite":
+            pytest.skip("Requiere PostgreSQL: SQLite serializa las escrituras y no hay choque real.")
+        # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
+        area = _crear_area("Comunicación Audiovisual")
+        usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
+        client = _cliente(usuario)
+        # Asistente en el paso 3 con el bloque de las 08:10 de la fecha pedible.
+        fecha = _fecha_base()
+        _preparar_confirmacion(client, fecha, [_bloque(fecha, "08:10")])
+        # Un segundo cliente HTTP con la misma sesión y una barrera para que los dos envíos partan a la vez.
+        otro = _cliente()
+        otro.cookies = SimpleCookie(client.cookies)
+        for c in (client, otro):
+            c.raise_request_exception = False
+        barrera = threading.Barrier(2)
+        respuestas = []
+
+        def enviar(c):
+            try:
+                barrera.wait(timeout=10)
+                respuestas.append(_post_confirmacion(c))
+            finally:
+                connection.close()
+
+    try:
+        with fases.ejecucion():
+            # Enviar el paso 3 con `acepta_terminos=1` desde los dos clientes al mismo tiempo, cada uno en su propio hilo.
+            hilos = [threading.Thread(target=enviar, args=(c,)) for c in (client, otro)]
+            for hilo in hilos:
+                hilo.start()
+            for hilo in hilos:
+                hilo.join(timeout=30)
+
+        with fases.verificacion():
+            # Ningún envío responde con error interno (`500`).
+            assert len(respuestas) == 2, "Algún envío no terminó"
+            assert all(r.status_code != 500 for r in respuestas), [r.status_code for r in respuestas]
+            # Existe exactamente una solicitud del usuario, con un solo bloque.
+            assert Solicitud.objects.filter(solicitante=usuario).count() == 1
+            assert SolicitudBloque.objects.filter(solicitud__solicitante=usuario).count() == 1
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies de los dos clientes HTTP.
+            client.logout()
+            client.cookies.clear()
+            otro.cookies.clear()
+            # Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
             _eliminar(usuarios=[usuario], areas=[area])
 
 
@@ -1997,33 +2027,6 @@ def test_ac7_002_calendario_restringido_a_dias_habiles(fases):
             _eliminar(usuarios=[usuario], areas=[area])
 
 
-def test_ac7_003_bloques_segun_area_o_rol(fases):
-    """[AC7-003] Bloques disponibles según el área o rol seleccionado."""
-    with fases.setup():
-        # Áreas activas `"Comunicación Audiovisual"` y `"Educación Continua"`.
-        area_a = _crear_area("Comunicación Audiovisual")
-        area_b = _crear_area("Educación Continua")
-        # Solicitante con ambas áreas (`multiarea@uach.cl`), con sesión iniciada.
-        usuario = _crear_usuario("multiarea@uach.cl", areas=[area_a, area_b])
-        client = _cliente(usuario)
-
-    try:
-        with fases.ejecucion():
-            # Habilitar bloques distintos para cada área y consultar los bloques de un día con cada una elegida.
-            pytest.skip("Pendiente de implementación")
-
-        with fases.verificacion():
-            # Con cada área se ofrecen solo los bloques habilitados para ella.
-            pass
-    finally:
-        with fases.teardown():
-            # Cerrar sesión y limpiar cookies del cliente HTTP.
-            client.logout()
-            client.cookies.clear()
-            # Eliminar el usuario y las áreas de prueba creados en base de datos.
-            _eliminar(usuarios=[usuario], areas=[area_a, area_b])
-
-
 def test_ac7_004_navegacion_entre_meses_dentro_de_limites(fases):
     """[AC7-004] Navegación entre meses dentro de los límites permitidos."""
     with fases.setup():
@@ -2264,9 +2267,11 @@ def test_ac8_004_rango_con_fechas_no_disponibles(fases):
         with fases.ejecucion():
             # Solicitar el bloque de las 08:10 en un rango donde una fecha lo tiene reservado, otra bloqueado y otra fuera de jornada.
             pytest.skip("Pendiente de implementación")
+            # Confirmar el registro de las fechas libres.
 
         with fases.verificacion():
-            # El sistema actúa de la forma definida e informa qué fechas no se pudieron solicitar y por qué.
+            # Antes de confirmar, el sistema muestra las fechas libres y las tres que no se pueden pedir, cada una con su motivo, y no registra ninguna solicitud.
+            # Al confirmar, se registra una solicitud por cada fecha libre y ninguna para las otras tres.
             pass
     finally:
         with fases.teardown():
@@ -2897,47 +2902,6 @@ def test_ac10_005_terminos_actualizados_por_administracion(fases):
             client.logout()
             client.cookies.clear()
             # Eliminar el usuario y el área de prueba creados en base de datos.
-            _eliminar(usuarios=[usuario], areas=[area])
-
-
-def test_ac10_006_terminos_sin_contenido_configurado(fases):
-    """[AC10-006] Términos sin contenido configurado."""
-    with fases.setup():
-        # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
-        area = _crear_area("Comunicación Audiovisual")
-        usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
-        client = _cliente(usuario)
-        # Asistente en el paso 3 con el bloque de las 08:10 de la fecha pedible.
-        fecha = _fecha_base()
-        _preparar_confirmacion(client, fecha, [_bloque(fecha, "08:10")])
-        # La administración dejó vacío el texto de los términos (originales guardados para restaurarlos).
-        parametros = Parametros.cargar()
-        originales = parametros.terminos
-        parametros.terminos = ""
-        parametros.save()
-
-    try:
-        with fases.ejecucion():
-            # Realizar `GET` a `/solicitar/?paso=3`.
-            raiz = _dom(client.get(_url("solicitar", paso=3)))
-            # Enviar el paso 3 con `acepta_terminos=1`.
-            envio = _post_confirmacion(client)
-
-        with fases.verificacion():
-            # El paso 3 no ofrece la casilla para aceptar términos vacíos.
-            assert raiz.primero("input", name="acepta_terminos") is None
-            # El envío no registra la solicitud.
-            assert envio.status_code != 302 or "/solicitar/enviada/" not in envio["Location"]
-            assert not Solicitud.objects.filter(solicitante=usuario).exists()
-    finally:
-        with fases.teardown():
-            # Restaurar los términos originales.
-            parametros.terminos = originales
-            parametros.save()
-            # Cerrar sesión y limpiar cookies del cliente HTTP.
-            client.logout()
-            client.cookies.clear()
-            # Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
             _eliminar(usuarios=[usuario], areas=[area])
 
 
