@@ -10,11 +10,11 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-02
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
-| ADR-02-01 | Criterio AC2 ausente | Interpretación | Propuesto |
-| ADR-02-02 | Solicitud de un horario en un rango de fechas | Criterio abierto | Propuesto |
-| ADR-02-03 | Motivo y requerimientos: obligatoriedad y largos | Valor sin criterio | Propuesto |
+| ADR-02-01 | Criterio AC2 ausente | Interpretación | Aplicado |
+| ADR-02-02 | Solicitud de un horario en un rango de fechas | Criterio abierto | Aceptado |
+| ADR-02-03 | Motivo y requerimientos: obligatoriedad y largos | Valor sin criterio | Aceptado |
 | ADR-02-04 | Personas en sala: máximo y datos de cada una | Valor sin criterio | Propuesto |
-| ADR-02-05 | Qué es un día con bloques disponibles | Interpretación | Propuesto |
+| ADR-02-05 | Qué es un día con bloques disponibles | Interpretación | Aceptado |
 
 ---
 
@@ -22,7 +22,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-02
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aplicado |
 | Tipo | Interpretación |
 | Criterios | US-02 (numeración de AC1 a AC10 sin AC2) |
 | Casos afectados | Ninguno |
@@ -33,7 +33,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-02
 
 **Propuesta de QA.** Revisar el backlog original y dejar una línea en la historia con lo que pasó.
 
-**Decisión.** Pendiente.
+**Decisión.** El criterio queda como rezago de historias eliminadas y se conserva el hueco en la numeración. No se acepta la propuesta de QA: la historia no cambia.
 
 ---
 
@@ -41,7 +41,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-02
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Criterio abierto |
 | Criterios | US-02 AC8 ("Poder solicitar un mismo horario en un determinado rango de tiempo.") |
 | Casos afectados | US-02 AC8-001 a AC8-008 (pendientes de implementación) |
@@ -66,7 +66,7 @@ AC8-004 pide que el sistema "actúe de forma definida" cuando el horario no est�
 
 **Propuesta de QA.** Confirmar los cinco supuestos y elegir la opción 3: el solicitante decide con la información completa y no queda una solicitud que no esperaba.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -74,7 +74,7 @@ AC8-004 pide que el sistema "actúe de forma definida" cuando el horario no est�
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Valor sin criterio |
 | Criterios | US-02 AC3 ("motivo, requerimientos…") |
 | Casos afectados | US-02 AC3-005, AC3-006 |
@@ -85,7 +85,7 @@ AC8-004 pide que el sistema "actúe de forma definida" cuando el horario no est�
 
 **Propuesta de QA.** Confirmar y escribir los valores en AC3, para que no dependan del código.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -116,7 +116,7 @@ AC8-004 pide que el sistema "actúe de forma definida" cuando el horario no est�
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Interpretación |
 | Criterios | US-02 AC9 ("solamente los días que tengan bloques disponibles sean seleccionables") |
 | Casos afectados | US-02 AC9-003, AC9-006 |
@@ -130,4 +130,4 @@ AC8-004 pide que el sistema "actúe de forma definida" cuando el horario no est�
 
 **Propuesta de QA.** Confirmar ambas.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.

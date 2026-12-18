@@ -574,7 +574,6 @@ def test_ac4_001_desactivacion_y_reactivacion(fases):
             eliminar(usuarios=[admin, cuenta], areas=[area])
 
 
-@pytest.mark.decision_pendiente
 def test_ac4_002_ingreso_con_cuenta_desactivada(fases):
     """[AC4-002] Ingreso con una cuenta desactivada."""
     with fases.setup():
@@ -583,6 +582,9 @@ def test_ac4_002_ingreso_con_cuenta_desactivada(fases):
         rosa = crear_usuario("rosa@uach.cl", areas=[area], is_active=False)
         vera = crear_usuario("vera@uach.cl", roles=[Rol.VALIDADOR], is_active=False)
         client = cliente()
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -595,9 +597,11 @@ def test_ac4_002_ingreso_con_cuenta_desactivada(fases):
                 # La puerta responde `200 OK` sin crear sesión.
                 assert respuesta.status_code == 200
                 assert "_auth_user_id" not in client.session
-                # El mensaje indica que la cuenta está desactivada.
+                # El mensaje es el genérico `"Correo o contraseña incorrectos. Tras 5 intentos seguidos la cuenta se bloquea 15 minutos."`, sin mencionar la desactivación.
                 error = dom(respuesta).primero("p", clase="error")
-                assert error is not None and "desactivada" in error.texto.lower()
+                assert error is not None
+                assert error.texto == "Correo o contraseña incorrectos. Tras 5 intentos seguidos la cuenta se bloquea 15 minutos."
+                assert "desactivada" not in respuesta.content.decode("utf-8").lower()
     finally:
         with fases.teardown():
             # Limpiar cookies del cliente HTTP.

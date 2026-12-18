@@ -220,7 +220,7 @@ Cada guion de las fases 1 a 4 es **una acción concreta y verificable en el cód
 - **Literales:** los textos, nombres de campo, códigos HTTP y mensajes esperados se escriben tal cual, entre comillas invertidas o dobles: `"Iniciar sesión"`, `200 OK`, `name="password"`.
 - **Rutas:** se nombra la ruta resuelta (`/solicitante/entrar/`) y en el código se resuelve con `reverse()` o `url()` por nombre de vista.
 - **Semántica HTML:** se localiza primero el `<label>` por su `for`, se verifica su texto y luego se busca el `<input>` cuyo `id` coincide. Nunca al revés (detalle en `docs/pruebas.md`, sección 2.3).
-- **Setup separa lo que se mide de lo que no:** todo lo que no es la acción bajo prueba (crear usuarios, crear la fila de `Parametros`, iniciar sesión, recorrer pasos previos del asistente) va en Setup. Si va en Ejecución, sus consultas, tiempo y memoria se cuentan como si fueran de la funcionalidad (falso positivo FP-7 de `qa-us-01`).
+- **Setup separa lo que se mide de lo que no:** todo lo que no es la acción bajo prueba (crear usuarios, crear la fila de `Parametros`, iniciar sesión, recorrer pasos previos del asistente) va en Setup. Si va en Ejecución, sus consultas, tiempo y memoria se cuentan como si fueran de la funcionalidad (en US-01, la primera carga de `Parametros` dentro de Ejecución sumaba un `INSERT` que no era del ingreso).
 - **Ejecución no verifica y Verificación no ejecuta:** nada de `assert` en Ejecución ni peticiones HTTP en Verificación. Si la verificación necesita consultar la base de datos, la consulta es parte de la verificación, no una nueva acción.
 - **Teardown explícito:** cerrar sesión o limpiar cookies de cada cliente HTTP y eliminar lo creado. No se deja vacío ni con `pass`.
 - **Sin dependencia de la fecha:** si el caso depende del día de ejecución (semana pedible, plazos), la fecha se fija en Setup y se nombra en el guion. Nada de aserciones condicionales del tipo "si la fecha cae en el mes, verificar...".
@@ -294,7 +294,8 @@ Reglas:
 ### 5.3. Oráculos
 
 - **Literales en las aserciones.** Los textos esperados se escriben en el test (`assert label["texto"] == "Correo electrónico"`), no se leen de formularios, modelos o constantes del código bajo prueba. Si el oráculo depende del código, un cambio accidental en el código cambia también lo esperado y la prueba no lo ve.
-- **El oráculo es el criterio, no la implementación.** Si el código actual hace algo distinto a lo que pide el criterio, la prueba espera lo que pide el criterio y falla. No se ajusta la prueba al defecto (en `qa-us-02`, FP-8, el oráculo de AC6-003 repetía el mensaje erróneo del código).
+- **Literales de lo que todavía no existe.** Si el caso se escribe antes que la funcionalidad, su oráculo dice qué se acepta o se rechaza sin el texto exacto. Quien implementa la funcionalidad escribe los literales en el caso (`.md` y `.py`) en el mismo pull request, antes de medir, y QA los revisa en ese pull request (ADR-G-14).
+- **El oráculo es el criterio, no la implementación.** Si el código actual hace algo distinto a lo que pide el criterio, la prueba espera lo que pide el criterio y falla. No se ajusta la prueba al defecto (en US-02, el oráculo de AC6-003 llegó a repetir el mensaje erróneo del código).
 - **Aserciones con mensaje** cuando el fallo no se explica solo: `assert campo is not None, "El formulario no ofrece un campo de requerimientos"`. El mensaje llega a la columna `mensaje_error` del CSV y es lo que el QA lee para decidir si un fallo es un defecto (7.3).
 
 ### 5.4. Pensar en el historial
@@ -399,7 +400,7 @@ La salud del informe dice "este test cambió respecto de su propio historial". N
 
 ### 7.2. Falsos positivos ya conocidos
 
-Antes de buscar causas nuevas, descartar estas, documentadas en `qa-us-01` y `qa-us-02` (sección 4 de cada una):
+Antes de buscar causas nuevas, descartar estas, ya vistas en auditorías anteriores:
 
 - Métricas de conteo sin tolerancia: +1 consulta puede llevar la métrica a 0.
 - `SAVEPOINT` y `RELEASE` de `transaction.atomic()` contados como consultas.
@@ -429,7 +430,7 @@ Todo defecto que se reporte al desarrollador se confirma de una segunda forma, a
 
 ## 8. Etapa 6: informe QA (`qa-us-XX-<slug>.md`)
 
-El informe QA es para QA y para quien mantiene las pruebas y la herramienta. Contiene todo lo que **no** es un defecto del código: qué parte del informe no se puede creer, por qué, cómo comprobarlo y cómo corregir la prueba o la herramienta. Los modelos son `qa-us-01-inicio-de-sesion.md` y `qa-us-02-solicitud-de-reserva.md`.
+El informe QA es para QA y para quien mantiene las pruebas y la herramienta. Contiene todo lo que **no** es un defecto del código: qué parte del informe no se puede creer, por qué, cómo comprobarlo y cómo corregir la prueba o la herramienta.
 
 ### 8.1. Encabezado
 
@@ -451,7 +452,17 @@ Este documento es para QA. Las observaciones del `.md` de la historia hablan sol
 ### 8.2. Secciones, en este orden
 
 1. **`## 1. Conclusiones`**: lista numerada, de lo más importante a lo menos. Cada punto empieza con una frase en negrita que se entiende sola. Siempre se dice cuántos `sin_passed` eran defectos reales, cuál es la mayor causa de la salud baja y cuánto cambia la salud global con los `!sin_passed`.
-2. **`## 2. Criterios usados`**: definiciones de falso positivo, falso negativo, riesgo de falso positivo y "¿Refleja la realidad?" (copiar las de `qa-us-02`), y la lista de causas `R-n`, `X-n` y `V-n` de esta historia con su evidencia (commit, función, conteo de consultas).
+2. **`## 2. Criterios usados`**: definiciones de falso positivo, falso negativo, riesgo de falso positivo y "¿Refleja la realidad?" (copiar las de abajo), y la lista de causas `R-n`, `X-n` y `V-n` de esta historia con su evidencia (commit, función, conteo de consultas).
+   ```markdown
+   - **Falso positivo (FP):** un hallazgo del informe (fallo, puntuación baja o métrica en rojo) que no corresponde a un defecto del código de US-XX. Incluye artefactos del entorno de pruebas, de la metodología o de código de otras historias medido dentro del test.
+   - **Falso negativo (FN):** el informe o la prueba no muestran un problema que sí existe.
+   - **Riesgo de FP:**
+     - Alto: la puntuación del test está dominada por un FP.
+     - Medio: hay un hallazgo real, pero su severidad está exagerada.
+     - Bajo: la puntuación se puede tomar tal cual.
+   - **¿Refleja la realidad?:** compara la salud asignada con lo que se observa al cruzar el CSV, el código de `main` y la historia git.
+   ```
+
 3. **`## 3. Matriz por test`**: una fila por caso, todos los casos.
 
    | Caso | Salud | Riesgo FP | ¿Refleja la realidad? | Motivo | Etiqueta QA |

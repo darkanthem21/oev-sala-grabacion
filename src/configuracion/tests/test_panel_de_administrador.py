@@ -1,6 +1,7 @@
 """US-04: Panel de administrador."""
 
-from datetime import time, timedelta
+from datetime import datetime, time, timedelta
+from unittest import mock
 
 import pytest
 from django.core import mail
@@ -206,21 +207,27 @@ def test_ac1_005_configuracion_del_plazo_de_confirmacion(fases):
         admin = _admin()
         client = cliente(admin)
         area = crear_area("Decanatura")
-        # Reserva aceptada sin confirmar para la primera fecha pedible, a más de 2 días de hoy.
+        # Reserva aceptada sin confirmar para la primera fecha pedible, a más de 2 días hábiles de hoy.
         solicitante = crear_usuario("solicitante@uach.cl", areas=[area])
         fecha = fecha_base()
-        dias = (fecha - timezone.localdate()).days
+        hoy = timezone.localdate()
+        dias = sum(1 for d in range(1, (fecha - hoy).days + 1) if (hoy + timedelta(days=d)).weekday() < 5)
         assert dias > 2
         reserva = solicitud_directa(solicitante, area, fecha, [bloque(fecha, "08:10")],
                                     estado=Solicitud.EstadoValidacion.ACEPTADA)
+        # Reloj fijado hoy a las 10:00, dentro del horario de envío de los avisos.
+        reloj = mock.patch("django.utils.timezone.now",
+                           return_value=timezone.make_aware(datetime.combine(hoy, time(10, 0))))
 
     try:
         with fases.ejecucion():
-            # Correr la tarea de recordatorios con el plazo por defecto de 2 días.
-            con_dos = recordar_confirmaciones("http://testserver")
-            # Guardar en Reglas un plazo igual a los días que faltan para la reserva y volver a correr la tarea.
+            # Correr la tarea de recordatorios con el plazo por defecto de 2 días hábiles.
+            with reloj:
+                con_dos = recordar_confirmaciones("http://testserver")
+            # Guardar en Reglas un plazo igual a los días hábiles que faltan para la reserva y volver a correr la tarea.
             _guardar_reglas(client, plazo_confirmacion_dias=dias)
-            con_nuevo = recordar_confirmaciones("http://testserver")
+            with reloj:
+                con_nuevo = recordar_confirmaciones("http://testserver")
             reserva.refresh_from_db()
 
         with fases.verificacion():
@@ -860,6 +867,39 @@ def test_ac5_003_formato_y_caracteres_especiales(fases):
             eliminar(usuarios=[admin, solicitante], areas=[area])
 
 
+def test_ac5_004_terminos_vacios(fases):
+    """[AC5-004] Términos vacíos."""
+    with fases.setup():
+        # Administrador con sesión iniciada.
+        admin = _admin()
+        client = cliente(admin)
+        # Términos vigentes `"Respetar el horario y dejar la sala ordenada."`.
+        parametros = Parametros.cargar()
+        parametros.terminos = "Respetar el horario y dejar la sala ordenada."
+        parametros.save()
+        registros = CambioParametro.objects.count()
+
+    try:
+        with fases.ejecucion():
+            # Guardar en Reglas los términos vacíos y después con solo espacios.
+            respuestas = [_guardar_reglas(client, terminos=""), _guardar_reglas(client, terminos="   ")]
+
+        with fases.verificacion():
+            # Ninguno de los dos guardados muestra el aviso de cambios guardados.
+            for respuesta in respuestas:
+                assert not any("guardado" in aviso for aviso in avisos(dom(respuesta))), "Se guardaron términos vacíos"
+            # Los términos siguen siendo `"Respetar el horario y dejar la sala ordenada."`.
+            assert Parametros.cargar().terminos == "Respetar el horario y dejar la sala ordenada."
+            # No se agrega ningún registro de cambio.
+            assert CambioParametro.objects.count() == registros
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            cerrar(client)
+            # Eliminar los registros de cambio y el administrador.
+            eliminar(usuarios=[admin])
+
+
 # ---------------------------------------------------------------------------
 # AC6 — Otros parámetros configurables
 # ---------------------------------------------------------------------------
@@ -962,11 +1002,11 @@ def test_ac7_001_limite_de_bloques_por_persona(fases):
 
     try:
         with fases.ejecucion():
-            # Enviar dos solicitudes de la misma persona en el mes y revisar cómo llega la segunda al validador.
+            # Con una solicitud aceptada de un bloque de la persona en el mes, enviar otra en el mismo mes y revisar cómo llega al validador.
             pytest.skip("Pendiente de implementación")
 
         with fases.verificacion():
-            # La segunda solicitud llega marcada al validador por superar el tope.
+            # La segunda solicitud se registra y llega marcada al validador por superar el tope mensual, que cuenta las pendientes y las aceptadas.
             pass
     finally:
         with fases.teardown():
@@ -986,11 +1026,11 @@ def test_ac7_002_limite_de_bloques_por_oficina(fases):
 
     try:
         with fases.ejecucion():
-            # Configurar un límite de bloques para `"Decanatura"` y enviar solicitudes de dos personas del área.
+            # Configurar un límite mensual de `1` bloque para `"Decanatura"` y enviar en el mismo mes una solicitud de un bloque de cada una de dos personas del área.
             pytest.skip("Pendiente de implementación")
 
         with fases.verificacion():
-            # El límite suma los bloques de todas las personas del área.
+            # La segunda solicitud se registra y llega marcada al validador: el límite suma los bloques pendientes y aceptados de todas las personas del área en el mes calendario.
             pass
     finally:
         with fases.teardown():
@@ -1000,7 +1040,6 @@ def test_ac7_002_limite_de_bloques_por_oficina(fases):
             eliminar(usuarios=[admin], areas=[area])
 
 
-@pytest.mark.decision_pendiente
 def test_ac7_003_limite_de_bloques_por_solicitud(fases):
     """[AC7-003] Límite de bloques por solicitud."""
     with fases.setup():

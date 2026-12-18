@@ -40,7 +40,7 @@
   - **[007]:** Cuenta desactivada o sin rol Solicitante con credenciales correctas (impedir que la pantalla de ingreso revele si una cuenta está inactiva o qué roles posee)
   - **[008]:** Robustez ante entradas maliciosas o caracteres especiales (proteger la autenticación y la vista frente a intentos básicos de inyección de código o consultas)
   - **[009]:** Reintento exitoso tras un intento fallido (verificar que un error aislado no deja la cuenta ni el formulario en un estado inconsistente que impida el acceso posterior)
-- **AC5: Bloqueo temporal de la cuenta:** El sistema debe bloquear temporalmente la cuenta después de 5 intentos fallidos consecutivos por motivos de seguridad.
+- **AC5: Bloqueo temporal de la cuenta:** El sistema debe bloquear temporalmente la cuenta durante 15 minutos después de 5 intentos fallidos consecutivos por motivos de seguridad. Los 5 intentos y los 15 minutos son valores por defecto que el administrador puede cambiar en el panel de Reglas (US-04).
   - **[001]:** Bloqueo temporal tras 5 intentos fallidos consecutivos (confirmar el flujo principal de seguridad que activa la restricción al alcanzar el umbral de fallos seguidos)
   - **[002]:** Valor límite inferior de intentos antes del bloqueo (verificar la frontera exacta asegurando que cuatro fallos seguidos aún permiten acceder al quinto intento válido)
   - **[003]:** Rechazo de credenciales correctas durante la vigencia del bloqueo (garantizar que el bloqueo impide efectivamente el ingreso mientras esté activo, incluso con la clave correcta)
@@ -52,19 +52,19 @@
   - **[009]:** Prevención de evasión del bloqueo mediante variaciones del correo (evitar que diferencias de mayúsculas o espacios permitan eludir el conteo de fallos o el bloqueo vigente)
   - **[010]:** No filtración de existencia de cuentas ante múltiples intentos fallidos (mantener la protección contra enumeración incluso bajo intentos repetidos que superan el umbral de bloqueo)
   - **[011]:** Respeto a parámetros configurables de seguridad (comprobar que la política de bloqueo responde dinámicamente a las reglas configuradas por administración y no a valores fijos)
-- **AC6: Solicitud de cambio de contraseña:** Se ofrece la posibilidad de solicitar un cambio de contraseña.
+- **AC6: Solicitud de cambio de contraseña:** Se ofrece la posibilidad de solicitar un cambio de contraseña. El cambio se hace con el código de 6 dígitos de AC7, que se envía por correo y reemplaza al enlace de recuperación.
   - **[001]:** Visibilidad de la opción de cambio de contraseña (confirmar que cualquier usuario sin sesión puede encontrar fácilmente el acceso a la recuperación desde el inicio de sesión)
   - **[002]:** Navegación y estructura del formulario de solicitud (verificar que el flujo de recuperación está accesible y ofrece los controles necesarios para solicitar el restablecimiento y volver atrás)
-  - **[003]:** Solicitud de cambio con un correo registrado (confirmar que una cuenta válida recibe el correo de recuperación mientras la interfaz muestra una confirmación neutra)
+  - **[003]:** Solicitud de cambio con un correo registrado (confirmar que una cuenta válida recibe el correo con el código de recuperación mientras la interfaz muestra una confirmación neutra)
   - **[004]:** Solicitud de cambio con un correo no registrado (prevenir la enumeración de usuarios entregando la misma confirmación neutra sin emitir correos a direcciones inexistentes)
   - **[005]:** Validación de correo vacío o con formato inválido en la recuperación (asegurar que el servidor rechaza solicitudes mal formadas sin emitir avisos ni fallar)
-  - **[006]:** Flujo completo de restablecimiento e inicio de sesión (validar de extremo a extremo que el cambio de clave reemplaza la contraseña anterior y habilita el acceso con la nueva)
-  - **[007]:** Validación de nueva contraseña e integridad del enlace de recuperación (garantizar que el restablecimiento exige confirmación válida y que el enlace es seguro, temporal y de un solo uso)
+  - **[006]:** Flujo completo de restablecimiento e inicio de sesión (validar de extremo a extremo que el cambio de clave con el código reemplaza la contraseña anterior y habilita el acceso con la nueva)
+  - **[007]:** Validación de la nueva contraseña (garantizar que el cambio con el código exige que la nueva contraseña y su confirmación coincidan, y que si no coinciden la contraseña no cambia)
   - **[008]:** Cambio de contraseña en cuentas con estado especial (asegurar un manejo coherente y seguro del flujo de recuperación para cuentas temporalmente bloqueadas y cuentas desactivadas)
-- **AC7: Código de 6 dígitos de un solo uso:** El código tiene 6 dígitos, vence en 10 minutos y sirve una sola vez. Pedir uno nuevo anula el anterior.
+- **AC7: Código de 6 dígitos de un solo uso:** El código tiene 6 dígitos, vence en 10 minutos y sirve una sola vez. Pedir uno nuevo anula el anterior. El código llega por correo al pedir el cambio de contraseña, sirve solo para la cuenta que lo pidió y deja de servir al cumplirse los 10 minutos desde su emisión. Tras 5 códigos incorrectos seguidos (el mismo umbral de AC5) queda anulado.
   - **[001]:** Cambio de contraseña con un código vigente (confirmar el flujo principal: al pedir el cambio llega por correo un código de 6 dígitos que, ingresado dentro de su vigencia, permite definir la nueva contraseña e ingresar con ella)
   - **[002]:** Formato del código (verificar que cada código emitido tiene exactamente 6 dígitos, sin letras ni espacios, también cuando empieza con cero)
-  - **[003]:** Vencimiento a los 10 minutos (asegurar que el código sirve justo antes de cumplir 10 minutos desde su emisión y se rechaza justo después, sin cambiar la contraseña)
+  - **[003]:** Vencimiento a los 10 minutos (asegurar que el código sirve justo antes de cumplir 10 minutos desde su emisión y se rechaza al cumplirlos, sin cambiar la contraseña)
   - **[004]:** Código de un solo uso (impedir que un código ya usado vuelva a cambiar la contraseña)
   - **[005]:** Código nuevo anula el anterior (garantizar que al pedir un segundo código el primero deja de servir y solo el último cambia la contraseña)
   - **[006]:** Código incorrecto o mal formado (asegurar que un código erróneo, vacío, con letras o con menos o más de 6 dígitos se rechaza en el servidor sin cambiar la contraseña)
@@ -627,7 +627,7 @@
     - ===================
 
 #### Notas:
-> Considera la arquitectura de puertas separadas por rol definida en `src/oev/urls.py` y `docs/diagramas.md`.
+> Considera la arquitectura de puertas separadas por rol definida en `src/oev/urls.py` y `docs/diagramas.md`. La regla de las puertas frente a los roles está escrita en US-08 AC5 (ADR-G-10).
 
 ### [AC3-007]
 > **Firma Implementación:** `test_ac3_007_redireccion_coherente_multiples_roles`
@@ -663,7 +663,7 @@
     - ===================
 
 #### Notas:
-> Fiscaliza la separación entre destino de puerta al autenticarse y prioridad de redirección desde la raíz `/`.
+> Fiscaliza la separación entre destino de puerta al autenticarse y prioridad de redirección desde la raíz `/`. La regla está escrita en US-08 AC5 (ADR-G-10).
 
 ### [AC4-001]
 > **Firma Implementación:** `test_ac4_001_contrasena_incorrecta_correo_registrado`
@@ -1473,21 +1473,16 @@
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Resuelve dinámicamente la ruta /clave/ a partir del nombre de vista
     - Enviar `POST` a `/clave/` con `email="solicitante@uach.cl"`.
-    - Seguir la redirección hacia la confirmación
-    - y parsear su estructura HTML.
+    - Seguir la redirección hacia la confirmación.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El `POST` retorna redirección `302`
-    - hacia `/clave/enviada/`.
-    - La confirmación responde código HTTP `200 OK`
-    - con el título neutro `"Revisa tu correo"`.
+    - El `POST` retorna redirección `302` hacia `/clave/enviada/`.
+    - La confirmación responde código HTTP `200 OK` con el título neutro `"Revisa tu correo"`.
     - ===================
-    - Se envía exactamente 1 correo
-    - dirigido a `solicitante@uach.cl`
-    - cuyo cuerpo contiene un enlace con formato `/clave/<uidb64>/<token>/`.
+    - Se envía exactamente 1 correo, dirigido a `solicitante@uach.cl`.
+    - El cuerpo del correo contiene un código de 6 dígitos y ningún enlace `/clave/<uidb64>/<token>/`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -1497,7 +1492,7 @@
     - ===================
 
 #### Notas:
-> Fiscaliza además que la plantilla de correo configurada en `src/oev/urls.py` (`personas/clave_correo.txt`) exista y se renderice correctamente sin error `TemplateDoesNotExist`.
+> Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01).
 
 ### [AC6-004]
 > **Firma Implementación:** `test_ac6_004_solicitud_cambio_correo_no_registrado`
@@ -1576,23 +1571,15 @@
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Resuelve dinámicamente la ruta /clave/ a partir del nombre de vista
-    - Solicitar el restablecimiento mediante `POST` a `/clave/` con `email="solicitante@uach.cl"`.
-    - Extraer el enlace `/clave/<uidb64>/<token>/` del correo enviado.
-    - Abrir el enlace siguiendo la redirección interna del token (`follow=True`).
-    - Enviar `POST` al formulario con `new_password1` y `new_password2` iguales a `"NuevaClaveSegura456"`.
-    - Seguir la redirección hacia la página final.
+    - Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
+    - Enviar el código con la nueva contraseña `"NuevaClaveSegura456"` en el formulario de cambio con código.
     - ===================
-    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
     - Intentar iniciar sesión con la contraseña anterior `"ClaveOriginal123"`.
     - Iniciar sesión con la contraseña nueva `"NuevaClaveSegura456"`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El enlace muestra el formulario de nueva contraseña (`validlink` verdadero)
-    - con los campos `new_password1` y `new_password2`.
-    - El cambio redirige (`302`) a `/clave/lista/`.
-    - La página final responde código HTTP `200 OK` con el título `"Listo"`.
+    - El cambio con el código se acepta.
     - ===================
     - El ingreso con la contraseña anterior es rechazado con código HTTP `200 OK`
     - y el mensaje genérico.
@@ -1608,10 +1595,10 @@
     - ===================
 
 #### Notas:
-> Prueba de extremo a extremo (E2E a nivel HTTP) del ciclo completo de recuperación y posterior autenticación.
+> Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). Prueba de extremo a extremo (a nivel HTTP) del ciclo completo de recuperación y posterior autenticación.
 
 ### [AC6-007]
-> **Firma Implementación:** `test_ac6_007_validacion_nueva_clave_e_integridad_enlace`
+> **Firma Implementación:** `test_ac6_007_validacion_de_la_nueva_contrasena`
 
 1. **Setup (Precondiciones):**
     - ===================
@@ -1619,47 +1606,27 @@
     - sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
-    - `uidb64` válido codificado para el usuario.
-    - Token válido generado con `default_token_generator`.
+    - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Subcaso A: abrir el enlace válido siguiendo la redirección del token
-    - enviar `POST` con contraseñas que no coinciden
-    - y registrar si la contraseña original se conserva.
-    - ===================
-    - Subcaso B: realizar `GET` a un enlace con token manipulado
-    - y a un enlace con `uidb64` y token inválidos.
-    - ===================
-    - Subcaso C: abrir el enlace válido con el reloj del generador de tokens adelantado más allá de `PASSWORD_RESET_TIMEOUT`.
-    - ===================
-    - Subcaso D: abrir nuevamente el enlace válido
-    - completar el cambio con contraseñas coincidentes
-    - y reutilizar el mismo enlace original.
+    - Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
+    - Enviar el código con `new_password1="NuevaClaveSegura456"` y `new_password2="OtraClave789"`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Subcaso A: responde código HTTP `200 OK` con error de validación en `new_password2`
-    - y la contraseña original se conserva.
-    - ===================
-    - Subcaso B: ambos enlaces inválidos responden código HTTP `200 OK` con `validlink` falso
-    - con el mensaje `"El enlace ya no sirve: se usó o venció. Pide uno nuevo."`
-    - con el enlace `"Pedir otro enlace"` hacia `/clave/`
-    - y sin campos de contraseña.
-    - ===================
-    - Subcaso C: el enlace vencido responde código HTTP `200 OK` con `validlink` falso.
-    - ===================
-    - Subcaso D: el cambio con el enlace válido redirige (`302`) a `/clave/lista/`
-    - y al reutilizar el enlace consumido responde código HTTP `200 OK` con `validlink` falso.
+    - El envío se rechaza con un error de validación en `new_password2`.
+    - La contraseña original `"ClaveOriginal123"` se conserva.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
 
 #### Notas:
-> Valida integridad criptográfica, vigencia temporal y propiedad de un solo uso (single-use) del token firmado de Django. El vencimiento se simula adelantando `PasswordResetTokenGenerator._now`, porque `PASSWORD_RESET_TIMEOUT=0` no vence un token generado en el mismo segundo.
+> Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). La vigencia y el uso único que este caso probaba sobre el enlace pasaron a AC7-003 y AC7-004, y el token manipulado a AC7-006 y AC7-007.
 
 ### [AC6-008]
 > **Firma Implementación:** `test_ac6_008_cambio_contrasena_cuentas_estado_especial`
@@ -1676,12 +1643,8 @@
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Resuelve dinámicamente la ruta /clave/ a partir del nombre de vista
-    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
-    - ===================
-    - Escenario 1: enviar `POST` a `/clave/` con `email="bloqueado@uach.cl"`
-    - y registrar los correos enviados.
-    - Escenario 1: abrir el enlace del correo y completar el cambio a `"NuevaClaveSegura456"`.
+    - Escenario 1: pedir el código mediante `POST` a `/clave/` con `email="bloqueado@uach.cl"` y extraerlo del correo enviado.
+    - Escenario 1: enviar el código con la nueva contraseña `"NuevaClaveSegura456"`.
     - Escenario 1: durante el bloqueo, intentar ingresar con la contraseña nueva.
     - Escenario 1: simular la expiración del bloqueo adelantando el reloj 15 minutos y 1 segundo
     - e intentar ingresar con la contraseña anterior
@@ -1694,15 +1657,15 @@
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - Escenario 1: la solicitud redirige (`302`) a `/clave/enviada/`
-    - y envía exactamente 1 correo.
-    - Escenario 1: el cambio redirige a `/clave/lista/`
+    - y envía exactamente 1 correo con un código de 6 dígitos.
+    - Escenario 1: el cambio con el código se acepta
     - y actualiza la contraseña en base de datos.
     - Escenario 1: durante el bloqueo, el ingreso con la contraseña nueva es rechazado con código HTTP `200 OK`.
     - Escenario 1: tras expirar el bloqueo, la contraseña anterior es rechazada con código HTTP `200 OK`
     - y la contraseña nueva responde `204` con `HX-Redirect: /solicitar/`.
     - ===================
     - Escenario 2: la solicitud redirige (`302`) a la misma confirmación neutra `/clave/enviada/`
-    - sin enviar correo de recuperación.
+    - sin enviar correo con código.
     - Escenario 2: la cuenta sigue desactivada
     - y el ingreso es rechazado con código HTTP `200 OK` sin sesión.
     - ===================
@@ -1714,7 +1677,7 @@
     - ===================
 
 #### Notas:
-> Fiscaliza el comportamiento seguro de la recuperación frente a cuentas con bloqueo temporal activo y cuentas dadas de baja lógicamente.
+> Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). Fiscaliza el comportamiento seguro de la recuperación frente a cuentas con bloqueo temporal activo y cuentas dadas de baja lógicamente.
 
 ### [AC7-001]
 > **Firma Implementación:** `test_ac7_001_cambio_de_contrasena_con_codigo_vigente`
@@ -1748,7 +1711,7 @@
     - ===================
 
 #### Notas:
-> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. Si el código reemplaza al enlace, AC6-003, AC6-006, AC6-007 y AC6-008 deben pasar a usar el código.
+> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El código reemplaza al enlace (ADR-01-01), así que AC6-003, AC6-006, AC6-007 y AC6-008 ya lo usan. Quien implemente el código escribe en los casos de AC7 los textos literales de aceptación y rechazo (ADR-G-14).
 
 ### [AC7-002]
 > **Firma Implementación:** `test_ac7_002_formato_del_codigo`
@@ -1796,13 +1759,13 @@
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
-    - Con el reloj adelantado 10 minutos y 1 segundo desde la emisión, enviar ese código con la nueva contraseña `"NuevaClaveSegura456"`.
+    - Con el reloj adelantado 10 minutos exactos desde la emisión, enviar ese código con la nueva contraseña `"NuevaClaveSegura456"`.
     - Pedir un código nuevo y extraerlo del correo.
     - Con el reloj adelantado 9 minutos y 59 segundos desde su emisión, enviar ese código con la nueva contraseña `"NuevaClaveSegura456"`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El código usado después de 10 minutos se rechaza y la contraseña sigue siendo `"ClaveOriginal123"`.
+    - El código usado al cumplir 10 minutos se rechaza y la contraseña sigue siendo `"ClaveOriginal123"`.
     - El código usado antes de cumplir 10 minutos se acepta y la contraseña pasa a ser `"NuevaClaveSegura456"`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -1814,7 +1777,7 @@
     - ===================
 
 #### Notas:
-> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El reloj se adelanta con `mock.patch` sobre `django.utils.timezone.now`, como en AC5-005. Se usan dos códigos porque cada uno sirve una sola vez (AC7-004) y pedir otro anula el anterior (AC7-005).
+> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El reloj se adelanta con `mock.patch` sobre `django.utils.timezone.now`, como en AC5-005. A los 10 minutos exactos el código ya no sirve (ADR-01-02). Se usan dos códigos porque cada uno sirve una sola vez (AC7-004) y pedir otro anula el anterior (AC7-005).
 
 ### [AC7-004]
 > **Firma Implementación:** `test_ac7_004_codigo_de_un_solo_uso`

@@ -10,8 +10,8 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
-| ADR-03-01 | Hora de la tarea y avisos que caen en fin de semana | Interpretación | Propuesto |
-| ADR-03-02 | Botones del mensaje y confirmación en dos pasos | Interpretación | Propuesto |
+| ADR-03-01 | Hora de la tarea y avisos que caen en fin de semana | Interpretación | Aceptado |
+| ADR-03-02 | Botones del mensaje y confirmación en dos pasos | Interpretación | Aceptado |
 
 ---
 
@@ -19,7 +19,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Interpretación |
 | Criterios | US-03 AC1 ("identificar diariamente (a una cierta hora del día) todas las reservas aprobadas cuya fechas estén a dos días") |
 | Casos afectados | US-03 AC1-001, AC1-002, AC1-004 |
@@ -33,7 +33,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 
 **Propuesta de QA.** Correr cada hora pero enviar desde una hora fija (para no mandar correos de madrugada) y contar días hábiles, porque la sala solo funciona de lunes a viernes. Los dos cambios afectan los oráculos de AC1-001 y AC1-002.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -41,7 +41,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Interpretación |
 | Criterios | US-03 AC3 ("Los botones deben ser funcionales, conducir a la plataforma y gatillar la acción"), US-03 AC4 ("redirigirlo a una página de éxito") |
 | Casos afectados | US-03 AC3-002 (hoy falla), AC4-001, AC4-003 |
@@ -60,4 +60,4 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 
 **Propuesta de QA.** Opción 1, y confirmar que Mis solicitudes con el aviso es la "página de éxito".
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
