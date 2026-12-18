@@ -100,7 +100,9 @@ def construir_calendario_contexto(
             year = fecha_minima.year
             month = fecha_minima.month
 
-    # Validar límites de mes permitidos
+    if not (1 <= month <= 12 and date.min.year <= year <= date.max.year):
+        year, month = fecha_minima.year, fecha_minima.month
+
     _, ultimo_dia_mes = calendar.monthrange(year, month)
     if date(year, month, ultimo_dia_mes) < fecha_minima:
         year, month = fecha_minima.year, fecha_minima.month
@@ -127,7 +129,8 @@ def construir_calendario_contexto(
         fecha_str = None
 
     dias_disponibles = obtener_dias_con_disponibilidad(
-        year=year, month=month, area_id=area_unidad.id if area_unidad else None
+        year=year, month=month, area_id=area_unidad.id if area_unidad else None,
+        usuario=getattr(request, "user", None),
     )
     cal = AgendaCalendar(
         dias_disponibles,
