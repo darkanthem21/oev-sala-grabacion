@@ -10,7 +10,7 @@ el registro del reporte y el acceso a las evidencias.
 | `views.py` | Editor administrativo, formulario del personal de apoyo y descarga de fotos |
 | `services.py` | Guardado del reporte con copia del listado original |
 | `permissions.py` | Acceso según el rol del usuario |
-| `tests/test_checkout.py` | Pruebas de integridad, permisos, versiones e historial |
+| `tests/test_checkout_de_constancia.py` | Pruebas de US-15 (check-out de constancia), en el formato de `docs/tests/protocolo-qa.md` |
 
 Los recursos de la interfaz están agrupados siguiendo el descubrimiento de Django:
 
@@ -178,7 +178,7 @@ Para ejecutar las pruebas desde la raíz del repositorio:
 ```powershell
 python -m pip install -r requirements-dev.txt
 $env:DB_ENGINE = 'sqlite3'
-python src/manage.py test uso.checkout.tests
+pytest -m us15
 ```
 
 `requirements-dev.txt` añade pypdf para comprobar el contenido real, las fuentes
@@ -187,7 +187,8 @@ dependencias de `requirements.txt`.
 
 El manual operativo está integrado en [docs/uso.md](../../../docs/uso.md),
 el despliegue en [docs/despliegue.md](../../../docs/despliegue.md) y los casos
-de prueba manuales en [docs/tests/1-us-20.md](../../../docs/tests/1-us-20.md).
+de prueba de US-15 en [docs/tests/us-15-checkout-de-constancia.md](../../../docs/tests/us-15-checkout-de-constancia.md).
+US-20 (listado configurable) todavía no tiene documento de casos.
 
 La revisión de duplicaciones, referencias, compatibilidad y limpieza aplicada se
 documenta en [docs/revision-us-20.md](../../../docs/revision-us-20.md).

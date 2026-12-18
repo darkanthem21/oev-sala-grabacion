@@ -12,25 +12,25 @@
 **Ruta Implementación:** `src/solicitudes/tests/test_confirmacion_de_reserva.py`
 
 ## Criterios de Aceptación
-- **AC1: Identificación diaria de las reservas por confirmar:** El sistema debe identificar diariamente (a una cierta hora del día) todas las reservas aprobadas cuya fechas estén a dos días. Sería una scheduled task
-  - **[001]:** Reservas aprobadas a dos días de su fecha (confirmar que la tarea programada identifica todas las reservas aprobadas y sin confirmar cuya fecha está a dos días)
-  - **[002]:** Reservas fuera del plazo (verificar que no se identifican reservas cuya fecha está a más de dos días, ni las de hoy o ya pasadas)
+- **AC1: Identificación diaria de las reservas por confirmar:** El sistema debe identificar diariamente (a una cierta hora del día) todas las reservas aprobadas cuya fechas estén a dos días. Sería una scheduled task. La distancia se cuenta en días hábiles y es el plazo de confirmación previa configurado (2 días hábiles por defecto, US-04 AC1): la reserva del lunes se avisa el jueves anterior. La tarea corre cada hora, pero solo envía avisos desde las 08:00.
+  - **[001]:** Reservas aprobadas a dos días de su fecha (confirmar que la tarea programada identifica todas las reservas aprobadas y sin confirmar cuya fecha está a dos días hábiles, también cuando entre medio hay un fin de semana)
+  - **[002]:** Reservas fuera del plazo (verificar que no se identifican reservas cuya fecha está a más de dos días hábiles, ni las de hoy o ya pasadas, y que antes de las 08:00 no se envía ningún aviso)
   - **[003]:** Solicitudes que no corresponde notificar (asegurar que se excluyen las solicitudes pendientes, rechazadas o retiradas y las reservas ya confirmadas o canceladas)
   - **[004]:** Ejecuciones repetidas de la tarea (garantizar que correr la tarea más de una vez, el mismo día o en días siguientes, no notifica dos veces la misma reserva)
   - **[005]:** Recuperación tras una tarea detenida o un envío fallido (comprobar que si la tarea no corrió o un envío falló, la ejecución siguiente notifica las reservas que siguen a tiempo y no las que ya pasaron)
-  - **[006]:** Plazo tomado de la configuración (verificar que los dos días se leen del plazo de confirmación previa configurado y que cambiarlo cambia las reservas identificadas)
+  - **[006]:** Plazo tomado de la configuración (verificar que los dos días hábiles se leen del plazo de confirmación previa configurado y que cambiarlo cambia las reservas identificadas)
 - **AC2: Notificación por correo y en la plataforma:** El sistema debe enviar la notificación por correo electrónico (según la dirección de correo del usuario) y también como una alerta dentro de la plataforma web.
   - **[001]:** Notificación por correo electrónico (confirmar que el recordatorio se envía al correo registrado del solicitante de cada reserva, y solo a él)
   - **[002]:** Alerta dentro de la plataforma (verificar que, tras el recordatorio, el solicitante ve al ingresar una alerta con las reservas que tiene por confirmar)
   - **[003]:** Alerta que desaparece al resolverse (asegurar que la alerta deja de mostrarse cuando la reserva se confirma, se cancela o llega su fecha)
   - **[004]:** Alerta visible solo para su dueño (comprobar que la alerta de una reserva no se muestra a otros usuarios)
-- **AC3: Contenido y acciones del mensaje:** El mensaje debe incluir: un resumen de la reserva, un botón "Confirmar asistencia" y otro botón "Cancelar reserva". Los botones deben ser funcionales, conducir a la plataforma y gatillar la acción.
+- **AC3: Contenido y acciones del mensaje:** El mensaje debe incluir: un resumen de la reserva, un botón "Confirmar asistencia" y otro botón "Cancelar reserva". Los botones deben ser funcionales, conducir a la plataforma y gatillar la acción. El correo va en HTML con los dos botones y conserva una versión de texto plano. Cada botón abre la reserva en la plataforma y la acción se completa con un segundo clic, para que un antivirus o la vista previa del correo no la gatillen solos.
   - **[001]:** Resumen de la reserva en el mensaje (garantizar que el mensaje incluye la fecha, el horario, el área y el motivo de la reserva)
   - **[002]:** Botones «Confirmar asistencia» y «Cancelar reserva» (verificar que el mensaje incluye ambos botones, con direcciones completas de la plataforma que llevan a la acción de esa reserva)
   - **[003]:** Botones abiertos sin sesión iniciada (asegurar que al abrir un botón sin sesión se pide ingresar y después se vuelve a la acción de esa reserva)
   - **[004]:** Botones usados sobre una reserva ajena (impedir que un usuario confirme o cancele una reserva que no es suya usando el enlace de otra persona)
   - **[005]:** Robustez ante caracteres especiales o maliciosos (proteger el mensaje y las páginas de la acción frente a datos de la reserva con código HTML o JavaScript)
-- **AC4: Resultado de confirmar o cancelar:** Si el usuario hace clic en "Confirmar", el sistema debe redirigirlo a una página de éxito y cambiar el estado de la reserva a "Confirmado". Flujo análogo si se da clic en "Cancelar reserva".
+- **AC4: Resultado de confirmar o cancelar:** Si el usuario hace clic en "Confirmar", el sistema debe redirigirlo a una página de éxito y cambiar el estado de la reserva a "Confirmado". Flujo análogo si se da clic en "Cancelar reserva". La página de éxito es Mis solicitudes con un aviso del resultado.
   - **[001]:** Confirmación de la asistencia (confirmar que al confirmar la reserva queda en estado «Confirmada» y el usuario llega a una página de éxito)
   - **[002]:** Cancelación de la reserva (verificar que al cancelar la reserva queda cancelada, su horario vuelve a ofrecerse y el usuario llega a una página de éxito)
   - **[003]:** Protección frente a aperturas automáticas del enlace (asegurar que una simple apertura del enlace, como la que hacen los antivirus o las vistas previas del correo, no confirma ni cancela la reserva por sí sola)
@@ -46,12 +46,13 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Plazo de confirmación previa por defecto (`2` días) y bandeja de correo vacía.
-    - Dos solicitantes con una reserva aceptada sin confirmar a dos días de hoy cada uno.
+    - Reloj fijado en el jueves siguiente a las 10:00.
+    - Plazo de confirmación previa por defecto (`2` días hábiles) y bandeja de correo vacía.
+    - Dos solicitantes con una reserva aceptada sin confirmar para el lunes siguiente cada uno: a dos días hábiles y cuatro corridos.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Correr la tarea programada `recordar_confirmaciones`.
+    - Correr la tarea programada `recordar_confirmaciones` con el reloj fijado.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
@@ -65,23 +66,27 @@
     - ===================
 
 #### Notas:
-> La tarea programada es el comando `recordar_confirmaciones`; en producción la corre el contenedor de tareas cada hora (docs/despliegue.md). El criterio pide «diariamente, a una cierta hora»: correrla cada hora cumple, porque la marca del recordatorio impide repetirlo.
+> La tarea programada es el comando `recordar_confirmaciones`; en producción la corre el contenedor de tareas cada hora (docs/despliegue.md) y solo envía desde las 08:00 (ADR-03-01). La marca del recordatorio impide repetirlo. Con días corridos, la reserva del lunes se avisaría el sábado; con días hábiles se avisa el jueves.
 
 ### [AC1-002]
 > **Firma Implementación:** `test_ac1_002_reservas_fuera_del_plazo`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Plazo por defecto y reservas aceptadas sin confirmar a 3 días, para hoy y de ayer.
+    - Reloj fijado en el jueves siguiente a las 10:00.
+    - Plazo por defecto y reservas aceptadas sin confirmar para el martes siguiente (a tres días hábiles), para hoy y de ayer.
+    - Una reserva aceptada sin confirmar para el lunes siguiente (a dos días hábiles).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Correr la tarea de recordatorios.
+    - Correr la tarea de recordatorios con el reloj fijado a las 07:59 del jueves.
+    - Correr la tarea de recordatorios con el reloj fijado a las 10:00 del jueves.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - No se avisa ninguna reserva ni sale ningún correo.
-    - Las tres siguen sin confirmación habilitada.
+    - A las 07:59 no se avisa ninguna reserva ni sale ningún correo.
+    - A las 10:00 se avisa solo la reserva del lunes.
+    - Las del martes, de hoy y de ayer siguen sin confirmación habilitada.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -89,7 +94,7 @@
     - ===================
 
 #### Notas:
-> Las reservas se crean a una distancia exacta de hoy con `bulk_create`, sin las reglas del modelo, porque la tarea solo mira la fecha.
+> Las reservas se crean a una distancia exacta de hoy con `bulk_create`, sin las reglas del modelo, porque la tarea solo mira la fecha. Con días corridos, el martes estaría a cinco días y el lunes a cuatro: ninguna se avisaría.
 
 ### [AC1-003]
 > **Firma Implementación:** `test_ac1_003_solicitudes_que_no_corresponde_notificar`
@@ -171,12 +176,13 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Una reserva aceptada sin confirmar a cuatro días de hoy.
+    - Reloj fijado en el jueves siguiente a las 10:00.
+    - Una reserva aceptada sin confirmar para el miércoles siguiente: a cuatro días hábiles.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Correr la tarea con el plazo por defecto de `2` días.
-    - Cambiar el plazo de confirmación previa a `4` días y correrla de nuevo.
+    - Correr la tarea con el plazo por defecto de `2` días hábiles.
+    - Cambiar el plazo de confirmación previa a `4` días hábiles y correrla de nuevo.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
@@ -188,7 +194,7 @@
     - ===================
 
 #### Notas:
-> «A dos días» es el valor por defecto del plazo de confirmación previa (US-04), no una constante.
+> «A dos días» es el valor por defecto del plazo de confirmación previa (US-04), no una constante (ADR-G-09), y se cuenta en días hábiles (ADR-03-01): con días corridos el miércoles estaría a seis días y no se avisaría con 4.
 
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_notificacion_por_correo`

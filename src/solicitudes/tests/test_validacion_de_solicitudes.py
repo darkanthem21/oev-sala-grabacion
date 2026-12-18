@@ -1023,13 +1023,15 @@ def test_ac6_003_solicitud_sin_resolver_al_llegar_su_fecha(fases):
         with fases.ejecucion():
             # Correr la tarea de recordatorios y abrir el panel del validador.
             recordar_confirmaciones("http://testserver")
-            client.get(url("panel_validador"))
+            datos = _panel(client)
             solicitud.refresh_from_db()
 
         with fases.verificacion():
-            # La solicitud sigue pendiente, sin validador ni hora de resolución.
-            assert solicitud.estado_validacion == EstadoV.PENDIENTE
-            assert solicitud.resuelta_por is None and solicitud.resuelta_en is None
+            # La solicitud no pasa a aprobada: queda rechazada, sin validador y con un motivo automático.
+            assert solicitud.estado_validacion == EstadoV.RECHAZADA, "La solicitud vencida sigue pendiente"
+            assert solicitud.resuelta_por is None and solicitud.motivo_resolucion.strip()
+            # La solicitud ya no aparece en el panel del validador.
+            assert _de(datos, solicitud) is None
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -1066,3 +1068,34 @@ def test_ac6_004_aprobacion_por_un_rol_no_autorizado(fases):
             cerrar(*clientes)
             # Eliminar la solicitud, los usuarios y el área de prueba.
             eliminar(usuarios=[apoyo, *personas], areas=[area])
+
+
+
+def test_ac6_005_aviso_de_la_solicitud_vencida(fases):
+    """[AC6-005] Aviso de la solicitud vencida."""
+    with fases.setup():
+        # Dos solicitudes pendientes por el bloque de las 08:10, de `uno@uach.cl` y `dos@uach.cl`.
+        area, personas, (vencida, vigente) = _competencia()
+        # La de `uno@uach.cl` con fecha de ayer; la de `dos@uach.cl` sigue en su fecha futura.
+        Solicitud.objects.filter(pk=vencida.pk).update(fecha=timezone.localdate() - timedelta(days=1))
+        # Bandeja de correo vacía.
+        mail.outbox.clear()
+
+    try:
+        with fases.ejecucion():
+            # Correr la tarea de recordatorios.
+            recordar_confirmaciones("http://testserver")
+            vencida.refresh_from_db()
+            vigente.refresh_from_db()
+
+        with fases.verificacion():
+            # Sale un solo correo, dirigido a `uno@uach.cl`.
+            assert [m.to for m in mail.outbox] == [["uno@uach.cl"]], "No se avisó la solicitud vencida"
+            # El correo incluye el motivo automático guardado en la solicitud vencida.
+            assert vencida.motivo_resolucion.strip() and vencida.motivo_resolucion in mail.outbox[0].body
+            # La solicitud de `dos@uach.cl` sigue pendiente.
+            assert vigente.estado_validacion == EstadoV.PENDIENTE
+    finally:
+        with fases.teardown():
+            # Eliminar las solicitudes, los usuarios y el área de prueba.
+            eliminar(usuarios=personas, areas=[area])

@@ -10,8 +10,8 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-14
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
-| ADR-14-01 | Asignación de los bloques al personal de apoyo | Conflicto | Propuesto |
-| ADR-14-02 | Días que se pueden consultar y estados que se muestran | Interpretación | Propuesto |
+| ADR-14-01 | Asignación de los bloques al personal de apoyo | Conflicto | Aceptado |
+| ADR-14-02 | Días que se pueden consultar y estados que se muestran | Interpretación | Aceptado |
 
 ---
 
@@ -19,7 +19,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-14
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Conflicto |
 | Criterios | US-14 AC7 ("¿Los bloques se asignan a una persona de apoyo en específico o todos ven todos los bloques del día? Pendiente. NO ESTÁ EN EL MODELO DE DATOS"), US-14 AC1 ("los bloques asignados al personal de apoyo") |
 | Casos afectados | US-14 AC7-001; AC1-001 a AC1-003 si se asigna |
@@ -33,7 +33,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-14
 
 **Propuesta de QA.** Opción 1 mientras el personal de apoyo sea pequeño y comparta los turnos; revisar si el cliente reporta bloques sin atender.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -41,7 +41,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-14
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Interpretación |
 | Criterios | US-14 AC3 ("al menos los próximos"), AC4, AC5 ("desaparecer de la lista o marcarse como cancelado") |
 | Casos afectados | US-14 AC3-001 a AC3-004, AC4-001, AC5-001 |
@@ -58,4 +58,4 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-14
 
 **Propuesta de QA.** Confirmar las tres; si se quiere un límite, que sea el mismo período pedible de las solicitudes.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.

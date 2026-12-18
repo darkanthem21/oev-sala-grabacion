@@ -18,7 +18,7 @@
   - **[003]:** Solicitante sin áreas activas (asegurar que quien no tiene áreas, o solo tiene áreas desactivadas, recibe un aviso claro en lugar del formulario y no puede registrar solicitudes ni mediante envíos directos)
   - **[004]:** Cambio en las áreas del usuario durante el flujo (verificar que si el área elegida se desactiva o se le retira al usuario a mitad del asistente, el sistema vuelve a identificar sus áreas vigentes y no permite enviar con un área que ya no le corresponde)
   - **[005]:** Acceso restringido a solicitantes autenticados (impedir que usuarios sin sesión o sin el rol Solicitante accedan al asistente o consulten las áreas, redirigiéndolos al ingreso correspondiente)
-- **AC3: Contenido de la solicitud de reserva:** La solicitud de reserva debe considerar: bloques solicitados, motivo, requerimientos, área académica, cantidad de personas y prioridad de la solicitud.
+- **AC3: Contenido de la solicitud de reserva:** La solicitud de reserva debe considerar: bloques solicitados, motivo, requerimientos, área académica, cantidad de personas y prioridad de la solicitud. El motivo es obligatorio, de hasta 300 caracteres; los requerimientos son opcionales, de hasta 500. La prioridad de la solicitud es la de su área académica (US-05): el solicitante no la elige.
   - **[001]:** Presencia, semántica y accesibilidad de los campos exigidos (garantizar que el asistente presenta los bloques elegidos, el motivo, los requerimientos, el área académica y la cantidad de personas, correctamente etiquetados y accesibles)
   - **[002]:** Registro íntegro de una solicitud completa (confirmar el flujo principal en que todos los datos ingresados quedan guardados fielmente en la solicitud registrada)
   - **[003]:** Solicitud de varios bloques en una misma fecha (verificar que una sola solicitud agrupa todos los bloques elegidos del día, sin duplicados ni bloques de otras fechas)
@@ -31,14 +31,13 @@
   - **[010]:** Resumen previo al envío coherente con lo registrado (asegurar que la revisión final muestra exactamente los datos que luego quedan guardados, sin omitir ni alterar ninguno)
   - **[011]:** Vigencia del horario elegido al momento de enviar (garantizar que si el bloque se reserva, se bloquea o sale de la jornada mientras se completa el asistente, el envío se rechaza y se devuelve al usuario a elegir horario)
   - **[012]:** Secuencia obligatoria de los pasos del asistente (impedir que se salte a pasos posteriores o se envíe la solicitud sin haber completado los anteriores, aun manipulando la dirección o el formulario)
-- **AC4: Selección de área para usuarios con múltiples áreas:** Si un usuario pertenece a múltiples áreas académicas, debe dársele la oportunidad de seleccionar cuál área académica requiere el espacio de grabación. Esta selección debe ser consistente con la disponibilidad-exclusividad de los bloques horarios.
+- **AC4: Selección de área para usuarios con múltiples áreas:** Si un usuario pertenece a múltiples áreas académicas, debe dársele la oportunidad de seleccionar cuál área académica requiere el espacio de grabación. Esta selección debe ser consistente con la disponibilidad-exclusividad de los bloques horarios. La exclusividad de bloques por área se prueba en US-05 AC6.
   - **[001]:** Selección obligatoria del área antes del calendario (confirmar que un usuario con varias áreas es dirigido a elegir una antes de ver horarios y que no puede saltarse esa elección)
   - **[002]:** Selección válida y persistencia del área elegida (verificar que el área seleccionada se mantiene durante todo el asistente y queda registrada en la solicitud, y no otra de sus áreas)
   - **[003]:** Envío del selector sin elegir un área (asegurar que el servidor rechaza continuar sin una selección y lo informa de forma clara)
   - **[004]:** Selección de un área ajena o desactivada (impedir que mediante un envío manipulado se asigne la solicitud a un área a la que el usuario no pertenece o que no está activa)
   - **[005]:** Cambio de área durante el flujo (garantizar que al cambiar de área se descartan el día y los bloques elegidos para la anterior, para que el horario siempre corresponda al área vigente)
   - **[006]:** Ausencia del selector para usuarios con una sola área (verificar que quien tiene una única área no ve el paso de selección ni la opción de cambiar área, ni puede forzarlos)
-  - **[007]:** Exclusividad de bloques por área (asegurar que un bloque reservado de forma exclusiva para un área no se ofrece ni se acepta cuando la solicitud es para otra área, aunque el usuario pertenezca a ambas)
   - **[008]:** Información de la unidad acotada al área elegida (comprobar que los compañeros que piden el mismo bloque se informan solo para el área seleccionada, sin exponer los de otras áreas)
 - **AC5: Registro con estado de validación pendiente:** Una vez enviada la solicitud, debe quedar registrada en sistema con estado de validación pendiente.
   - **[001]:** Registro de la solicitud con estado de validación pendiente (confirmar que la solicitud enviada queda guardada como pendiente de validación, sin confirmación habilitada y sin datos de resolución)
@@ -47,6 +46,7 @@
   - **[004]:** Atomicidad del registro ante un error (garantizar que si el envío falla en cualquier punto no quedan solicitudes, bloques ni acompañantes registrados a medias)
   - **[005]:** Prevención de registros duplicados por reenvío (evitar que un doble clic, una recarga o un reenvío del formulario generen más de una solicitud)
   - **[006]:** Solicitud pendiente propia repetida para el mismo bloque (impedir que el mismo usuario registre otra solicitud pendiente para un bloque y fecha que ya tiene pedidos)
+  - **[007]:** Doble envío simultáneo (garantizar que dos envíos del paso 3 que llegan al mismo tiempo, desde la misma sesión, registran una sola solicitud)
 - **AC6: Identificación de las personas en sala:** Identificación de las personas en sala.
   - **[001]:** Identificación completa de las personas en sala (confirmar que al declarar varias personas se registran el nombre y el correo de cada acompañante junto con el solicitante)
   - **[002]:** Solicitante como única persona en sala (verificar que con una sola persona no se exigen acompañantes y la solicitud se registra correctamente)
@@ -56,23 +56,22 @@
   - **[006]:** Límite máximo de personas y acompañantes (asegurar que no se pueden registrar más personas que el máximo permitido, aun manipulando la cantidad de filas del formulario)
   - **[007]:** Identificación disponible para el validador (verificar que el validador puede ver quiénes estarán en sala al revisar la solicitud)
   - **[008]:** Robustez ante caracteres especiales o maliciosos en los datos de personas (proteger el resumen, la confirmación y la bandeja de validación frente a intentos básicos de inyección de código)
-- **AC7: Calendario de lunes a viernes con vista mensual:** El sistema debe permitir al usuario visualizar un calendario de lunes a viernes, con los bloques disponibles según su rol seleccionado. La vista por defecto debe ser mensual; el cliente la pidió explícitamente como herramienta visual principal.
+- **AC7: Calendario de lunes a viernes con vista mensual:** El sistema debe permitir al usuario visualizar un calendario de lunes a viernes, con los bloques disponibles según el área académica seleccionada. La exclusividad de bloques por área se prueba en US-05 AC6. La vista por defecto debe ser mensual; el cliente la pidió explícitamente como herramienta visual principal.
   - **[001]:** Vista mensual por defecto al iniciar la solicitud (confirmar que el primer paso abre un calendario mensual completo, ubicado en el mes de la primera fecha que se puede pedir)
   - **[002]:** Calendario restringido a días hábiles (garantizar que el calendario presenta solo los días de lunes a viernes y que sábados y domingos nunca pueden elegirse)
-  - **[003]:** Bloques disponibles según el área o rol seleccionado (verificar que los bloques ofrecidos corresponden a los habilitados para el área elegida y cambian al cambiar de área)
   - **[004]:** Navegación entre meses dentro de los límites permitidos (asegurar que se puede avanzar y retroceder de mes manteniendo la vista mensual, sin salir del período pedible ni fallar ante parámetros inválidos)
   - **[005]:** Bloques del día seleccionado y su estado (comprobar que al elegir un día se listan sus bloques con su horario y estado, mostrando como no elegibles los ya pedidos por el usuario y omitiendo los reservados o bloqueados)
   - **[006]:** Semántica y accesibilidad del calendario (garantizar que el calendario es navegable y comprensible con teclado y lectores de pantalla, con encabezados de días y fechas identificables)
-- **AC8: Solicitud de un mismo horario en un rango de tiempo:** Poder solicitar un mismo horario en un determinado rango de tiempo.
+- **AC8: Solicitud de un mismo horario en un rango de tiempo:** Poder solicitar un mismo horario en un determinado rango de tiempo. Se registra una solicitud por cada fecha, solo de fechas hábiles y dentro del período pedible, con el mismo área, motivo, requerimientos y personas en todas. Si en alguna fecha el horario no está disponible, el sistema muestra qué fechas están libres y cuáles no, con el motivo, y registra las libres solo si el solicitante lo confirma. Un fallo en una fecha no deja solicitudes a medias.
   - **[001]:** Solicitud de un mismo horario en un rango válido (confirmar el flujo principal en que un mismo horario se solicita para todas las fechas correspondientes dentro del rango indicado)
   - **[002]:** Rango con fecha de término anterior a la de inicio (asegurar que el sistema rechaza un rango invertido sin registrar ninguna solicitud)
   - **[003]:** Rango fuera del período permitido (verificar que se rechazan rangos que comienzan antes de la primera fecha pedible o terminan después del máximo de anticipación)
-  - **[004]:** Rango con fechas en que el horario no está disponible (comprobar que, si en alguna fecha el horario está reservado, bloqueado o fuera de jornada, el sistema actúa de forma definida y lo informa con claridad)
+  - **[004]:** Rango con fechas en que el horario no está disponible (comprobar que, si en alguna fecha el horario está reservado, bloqueado o fuera de jornada, el sistema muestra el detalle de cada fecha y registra las libres solo cuando el solicitante lo confirma)
   - **[005]:** Rango de un solo día (verificar que un rango cuyo inicio y término coinciden equivale a una solicitud simple de esa fecha)
   - **[006]:** Rango que abarca varias semanas o meses (garantizar que el rango genera solo fechas hábiles correctas al cruzar fines de semana y cambios de mes)
   - **[007]:** Atomicidad y no duplicidad de la solicitud por rango (asegurar que un fallo en una de las fechas no deja solicitudes parciales y que reenviar el rango no las duplica)
   - **[008]:** Datos de la actividad comunes a todo el rango (verificar que el área, el motivo, los requerimientos y las personas en sala quedan iguales en todas las fechas solicitadas)
-- **AC9: Selección restringida a días con bloques disponibles:** Dentro de la vista de calendario (mensual), solamente los días que tengan bloques disponibles sean seleccionables para el solicitante.
+- **AC9: Selección restringida a días con bloques disponibles:** Dentro de la vista de calendario (mensual), solamente los días que tengan bloques disponibles sean seleccionables para el solicitante. Un bloque deja de estar disponible cuando tiene una solicitud aceptada; con solo solicitudes pendientes de otros sigue disponible, para que el validador elija (US-07 AC2). Un día cuyos bloques libres ya pidió el mismo usuario no es seleccionable para él.
   - **[001]:** Día con bloques disponibles seleccionable (confirmar que un día hábil con al menos un bloque libre aparece destacado y permite consultar sus bloques)
   - **[002]:** Día sin jornada configurada (asegurar que un día sin bloques definidos no puede seleccionarse)
   - **[003]:** Día con todos sus bloques reservados (verificar que un día cuyos bloques ya están aceptados deja de ser seleccionable, mientras que uno con solo solicitudes pendientes de otros sigue disponible)
@@ -81,14 +80,13 @@
   - **[006]:** Día cuyos bloques libres ya fueron pedidos por el mismo usuario (verificar que no se ofrece como seleccionable un día en el que el usuario no tiene ningún bloque nuevo que pueda pedir)
   - **[007]:** Cambios de jornada reflejados en la selección (asegurar que los bloques agregados solo para una fecha y los bloques desactivados se reflejan correctamente en los días seleccionables)
   - **[008]:** Rechazo en servidor de fechas no seleccionables (impedir que mediante una dirección o un envío manipulado se consulten o soliciten bloques de un fin de semana, una fecha pasada, fuera de período, sin bloques o con formato inválido)
-- **AC10: Términos y condiciones de uso:** El sistema debe mostrar, en el formulario de solicitud, los términos y condiciones de uso del servicio. La solicitud solo puede ingresarse si los términos y condiciones han sido aceptados.
+- **AC10: Términos y condiciones de uso:** El sistema debe mostrar, en el formulario de solicitud, los términos y condiciones de uso del servicio. La solicitud solo puede ingresarse si los términos y condiciones han sido aceptados. Cada solicitud guarda cuándo se aceptaron y qué versión de los términos. El texto de los términos no puede quedar vacío (US-04 AC5).
   - **[001]:** Visualización de los términos y condiciones (confirmar que antes de enviar se muestran los términos vigentes completos, con la casilla de aceptación desmarcada y el envío deshabilitado)
   - **[002]:** Envío sin aceptar los términos (asegurar que el servidor rechaza la solicitud y no registra nada si no se aceptaron los términos, aunque se eluda el bloqueo del botón)
   - **[003]:** Envío con los términos aceptados (verificar que al aceptar los términos la solicitud se registra correctamente)
   - **[004]:** Interpretación estricta de la aceptación (garantizar que solo una aceptación explícita habilita el envío y que valores manipulados de la casilla, como vacío, «0» o «false», se tratan como no aceptados)
   - **[005]:** Términos actualizados por administración (comprobar que un cambio en el texto de los términos se refleja de inmediato en el formulario sin intervenir el código)
-  - **[006]:** Términos sin contenido configurado (verificar un comportamiento definido cuando la administración deja vacío el texto de los términos, sin permitir aceptar algo que no se muestra)
-  - **[007]:** Evidencia de la aceptación de los términos (asegurar que queda constancia de que el solicitante aceptó los términos y de cuál versión aceptó al registrar la solicitud)
+  - **[007]:** Evidencia de la aceptación de los términos (asegurar que la solicitud registrada guarda cuándo aceptó el solicitante los términos y cuál versión aceptó)
 
 ---
 
@@ -811,31 +809,6 @@
 #### Notas:
 >
 
-### [AC4-007]
-> **Firma Implementación:** `test_ac4_007_exclusividad_de_bloques_por_area`
-
-1. **Setup (Precondiciones):**
-    - ===================
-    - Áreas activas `"Comunicación Audiovisual"` y `"Educación Continua"`.
-    - Solicitante con ambas áreas (`multiarea@uach.cl`), con sesión iniciada.
-    - ===================
-2. **Ejecución (Pasos a seguir):**
-    - ===================
-    - Reservar el bloque de las 08:10 de la fecha pedible de forma exclusiva para `"Comunicación Audiovisual"` y consultar y enviar ese bloque con `"Educación Continua"` elegida.
-    - ===================
-3. **Verificación (Resultado Esperado / Oráculo):**
-    - ===================
-    - Con `"Educación Continua"`, el bloque exclusivo de `"Comunicación Audiovisual"` no se ofrece ni se acepta.
-    - ===================
-4. **Teardown (Postcondiciones/Limpieza):**
-    - ===================
-    - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar el usuario y las áreas de prueba creados en base de datos.
-    - ===================
-
-#### Notas:
-> Pendiente de implementación: el sistema no tiene bloques exclusivos por área.
-
 ### [AC4-008]
 > **Firma Implementación:** `test_ac4_008_informacion_de_la_unidad_acotada_al_area`
 
@@ -1047,6 +1020,34 @@
 
 #### Notas:
 >
+
+### [AC5-007]
+> **Firma Implementación:** `test_ac5_007_doble_envio_simultaneo`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Base de datos con transacciones reales, sin la transacción envolvente de cada test, para que los dos envíos se vean entre sí.
+    - Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
+    - Asistente en el paso 3 con el bloque de las 08:10 de la fecha pedible.
+    - Un segundo cliente HTTP con la misma sesión y una barrera para que los dos envíos partan a la vez.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar el paso 3 con `acepta_terminos=1` desde los dos clientes al mismo tiempo, cada uno en su propio hilo.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Ningún envío responde con error interno (`500`).
+    - Existe exactamente una solicitud del usuario, con un solo bloque.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de los dos clientes HTTP.
+    - Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
+    - ===================
+
+#### Notas:
+> Único caso de concurrencia con hilos (ADR-G-12): los demás simulan la simultaneidad en secuencia. Requiere PostgreSQL, porque SQLite serializa las escrituras y el choque no ocurre; con SQLite el caso se salta. Las consultas de los hilos no entran en las métricas de la fase de ejecución, que solo mide la conexión del hilo principal.
 
 ### [AC6-001]
 > **Firma Implementación:** `test_ac6_001_identificacion_completa_de_las_personas`
@@ -1340,31 +1341,6 @@
 #### Notas:
 >
 
-### [AC7-003]
-> **Firma Implementación:** `test_ac7_003_bloques_segun_area_o_rol`
-
-1. **Setup (Precondiciones):**
-    - ===================
-    - Áreas activas `"Comunicación Audiovisual"` y `"Educación Continua"`.
-    - Solicitante con ambas áreas (`multiarea@uach.cl`), con sesión iniciada.
-    - ===================
-2. **Ejecución (Pasos a seguir):**
-    - ===================
-    - Habilitar bloques distintos para cada área y consultar los bloques de un día con cada una elegida.
-    - ===================
-3. **Verificación (Resultado Esperado / Oráculo):**
-    - ===================
-    - Con cada área se ofrecen solo los bloques habilitados para ella.
-    - ===================
-4. **Teardown (Postcondiciones/Limpieza):**
-    - ===================
-    - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar el usuario y las áreas de prueba creados en base de datos.
-    - ===================
-
-#### Notas:
-> Pendiente de implementación: los bloques no se habilitan por área o rol.
-
 ### [AC7-004]
 > **Firma Implementación:** `test_ac7_004_navegacion_entre_meses_dentro_de_limites`
 
@@ -1540,10 +1516,12 @@
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Solicitar el bloque de las 08:10 en un rango donde una fecha lo tiene reservado, otra bloqueado y otra fuera de jornada.
+    - Confirmar el registro de las fechas libres.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El sistema actúa de la forma definida e informa qué fechas no se pudieron solicitar y por qué.
+    - Antes de confirmar, el sistema muestra las fechas libres y las tres que no se pueden pedir, cada una con su motivo, y no registra ninguna solicitud.
+    - Al confirmar, se registra una solicitud por cada fecha libre y ninguna para las otras tres.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -2019,35 +1997,6 @@
 #### Notas:
 >
 
-### [AC10-006]
-> **Firma Implementación:** `test_ac10_006_terminos_sin_contenido_configurado`
-
-1. **Setup (Precondiciones):**
-    - ===================
-    - Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
-    - Asistente en el paso 3 con el bloque de las 08:10 de la fecha pedible.
-    - La administración dejó vacío el texto de los términos (originales guardados para restaurarlos).
-    - ===================
-2. **Ejecución (Pasos a seguir):**
-    - ===================
-    - Realizar `GET` a `/solicitar/?paso=3`.
-    - Enviar el paso 3 con `acepta_terminos=1`.
-    - ===================
-3. **Verificación (Resultado Esperado / Oráculo):**
-    - ===================
-    - El paso 3 no ofrece la casilla para aceptar términos vacíos.
-    - El envío no registra la solicitud.
-    - ===================
-4. **Teardown (Postcondiciones/Limpieza):**
-    - ===================
-    - Restaurar los términos originales.
-    - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
-    - ===================
-
-#### Notas:
->
-
 ### [AC10-007]
 > **Firma Implementación:** `test_ac10_007_evidencia_de_la_aceptacion`
 
@@ -2070,4 +2019,4 @@
     - ===================
 
 #### Notas:
-> Pendiente de implementación: la solicitud no guarda la evidencia de la aceptación de los términos.
+> Pendiente de implementación: la solicitud no guarda la evidencia de la aceptación de los términos (ADR-G-08).
