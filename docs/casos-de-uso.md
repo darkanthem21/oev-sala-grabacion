@@ -1151,7 +1151,7 @@ CU06 .> CU01 : <<include>>
 
 | Comentarios |
 |---|
-| El curso 7a choca con US-20, que permite al autor editar su check-out durante 10 minutos. El caso US-15 AC4-003 está omitido hasta resolverlo. El respaldo sin conexión (curso 3a) aún no está implementado. |
+| El curso 7a choca con el sistema, que permite al autor editar su check-out durante 10 minutos. El caso US-15 AC4-003 está omitido hasta resolverlo. El respaldo sin conexión (curso 3a) aún no está implementado. |
 
 #### Trazabilidad CU-13
 
@@ -1222,7 +1222,6 @@ trazar. Al migrarlas, darían estos casos de uso:
 | US-10 y US-12 Sanciones | Consultar mis sanciones (Solicitante); Gestionar sanciones (Administrador) |
 | US-11 Historial de resoluciones | Consultar el historial de validación (Administrador) |
 | US-17 Bloquear fechas de la sala | Bloquear fechas de la sala (Administrador) |
-| US-20 Listado configurable de check-out | Configurar el listado de check-out (Administrador); Consultar las faltas de integridad |
 
 **Decisiones pendientes que afectan a los casos de uso.**
 
@@ -1231,7 +1230,7 @@ trazar. Al migrarlas, darían estos casos de uso:
 3. **Otros parámetros y límites de bloques** (CU-07, cursos 6b y 6c): qué parámetros se agregan, y si una solicitud que excede un límite se rechaza o llega marcada al validador.
 4. **Quién administra a los administradores** (CU-10, curso 3e).
 5. **Asignación de bloques al personal de apoyo** (CU-12, curso 2g).
-6. **Edición del check-out** (CU-13, curso 7a): no editable según US-15, editable 10 minutos según US-20.
+6. **Edición del check-out** (CU-13, curso 7a): no editable según US-15, editable 10 minutos según el sistema.
 
 **Funcionalidad descrita en los casos de uso que hoy falla o falta.** Se lista en el campo
 «Estado» de CU-01, CU-03, CU-04, CU-05, CU-07, CU-08, CU-12 y CU-13.
