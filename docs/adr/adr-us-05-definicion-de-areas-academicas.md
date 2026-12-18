@@ -10,7 +10,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
-| ADR-05-01 | Criterio AC4 ausente | Interpretación | Propuesto |
+| ADR-05-01 | Criterio AC4 ausente | Interpretación | Aplicado |
 | ADR-05-02 | Identificador del área | Interpretación | Propuesto |
 
 ---
@@ -19,7 +19,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aplicado |
 | Tipo | Interpretación |
 | Criterios | US-05 (numeración AC1, AC2, AC3, AC5 y AC6, sin AC4) |
 | Casos afectados | Ninguno |
@@ -30,7 +30,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 
 **Propuesta de QA.** Revisar el backlog original y dejar una línea en la historia con lo que pasó.
 
-**Decisión.** Pendiente.
+**Decisión.** El criterio queda como rezago de historias eliminadas y se conserva el hueco en la numeración. No se acepta la propuesta de QA: la historia no cambia.
 
 ---
 

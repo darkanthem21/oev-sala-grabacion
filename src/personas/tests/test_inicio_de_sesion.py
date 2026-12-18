@@ -1,20 +1,16 @@
 """US-01: Inicio de sesión."""
 
 import re
-from datetime import datetime, timedelta
+from datetime import timedelta
 from unittest import mock
 
 import pytest
-from django.conf import settings
 from django.contrib.auth.models import Group
-from django.contrib.auth.tokens import PasswordResetTokenGenerator, default_token_generator
 from django.core import mail
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.encoding import force_bytes
 from django.utils.html import escape
-from django.utils.http import urlsafe_base64_encode
 
 from configuracion.models import Parametros
 from personas.models import Area, Rol, Usuario
@@ -34,7 +30,6 @@ RE_DIV = re.compile(r'<div\b([^>]*)>', re.IGNORECASE)
 RE_ETIQUETA = re.compile(r'<[^>]+>')
 RE_CSRF = re.compile(r'(name="csrfmiddlewaretoken" value=")[^"]*(")')
 RE_VALOR_CORREO = re.compile(r'(id="username" name="username" type="email" value=")[^"]*(")')
-RE_ENLACE_CLAVE = re.compile(r'/clave/[^/\s"]+/[^/\s"]+/')
 
 # Texto literal del error genérico con los parámetros por defecto (5 intentos, 15 minutos).
 MENSAJE_GENERICO = "Correo o contraseña incorrectos. Tras 5 intentos seguidos la cuenta se bloquea 15 minutos."
@@ -2039,30 +2034,16 @@ def test_ac6_003_solicitud_cambio_correo_registrado(fases):
 
     try:
         with fases.ejecucion():
-            # Resuelve dinámicamente la ruta /clave/ a partir del nombre de vista
-            url = reverse("password_reset")
             # Enviar `POST` a `/clave/` con `email="solicitante@uach.cl"`.
-            response = client.post(url, {"email": "solicitante@uach.cl"})
-            # Seguir la redirección hacia la confirmación
-            confirmacion = client.get(response.get("Location", url))
-            # y parsear su estructura HTML.
-            estructura = _extraer_estructura(confirmacion.content.decode("utf-8"))
+            pytest.skip("Pendiente de implementación")
+            # Seguir la redirección hacia la confirmación.
 
         with fases.verificacion():
-            # El `POST` retorna redirección `302`
-            assert response.status_code == 302
-            # hacia `/clave/enviada/`.
-            assert response["Location"] == "/clave/enviada/"
-            # La confirmación responde código HTTP `200 OK`
-            assert confirmacion.status_code == 200
-            # con el título neutro `"Revisa tu correo"`.
-            assert any(t["texto"] == "Revisa tu correo" for t in estructura["titulos"])
-            # Se envía exactamente 1 correo
-            assert len(mail.outbox) == 1
-            # dirigido a `solicitante@uach.cl`
-            assert mail.outbox[0].to == ["solicitante@uach.cl"]
-            # cuyo cuerpo contiene un enlace con formato `/clave/<uidb64>/<token>/`.
-            assert RE_ENLACE_CLAVE.search(mail.outbox[0].body) is not None
+            # El `POST` retorna redirección `302` hacia `/clave/enviada/`.
+            # La confirmación responde código HTTP `200 OK` con el título neutro `"Revisa tu correo"`.
+            # Se envía exactamente 1 correo, dirigido a `solicitante@uach.cl`.
+            # El cuerpo del correo contiene un código de 6 dígitos y ningún enlace `/clave/<uidb64>/<token>/`.
+            pass
     finally:
         with fases.teardown():
             # Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
@@ -2162,47 +2143,19 @@ def test_ac6_006_flujo_completo_restablecimiento_e_ingreso(fases):
 
     try:
         with fases.ejecucion():
-            # Resuelve dinámicamente la ruta /clave/ a partir del nombre de vista
-            url_clave = reverse("password_reset")
-            # Solicitar el restablecimiento mediante `POST` a `/clave/` con `email="solicitante@uach.cl"`.
-            client.post(url_clave, {"email": "solicitante@uach.cl"})
-            # Extraer el enlace `/clave/<uidb64>/<token>/` del correo enviado.
-            enlace = RE_ENLACE_CLAVE.search(mail.outbox[0].body).group(0)
-            # Abrir el enlace siguiendo la redirección interna del token (`follow=True`).
-            formulario_clave = client.get(enlace, follow=True)
-            # Enviar `POST` al formulario con `new_password1` y `new_password2` iguales a `"NuevaClaveSegura456"`.
-            cambio = client.post(formulario_clave.redirect_chain[-1][0], {
-                "new_password1": "NuevaClaveSegura456", "new_password2": "NuevaClaveSegura456",
-            })
-            # Seguir la redirección hacia la página final.
-            lista = client.get(cambio.get("Location", url_clave))
-            # Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
-            url_login = reverse("login_solicitante")
+            # Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
+            pytest.skip("Pendiente de implementación")
+            # Enviar el código con la nueva contraseña `"NuevaClaveSegura456"` en el formulario de cambio con código.
             # Intentar iniciar sesión con la contraseña anterior `"ClaveOriginal123"`.
-            login_anterior = client.post(url_login, {"username": "solicitante@uach.cl", "password": "ClaveOriginal123"})
             # Iniciar sesión con la contraseña nueva `"NuevaClaveSegura456"`.
-            login_nuevo = client.post(url_login, {"username": "solicitante@uach.cl", "password": "NuevaClaveSegura456"})
 
         with fases.verificacion():
-            # El enlace muestra el formulario de nueva contraseña (`validlink` verdadero)
-            assert formulario_clave.context["validlink"] is True
-            # con los campos `new_password1` y `new_password2`.
-            assert {"new_password1", "new_password2"} <= set(formulario_clave.context["form"].fields)
-            # El cambio redirige (`302`) a `/clave/lista/`.
-            assert cambio.status_code == 302
-            assert cambio["Location"] == "/clave/lista/"
-            # La página final responde código HTTP `200 OK` con el título `"Listo"`.
-            assert lista.status_code == 200
-            assert any(t["texto"] == "Listo" for t in _extraer_estructura(lista.content.decode("utf-8"))["titulos"])
+            # El cambio con el código se acepta.
             # El ingreso con la contraseña anterior es rechazado con código HTTP `200 OK`
-            assert login_anterior.status_code == 200
             # y el mensaje genérico.
-            assert _mensaje_error(login_anterior) == MENSAJE_GENERICO
             # El ingreso con la contraseña nueva responde `204` con `HX-Redirect: /solicitar/`
-            assert login_nuevo.status_code == 204
-            assert login_nuevo.get("HX-Redirect") == "/solicitar/"
             # y crea la sesión autenticada.
-            assert client.session.get("_auth_user_id") == str(usuario.pk)
+            pass
     finally:
         with fases.teardown():
             # Cerrar sesión del cliente HTTP (`client.logout()`).
@@ -2215,8 +2168,8 @@ def test_ac6_006_flujo_completo_restablecimiento_e_ingreso(fases):
             usuario.delete()
 
 
-def test_ac6_007_validacion_nueva_clave_e_integridad_enlace(fases):
-    """[AC6-007] Validación de nueva contraseña e integridad del enlace de recuperación."""
+def test_ac6_007_validacion_de_la_nueva_contrasena(fases):
+    """[AC6-007] Validación de la nueva contraseña."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -2224,69 +2177,23 @@ def test_ac6_007_validacion_nueva_clave_e_integridad_enlace(fases):
         client.cookies.clear()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
         usuario = crear_usuario("solicitante@uach.cl", clave="ClaveOriginal123", roles=[Rol.SOLICITANTE])
-        # `uidb64` válido codificado para el usuario.
-        uidb64 = urlsafe_base64_encode(force_bytes(usuario.pk))
-        # Token válido generado con `default_token_generator`.
-        token = default_token_generator.make_token(usuario)
+        # Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+        mail.outbox.clear()
 
     try:
         with fases.ejecucion():
-            # Subcaso A: abrir el enlace válido siguiendo la redirección del token
-            abierto = client.get(f"/clave/{uidb64}/{token}/", follow=True)
-            # enviar `POST` con contraseñas que no coinciden
-            no_coinciden = client.post(abierto.redirect_chain[-1][0], {
-                "new_password1": "NuevaClaveSegura456", "new_password2": "OtraClaveDistinta789",
-            })
-            # y registrar si la contraseña original se conserva.
-            conserva_original = Usuario.objects.get(pk=usuario.pk).check_password("ClaveOriginal123")
-            # Subcaso B: realizar `GET` a un enlace con token manipulado
-            manipulado = client.get(f"/clave/{uidb64}/token-invalido-manipulado/")
-            # y a un enlace con `uidb64` y token inválidos.
-            uid_invalido = client.get("/clave/uid-invalido/token-invalido/")
-            # Subcaso C: abrir el enlace válido con el reloj del generador de tokens adelantado más allá de `PASSWORD_RESET_TIMEOUT`.
-            futuro = datetime.now() + timedelta(seconds=settings.PASSWORD_RESET_TIMEOUT + 1)
-            with mock.patch.object(PasswordResetTokenGenerator, "_now", return_value=futuro):
-                vencido = client.get(f"/clave/{uidb64}/{token}/", follow=True)
-            # Subcaso D: abrir nuevamente el enlace válido
-            reabierto = client.get(f"/clave/{uidb64}/{token}/", follow=True)
-            # completar el cambio con contraseñas coincidentes
-            completado = client.post(reabierto.redirect_chain[-1][0], {
-                "new_password1": "NuevaClaveSegura456", "new_password2": "NuevaClaveSegura456",
-            })
-            # y reutilizar el mismo enlace original.
-            reutilizado = client.get(f"/clave/{uidb64}/{token}/", follow=True)
+            # Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
+            pytest.skip("Pendiente de implementación")
+            # Enviar el código con `new_password1="NuevaClaveSegura456"` y `new_password2="OtraClave789"`.
 
         with fases.verificacion():
-            # Subcaso A: responde código HTTP `200 OK` con error de validación en `new_password2`
-            assert no_coinciden.status_code == 200
-            assert "new_password2" in no_coinciden.context["form"].errors
-            # y la contraseña original se conserva.
-            assert conserva_original
-            for response in (manipulado, uid_invalido):
-                contenido = response.content.decode("utf-8")
-                estructura = _extraer_estructura(contenido)
-                # Subcaso B: ambos enlaces inválidos responden código HTTP `200 OK` con `validlink` falso
-                assert response.status_code == 200
-                assert response.context["validlink"] is False
-                # con el mensaje `"El enlace ya no sirve: se usó o venció. Pide uno nuevo."`
-                assert _mensaje_error(response) == "El enlace ya no sirve: se usó o venció. Pide uno nuevo."
-                # con el enlace `"Pedir otro enlace"` hacia `/clave/`
-                pedir = next((e for e in estructura["enlaces"] if e["texto"] == "Pedir otro enlace"), None)
-                assert pedir is not None
-                assert pedir["attrs"].get("href") == "/clave/"
-                # y sin campos de contraseña.
-                assert 'name="new_password1"' not in contenido
-            # Subcaso C: el enlace vencido responde código HTTP `200 OK` con `validlink` falso.
-            assert vencido.status_code == 200
-            assert vencido.context["validlink"] is False
-            # Subcaso D: el cambio con el enlace válido redirige (`302`) a `/clave/lista/`
-            assert completado.status_code == 302
-            assert completado["Location"] == "/clave/lista/"
-            # y al reutilizar el enlace consumido responde código HTTP `200 OK` con `validlink` falso.
-            assert reutilizado.status_code == 200
-            assert reutilizado.context["validlink"] is False
+            # El envío se rechaza con un error de validación en `new_password2`.
+            # La contraseña original `"ClaveOriginal123"` se conserva.
+            pass
     finally:
         with fases.teardown():
+            # Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+            mail.outbox.clear()
             # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
             client.cookies.clear()
             # Eliminar el usuario de prueba creado en base de datos.
@@ -2313,68 +2220,30 @@ def test_ac6_008_cambio_contrasena_cuentas_estado_especial(fases):
 
     try:
         with fases.ejecucion():
-            # Resuelve dinámicamente la ruta /clave/ a partir del nombre de vista
-            url_clave = reverse("password_reset")
-            # Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
-            url_login = reverse("login_solicitante")
-            # Escenario 1: enviar `POST` a `/clave/` con `email="bloqueado@uach.cl"`
-            pedido_a = client.post(url_clave, {"email": "bloqueado@uach.cl"})
-            # y registrar los correos enviados.
-            correos_a = len(mail.outbox)
-            # Escenario 1: abrir el enlace del correo y completar el cambio a `"NuevaClaveSegura456"`.
-            enlace = RE_ENLACE_CLAVE.search(mail.outbox[0].body).group(0)
-            abierto = client.get(enlace, follow=True)
-            cambio = client.post(abierto.redirect_chain[-1][0], {
-                "new_password1": "NuevaClaveSegura456", "new_password2": "NuevaClaveSegura456",
-            })
+            # Escenario 1: pedir el código mediante `POST` a `/clave/` con `email="bloqueado@uach.cl"` y extraerlo del correo enviado.
+            pytest.skip("Pendiente de implementación")
+            # Escenario 1: enviar el código con la nueva contraseña `"NuevaClaveSegura456"`.
             # Escenario 1: durante el bloqueo, intentar ingresar con la contraseña nueva.
-            durante = client.post(url_login, {"username": "bloqueado@uach.cl", "password": "NuevaClaveSegura456"})
             # Escenario 1: simular la expiración del bloqueo adelantando el reloj 15 minutos y 1 segundo
-            with mock.patch("django.utils.timezone.now", return_value=ahora + timedelta(minutes=15, seconds=1)):
-                # e intentar ingresar con la contraseña anterior
-                anterior = client.post(url_login, {"username": "bloqueado@uach.cl", "password": "ClaveAntigua123"})
-                # y con la contraseña nueva.
-                nueva = client.post(url_login, {"username": "bloqueado@uach.cl", "password": "NuevaClaveSegura456"})
+            # e intentar ingresar con la contraseña anterior
+            # y con la contraseña nueva.
             # Escenario 1: cerrar sesión del cliente HTTP.
-            client.logout()
             # Escenario 2: vaciar la bandeja y enviar `POST` a `/clave/` con `email="desactivado@uach.cl"`
-            mail.outbox.clear()
-            pedido_b = client.post(url_clave, {"email": "desactivado@uach.cl"})
             # e intentar ingresar con la contraseña de la cuenta desactivada.
-            login_b = client.post(url_login, {"username": "desactivado@uach.cl", "password": "ClaveAntigua123"})
 
         with fases.verificacion():
             # Escenario 1: la solicitud redirige (`302`) a `/clave/enviada/`
-            assert pedido_a.status_code == 302
-            assert pedido_a["Location"] == "/clave/enviada/"
-            # y envía exactamente 1 correo.
-            assert correos_a == 1
-            # Escenario 1: el cambio redirige a `/clave/lista/`
-            assert cambio.status_code == 302
-            assert cambio["Location"] == "/clave/lista/"
+            # y envía exactamente 1 correo con un código de 6 dígitos.
+            # Escenario 1: el cambio con el código se acepta
             # y actualiza la contraseña en base de datos.
-            usuario_a.refresh_from_db()
-            assert usuario_a.check_password("NuevaClaveSegura456")
             # Escenario 1: durante el bloqueo, el ingreso con la contraseña nueva es rechazado con código HTTP `200 OK`.
-            assert durante.status_code == 200
-            assert not durante.has_header("HX-Redirect")
             # Escenario 1: tras expirar el bloqueo, la contraseña anterior es rechazada con código HTTP `200 OK`
-            assert anterior.status_code == 200
-            assert _mensaje_error(anterior) == MENSAJE_GENERICO
             # y la contraseña nueva responde `204` con `HX-Redirect: /solicitar/`.
-            assert nueva.status_code == 204
-            assert nueva.get("HX-Redirect") == "/solicitar/"
             # Escenario 2: la solicitud redirige (`302`) a la misma confirmación neutra `/clave/enviada/`
-            assert pedido_b.status_code == 302
-            assert pedido_b["Location"] == "/clave/enviada/"
-            # sin enviar correo de recuperación.
-            assert len(mail.outbox) == 0
+            # sin enviar correo con código.
             # Escenario 2: la cuenta sigue desactivada
-            usuario_b.refresh_from_db()
-            assert not usuario_b.is_active
             # y el ingreso es rechazado con código HTTP `200 OK` sin sesión.
-            assert login_b.status_code == 200
-            assert "_auth_user_id" not in client.session
+            pass
     finally:
         with fases.teardown():
             # Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
@@ -2478,12 +2347,12 @@ def test_ac7_003_vencimiento_a_los_diez_minutos(fases):
         with fases.ejecucion():
             # Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
             pytest.skip("Pendiente de implementación")
-            # Con el reloj adelantado 10 minutos y 1 segundo desde la emisión, enviar ese código con la nueva contraseña `"NuevaClaveSegura456"`.
+            # Con el reloj adelantado 10 minutos exactos desde la emisión, enviar ese código con la nueva contraseña `"NuevaClaveSegura456"`.
             # Pedir un código nuevo y extraerlo del correo.
             # Con el reloj adelantado 9 minutos y 59 segundos desde su emisión, enviar ese código con la nueva contraseña `"NuevaClaveSegura456"`.
 
         with fases.verificacion():
-            # El código usado después de 10 minutos se rechaza y la contraseña sigue siendo `"ClaveOriginal123"`.
+            # El código usado al cumplir 10 minutos se rechaza y la contraseña sigue siendo `"ClaveOriginal123"`.
             # El código usado antes de cumplir 10 minutos se acepta y la contraseña pasa a ser `"NuevaClaveSegura456"`.
             pass
     finally:

@@ -10,8 +10,8 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-08
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
-| ADR-08-01 | Quién da y quita el rol de administrador | Interpretación | Propuesto |
-| ADR-08-02 | Supuestos de creación de cuentas y de historiales | Interpretación | Propuesto |
+| ADR-08-01 | Quién da y quita el rol de administrador | Interpretación | Aceptado |
+| ADR-08-02 | Supuestos de creación de cuentas y de historiales | Interpretación | Aceptado |
 
 ---
 
@@ -19,7 +19,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-08
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Interpretación |
 | Criterios | US-08 AC6 ("Debe existir siempre al menos un administrador activo… POR DISCUTIR: superusuario, administrador, ¿se pueden crear nuevos administradores? ¿Se puede eliminar el rol administrador de un usuario?") |
 | Casos afectados | US-08 AC1-005, AC6-001 a AC6-006 |
@@ -37,7 +37,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-08
 
 **Propuesta de QA.** Opción 1: limita quién puede crear administradores y deja un responsable claro.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -45,7 +45,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-08
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Interpretación |
 | Criterios | US-08 AC1, AC4, AC5 |
 | Casos afectados | US-08 AC1-002, AC4-004, AC5-002 |
@@ -62,4 +62,4 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-08
 
 **Propuesta de QA.** Confirmar los tres y escribirlos en el criterio que corresponde.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.

@@ -10,8 +10,8 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-15
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
-| ADR-15-01 | Respaldo del check-out en el navegador | Criterio abierto | Propuesto |
-| ADR-15-02 | Evidencia: observaciones y fotografías | Valor sin criterio | Propuesto |
+| ADR-15-01 | Respaldo del check-out en el navegador | Criterio abierto | Aceptado |
+| ADR-15-02 | Evidencia: observaciones y fotografías | Valor sin criterio | Aceptado |
 
 ---
 
@@ -19,7 +19,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-15
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Criterio abierto |
 | Criterios | US-15 AC8 ("Que se registre en caché del navegador por si se corta el internet. Se puede enviar cuando vuelva el internet.") |
 | Casos afectados | US-15 AC8-001 a AC8-004 (pendientes de implementación) |
@@ -39,7 +39,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-15
 
 **Propuesta de QA.** Confirmar los supuestos, guardar hasta el fin del día y no guardar fotos en el navegador si no se pueden proteger. La forma de probarlo depende de ADR-G-13.
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.
 
 ---
 
@@ -47,7 +47,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-15
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Valor sin criterio |
 | Criterios | US-15 AC3 ("incluir un campo de observaciones y permitir adjuntar al menos una imagen como evidencia") |
 | Casos afectados | US-15 AC2-005, AC3-001 a AC3-003 |
@@ -66,4 +66,4 @@ La foto final obligatoria llegó con el listado configurable (US-20), pero solo 
 
 **Propuesta de QA.** Confirmar las reglas y escribirlas en AC3: la foto obligatoria es la constancia que pide la historia ("dejar constancia del estado en que quedó la sala").
 
-**Decisión.** Pendiente.
+**Decisión.** Propuesta de QA - Aceptada.

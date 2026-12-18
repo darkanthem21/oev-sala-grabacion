@@ -3,6 +3,7 @@
 import io
 import os
 from datetime import time, timedelta
+from unittest import mock
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -669,13 +670,12 @@ def test_ac4_002_segundo_envio_para_el_mismo_bloque(fases, settings, tmp_path):
             _limpiar([apoyo, otra, rosa], [area])
 
 
-@pytest.mark.decision_pendiente
 def test_ac4_003_edicion_de_un_checkout_enviado(fases, settings, tmp_path):
     """[AC4-003] Edición de un check-out enviado."""
     with fases.setup():
         # Archivos subidos en una carpeta temporal.
         settings.MEDIA_ROOT = str(tmp_path)
-        # Dos cuentas de apoyo con sesión iniciada y un check-out recién registrado por la primera.
+        # Dos cuentas de apoyo con sesión iniciada y un check-out con asistencia recién registrado por la primera.
         area, rosa, apoyo, client = _escenario()
         otra = crear_usuario("apoyo2@uach.cl", roles=[Rol.APOYO])
         cliente_otra = cliente(otra)
@@ -685,18 +685,27 @@ def test_ac4_003_edicion_de_un_checkout_enviado(fases, settings, tmp_path):
 
     try:
         with fases.ejecucion():
-            # Abrir `/apoyo/checkout/<código>/editar/` como su autor y como la otra cuenta.
-            autor = client.get(url("editar_checkout", codigo))
+            # Abrir `/apoyo/checkout/<código>/editar/` como la otra cuenta y enviarle un cambio a inasistencia.
             ajena = cliente_otra.get(url("editar_checkout", codigo))
-            # Enviar como su autor un cambio a inasistencia.
+            cambio_ajeno = cliente_otra.post(url("editar_checkout", codigo), {"asistencia": "no"})
+            sin_cambio = Checkout.objects.get(ticket__solicitud=reserva).asistio
+            # Abrir la edición como su autor y enviar un cambio a inasistencia dentro de los 10 minutos.
+            autor = client.get(url("editar_checkout", codigo))
             cambio = client.post(url("editar_checkout", codigo), {"asistencia": "no"})
             registro = Checkout.objects.get(ticket__solicitud=reserva)
+            # Con el reloj adelantado 10 minutos y 1 segundo desde el registro, enviar como su autor el check-out completo con asistencia.
+            with mock.patch("django.utils.timezone.now", return_value=registro.limite_edicion + timedelta(seconds=1)):
+                tardio = client.post(url("editar_checkout", codigo), _envio())
+            final = Checkout.objects.get(ticket__solicitud=reserva)
 
         with fases.verificacion():
-            # Ninguna de las dos cuentas puede abrir la edición (`403` o `404`).
-            assert autor.status_code in (403, 404) and ajena.status_code in (403, 404)
-            # El cambio se rechaza y el registro conserva la asistencia.
-            assert cambio.status_code in (403, 404) and registro.asistio and registro.editado_en is None
+            # La otra cuenta no puede abrir ni enviar la edición (`403` o `404`) y el registro no cambia.
+            assert ajena.status_code in (403, 404) and cambio_ajeno.status_code in (403, 404) and sin_cambio
+            # El autor abre la edición (`200 OK`) y su cambio se acepta: el registro pasa a inasistencia y guarda quién y cuándo lo editó.
+            assert autor.status_code == 200 and cambio.status_code == 302
+            assert not registro.asistio and registro.editado_por == apoyo and registro.editado_en is not None
+            # Pasados 10 minutos del registro, el envío del autor se rechaza (`403`) y el registro sigue como inasistencia.
+            assert tardio.status_code == 403 and not final.asistio
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies de ambos clientes HTTP.

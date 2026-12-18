@@ -12,7 +12,7 @@
 **Ruta Implementación:** `src/uso/tests/test_bloques_personal_apoyo.py`
 
 ## Criterios de Aceptación
-- **AC1: Listado de bloques del día ordenado por hora:** La vista debe listar los bloques asignados al personal de apoyo para el día en curso, ordenados por hora de inicio.
+- **AC1: Listado de bloques del día ordenado por hora:** La vista debe listar los bloques reservados para el día en curso, ordenados por hora de inicio. Todo el personal de apoyo ve los mismos bloques (AC7).
   - **[001]:** Bloques del día en curso por defecto (confirmar que al entrar sin indicar fecha la vista muestra solo las reservas de hoy, según la hora de Santiago)
   - **[002]:** Orden por hora de inicio (verificar que los bloques se listan de menor a mayor hora de inicio, aunque se hayan pedido o aprobado en otro orden y pertenezcan a solicitudes distintas)
   - **[003]:** Solicitud con varios bloques (asegurar que cada bloque de una misma solicitud aparece como una fila propia, en su posición horaria)
@@ -23,17 +23,17 @@
   - **[002]:** Coherencia con la solicitud registrada (verificar que los datos de cada fila corresponden exactamente a la solicitud de ese bloque, sin mezclar datos entre reservas del mismo día)
   - **[003]:** Solicitante sin nombre registrado (asegurar que si la cuenta del solicitante no tiene nombre se muestra su correo, de modo que ninguna fila quede sin solicitante)
   - **[004]:** Robustez ante caracteres especiales o maliciosos (proteger la vista frente a nombres o áreas con código HTML o JavaScript, mostrándolos como texto)
-- **AC3: Consulta de otros días:** La vista debe permitir consultar días distintos al actual, al menos los próximos.
+- **AC3: Consulta de otros días:** La vista debe permitir consultar días distintos al actual, al menos los próximos. Se pueden consultar días futuros y pasados sin límite; los pasados muestran el estado de check-out de cada bloque.
   - **[001]:** Consulta de un día próximo (confirmar que al elegir una fecha futura la vista lista las reservas de ese día y no las de hoy)
   - **[002]:** Navegación al día anterior, al siguiente y a hoy (verificar que los controles de navegación llevan a la fecha correcta, también al cruzar fines de semana, meses y años)
   - **[003]:** Fecha inválida en la dirección (asegurar que una fecha mal formada o inexistente no provoca un error interno y muestra el día actual)
   - **[004]:** Consulta de un día pasado (comprobar que también se pueden revisar días anteriores, con el estado de check-out de cada bloque)
-- **AC4: Solo reservas aprobadas o confirmadas:** Solo deben aparecer los bloques con reserva aprobada o confirmada; los pendientes no deben listarse.
+- **AC4: Solo reservas aprobadas o confirmadas:** Solo deben aparecer los bloques con reserva aprobada o confirmada; los pendientes no deben listarse. «Aprobada» incluye la reserva aceptada con o sin la confirmación pendiente.
   - **[001]:** Reservas aprobadas y confirmadas listadas (confirmar que aparecen los bloques de reservas aprobadas, con o sin la confirmación pendiente, y de reservas confirmadas, cada una con su estado)
   - **[002]:** Solicitudes pendientes excluidas (verificar que los bloques de solicitudes pendientes de validación no se listan, aunque compartan fecha y bloque con una reserva aprobada)
   - **[003]:** Solicitudes rechazadas o retiradas excluidas (asegurar que las solicitudes rechazadas o retiradas por el solicitante nunca aparecen en la vista)
   - **[004]:** Aparición al aprobarse (comprobar que el bloque de una solicitud aparece en la vista en cuanto el validador la aprueba, y no antes)
-- **AC5: Reservas canceladas:** Si una reserva se cancela, el bloque debe desaparecer de la lista o marcarse como cancelado.
+- **AC5: Reservas canceladas:** Si una reserva se cancela, el bloque debe desaparecer de la lista o marcarse como cancelado. Se usa la marca: la reserva cancelada se muestra tachada y con el estado «Cancelada», sin ofrecer check-out.
   - **[001]:** Reserva cancelada por el solicitante (confirmar que el bloque de una reserva cancelada desaparece o se muestra marcado como cancelado, distinguible de las vigentes y sin ofrecer check-out)
   - **[002]:** Reserva no confirmada a tiempo (verificar que una reserva aprobada que llegó a su día sin confirmar se muestra como no confirmada y no ofrece check-out)
   - **[003]:** Reserva cancelada por un bloqueo de la sala (asegurar que si la Oficina bloquea la sala y con ello se cancela la reserva, su bloque deja de esperarse en la vista)
@@ -43,8 +43,8 @@
   - **[002]:** Bloque terminado sin check-out (verificar que un bloque cuya hora de término ya pasó y que aún no tiene check-out se indica como pendiente, con la acción para hacerlo)
   - **[003]:** Bloque aún no terminado (asegurar que un bloque que no ha terminado no se indica como pendiente ni permite iniciar su check-out)
   - **[004]:** Estado compartido entre el personal de apoyo (comprobar que el check-out registrado por una persona de apoyo se ve como completado para todas las demás)
-- **AC7: Asignación de los bloques al personal de apoyo:** ¿Los bloques se asignan a una persona de apoyo en específico o todos ven todos los bloques del día? Pendiente. NO ESTÁ EN EL MODELO DE DATOS
-  - **[001]:** Todo el personal de apoyo ve todos los bloques del día (verificar el supuesto vigente mientras se decide la asignación: dos cuentas de apoyo distintas ven exactamente los mismos bloques del día)
+- **AC7: Asignación de los bloques al personal de apoyo:** Los bloques no se asignan a una persona de apoyo en específico: todo el personal de apoyo ve todos los bloques del día.
+  - **[001]:** Todo el personal de apoyo ve todos los bloques del día (verificar que dos cuentas de apoyo distintas ven exactamente los mismos bloques del día)
 
 ---
 
@@ -708,4 +708,4 @@
     - ===================
 
 #### Notas:
-> Supuesto vigente mientras se decide el AC7: todo el personal de apoyo ve todos los bloques del día, y el modelo de datos no tiene a quién asignarlos (ver `uso/services.py`).
+> Todo el personal de apoyo ve todos los bloques del día (ADR-14-01); el modelo de datos no tiene a quién asignarlos (ver `uso/services.py`). Revisar la regla si el cliente reporta bloques sin atender.

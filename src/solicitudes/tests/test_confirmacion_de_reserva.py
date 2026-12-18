@@ -1,7 +1,7 @@
 """US-03: Notificación para confirmar la reserva solicitada."""
 
 import io
-from datetime import time, timedelta
+from datetime import datetime, time, timedelta
 from unittest import mock
 
 import pytest
@@ -57,6 +57,18 @@ def _tarea():
     return salida.getvalue()
 
 
+def _jueves_a_las(hora):
+    """El jueves siguiente a hoy, a la hora local dada: un día con fin de semana entre él y el lunes."""
+    hoy = timezone.localdate()
+    jueves = hoy + timedelta(days=(3 - hoy.weekday()) % 7 or 7)
+    return timezone.make_aware(datetime.combine(jueves, hora))
+
+
+def _con_reloj(momento):
+    """Fija la hora del sistema en `momento` mientras dura el bloque."""
+    return mock.patch("django.utils.timezone.now", return_value=momento)
+
+
 def _franja(client):
     """La franja de reservas por confirmar en `/solicitar/mis-solicitudes/`, o None."""
     return dom(client.get(url("mis_solicitudes"))).primero("div", clase="franja-confirmar")
@@ -69,17 +81,21 @@ def _franja(client):
 def test_ac1_001_reservas_a_dos_dias(fases):
     """[AC1-001] Reservas aprobadas a dos días de su fecha (Happy Path)."""
     with fases.setup():
-        # Plazo de confirmación previa por defecto (`2` días) y bandeja de correo vacía.
+        # Reloj fijado en el jueves siguiente a las 10:00.
+        momento = _jueves_a_las(time(10, 0))
+        # Plazo de confirmación previa por defecto (`2` días hábiles) y bandeja de correo vacía.
         Parametros.cargar()
         mail.outbox.clear()
-        # Dos solicitantes con una reserva aceptada sin confirmar a dos días de hoy cada uno.
+        # Dos solicitantes con una reserva aceptada sin confirmar para el lunes siguiente cada uno: a dos días hábiles y cuatro corridos.
         area, personas = _base("rosa@uach.cl", "luis@uach.cl")
-        reservas = [_reserva(p, area) for p in personas]
+        lunes = timezone.localdate(momento) + timedelta(days=4)
+        reservas = [_reserva(p, area, fecha=lunes) for p in personas]
 
     try:
         with fases.ejecucion():
-            # Correr la tarea programada `recordar_confirmaciones`.
-            salida = _tarea()
+            # Correr la tarea programada `recordar_confirmaciones` con el reloj fijado.
+            with _con_reloj(momento):
+                salida = _tarea()
             for r in reservas:
                 r.refresh_from_db()
 
@@ -100,23 +116,35 @@ def test_ac1_001_reservas_a_dos_dias(fases):
 def test_ac1_002_reservas_fuera_del_plazo(fases):
     """[AC1-002] Reservas fuera del plazo."""
     with fases.setup():
-        # Plazo por defecto y reservas aceptadas sin confirmar a 3 días, para hoy y de ayer.
+        # Reloj fijado en el jueves siguiente a las 10:00.
+        momento = _jueves_a_las(time(10, 0))
+        jueves = timezone.localdate(momento)
+        # Plazo por defecto y reservas aceptadas sin confirmar para el martes siguiente (a tres días hábiles), para hoy y de ayer.
         Parametros.cargar()
         area, (persona,) = _base("rosa@uach.cl")
-        reservas = [_reserva(persona, area, dias=d) for d in (3, 0, -1)]
+        reservas = [_reserva(persona, area, fecha=jueves + timedelta(days=d)) for d in (5, 0, -1)]
+        # Una reserva aceptada sin confirmar para el lunes siguiente (a dos días hábiles).
+        lunes = _reserva(persona, area, fecha=jueves + timedelta(days=4))
         mail.outbox.clear()
 
     try:
         with fases.ejecucion():
-            # Correr la tarea de recordatorios.
-            avisadas = recordar_confirmaciones(URL_BASE)
-            for r in reservas:
+            # Correr la tarea de recordatorios con el reloj fijado a las 07:59 del jueves.
+            with _con_reloj(_jueves_a_las(time(7, 59))):
+                temprano = recordar_confirmaciones(URL_BASE)
+            correos_temprano = len(mail.outbox)
+            # Correr la tarea de recordatorios con el reloj fijado a las 10:00 del jueves.
+            with _con_reloj(momento):
+                avisadas = recordar_confirmaciones(URL_BASE)
+            for r in (*reservas, lunes):
                 r.refresh_from_db()
 
         with fases.verificacion():
-            # No se avisa ninguna reserva ni sale ningún correo.
-            assert avisadas == 0 and mail.outbox == []
-            # Las tres siguen sin confirmación habilitada.
+            # A las 07:59 no se avisa ninguna reserva ni sale ningún correo.
+            assert temprano == 0 and correos_temprano == 0, "Se enviaron avisos antes de las 08:00"
+            # A las 10:00 se avisa solo la reserva del lunes.
+            assert avisadas == 1 and lunes.estado_confirmacion == EstadoC.PENDIENTE
+            # Las del martes, de hoy y de ayer siguen sin confirmación habilitada.
             assert all(r.estado_confirmacion == EstadoC.NO_HABILITADA for r in reservas)
     finally:
         with fases.teardown():
@@ -219,19 +247,23 @@ def test_ac1_005_recuperacion_tras_tarea_detenida(fases):
 def test_ac1_006_plazo_tomado_de_la_configuracion(fases):
     """[AC1-006] Plazo tomado de la configuración."""
     with fases.setup():
-        # Una reserva aceptada sin confirmar a cuatro días de hoy.
+        # Reloj fijado en el jueves siguiente a las 10:00.
+        momento = _jueves_a_las(time(10, 0))
+        # Una reserva aceptada sin confirmar para el miércoles siguiente: a cuatro días hábiles.
         area, (persona,) = _base("rosa@uach.cl")
-        reserva = _reserva(persona, area, dias=4)
+        reserva = _reserva(persona, area, fecha=timezone.localdate(momento) + timedelta(days=6))
         parametros = Parametros.cargar()
 
     try:
         with fases.ejecucion():
-            # Correr la tarea con el plazo por defecto de `2` días.
-            con_dos = recordar_confirmaciones(URL_BASE)
-            # Cambiar el plazo de confirmación previa a `4` días y correrla de nuevo.
+            # Correr la tarea con el plazo por defecto de `2` días hábiles.
+            with _con_reloj(momento):
+                con_dos = recordar_confirmaciones(URL_BASE)
+            # Cambiar el plazo de confirmación previa a `4` días hábiles y correrla de nuevo.
             parametros.plazo_confirmacion_dias = 4
             parametros.save()
-            con_cuatro = recordar_confirmaciones(URL_BASE)
+            with _con_reloj(momento):
+                con_cuatro = recordar_confirmaciones(URL_BASE)
 
         with fases.verificacion():
             # Con 2 días no se avisa y con 4 días sí.
