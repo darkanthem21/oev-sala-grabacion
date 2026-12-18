@@ -12,7 +12,7 @@
 **Ruta Implementación:** `src/uso/checkout/tests/test_checkout_de_constancia.py`
 
 ## Criterios de Aceptación
-- **AC1: Checklist por bloque finalizado:** El sistema debe ofrecer un checklist de check-out por cada bloque finalizado, con los ítems: asistencia, limpieza, sin daños, sin faltantes y puntualidad. Esos son los ítems del listado inicial; el administrador puede cambiarlos después (US-20) y el contenido del listado queda bajo su responsabilidad.
+- **AC1: Checklist por bloque finalizado:** El sistema debe ofrecer un checklist de check-out por cada bloque finalizado, con los ítems: asistencia, limpieza, sin daños, sin faltantes y puntualidad. Esos son los ítems del listado inicial; el administrador puede cambiarlos después y el contenido del listado queda bajo su responsabilidad.
   - **[001]:** Checklist disponible al terminar el bloque (confirmar que el bloque de una reserva aprobada o confirmada ofrece su check-out en cuanto termina y presenta el checklist)
   - **[002]:** Ítems exigidos en el checklist (verificar que el listado inicial incluye asistencia, limpieza, ausencia de daños, ausencia de faltantes y puntualidad, cada uno identificable y accesible)
   - **[003]:** Bloque aún no terminado (asegurar que no se puede abrir ni enviar el check-out de un bloque antes de su hora de término, aunque se use la dirección directa)
@@ -109,7 +109,7 @@
     - ===================
 
 #### Notas:
-> El checklist es configurable (US-20): estas preguntas son las del listado por defecto (`listado_inicial`). La asistencia se pregunta antes del listado, en su propio paso. Si el administrador cambia el listado, los ítems quedan bajo su responsabilidad (ADR-G-15).
+> El checklist es configurable: estas preguntas son las del listado por defecto (`listado_inicial`). La asistencia se pregunta antes del listado, en su propio paso. Si el administrador cambia el listado, los ítems quedan bajo su responsabilidad (ADR-15-04).
 
 ### [AC1-003]
 > **Firma Implementación:** `test_ac1_003_bloque_aun_no_terminado`
@@ -543,7 +543,7 @@
     - ===================
 
 #### Notas:
-> Manda US-20 (ADR-G-02): el autor puede corregir el check-out durante los 10 minutos siguientes a su registro (ver docs/uso.md). A los 10 minutos exactos todavía puede; el caso prueba un segundo después.
+> Manda el sistema (ADR-15-03): el autor puede corregir el check-out durante los 10 minutos siguientes a su registro (ver docs/uso.md). A los 10 minutos exactos todavía puede; el caso prueba un segundo después.
 
 ### [AC4-004]
 > **Firma Implementación:** `test_ac4_004_conservacion_del_checklist_respondido`

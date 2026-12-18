@@ -217,7 +217,6 @@ dependencias de `requirements.txt`.
 El manual operativo está integrado en [docs/uso.md](../../../docs/uso.md),
 el despliegue en [docs/despliegue.md](../../../docs/despliegue.md) y los casos
 de prueba de US-15 en [docs/tests/us-15-checkout-de-constancia.md](../../../docs/tests/us-15-checkout-de-constancia.md).
-US-20 (listado configurable) todavía no tiene documento de casos.
 
 La revisión de duplicaciones, referencias, compatibilidad y limpieza aplicada se
 documenta en [docs/revision-us-20.md](../../../docs/revision-us-20.md).
