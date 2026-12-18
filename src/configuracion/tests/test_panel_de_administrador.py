@@ -648,15 +648,15 @@ def test_ac4_003_varios_parametros_en_un_guardado(fases):
 
     try:
         with fases.ejecucion():
-            # Guardar en Reglas `7` intentos y `30` minutos de bloqueo a la vez.
-            respuesta = _guardar_reglas(client, intentos_maximos=7, minutos_bloqueo=30)
+            # Guardar en Reglas `7` intentos, `30` minutos de bloqueo y los términos `"Términos nuevos."` a la vez.
+            respuesta = _guardar_reglas(client, intentos_maximos=7, minutos_bloqueo=30, terminos="Términos nuevos.")
             campos = sorted(CambioParametro.objects.values_list("campo", flat=True))
 
         with fases.verificacion():
-            # Se muestra el aviso `"2 cambios guardados. Rigen para las solicitudes nuevas; las ya enviadas no cambian."`.
-            assert "2 cambios guardados. Rigen para las solicitudes nuevas; las ya enviadas no cambian." in avisos(dom(respuesta))
-            # Queda un registro por cada parámetro cambiado.
-            assert campos == ["intentos_maximos", "minutos_bloqueo"]
+            # Se muestra el aviso `"3 cambios guardados. Rigen para las solicitudes nuevas; las ya enviadas no cambian."`.
+            assert "3 cambios guardados. Rigen para las solicitudes nuevas; las ya enviadas no cambian." in avisos(dom(respuesta))
+            # Queda un registro por cada parámetro cambiado, también para los términos.
+            assert campos == ["intentos_maximos", "minutos_bloqueo", "terminos"]
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.

@@ -18,13 +18,12 @@
   - **[003]:** Bloque aún no terminado (asegurar que no se puede abrir ni enviar el check-out de un bloque antes de su hora de término, aunque se use la dirección directa)
   - **[004]:** Bloque que no corresponde revisar (impedir el check-out de bloques de reservas canceladas, no confirmadas o pendientes, y de un código de bloque inexistente)
   - **[005]:** Check-out restringido al personal de apoyo (impedir que usuarios sin sesión o sin el rol Personal de apoyo abran el checklist o lo envíen)
-  - **[006]:** Plazo tomado de la configuración (verificar que los dos días se leen del plazo de confirmación previa configurado y que cambiarlo cambia las reservas identificadas)
 - **AC2: Ítems obligatorios marcados:** El formulario no debe poder enviarse con ítems obligatorios del checklist sin marcar.
   - **[001]:** Envío con todos los ítems respondidos (confirmar que el formulario se acepta cuando todos los ítems obligatorios están marcados)
   - **[002]:** Envío con ítems obligatorios sin marcar (asegurar que el servidor rechaza el formulario si falta cualquier ítem obligatorio, indicando cuáles, y no registra nada)
   - **[003]:** Asistencia sin indicar (asegurar que no se puede registrar el check-out sin indicar si el solicitante asistió)
-  - **[004]:** Respuestas manipuladas (verificar que se rechazan respuestas con valores no válidos o para ítems que no existen en el checklist)
-  - **[005]:** Ítem incumplido sin antecedentes (comprobar que un ítem marcado como incumplido exige su observación y su fotografía antes de aceptar el envío)
+  - **[004]:** Respuestas manipuladas (verificar que se rechazan respuestas con valores no válidos, para ítems que no existen en el checklist o armadas sobre una versión anterior del checklist)
+  - **[005]:** Ítem incumplido sin antecedentes (comprobar que un ítem marcado como incumplido exige su observación, de al menos 10 caracteres, y su fotografía antes de aceptar el envío)
 - **AC3: Observaciones e imagen de evidencia:** El formulario debe incluir un campo de observaciones y permitir adjuntar al menos una imagen como evidencia.
   - **[001]:** Observaciones y fotografía de evidencia (confirmar que el formulario incluye un campo de observaciones y permite adjuntar una imagen, y que ambas quedan guardadas con el registro)
   - **[002]:** Archivo que no es una imagen válida (asegurar que se rechazan archivos de un tipo no permitido o que solo aparentan ser imágenes, sin registrar el check-out)
@@ -36,7 +35,6 @@
   - **[002]:** Segundo envío para el mismo bloque (asegurar que un bloque con check-out registrado no admite otro envío, aunque se repita la petición o se envíe dos veces a la vez)
   - **[003]:** Edición de un check-out enviado (verificar que un check-out enviado no se puede modificar, ni por quien lo registró ni por otra persona)
   - **[004]:** Conservación del checklist respondido (comprobar que el registro conserva las preguntas tal como se respondieron, aunque el administrador cambie después el listado)
-  - **[005]:** Confirmar y cancelar a la vez (garantizar que si se confirma y se cancela la misma reserva al mismo tiempo, queda en un solo estado coherente)
 - **AC5: Autor y fecha registrados automáticamente:** El check-out debe registrar automáticamente quién lo completó y la fecha y hora de envío.
   - **[001]:** Autor, fecha y hora del envío (confirmar que el registro guarda automáticamente quién completó el check-out y cuándo lo envió)
   - **[002]:** Autor y hora no falsificables (asegurar que el autor y la hora se toman de la sesión y del servidor, ignorando valores enviados en la petición)
@@ -276,25 +274,28 @@
     - ===================
     - Archivos subidos en una carpeta temporal.
     - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+    - Un envío armado con la revisión vigente del listado, que después el administrador reemplaza por una revisión nueva.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Enviar el check-out con `respuesta_paredes=quizas`.
+    - Enviar el check-out armado con la revisión anterior del listado.
     - Enviar el check-out válido con una respuesta extra `respuesta_inventada=no`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - El valor no válido responde `200 OK` con el aviso de revisión y no registra nada.
+    - El envío con la revisión anterior responde `"El listado cambió mientras respondías. Recarga la página para revisar la versión vigente."` y no registra nada.
     - La respuesta para un ítem inexistente no queda en el registro.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar el check-out, la reserva, los usuarios, el área de prueba y los archivos temporales.
+    - Restaurar la revisión del listado y eliminar el check-out, la reserva, los usuarios, el área de prueba y los archivos temporales.
     - ===================
 
 #### Notas:
-> Un campo de respuesta para una pregunta que no existe se ignora: no llega al registro, que solo guarda las preguntas del listado vigente.
+> Un campo de respuesta para una pregunta que no existe se ignora: no llega al registro, que solo guarda las preguntas del listado vigente. Un envío armado sobre una revisión anterior del listado se rechaza entero, para que las respuestas no queden asociadas a preguntas que cambiaron.
 
 ### [AC2-005]
 > **Firma Implementación:** `test_ac2_005_item_incumplido_sin_antecedentes`
@@ -307,11 +308,13 @@
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Enviar el check-out con `"No"` en `"¿La sala está sin basura ni objetos personales?"`, sin observación ni foto.
+    - Enviarlo de nuevo con foto y con la observación `"daño"`, de menos de 10 caracteres.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - Responde `200 OK` con `"Describe el incumplimiento con al menos 10 caracteres."`.
     - Y con `"Adjunta una foto de integridad para esta respuesta No."`.
+    - El segundo envío también responde `"Describe el incumplimiento con al menos 10 caracteres."`.
     - No se registra el check-out.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -538,7 +541,7 @@
     - ===================
 
 #### Notas:
-> Marcado `@pytest.mark.decision_pendiente`: el AC4 dice que el registro no es editable, pero US-20 agregó que su autor puede modificarlo durante los primeros 10 minutos (ver docs/uso.md). Hoy el autor sí puede editar. El equipo debe decidir cuál criterio manda y ajustar el AC4 o la funcionalidad.
+> Marcado `@pytest.mark.decision_pendiente`: el AC4 dice que el registro no es editable, pero US-20 agregó que su autor puede modificarlo durante los primeros 10 minutos (ver docs/uso.md). El equipo debe decidir cuál criterio manda y ajustar el AC4 o la funcionalidad.
 
 ### [AC4-004]
 > **Firma Implementación:** `test_ac4_004_conservacion_del_checklist_respondido`
@@ -668,7 +671,7 @@
     - ===================
 
 #### Notas:
-> Falla hoy: registrar la ausencia en el check-out no la cuenta como inasistencia. `Solicitud.objects.inasistencias()` solo cuenta las reservas no confirmadas a tiempo y las canceladas en su semana (US-03); su propio comentario dice que «el check-out no anota ausencias».
+>
 
 ### [AC6-002]
 > **Firma Implementación:** `test_ac6_002_asistencia_sin_inasistencia`
@@ -718,7 +721,7 @@
     - ===================
 
 #### Notas:
-> Falla hoy por la misma causa que AC6-001: la pestaña Sanciones cuenta con `inasistencias()`, que ignora la ausencia del check-out.
+>
 
 ### [AC6-004]
 > **Firma Implementación:** `test_ac6_004_reserva_de_varios_bloques_con_ausencia`
@@ -743,7 +746,7 @@
     - ===================
 
 #### Notas:
-> Falla hoy por la misma causa que AC6-001. Al corregirlo, la inasistencia debe contarse por reserva y no por bloque.
+> La inasistencia se cuenta por reserva y no por bloque.
 
 ### [AC7-001]
 > **Firma Implementación:** `test_ac7_001_pendiente_para_el_personal_de_apoyo`
@@ -791,7 +794,7 @@
     - ===================
 
 #### Notas:
-> Falla hoy: el administrador no tiene dónde ver los bloques terminados sin check-out. `/apoyo/` es solo para el personal de apoyo y el historial de check-out lista solo los registros completados.
+>
 
 ### [AC7-003]
 > **Firma Implementación:** `test_ac7_003_fin_del_senalamiento_al_completar`
@@ -939,34 +942,4 @@
     - ===================
 
 #### Notas:
-> Pendiente de implementación (ver AC8-001). El servidor ya rechaza un segundo check-out del mismo bloque (AC4-002); falta el envío diferido.
-
-### [AC1-006]
-> **Firma Implementación:** `test_ac1_006_plazo_tomado_de_la_configuracion`
-
-1. **Setup (Precondiciones):**
-    - Pendiente de definir.
-2. **Ejecución (Pasos a seguir):**
-    - Pendiente de definir.
-3. **Verificación (Resultado Esperado / Oráculo):**
-    - Pendiente de definir.
-4. **Teardown (Postcondiciones/Limpieza):**
-    - Pendiente de definir.
-
-#### Notas:
->
-
-### [AC4-005]
-> **Firma Implementación:** `test_ac4_005_confirmar_y_cancelar_a_la_vez`
-
-1. **Setup (Precondiciones):**
-    - Pendiente de definir.
-2. **Ejecución (Pasos a seguir):**
-    - Pendiente de definir.
-3. **Verificación (Resultado Esperado / Oráculo):**
-    - Pendiente de definir.
-4. **Teardown (Postcondiciones/Limpieza):**
-    - Pendiente de definir.
-
-#### Notas:
->
+> Pendiente de implementación (ver AC8-001).

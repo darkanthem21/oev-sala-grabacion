@@ -13,12 +13,10 @@ El detalle de los casos de prueba, sus precondiciones y su trazabilidad paso a p
 | US-05 Definición de áreas académicas | [us-05-definicion-de-areas-academicas.md](tests/us-05-definicion-de-areas-academicas.md) | `src/personas/tests/test_areas_academicas.py` | `us05` |
 | US-07 Panel de validación de solicitudes | [us-07-panel-de-validacion.md](tests/us-07-panel-de-validacion.md) | `src/solicitudes/tests/test_validacion_de_solicitudes.py` | `us07` |
 | US-08 Gestión de roles y usuarios | [us-08-gestion-de-roles-y-usuarios.md](tests/us-08-gestion-de-roles-y-usuarios.md) | `src/personas/tests/test_gestion_de_usuarios.py` | `us08` |
-| US-12 Historial de sanciones e incidentes | Pendiente de migración al formato actual | `src/personas/tests/test_aplicar_sancion.py`, `src/uso/tests/test_historial_sanciones.py` | — |
 | US-14 Bloques del personal de apoyo | [us-14-bloques-del-personal-de-apoyo.md](tests/us-14-bloques-del-personal-de-apoyo.md) | `src/uso/tests/test_bloques_personal_apoyo.py` | `us14` |
 | US-15 Checkout de constancia | [us-15-checkout-de-constancia.md](tests/us-15-checkout-de-constancia.md) | `src/uso/checkout/tests/test_checkout_de_constancia.py` | `us15` |
-| US-20 Listado configurable de check-out | Pendiente de migración al formato actual | `src/uso/checkout/tests/test_checkout.py`, `test_historial.py` | — |
 
-> **Ayudas compartidas:** las pruebas de US-03, US-04, US-05, US-07, US-08, US-14 y US-15 importan de `src/utiles_pruebas.py` la lectura del HTML, la creación de datos de prueba y la limpieza. No es un archivo de pruebas.
+> **Ayudas compartidas:** las pruebas de todas las historias importan de `src/utiles_pruebas.py` la lectura del HTML, la creación de datos de prueba y la limpieza. No es un archivo de pruebas.
 
 > **Nota:** Los documentos de prueba siguen la convención de nombres `docs/tests/us-XX-<slug>.md`, tomando como referencia [`docs/tests/us-01-inicio-de-sesion.md`](tests/us-01-inicio-de-sesion.md).
 

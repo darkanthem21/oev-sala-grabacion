@@ -1,0 +1,409 @@
+# Decisiones generales (dos o más historias)
+
+Registro de decisiones (ADR) que involucran a dos o más historias de usuario: la causa está en una y la repercusión en otra, o dos criterios piden cosas opuestas. Las decisiones que caben en una sola historia están en `adr-us-XX-<slug>.md`, en esta misma carpeta.
+
+| Campo | Valor |
+| --- | --- |
+| Fecha | 2026-12-17 |
+| Estados | **Propuesto** (en discusión), **Aceptado** (decidido, con tareas pendientes), **Aplicado** (criterio, casos y código ya ajustados), **Reemplazado** (lo sustituye otro ADR) |
+
+Tipos de decisión (campo **Tipo** de cada ADR):
+
+| Tipo | Qué tienen en común |
+| --- | --- |
+| Conflicto | Dos criterios, o un criterio y el sistema, piden cosas opuestas, o un caso quedó desactualizado por otra historia; algún caso falla o queda pendiente hasta decidir |
+| Criterio abierto | El criterio es una pregunta, está pendiente o le falta información para escribir un oráculo; sus casos están pendientes |
+| Valor sin criterio | Los casos usan un número que el criterio no da (lo tomaron del código o de una decisión anterior); cambiarlo cambia el oráculo |
+| Interpretación | El criterio admite más de una lectura y los casos eligieron una |
+| Alcance de las pruebas | No es una duda del criterio, sino de lo que pytest puede asegurar con el diseño actual |
+
+Cómo cerrar un ADR:
+
+1. Escribir la opción elegida en **Decisión**, con la fecha y quién decidió, y pasar el estado a **Aceptado**.
+2. Ajustar el criterio en el backlog y en el `.md` de la historia; ajustar los casos con el mismo texto en el `.md` y en el `.py` (protocolo QA, 5.2).
+3. Volver a medir los casos tocados (`--test <nombre> --reemplazar`) y pasar el estado a **Aplicado**.
+
+> **Nota para quien mantenga estos archivos.** La herramienta QA recorre todos los `.md` del proyecto. Estos archivos no usan los encabezados de historia, criterios o casos de prueba, ni encabezados de caso con corchetes, ni la negrita de la firma de implementación, para que no los tome como documentos de historia. Los casos se nombran como `US-01 AC4-007`.
+
+| ADR | Decisión | Historias | Tipo |
+| --- | --- | --- | --- |
+| ADR-G-01 | Mensaje al ingresar con una cuenta desactivada | US-01, US-08 | Conflicto |
+| ADR-G-02 | Edición del check-out ya enviado | US-15, US-20 | Conflicto |
+| ADR-G-03 | Bloques exclusivos por área: dónde se prueban | US-02, US-05 | Conflicto |
+| ADR-G-04 | Solicitud que supera un límite: rechazo o marca | US-04, US-02, US-07 | Conflicto |
+| ADR-G-05 | Qué cuenta como inasistencia | US-15, US-03, US-10/US-12 | Conflicto |
+| ADR-G-06 | Otros parámetros configurables | US-04, US-02, US-07 | Criterio abierto |
+| ADR-G-07 | Límite de bloques por oficina y por persona | US-04, US-02, US-05 | Criterio abierto |
+| ADR-G-08 | Términos vacíos y evidencia de la aceptación | US-02, US-04 | Criterio abierto |
+| ADR-G-09 | Plazo de confirmación: fijo o configurable | US-03, US-04 | Valor sin criterio |
+| ADR-G-10 | Puerta de ingreso frente a roles de la cuenta | US-01, US-08 | Interpretación |
+| ADR-G-11 | Qué es la prioridad de una solicitud | US-02, US-05, US-07 | Interpretación |
+| ADR-G-12 | Concurrencia en las pruebas | US-02, US-03, US-07, US-08 | Alcance de las pruebas |
+| ADR-G-13 | Pruebas de comportamiento en el navegador | US-01, US-07, US-15 | Alcance de las pruebas |
+| ADR-G-14 | Textos de funcionalidades no implementadas | US-01, US-02 | Alcance de las pruebas |
+| ADR-G-15 | Ítems mínimos del listado de check-out | US-15, US-20 | Alcance de las pruebas |
+| ADR-G-16 | Duración y configuración del bloqueo temporal | US-01, US-04 | Valor sin criterio |
+
+---
+
+## ADR-G-01. Mensaje al ingresar con una cuenta desactivada
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Conflicto |
+| Criterios | US-01 AC4, US-08 AC4 |
+| Casos afectados | US-01 AC4-007, US-08 AC4-002 (marcado `decision_pendiente`) |
+
+**Contexto.** US-01 AC4 pide un mensaje de error genérico para cualquier fallo de ingreso, para no revelar qué correos tienen cuenta. US-08 AC4 pide que quien está desactivado "ve un mensaje de cuenta desactivada". Hoy la puerta responde el mensaje genérico y US-01 AC4-007 lo exige.
+
+**Opciones.**
+
+1. **Manda US-01.** Se reescribe US-08 AC4 sin el mensaje de cuenta desactivada. US-08 AC4-002 verifica el mensaje genérico y deja de estar pendiente. No hay cambios de código.
+2. **Manda US-08.** La puerta muestra "cuenta desactivada" solo si la contraseña es correcta. Cambia el oráculo de US-01 AC4-007 y se acepta que una contraseña correcta revele el estado de la cuenta. Requiere cambiar `personas/views.py`.
+3. **Mensaje genérico en la puerta y aviso por correo.** Al intentar ingresar con una cuenta desactivada y la contraseña correcta, se envía un correo a esa cuenta. Se reescribe US-08 AC4; US-01 no cambia. Requiere código nuevo y un caso nuevo en US-08.
+
+**Propuesta de QA.** Opción 1. Es la única que no abre una vía para saber qué cuentas existen y no requiere código.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-02. Edición del check-out ya enviado
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Conflicto |
+| Criterios | US-15 AC4; US-20 (sin documento de casos) |
+| Casos afectados | US-15 AC4-003 (marcado `decision_pendiente`) |
+
+**Contexto.** US-15 AC4 dice que el registro "no debe ser editable". US-20 agregó que su autor puede modificarlo durante los primeros 10 minutos, y el sistema lo permite (`editar_checkout`, solo el autor, plazo que no se reinicia al editar).
+
+**Opciones.**
+
+1. **Manda US-15.** Se quita la edición del sistema. US-15 AC4-003 deja de estar pendiente y verifica que nadie edita. Se pierde la corrección de errores de tipeo justo después de enviar.
+2. **Manda US-20.** Se reescribe US-15 AC4 como "no editable por otras personas ni pasados 10 minutos del registro". US-15 AC4-003 verifica la edición del autor dentro del plazo y el rechazo fuera de él y por otra persona. No hay cambios de código.
+
+**Propuesta de QA.** Opción 2: el sistema ya funciona así y la regla es verificable. Conviene escribir también los casos de US-20, que hoy no tiene documento.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-03. Bloques exclusivos por área: dónde se prueban
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Conflicto |
+| Criterios | US-02 AC4 y AC7, US-05 AC6 |
+| Casos afectados | US-02 AC4-007 y AC7-003 (pendientes de implementación); US-05 AC6-002 a AC6-004 |
+
+**Contexto.** US-02 AC4 pide que la selección de área sea "consistente con la disponibilidad-exclusividad de los bloques" y US-02 AC7 habla de "bloques disponibles según su rol seleccionado". US-05 AC6 implementó después los bloques reservados para algunas áreas (`Bloque.areas`) y los prueba. US-02 AC4-007 y AC7-003 siguen marcados como pendientes con notas que ya no son ciertas: "el sistema no tiene bloques exclusivos por área" y "los bloques no se habilitan por área o rol".
+
+**Opciones.**
+
+1. **Implementar los casos de US-02.** US-02 AC4-007 y AC7-003 se escriben con la funcionalidad actual. Hay dos historias probando lo mismo desde el asistente; un defecto falla en ambas.
+2. **Darlos por cubiertos en US-05.** Se retiran US-02 AC4-007 y AC7-003 y se anota en US-02 que la exclusividad la prueba US-05 AC6. Hay que aclarar también que "rol" en US-02 AC7 se refiere al área elegida.
+
+**Propuesta de QA.** Opción 2, aclarando en US-02 AC7 que "rol" se refiere al área elegida. Evita casos duplicados.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-04. Solicitud que supera un límite: rechazo o marca
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Conflicto |
+| Criterios | US-04 AC6 y AC7; repercute en US-02 (asistente) y US-07 (panel del validador) |
+| Casos afectados | US-04 AC6-001 y AC7-003 (`decision_pendiente`), US-04 AC7-001 (pendiente de implementación) |
+
+**Contexto.** El panel de Reglas dice que una solicitud que supera el tope mensual o el máximo de bloques "llega marcada al validador". US-04 AC7-003 pide rechazarla en el servidor. Hoy el asistente acepta más bloques que el máximo y la marca no existe.
+
+**Opciones.**
+
+1. **Rechazar en el servidor.** El asistente de US-02 no deja avanzar e informa el límite. US-04 AC7-003 y AC6-001 verifican el rechazo. Cambia el texto del panel de Reglas.
+2. **Aceptar y marcar.** La solicitud se registra con una marca que el validador ve en su panel (US-07). Hay que agregar un caso en US-07 (la marca se muestra) y reescribir US-04 AC7-003.
+3. **Mixto.** El máximo de bloques por solicitud se rechaza (es un límite del formulario) y el tope mensual se marca (es una decisión del validador).
+
+**Propuesta de QA.** Opción 3: el máximo por solicitud es un dato del formulario y el tope mensual depende de criterio humano. Requiere decidir antes ADR-G-07.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-05. Qué cuenta como inasistencia
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Conflicto |
+| Criterios | US-15 AC6; repercute en US-03 (no confirmar a tiempo) y en las sanciones (US-10/US-12, sin documento de casos) |
+| Casos afectados | US-15 AC6-001 a AC6-004 (hoy fallan) |
+
+**Contexto.** US-15 AC6 dice que la ausencia marcada en el check-out queda como inasistencia. Hoy el sistema solo cuenta como inasistencia la reserva no confirmada a tiempo y la cancelada en su semana (`Solicitud.objects.inasistencias()`), así que la ausencia del check-out no suma y no llega a las sanciones. Ningún criterio dice si se cuenta por reserva o por bloque.
+
+**Opciones.**
+
+1. **Lista cerrada y conteo por reserva.** Cuentan la ausencia en el check-out, no confirmar a tiempo y cancelar en la misma semana; una reserva de varios bloques es una sola inasistencia. Coincide con US-15 AC6-004.
+2. **Igual, pero por bloque.** Una reserva de 3 bloques con ausencia suma 3. Cambia el oráculo de US-15 AC6-004 y endurece las sanciones.
+3. **Solo el check-out.** No confirmar a tiempo deja de ser inasistencia. Cambia las sanciones actuales.
+
+**Propuesta de QA.** Opción 1. Conviene documentar también US-10/US-12 para que la regla quede con casos propios.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-06. Otros parámetros configurables
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Criterio abierto |
+| Criterios | US-04 AC6 (pregunta abierta); repercute en US-02 (al solicitar) y US-07 (al resolver) |
+| Casos afectados | US-04 AC6-001 a AC6-003 (`decision_pendiente`) |
+
+**Contexto.** US-04 AC6 dice: "¿Qué más debe ser configurable? Candidatos sin definir: tope de reservas por usuario, duración mínima de una reserva, periodicidad con que se resuelven las solicitudes." El tope por usuario existe en Reglas (por defecto 8) pero no se aplica (ADR-G-04). Los otros dos no existen.
+
+**Opciones.** Decidir para cada candidato si entra, con qué valor por defecto y dónde se aplica:
+
+| Candidato | Si entra, se aplica en | Caso |
+| --- | --- | --- |
+| Tope de reservas por usuario | Asistente de US-02 o panel de US-07 (ADR-G-04) | US-04 AC6-001 |
+| Duración mínima de una reserva | Asistente de US-02 (mínimo de bloques) | US-04 AC6-002 |
+| Periodicidad de resolución | Panel de US-07 (plazo para resolver) | US-04 AC6-003 |
+
+Un candidato que no entre se retira de AC6 junto con su caso.
+
+**Propuesta de QA.** Cerrar AC6 con la lista que el cliente confirme y reescribirlo como criterio, no como pregunta.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-07. Límite de bloques por oficina y por persona
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Criterio abierto |
+| Criterios | US-04 AC7; repercute en US-02 (al solicitar) y US-05 (si "oficina" es el área académica) |
+| Casos afectados | US-04 AC7-001 y AC7-002 (pendientes de implementación), AC7-003 (`decision_pendiente`) |
+
+**Contexto.** US-04 AC7 dice solo "limite de bloques por oficina y persona". Los casos interpretaron "oficina" como área académica y escribieron tres límites: por persona al mes (AC7-001), por área (AC7-002) y por solicitud (AC7-003). El criterio no da el período ni qué pasa al superarlo (ADR-G-04).
+
+**Decisiones necesarias.**
+
+1. Qué es una "oficina": el área académica (US-05) u otra unidad.
+2. En qué período se cuenta cada límite: mes, semana o solicitud.
+3. Si cuentan las solicitudes pendientes o solo las aceptadas.
+
+**Propuesta de QA.** Oficina = área académica; límites por mes calendario contando pendientes y aceptadas, para que no se pueda saturar la bandeja del validador.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-08. Términos vacíos y evidencia de la aceptación
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Criterio abierto |
+| Criterios | US-02 AC10, US-04 AC5 |
+| Casos afectados | US-02 AC10-006 (hoy falla), US-02 AC10-007 (pendiente de implementación), US-04 AC5-001 a AC5-003 |
+
+**Contexto.** US-02 AC10 dice que la solicitud solo se ingresa si se aceptaron los términos. Si el administrador deja vacío el texto (US-04 AC5), hoy el asistente ofrece la casilla y registra la solicitud. US-02 AC10-006 pide "un comportamiento definido" y, mientras no se decida, espera que no se ofrezca la casilla ni se registre la solicitud; por eso falla. Tampoco está decidido si se guarda constancia de la aceptación y de la versión aceptada.
+
+**Opciones para el texto vacío.**
+
+1. **El panel no deja guardar términos vacíos** (US-04 AC5). Se agrega un caso en US-04 AC5 y US-02 AC10-006 deja de poder darse.
+2. **El asistente bloquea las solicitudes mientras estén vacíos** (US-02 AC10). US-02 AC10-006 verifica el bloqueo.
+
+**Opciones para la evidencia.** (a) Guardar en cada solicitud la fecha de aceptación y la versión de los términos; (b) no guardar nada y retirar US-02 AC10-007.
+
+**Propuesta de QA.** Opción 1 y evidencia (a): impedir el error en su origen y dejar trazabilidad de qué aceptó cada solicitante.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-09. Plazo de confirmación: fijo o configurable
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Valor sin criterio |
+| Criterios | US-03 AC1 ("a dos días"), US-04 AC1 ("el plazo de confirmación previa" es configurable) |
+| Casos afectados | US-03 AC1-001 a AC1-006, US-04 AC1-005 |
+
+**Contexto.** US-03 AC1 fija "a dos días". US-04 AC1 pide que el plazo de confirmación previa sea configurable, y los casos de US-03 usan 2 como valor por defecto de ese parámetro (US-03 AC1-006).
+
+**Opciones.**
+
+1. **Configurable, 2 por defecto.** Se reescribe US-03 AC1 como "a la distancia configurada (2 días por defecto)". Es lo que hacen hoy los casos y el código.
+2. **Fijo en 2.** Se quita el parámetro del panel y US-04 AC1-005; US-03 AC1-006 deja de tener sentido.
+
+**Propuesta de QA.** Opción 1.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-10. Puerta de ingreso frente a roles de la cuenta
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Interpretación |
+| Criterios | US-01 AC3 ("panel principal de reservas"), US-08 AC5 (acceso según el rol) |
+| Casos afectados | US-01 AC3-006, AC3-007; US-08 AC5-003, AC5-005 |
+
+**Contexto.** Cada rol tiene su propia puerta de ingreso. Los casos suponen que una cuenta con varios roles va al panel de la puerta por la que entró (US-01 AC3-007) y que no puede ingresar por la puerta de un rol que no tiene (US-08 AC5-005). US-01 AC3 solo habla del solicitante.
+
+**Decisiones necesarias.**
+
+1. Confirmar que la puerta manda sobre los roles al ingresar.
+2. Qué ve en la raíz `/` una cuenta con varios roles: el panel del primer rol, un selector de paneles u otro.
+
+**Propuesta de QA.** Confirmar la regla actual y escribirla en US-08 AC5, que es el criterio de acceso por rol; US-01 AC3 queda solo para el solicitante.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-11. Qué es la prioridad de una solicitud
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Interpretación |
+| Criterios | US-02 AC3 ("prioridad de la solicitud"); repercute en US-05 (las áreas tienen prioridad) y US-07 AC2 (orden de las solicitudes en competencia) |
+| Casos afectados | US-02 AC3-009, US-07 AC2-004 |
+
+**Contexto.** US-02 AC3 nombra la "prioridad de la solicitud" sin decir de dónde sale. Los casos suponen que es la prioridad del área académica de la solicitud y que sirve para ordenar las solicitudes en competencia y sugerir cuál aprobar.
+
+**Opciones.**
+
+1. **Sale del área.** Confirmar y escribirlo en US-02 AC3 y en US-05 (la prioridad como dato del área).
+2. **La elige el solicitante.** Hay que agregar el campo al asistente y reescribir US-02 AC3-009 y US-07 AC2-004.
+3. **Combina área y otro dato** (cargo, tipo de actividad). Hay que definir la fórmula.
+
+**Propuesta de QA.** Opción 1: es lo implementado y evita que cada solicitante se asigne la máxima prioridad.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-12. Concurrencia en las pruebas
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Alcance de las pruebas |
+| Criterios | US-02 AC5, US-03 AC4, US-07 AC3, US-08 AC2 y AC6 |
+| Casos afectados | US-03 AC4-005, US-07 AC3-003, US-08 AC2-004, US-08 AC6-004; falta un caso en US-02 AC5 |
+
+**Contexto.** Los casos de "dos acciones a la vez" las reproducen en secuencia: el segundo actor usa la pantalla de antes. El código bloquea filas en la base (`SELECT … FOR UPDATE`), pero las pruebas no fuerzan el choque real. Además, el doble envío simultáneo del paso 3 de US-02 no está cubierto: US-02 AC5-005 solo prueba el reenvío en secuencia y podría registrar dos solicitudes iguales.
+
+**Opciones.**
+
+1. **Aceptar la simulación en secuencia** y dejarlo escrito en las notas de cada caso (ya lo está).
+2. **Agregar pruebas con hilos** (`TransactionTestCase`) para los casos de concurrencia y un caso nuevo en US-02 AC5. Son más lentas y no se miden con la herramienta igual que las demás (no usan la transacción de cada test).
+
+**Propuesta de QA.** Opción 1 para los casos actuales y un caso nuevo con hilos solo para el doble envío de US-02, que es el único sin protección en el código.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-13. Pruebas de comportamiento en el navegador
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Alcance de las pruebas |
+| Criterios | US-01 AC2, US-07 AC1 y AC2, US-15 AC8 |
+| Casos afectados | US-01 AC2-002; US-07 AC1-001, AC2-001, AC2-004; US-15 AC8-001 a AC8-004 |
+
+**Contexto.** Parte del comportamiento lo dibuja el navegador (Alpine): el agrupamiento y el orden del panel del validador, el control de mostrar contraseña y, cuando exista, el respaldo del check-out sin conexión. pytest verifica los datos que entrega el servidor, no lo que ve el usuario.
+
+**Opciones.**
+
+1. **Aceptar el contrato de datos** como cobertura y dejar US-15 AC8 como manual.
+2. **Incorporar una herramienta de navegador** (por ejemplo Playwright) para estos casos. Requiere decidir cómo se miden con la herramienta QA, que hoy trabaja con pytest y sus fases.
+
+**Propuesta de QA.** Opción 1 hasta que se implemente US-15 AC8, que no tiene alternativa; entonces evaluar la opción 2.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-14. Textos de funcionalidades no implementadas
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Alcance de las pruebas |
+| Criterios | US-01 AC7, US-02 AC8 |
+| Casos afectados | US-01 AC7-001 a AC7-008, US-02 AC8-001 a AC8-008 |
+
+**Contexto.** Estos casos se escribieron antes de que existan las pantallas: sus oráculos dicen "se rechaza" o "se acepta" sin el texto exacto del mensaje. El protocolo QA pide literales en las aserciones (5.3).
+
+**Opciones.**
+
+1. **Quien implementa la funcionalidad escribe los literales** en el caso (`.md` y `.py`) en el mismo pull request, antes de medir.
+2. **QA define los textos ahora** y la implementación los usa tal cual.
+
+**Propuesta de QA.** Opción 1, con revisión de QA en el pull request.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-15. Ítems mínimos del listado de check-out
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Alcance de las pruebas |
+| Criterios | US-15 AC1 (ítems: asistencia, limpieza, sin daños, sin faltantes y puntualidad); US-20 (listado configurable) |
+| Casos afectados | US-15 AC1-002 |
+
+**Contexto.** US-15 AC1 fija los ítems del checklist. US-20 hizo el listado configurable por el administrador, y US-15 AC1-002 prueba solo el listado por defecto. Hoy nada impide publicar un listado sin esos ítems.
+
+**Opciones.**
+
+1. **El sistema exige los ítems mínimos** al publicar un listado. Se agrega un caso (en US-20 o en US-15 AC1).
+2. **Basta con el listado por defecto.** Se reescribe US-15 AC1: los ítems son los del listado inicial y el administrador puede cambiarlos.
+
+**Propuesta de QA.** Opción 2, si el cliente acepta que el listado es responsabilidad del administrador; si no, opción 1.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-16. Duración y configuración del bloqueo temporal
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Valor sin criterio |
+| Criterios | US-01 AC5; repercute en US-04 AC1 y AC2 (los parámetros se editan en el panel de Reglas) |
+| Casos afectados | US-01 AC5-001 a AC5-011, US-04 AC2-002 |
+
+**Contexto.** US-01 AC5 dice "bloquear temporalmente la cuenta después de 5 intentos fallidos consecutivos", sin decir cuánto dura el bloqueo. El sistema bloquea 15 minutos y los dos valores (intentos y minutos) se configuran en el panel de Reglas de US-04. US-01 AC5-011 verifica que se respetan los valores configurados y US-04 AC2-002 que se pueden editar.
+
+**Opciones.**
+
+1. **5 intentos y 15 minutos como valores por defecto, configurables.** Se reescribe US-01 AC5 con la duración y se aclara que son valores por defecto. Es lo implementado.
+2. **5 intentos fijos, como dice el criterio.** Se quitan los dos parámetros del panel de Reglas; US-01 AC5-011 deja de tener sentido y US-04 AC2-002 pierde esos dos campos.
+
+**Propuesta de QA.** Opción 1.
+
+**Decisión.** Pendiente.
