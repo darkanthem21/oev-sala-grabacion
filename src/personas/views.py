@@ -95,10 +95,11 @@ def entrar(request, rol, destino, ruta, titulo, puerta, nombre):
         return render(request, "personas/login.html", contexto)
 
     form = AuthenticationForm(request, data=request.POST)
-    usuario = Usuario.objects.filter(email__iexact=request.POST.get("username", "")).first()
     # Se revisa la clave aunque la cuenta esté bloqueada: si no, la respuesta
     # rápida (sin calcular el hash) delataría qué cuentas existen.
     valido = form.is_valid()
+    correo = form.cleaned_data.get("username")
+    usuario = form.get_user() if valido else Usuario.objects.filter(email__iexact=correo).first()
 
     if usuario and usuario.esta_bloqueado:
         return _con_error(request, form, ruta)
