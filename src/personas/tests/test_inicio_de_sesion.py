@@ -143,8 +143,8 @@ def test_ac1_001_visualizar_formulario(fases):
             form = next((f for f in estructura["formularios"] if f["attrs"].get("id") == "ingreso"), None)
             assert form is not None
 
-            # Existe un botón de envío `type="submit"`
-            botones_submit = [b for b in form["botones"] if b["attrs"].get("type") == "submit"]
+            # Existe un botón de envío (`type="submit"` declarado o por omisión)
+            botones_submit = [b for b in form["botones"] if b["attrs"].get("type", "submit") == "submit"]
             assert len(botones_submit) == 1
             # con texto `"Iniciar sesión"`.
             assert botones_submit[0]["texto"] == "Iniciar sesión"
@@ -185,7 +185,7 @@ def test_ac1_001_visualizar_formulario(fases):
 
 
 def test_ac1_002_contrato_envio_y_proteccion_csrf(fases):
-    """[AC1-002] Contrato de envío POST/HTMX y rechazo HTTP 403 por protección CSRF activa."""
+    """[AC1-002] Contrato de envío del formulario y protección CSRF activa."""
     with fases.setup():
         # Cliente HTTP estándar (`client`)
         client = Client()
@@ -196,6 +196,8 @@ def test_ac1_002_contrato_envio_y_proteccion_csrf(fases):
         cliente_csrf = Client(enforce_csrf_checks=True)
         # sin sesión autenticada.
         cliente_csrf.cookies.clear()
+        # que ya abrió `/solicitante/entrar/` y tiene la cookie `csrftoken`, para que el token manipulado llegue a compararse.
+        cliente_csrf.get(reverse("login_solicitante"))
 
         # Grupo de rol `Solicitante` disponible en base de datos.
         grupo, _ = Group.objects.get_or_create(name=Rol.SOLICITANTE)
@@ -253,8 +255,8 @@ def test_ac1_002_contrato_envio_y_proteccion_csrf(fases):
             # y atributo `value` no vacío.
             assert bool(input_csrf.get("value"))
 
-            # Existe un botón de envío `type="submit"` que habilita el envío con la tecla Enter
-            botones_submit = [b for b in form["botones"] if b["attrs"].get("type") == "submit"]
+            # Existe un botón de envío (`type="submit"` declarado o por omisión) que habilita el envío con la tecla Enter
+            botones_submit = [b for b in form["botones"] if b["attrs"].get("type", "submit") == "submit"]
             assert len(botones_submit) == 1
             # con texto `"Iniciar sesión"`.
             assert botones_submit[0]["texto"] == "Iniciar sesión"
@@ -276,7 +278,7 @@ def test_ac1_002_contrato_envio_y_proteccion_csrf(fases):
 
 
 def test_ac1_003_redireccion_login_heredado_con_next(fases):
-    """[AC1-003] Redirección desde /login/ hacia /solicitante/entrar/ preservando ?next=."""
+    """[AC1-003] Acceso desde ruta heredada y preservación de destino."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -358,7 +360,7 @@ def test_ac1_003_redireccion_login_heredado_con_next(fases):
 
 
 def test_ac1_004_conservacion_correo_y_foco_tras_error(fases):
-    """[AC1-004] Conservación del correo y traslado del foco a la contraseña tras error."""
+    """[AC1-004] Comportamiento visual del formulario tras un error."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -374,6 +376,8 @@ def test_ac1_004_conservacion_correo_y_foco_tras_error(fases):
         )
         # con rol `Solicitante` asignado.
         usuario.groups.add(grupo)
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -464,7 +468,7 @@ def test_ac2_001_enmascaramiento_por_defecto_contrasena(fases):
 
 
 def test_ac2_002_control_visibilidad_cliente_no_enviado(fases):
-    """[AC2-002] Control opcional de visibilidad gestionado solo en el cliente y nunca enviado al servidor."""
+    """[AC2-002] Control opcional de visibilidad en cliente."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -513,7 +517,7 @@ def test_ac2_002_control_visibilidad_cliente_no_enviado(fases):
 
 
 def test_ac2_003_no_exposicion_contrasena_tras_error(fases):
-    """[AC2-003] No exposición de la contraseña tras un intento fallido, incluso con acentos, símbolos o longitud extensa."""
+    """[AC2-003] No exposición de la contraseña tras un intento fallido."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -523,6 +527,8 @@ def test_ac2_003_no_exposicion_contrasena_tras_error(fases):
         usuario = crear_usuario("solicitante@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
         # Contraseñas erróneas de prueba: estándar, con acentos y símbolos, y extensa de 128 caracteres.
         claves = ["ClaveErronea#2026", "Ñandú$%&/()=¿?¡!@<>", ("ClaveExtensa#2026" * 8)[:128]]
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -561,7 +567,7 @@ def test_ac2_003_no_exposicion_contrasena_tras_error(fases):
 
 
 def test_ac2_004_proteccion_credenciales_envio_post(fases):
-    """[AC2-004] Las credenciales no se autentican ni se exponen por parámetros GET en la URL."""
+    """[AC2-004] Protección de credenciales en tránsito mediante envío POST."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -603,7 +609,7 @@ def test_ac2_004_proteccion_credenciales_envio_post(fases):
 
 
 def test_ac3_001_inicio_sesion_exitoso_redireccion_panel(fases):
-    """[AC3-001] Inicio de sesión exitoso y redirección al panel principal de reservas (Happy Path)."""
+    """[AC3-001] Inicio de sesión exitoso con credenciales válidas y redirección al panel principal (Happy Path)."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -644,7 +650,7 @@ def test_ac3_001_inicio_sesion_exitoso_redireccion_panel(fases):
 
 
 def test_ac3_002_persistencia_sesion_y_cierre_efectivo(fases):
-    """[AC3-002] Persistencia de la sesión en vistas protegidas y cierre de sesión efectivo."""
+    """[AC3-002] Creación, persistencia y cierre efectivo de la sesión."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -691,7 +697,7 @@ def test_ac3_002_persistencia_sesion_y_cierre_efectivo(fases):
 
 
 def test_ac3_003_normalizacion_correo_al_autenticar(fases):
-    """[AC3-003] Normalización del correo al autenticarse (mayúsculas y espacios laterales)."""
+    """[AC3-003] Normalización del correo electrónico al autenticarse."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -740,7 +746,7 @@ def test_ac3_003_normalizacion_correo_al_autenticar(fases):
 
 
 def test_ac3_004_redireccion_post_login_con_next_valido(fases):
-    """[AC3-004] Redirección post-login al destino original mediante `next` válido."""
+    """[AC3-004] Redirección post-login al destino original solicitado."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -799,7 +805,7 @@ def test_ac3_004_redireccion_post_login_con_next_valido(fases):
 
 
 def test_ac3_005_proteccion_contra_redireccion_abierta(fases):
-    """[AC3-005] Protección contra redirección abierta (CWE-601)."""
+    """[AC3-005] Protección contra redirección abierta."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -843,7 +849,7 @@ def test_ac3_005_proteccion_contra_redireccion_abierta(fases):
 
 
 def test_ac3_006_acceso_login_con_sesion_activa(fases):
-    """[AC3-006] Acceso a la puerta de ingreso con una sesión ya activa, del mismo rol y de otro."""
+    """[AC3-006] Acceso a la puerta de inicio de sesión con una sesión ya activa."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -956,7 +962,7 @@ def test_ac3_007_redireccion_coherente_multiples_roles(fases):
 
 
 def test_ac4_001_contrasena_incorrecta_correo_registrado(fases):
-    """[AC4-001] Contraseña incorrecta con correo registrado (Happy Path del error)."""
+    """[AC4-001] Contraseña incorrecta con correo registrado (Happy Path)."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -964,6 +970,8 @@ def test_ac4_001_contrasena_incorrecta_correo_registrado(fases):
         client.cookies.clear()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
         usuario = crear_usuario("solicitante@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -993,7 +1001,7 @@ def test_ac4_001_contrasena_incorrecta_correo_registrado(fases):
 
 
 def test_ac4_002_sensibilidad_mayusculas_contrasena(fases):
-    """[AC4-002] La contraseña distingue mayúsculas y minúsculas."""
+    """[AC4-002] Sensibilidad a mayúsculas y minúsculas en la contraseña."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -1003,6 +1011,8 @@ def test_ac4_002_sensibilidad_mayusculas_contrasena(fases):
         usuario = crear_usuario("solicitante@uach.cl", clave="ClaveMixta2026", roles=[Rol.SOLICITANTE])
         # Variantes de capitalización errónea: `"clavemixta2026"`, `"CLAVEMIXTA2026"` y `"cLAVEmIXTA2026"`.
         variantes = ["clavemixta2026", "CLAVEMIXTA2026", "cLAVEmIXTA2026"]
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1037,6 +1047,8 @@ def test_ac4_003_correo_no_registrado_y_ambos_incorrectos(fases):
         client.cookies.clear()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
         usuario = crear_usuario("solicitante@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1068,7 +1080,7 @@ def test_ac4_003_correo_no_registrado_y_ambos_incorrectos(fases):
 
 
 def test_ac4_004_prevencion_enumeracion_usuarios(fases):
-    """[AC4-004] Respuestas indistinguibles entre cuenta existente y cuenta inexistente (CWE-204)."""
+    """[AC4-004] Prevención de enumeración de usuarios."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -1076,6 +1088,8 @@ def test_ac4_004_prevencion_enumeracion_usuarios(fases):
         client.cookies.clear()
         # Usuario registrado activo (`registrado@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
         usuario = crear_usuario("registrado@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1110,7 +1124,7 @@ def test_ac4_004_prevencion_enumeracion_usuarios(fases):
 
 
 def test_ac4_005_envio_campos_vacios_o_incompletos(fases):
-    """[AC4-005] Envío con campos vacíos o incompletos eludiendo la validación del navegador."""
+    """[AC4-005] Envío del formulario con campos vacíos o incompletos."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -1125,6 +1139,8 @@ def test_ac4_005_envio_campos_vacios_o_incompletos(fases):
             {"username": "", "password": "ClaveCorrecta123"},
             {"username": "   ", "password": "   "},
         ]
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1152,7 +1168,7 @@ def test_ac4_005_envio_campos_vacios_o_incompletos(fases):
 
 
 def test_ac4_006_envio_correo_formato_invalido(fases):
-    """[AC4-006] Correos con formato inválido rechazados en servidor sin error interno."""
+    """[AC4-006] Envío con correo electrónico de formato inválido."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -1166,6 +1182,8 @@ def test_ac4_006_envio_correo_formato_invalido(fases):
             "usuario@@uach.cl",
             "usuario@dominio con espacios.cl",
         ]
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1190,7 +1208,7 @@ def test_ac4_006_envio_correo_formato_invalido(fases):
 
 
 def test_ac4_007_cuenta_desactivada_o_sin_rol_solicitante(fases):
-    """[AC4-007] Cuenta desactivada o sin rol Solicitante no se distingue de una clave errónea."""
+    """[AC4-007] Cuenta desactivada o sin rol Solicitante con credenciales correctas."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -1204,6 +1222,8 @@ def test_ac4_007_cuenta_desactivada_o_sin_rol_solicitante(fases):
         usuario_c = crear_usuario("sin.rol@uach.cl", clave="ClaveCorrecta123", roles=())
         # Usuario D activo con rol `Solicitante` (`referencia@uach.cl`, clave `"ClaveCorrecta123"`).
         usuario_d = crear_usuario("referencia@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1245,7 +1265,7 @@ def test_ac4_007_cuenta_desactivada_o_sin_rol_solicitante(fases):
 
 
 def test_ac4_008_robustez_entradas_maliciosas_sqli_xss(fases):
-    """[AC4-008] Robustez ante intentos básicos de inyección SQL y XSS."""
+    """[AC4-008] Robustez ante entradas maliciosas o caracteres especiales."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -1263,6 +1283,8 @@ def test_ac4_008_robustez_entradas_maliciosas_sqli_xss(fases):
         ]
         # Cantidad inicial de usuarios registrados en base de datos.
         total_usuarios = Usuario.objects.count()
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1295,7 +1317,7 @@ def test_ac4_008_robustez_entradas_maliciosas_sqli_xss(fases):
 
 
 def test_ac4_009_reintento_exitoso_tras_intento_fallido(fases):
-    """[AC4-009] Un error aislado no impide autenticar en el siguiente intento."""
+    """[AC4-009] Reintento exitoso tras un intento fallido."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -1303,6 +1325,8 @@ def test_ac4_009_reintento_exitoso_tras_intento_fallido(fases):
         client.cookies.clear()
         # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
         usuario = crear_usuario("solicitante@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1341,7 +1365,7 @@ def test_ac4_009_reintento_exitoso_tras_intento_fallido(fases):
 
 
 def test_ac5_001_bloqueo_temporal_tras_cinco_fallos(fases):
-    """[AC5-001] Bloqueo temporal al 5.º fallo consecutivo (Happy Path)."""
+    """[AC5-001] Bloqueo temporal tras 5 intentos fallidos consecutivos (Happy Path)."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -1393,7 +1417,7 @@ def test_ac5_001_bloqueo_temporal_tras_cinco_fallos(fases):
 
 
 def test_ac5_002_cuatro_fallos_no_bloquean_cuenta(fases):
-    """[AC5-002] Valor límite inferior: 4 fallos consecutivos no bloquean la cuenta."""
+    """[AC5-002] Valor límite inferior de intentos antes del bloqueo."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -1445,7 +1469,7 @@ def test_ac5_002_cuatro_fallos_no_bloquean_cuenta(fases):
 
 
 def test_ac5_003_rechazo_credenciales_correctas_durante_bloqueo(fases):
-    """[AC5-003] Con bloqueo vigente se rechaza incluso la contraseña correcta."""
+    """[AC5-003] Rechazo de credenciales correctas durante la vigencia del bloqueo."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -1455,6 +1479,8 @@ def test_ac5_003_rechazo_credenciales_correctas_durante_bloqueo(fases):
         usuario = crear_usuario("solicitante@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
         # Bloqueo temporal activo durante los próximos 10 minutos (`bloqueado_hasta`).
         Usuario.objects.filter(pk=usuario.pk).update(bloqueado_hasta=timezone.now() + timedelta(minutes=10))
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1484,7 +1510,7 @@ def test_ac5_003_rechazo_credenciales_correctas_durante_bloqueo(fases):
 
 
 def test_ac5_004_intentos_durante_bloqueo_no_extienden_plazo(fases):
-    """[AC5-004] Los intentos durante el bloqueo no extienden el plazo ni alteran el contador."""
+    """[AC5-004] Inmutabilidad del plazo ante intentos adicionales durante el bloqueo."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -1538,7 +1564,7 @@ def test_ac5_004_intentos_durante_bloqueo_no_extienden_plazo(fases):
 
 
 def test_ac5_005_expiracion_bloqueo_y_rehabilitacion_acceso(fases):
-    """[AC5-005] Frontera temporal del bloqueo: rechazo 1 segundo antes y acceso 1 segundo después."""
+    """[AC5-005] Expiración del bloqueo temporal y rehabilitación del acceso."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -1599,7 +1625,7 @@ def test_ac5_005_expiracion_bloqueo_y_rehabilitacion_acceso(fases):
 
 
 def test_ac5_006_reinicio_contador_tras_login_exitoso(fases):
-    """[AC5-006] El umbral aplica a fallos consecutivos: un ingreso exitoso reinicia el contador."""
+    """[AC5-006] Reinicio del contador de intentos fallidos tras un ingreso exitoso."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -1664,7 +1690,7 @@ def test_ac5_006_reinicio_contador_tras_login_exitoso(fases):
 
 
 def test_ac5_007_aislamiento_bloqueo_por_cuenta(fases):
-    """[AC5-007] Bloquear una cuenta no afecta a otras, ni siquiera desde el mismo cliente."""
+    """[AC5-007] Aislamiento del bloqueo por cuenta."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -1713,7 +1739,7 @@ def test_ac5_007_aislamiento_bloqueo_por_cuenta(fases):
 
 
 def test_ac5_008_persistencia_bloqueo_entre_sesiones(fases):
-    """[AC5-008] El bloqueo vive en el servidor y no se evade cambiando de navegador."""
+    """[AC5-008] Persistencia del bloqueo en servidor entre sesiones distintas."""
     with fases.setup():
         # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
         Parametros.cargar()
@@ -1754,7 +1780,7 @@ def test_ac5_008_persistencia_bloqueo_entre_sesiones(fases):
 
 
 def test_ac5_009_prevencion_evasion_bloqueo_variaciones_correo(fases):
-    """[AC5-009] Variaciones de mayúsculas o espacios del correo no evaden el conteo ni el bloqueo."""
+    """[AC5-009] Prevención de evasión del bloqueo mediante variaciones del correo."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -1808,7 +1834,7 @@ def test_ac5_009_prevencion_evasion_bloqueo_variaciones_correo(fases):
 
 
 def test_ac5_010_no_filtracion_existencia_multiples_fallos(fases):
-    """[AC5-010] Superado el umbral, cuenta existente e inexistente siguen siendo indistinguibles."""
+    """[AC5-010] No filtración de existencia de cuentas ante múltiples intentos fallidos."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -1851,7 +1877,7 @@ def test_ac5_010_no_filtracion_existencia_multiples_fallos(fases):
 
 
 def test_ac5_011_respeto_parametros_configurables_seguridad(fases):
-    """[AC5-011] El bloqueo aplica los valores vigentes de `intentos_maximos` y `minutos_bloqueo`."""
+    """[AC5-011] Respeto a parámetros configurables de seguridad."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -1913,7 +1939,7 @@ def test_ac5_011_respeto_parametros_configurables_seguridad(fases):
 
 
 def test_ac6_001_visibilidad_opcion_cambio_contrasena(fases):
-    """[AC6-001] La opción de cambio de contraseña es visible sin sesión (Happy Path)."""
+    """[AC6-001] Visibilidad de la opción de cambio de contraseña (Happy Path)."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -1946,7 +1972,7 @@ def test_ac6_001_visibilidad_opcion_cambio_contrasena(fases):
 
 
 def test_ac6_002_navegacion_formulario_solicitud_clave(fases):
-    """[AC6-002] Estructura y navegación del formulario de solicitud de cambio de contraseña."""
+    """[AC6-002] Navegación y estructura del formulario de solicitud."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -2000,7 +2026,7 @@ def test_ac6_002_navegacion_formulario_solicitud_clave(fases):
 
 
 def test_ac6_003_solicitud_cambio_correo_registrado(fases):
-    """[AC6-003] Un correo registrado recibe el enlace y la interfaz muestra una confirmación neutra."""
+    """[AC6-003] Solicitud de cambio con un correo registrado."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -2048,7 +2074,7 @@ def test_ac6_003_solicitud_cambio_correo_registrado(fases):
 
 
 def test_ac6_004_solicitud_cambio_correo_no_registrado(fases):
-    """[AC6-004] Un correo no registrado recibe la misma confirmación neutra y ningún correo."""
+    """[AC6-004] Solicitud de cambio con un correo no registrado."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -2086,7 +2112,7 @@ def test_ac6_004_solicitud_cambio_correo_no_registrado(fases):
 
 
 def test_ac6_005_validacion_correo_vacio_o_invalido_recuperacion(fases):
-    """[AC6-005] El servidor rechaza correos vacíos o mal formados en la recuperación."""
+    """[AC6-005] Validación de correo vacío o con formato inválido en la recuperación."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -2121,7 +2147,7 @@ def test_ac6_005_validacion_correo_vacio_o_invalido_recuperacion(fases):
 
 
 def test_ac6_006_flujo_completo_restablecimiento_e_ingreso(fases):
-    """[AC6-006] Flujo completo de restablecimiento e ingreso con la nueva contraseña."""
+    """[AC6-006] Flujo completo de restablecimiento e inicio de sesión."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -2131,6 +2157,8 @@ def test_ac6_006_flujo_completo_restablecimiento_e_ingreso(fases):
         usuario = crear_usuario("solicitante@uach.cl", clave="ClaveOriginal123", roles=[Rol.SOLICITANTE])
         # Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
         mail.outbox.clear()
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -2188,7 +2216,7 @@ def test_ac6_006_flujo_completo_restablecimiento_e_ingreso(fases):
 
 
 def test_ac6_007_validacion_nueva_clave_e_integridad_enlace(fases):
-    """[AC6-007] Contraseñas que no coinciden, enlace manipulado, vencido y reutilizado."""
+    """[AC6-007] Validación de nueva contraseña e integridad del enlace de recuperación."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -2266,7 +2294,7 @@ def test_ac6_007_validacion_nueva_clave_e_integridad_enlace(fases):
 
 
 def test_ac6_008_cambio_contrasena_cuentas_estado_especial(fases):
-    """[AC6-008] Recuperación en cuentas con bloqueo temporal activo y en cuentas desactivadas."""
+    """[AC6-008] Cambio de contraseña en cuentas con estado especial."""
     with fases.setup():
         # Cliente HTTP (`client`)
         client = Client()
@@ -2280,6 +2308,8 @@ def test_ac6_008_cambio_contrasena_cuentas_estado_especial(fases):
         usuario_b = crear_usuario("desactivado@uach.cl", clave="ClaveAntigua123", roles=[Rol.SOLICITANTE], is_active=False)
         # Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
         mail.outbox.clear()
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -2354,3 +2384,302 @@ def test_ac6_008_cambio_contrasena_cuentas_estado_especial(fases):
             # Eliminar los usuarios de prueba creados en base de datos.
             usuario_a.delete()
             usuario_b.delete()
+
+
+def test_ac7_001_cambio_de_contrasena_con_codigo_vigente(fases):
+    """[AC7-001] Cambio de contraseña con un código vigente (Happy Path)."""
+    with fases.setup():
+        # Cliente HTTP (`client`)
+        client = Client()
+        # sin sesión autenticada.
+        client.cookies.clear()
+        # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveOriginal123", roles=[Rol.SOLICITANTE])
+        # Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+        mail.outbox.clear()
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
+
+    try:
+        with fases.ejecucion():
+            # Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
+            pytest.skip("Pendiente de implementación")
+            # Enviar el código con la nueva contraseña `"NuevaClaveSegura456"` en el formulario de cambio con código.
+            # Iniciar sesión con la contraseña nueva `"NuevaClaveSegura456"`.
+
+        with fases.verificacion():
+            # Se envía un solo correo, dirigido a `solicitante@uach.cl`, con un código de 6 dígitos.
+            # El cambio con el código se acepta.
+            # El ingreso con la contraseña nueva responde `204` con `HX-Redirect: /solicitar/`.
+            pass
+    finally:
+        with fases.teardown():
+            # Cerrar sesión del cliente HTTP (`client.logout()`).
+            client.logout()
+            # Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+            mail.outbox.clear()
+            # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+            client.cookies.clear()
+            # Eliminar el usuario de prueba creado en base de datos.
+            usuario.delete()
+
+
+def test_ac7_002_formato_del_codigo(fases):
+    """[AC7-002] Formato del código."""
+    with fases.setup():
+        # Cliente HTTP (`client`)
+        client = Client()
+        # sin sesión autenticada.
+        client.cookies.clear()
+        # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveOriginal123", roles=[Rol.SOLICITANTE])
+        # Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+        mail.outbox.clear()
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
+
+    try:
+        with fases.ejecucion():
+            # Pedir 20 códigos seguidos mediante `POST` a `/clave/` con `email="solicitante@uach.cl"`.
+            pytest.skip("Pendiente de implementación")
+            # Extraer el código de cada correo enviado.
+
+        with fases.verificacion():
+            # Se envían 20 correos, uno por pedido.
+            # Cada código tiene exactamente 6 caracteres y todos son dígitos (`^\d{6}$`).
+            pass
+    finally:
+        with fases.teardown():
+            # Cerrar sesión del cliente HTTP (`client.logout()`).
+            client.logout()
+            # Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+            mail.outbox.clear()
+            # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+            client.cookies.clear()
+            # Eliminar el usuario de prueba creado en base de datos.
+            usuario.delete()
+
+
+def test_ac7_003_vencimiento_a_los_diez_minutos(fases):
+    """[AC7-003] Vencimiento a los 10 minutos."""
+    with fases.setup():
+        # Cliente HTTP (`client`)
+        client = Client()
+        # sin sesión autenticada.
+        client.cookies.clear()
+        # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveOriginal123", roles=[Rol.SOLICITANTE])
+        # Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+        mail.outbox.clear()
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
+
+    try:
+        with fases.ejecucion():
+            # Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
+            pytest.skip("Pendiente de implementación")
+            # Con el reloj adelantado 10 minutos y 1 segundo desde la emisión, enviar ese código con la nueva contraseña `"NuevaClaveSegura456"`.
+            # Pedir un código nuevo y extraerlo del correo.
+            # Con el reloj adelantado 9 minutos y 59 segundos desde su emisión, enviar ese código con la nueva contraseña `"NuevaClaveSegura456"`.
+
+        with fases.verificacion():
+            # El código usado después de 10 minutos se rechaza y la contraseña sigue siendo `"ClaveOriginal123"`.
+            # El código usado antes de cumplir 10 minutos se acepta y la contraseña pasa a ser `"NuevaClaveSegura456"`.
+            pass
+    finally:
+        with fases.teardown():
+            # Cerrar sesión del cliente HTTP (`client.logout()`).
+            client.logout()
+            # Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+            mail.outbox.clear()
+            # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+            client.cookies.clear()
+            # Eliminar el usuario de prueba creado en base de datos.
+            usuario.delete()
+
+
+def test_ac7_004_codigo_de_un_solo_uso(fases):
+    """[AC7-004] Código de un solo uso."""
+    with fases.setup():
+        # Cliente HTTP (`client`)
+        client = Client()
+        # sin sesión autenticada.
+        client.cookies.clear()
+        # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveOriginal123", roles=[Rol.SOLICITANTE])
+        # Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+        mail.outbox.clear()
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
+
+    try:
+        with fases.ejecucion():
+            # Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
+            pytest.skip("Pendiente de implementación")
+            # Enviar el código con la nueva contraseña `"NuevaClaveSegura456"`.
+            # Enviar el mismo código otra vez con la contraseña `"OtraClave789"`.
+
+        with fases.verificacion():
+            # El primer envío se acepta.
+            # El segundo envío se rechaza y la contraseña sigue siendo `"NuevaClaveSegura456"`.
+            pass
+    finally:
+        with fases.teardown():
+            # Cerrar sesión del cliente HTTP (`client.logout()`).
+            client.logout()
+            # Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+            mail.outbox.clear()
+            # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+            client.cookies.clear()
+            # Eliminar el usuario de prueba creado en base de datos.
+            usuario.delete()
+
+
+def test_ac7_005_codigo_nuevo_anula_el_anterior(fases):
+    """[AC7-005] Código nuevo anula el anterior."""
+    with fases.setup():
+        # Cliente HTTP (`client`)
+        client = Client()
+        # sin sesión autenticada.
+        client.cookies.clear()
+        # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveOriginal123", roles=[Rol.SOLICITANTE])
+        # Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+        mail.outbox.clear()
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
+
+    try:
+        with fases.ejecucion():
+            # Pedir un primer código mediante `POST` a `/clave/` y extraerlo del correo.
+            pytest.skip("Pendiente de implementación")
+            # Pedir un segundo código de la misma forma y extraerlo del nuevo correo.
+            # Enviar el primer código con la nueva contraseña `"NuevaClaveSegura456"`.
+            # Enviar el segundo código con la nueva contraseña `"NuevaClaveSegura456"`.
+
+        with fases.verificacion():
+            # El primer código se rechaza sin cambiar la contraseña.
+            # El segundo código se acepta y la contraseña pasa a ser `"NuevaClaveSegura456"`.
+            pass
+    finally:
+        with fases.teardown():
+            # Cerrar sesión del cliente HTTP (`client.logout()`).
+            client.logout()
+            # Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+            mail.outbox.clear()
+            # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+            client.cookies.clear()
+            # Eliminar el usuario de prueba creado en base de datos.
+            usuario.delete()
+
+
+def test_ac7_006_codigo_incorrecto_o_mal_formado(fases):
+    """[AC7-006] Código incorrecto o mal formado."""
+    with fases.setup():
+        # Cliente HTTP (`client`)
+        client = Client()
+        # sin sesión autenticada.
+        client.cookies.clear()
+        # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveOriginal123", roles=[Rol.SOLICITANTE])
+        # Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+        mail.outbox.clear()
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
+
+    try:
+        with fases.ejecucion():
+            # Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
+            pytest.skip("Pendiente de implementación")
+            # Enviar con la nueva contraseña `"NuevaClaveSegura456"` cada código inválido: uno de 6 dígitos distinto del recibido, `""`, `"12a456"`, `"12345"` y `"1234567"`.
+
+        with fases.verificacion():
+            # Todos los envíos se rechazan sin error interno (código HTTP distinto de `500`).
+            # La contraseña sigue siendo `"ClaveOriginal123"`.
+            pass
+    finally:
+        with fases.teardown():
+            # Cerrar sesión del cliente HTTP (`client.logout()`).
+            client.logout()
+            # Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+            mail.outbox.clear()
+            # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+            client.cookies.clear()
+            # Eliminar el usuario de prueba creado en base de datos.
+            usuario.delete()
+
+
+def test_ac7_007_codigo_ligado_a_su_cuenta(fases):
+    """[AC7-007] Código ligado a su cuenta."""
+    with fases.setup():
+        # Cliente HTTP (`client`)
+        client = Client()
+        # sin sesión autenticada.
+        client.cookies.clear()
+        # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveOriginal123", roles=[Rol.SOLICITANTE])
+        # Segundo usuario registrado activo (`otro@uach.cl`, clave `"ClaveDeOtro123"`) con rol `Solicitante`.
+        otro = crear_usuario("otro@uach.cl", clave="ClaveDeOtro123", roles=[Rol.SOLICITANTE])
+        # Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+        mail.outbox.clear()
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
+
+    try:
+        with fases.ejecucion():
+            # Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
+            pytest.skip("Pendiente de implementación")
+            # Enviar ese código indicando la cuenta `otro@uach.cl` con la nueva contraseña `"NuevaClaveSegura456"`.
+
+        with fases.verificacion():
+            # El envío se rechaza.
+            # Ninguna de las dos contraseñas cambia.
+            pass
+    finally:
+        with fases.teardown():
+            # Cerrar sesión del cliente HTTP (`client.logout()`).
+            client.logout()
+            # Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+            mail.outbox.clear()
+            # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+            client.cookies.clear()
+            # Eliminar los usuarios de prueba creados en base de datos.
+            usuario.delete()
+            otro.delete()
+
+
+def test_ac7_008_intentos_fallidos_sobre_el_codigo(fases):
+    """[AC7-008] Intentos fallidos sobre el código."""
+    with fases.setup():
+        # Cliente HTTP (`client`)
+        client = Client()
+        # sin sesión autenticada.
+        client.cookies.clear()
+        # Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
+        usuario = crear_usuario("solicitante@uach.cl", clave="ClaveOriginal123", roles=[Rol.SOLICITANTE])
+        # Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+        mail.outbox.clear()
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
+
+    try:
+        with fases.ejecucion():
+            # Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
+            pytest.skip("Pendiente de implementación")
+            # Enviar 5 códigos de 6 dígitos incorrectos seguidos.
+            # Enviar el código correcto con la nueva contraseña `"NuevaClaveSegura456"`.
+
+        with fases.verificacion():
+            # El código correcto ya no se acepta: quedó anulado tras los intentos fallidos.
+            # La contraseña sigue siendo `"ClaveOriginal123"`.
+            pass
+    finally:
+        with fases.teardown():
+            # Cerrar sesión del cliente HTTP (`client.logout()`).
+            client.logout()
+            # Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+            mail.outbox.clear()
+            # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+            client.cookies.clear()
+            # Eliminar el usuario de prueba creado en base de datos.
+            usuario.delete()

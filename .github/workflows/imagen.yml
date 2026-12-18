@@ -47,11 +47,7 @@ jobs:
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-dev.txt
       - run: python src/manage.py makemigrations --check --dry-run
-      # test_ac3_001 depende del día en que corre y falla también en main; se
-      # excluye hasta que lo corrija quien lleva las pruebas.
-      - run: >
-          pytest -q
-          --deselect src/configuracion/tests/test_parametros.py::test_ac3_001_independencia_estado_reservas
+      - run: pytest -q
 
   publicar:
     needs: pruebas

@@ -154,8 +154,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y las áreas de prueba creados en base de datos.
     - ===================
-5. **Ajustes de gráficos (Parámetros manuales):**
-    - duracion_ejecucion: obj=0.0237, max=0.02931
 
 #### Notas:
 >
@@ -289,7 +287,7 @@
     - ===================
 
 #### Notas:
-> Falla hoy por un defecto real: el paso 2 no dibuja el campo de requerimientos (`observaciones`), aunque el formulario lo procesa.
+>
 
 ### [AC3-002]
 > **Firma Implementación:** `test_ac3_002_registro_integro_de_solicitud_completa`
@@ -441,7 +439,7 @@
     - ===================
 
 #### Notas:
-> Falla hoy por un defecto real: el servidor rechaza los requerimientos de 501 caracteres, pero el error no se muestra porque el campo no se dibuja (ver AC3-001).
+>
 
 ### [AC3-007]
 > **Firma Implementación:** `test_ac3_007_cantidad_de_personas_fuera_de_rango`
@@ -564,7 +562,7 @@
     - ===================
 
 #### Notas:
-> Falla hoy por un defecto real: el resumen del paso 3 no muestra los requerimientos, que sí quedan guardados.
+>
 
 ### [AC3-011]
 > **Firma Implementación:** `test_ac3_011_vigencia_del_horario_al_enviar`
@@ -1121,7 +1119,8 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Con faltantes, retorna `200 OK` con el error `"Declaraste 3 personas en sala, así que faltan los datos de 2 acompañante(s); tienes 1 completo(s)."`.
+    - Con faltantes, retorna `200 OK` sin avanzar
+    - con un error que informa que falta 1 acompañante por identificar.
     - Con un acompañante de más, retorna `200 OK` sin avanzar
     - con un error que informa que sobran acompañantes.
     - El paso 3 no es accesible: redirige con `302` a `/solicitar/?paso=2`.
@@ -1133,7 +1132,7 @@
     - ===================
 
 #### Notas:
-> Falla hoy: con un acompañante de más el envío se rechaza, pero el mensaje dice «faltan los datos de 0 acompañante(s)» en vez de informar que sobra uno.
+>
 
 ### [AC6-004]
 > **Firma Implementación:** `test_ac6_004_datos_de_acompanante_incompletos_o_invalidos`
@@ -1301,7 +1300,7 @@
     - ===================
     - La respuesta retorna `200 OK`.
     - El encabezado del calendario muestra `"<Mes> <año>"` de la primera fecha pedible.
-    - La grilla contiene todos los días de ese mes, y solo de ese mes.
+    - La grilla contiene todos los días hábiles de ese mes y ningún día de otro mes.
     - La primera fecha pedible es seleccionable.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -1319,26 +1318,27 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
-    - Primera fecha pedible y el sábado de esa misma semana con un bloque agregado solo para ese día (10:00 - 11:30).
+    - Primera fecha pedible.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Realizar `GET` al calendario del mes de la primera fecha pedible y al del mes del sábado.
+    - Realizar `GET` al calendario del mes de la primera fecha pedible y al del mes siguiente.
+    - Validar con las reglas del modelo un bloque de sábado (10:00 - 11:30).
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - Los encabezados de columna son exactamente `"Lun"`, `"Mar"`, `"Mié"`, `"Jue"` y `"Vie"`.
     - Ninguna celda de sábado o domingo es seleccionable.
+    - El modelo rechaza el bloque de sábado: el día no admite ese valor.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar el bloque del sábado.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
 
 #### Notas:
-> Falla hoy por un defecto real: la grilla del calendario incluye las columnas «Sáb» y «Dom»; los fines de semana no son seleccionables.
+>
 
 ### [AC7-003]
 > **Firma Implementación:** `test_ac7_003_bloques_segun_area_o_rol`
@@ -1398,7 +1398,7 @@
     - ===================
 
 #### Notas:
-> Falla hoy por un defecto real: `month=13` provoca un error interno (500) en lugar de mostrar el calendario.
+>
 
 ### [AC7-005]
 > **Firma Implementación:** `test_ac7_005_bloques_del_dia_y_su_estado`
@@ -1688,7 +1688,7 @@
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Realizar `GET` al calendario del mes del primer martes pedible.
+    - Realizar `GET` al calendario del mes del primer martes pedible y al del mes del lunes anterior.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
@@ -1773,7 +1773,7 @@
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Realizar `GET` al calendario del mes de la primera fecha pedible y del mes del máximo.
-    - Mover el corte semanal al lunes a las 00:00 (ya pasado) y repetir la consulta del primer mes.
+    - Mover el corte semanal al lunes a las 00:00 (ya pasado) y repetir la consulta del primer mes y la del mes del lunes siguiente.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
@@ -1817,7 +1817,7 @@
     - ===================
 
 #### Notas:
-> Falla hoy por un defecto real: el calendario marca como seleccionable un día en que el usuario ya pidió todos sus bloques, aunque el panel del día los muestra todos deshabilitados.
+>
 
 ### [AC9-007]
 > **Firma Implementación:** `test_ac9_007_cambios_de_jornada_reflejados`
@@ -1825,25 +1825,24 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
-    - Bloque agregado solo para el sábado de la primera semana pedible (10:00 - 11:30).
     - Bloques de plantilla del miércoles desactivados.
+    - Bloque agregado solo para el miércoles de la primera semana pedible (10:00 - 11:30).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Realizar `GET` al calendario del mes de cada uno de esos días.
-    - Consultar los bloques del sábado.
+    - Realizar `GET` al calendario del mes de ese miércoles y al del miércoles siguiente.
+    - Consultar los bloques del primer miércoles.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El sábado con su bloque agregado es seleccionable
+    - El miércoles con su bloque agregado es seleccionable
     - y ofrece solo el bloque `"10:00 - 11:30"`.
-    - El sábado siguiente, sin bloque agregado, no es seleccionable.
-    - El miércoles con sus bloques desactivados no es seleccionable.
+    - El miércoles siguiente, con la plantilla desactivada y sin bloque agregado, no es seleccionable.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar el bloque del sábado y reactivar los del miércoles.
+    - Eliminar el bloque agregado y reactivar los del miércoles.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
 
@@ -1989,7 +1988,7 @@
     - ===================
 
 #### Notas:
-> Falla hoy por un defecto real: el servidor acepta como aceptación cualquier valor no vacío (`"0"`, `"false"`).
+>
 
 ### [AC10-005]
 > **Firma Implementación:** `test_ac10_005_terminos_actualizados_por_administracion`
@@ -2047,7 +2046,7 @@
     - ===================
 
 #### Notas:
-> Falla hoy por un defecto real: con los términos vacíos se ofrece la casilla y la solicitud se registra.
+>
 
 ### [AC10-007]
 > **Firma Implementación:** `test_ac10_007_evidencia_de_la_aceptacion`

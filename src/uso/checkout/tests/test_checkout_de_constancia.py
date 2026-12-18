@@ -350,12 +350,20 @@ def test_ac2_004_respuestas_manipuladas(fases, settings, tmp_path):
         area, rosa, apoyo, client = _escenario()
         reserva = _reserva(rosa, area)
         codigo = _codigo(reserva)
+        # Un envío armado con la revisión vigente del listado, que después el administrador reemplaza por una revisión nueva.
+        desactualizado = _envio()
+        listado = FormularioCheckout.cargar()
+        listado.revision += 1
+        listado.save()
 
     try:
         with fases.ejecucion():
             # Enviar el check-out con `respuesta_paredes=quizas`.
             invalido = client.post(url("checkout_apoyo", codigo), _envio(respuesta_paredes="quizas"))
             sin_registro = not Checkout.objects.filter(ticket__solicitud=reserva).exists()
+            # Enviar el check-out armado con la revisión anterior del listado.
+            anterior = client.post(url("checkout_apoyo", codigo), desactualizado)
+            sin_registro_anterior = not Checkout.objects.filter(ticket__solicitud=reserva).exists()
             # Enviar el check-out válido con una respuesta extra `respuesta_inventada=no`.
             client.post(url("checkout_apoyo", codigo), _envio(respuesta_inventada="no"))
             registro = Checkout.objects.get(ticket__solicitud=reserva)
@@ -364,6 +372,11 @@ def test_ac2_004_respuestas_manipuladas(fases, settings, tmp_path):
             # El valor no válido responde `200 OK` con el aviso de revisión y no registra nada.
             assert invalido.status_code == 200 and REVISAR in avisos(dom(invalido))
             assert sin_registro
+            # El envío con la revisión anterior responde `"El listado cambió mientras respondías. Recarga la página para revisar la versión vigente."` y no registra nada.
+            assert anterior.status_code == 200
+            assert ("El listado cambió mientras respondías. Recarga la página para revisar la versión vigente."
+                    in anterior.content.decode("utf-8")), "Se aceptó un envío armado sobre un listado anterior"
+            assert sin_registro_anterior
             # La respuesta para un ítem inexistente no queda en el registro.
             assert "inventada" not in registro.respuestas
             assert sorted(registro.respuestas) == sorted(_preguntas())
@@ -371,7 +384,9 @@ def test_ac2_004_respuestas_manipuladas(fases, settings, tmp_path):
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
-            # Eliminar el check-out, la reserva, los usuarios, el área de prueba y los archivos temporales.
+            # Restaurar la revisión del listado y eliminar el check-out, la reserva, los usuarios, el área de prueba y los archivos temporales.
+            listado.revision -= 1
+            listado.save()
             _limpiar([apoyo, rosa], [area])
 
 
@@ -389,6 +404,9 @@ def test_ac2_005_item_incumplido_sin_antecedentes(fases, settings, tmp_path):
             # Enviar el check-out con `"No"` en `"¿La sala está sin basura ni objetos personales?"`, sin observación ni foto.
             respuesta = client.post(url("checkout_apoyo", _codigo(reserva)), _envio(respuesta_basura="no"))
             html = respuesta.content.decode("utf-8")
+            # Enviarlo de nuevo con foto y con la observación `"daño"`, de menos de 10 caracteres.
+            corta = client.post(url("checkout_apoyo", _codigo(reserva)), _envio(
+                respuesta_basura="no", observacion_basura="daño", foto_basura=_imagen("basura.png")))
 
         with fases.verificacion():
             # Responde `200 OK` con `"Describe el incumplimiento con al menos 10 caracteres."`.
@@ -396,6 +414,9 @@ def test_ac2_005_item_incumplido_sin_antecedentes(fases, settings, tmp_path):
             assert "Describe el incumplimiento con al menos 10 caracteres." in html
             # Y con `"Adjunta una foto de integridad para esta respuesta No."`.
             assert "Adjunta una foto de integridad para esta respuesta No." in html
+            # El segundo envío también responde `"Describe el incumplimiento con al menos 10 caracteres."`.
+            assert corta.status_code == 200
+            assert "Describe el incumplimiento con al menos 10 caracteres." in corta.content.decode("utf-8")
             # No se registra el check-out.
             assert not Checkout.objects.filter(ticket__solicitud=reserva).exists()
     finally:

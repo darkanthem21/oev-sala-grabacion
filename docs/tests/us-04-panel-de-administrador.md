@@ -33,7 +33,7 @@
 - **AC4: Registro de quién y cuándo cambió cada parámetro:** El sistema debe registrar quién cambió cada parámetro y cuándo.
   - **[001]:** Registro de un cambio de parámetro (confirmar que cada parámetro modificado queda registrado con quién lo cambió, cuándo y sus valores anterior y nuevo)
   - **[002]:** Registro de cambios en la jornada de bloques (verificar que agregar, cambiar o quitar un bloque también registra quién lo hizo y cuándo)
-  - **[003]:** Varios parámetros en un mismo guardado (comprobar que cada parámetro cambiado genera su propio registro)
+  - **[003]:** Varios parámetros en un mismo guardado (comprobar que cada parámetro cambiado genera su propio registro, también el texto de los términos)
   - **[004]:** Guardado inválido o sin cambios (asegurar que un guardado rechazado o que no modifica valores no agrega registros)
   - **[005]:** Inmutabilidad del registro (impedir que los registros de cambios se editen o se borren, incluso desde la administración de Django)
   - **[006]:** Consulta del registro en el panel (verificar que el panel muestra los últimos cambios con su autor, su fecha y sus valores)
@@ -503,7 +503,7 @@
     - ===================
 
 #### Notas:
-> Falla hoy: agregar, cambiar o quitar un bloque no deja registro de quién lo hizo ni cuándo. La pestaña Bloques solo registra bloqueos y levantamientos (US-17 AC6). El AC1 cuenta los bloques entre los parámetros del panel, así que el AC4 también les aplica.
+> El AC1 cuenta los bloques entre los parámetros del panel, así que el AC4 también les aplica. Los bloqueos y levantamientos de la sala se registran aparte (US-17 AC6).
 
 ### [AC4-003]
 > **Firma Implementación:** `test_ac4_003_varios_parametros_en_un_guardado`
@@ -514,12 +514,12 @@
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Guardar en Reglas `7` intentos y `30` minutos de bloqueo a la vez.
+    - Guardar en Reglas `7` intentos, `30` minutos de bloqueo y los términos `"Términos nuevos."` a la vez.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Se muestra el aviso `"2 cambios guardados. Rigen para las solicitudes nuevas; las ya enviadas no cambian."`.
-    - Queda un registro por cada parámetro cambiado.
+    - Se muestra el aviso `"3 cambios guardados. Rigen para las solicitudes nuevas; las ya enviadas no cambian."`.
+    - Queda un registro por cada parámetro cambiado, también para los términos.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -713,7 +713,7 @@
     - ===================
 
 #### Notas:
-> Marcado `@pytest.mark.decision_pendiente` porque el AC6 es una pregunta abierta. El tope existe en Reglas (por defecto 8, editable), pero ningún código lo aplica: el panel dice que la solicitud sobre el tope «llega marcada al validador» y esa marca no está implementada.
+> Marcado `@pytest.mark.decision_pendiente` porque el AC6 es una pregunta abierta. El tope existe en Reglas (por defecto 8, editable); falta decidir cómo se aplica a la solicitud que lo supera.
 
 ### [AC6-002]
 > **Firma Implementación:** `test_ac6_002_duracion_minima_de_una_reserva`
@@ -834,4 +834,4 @@
     - ===================
 
 #### Notas:
-> Marcado `@pytest.mark.decision_pendiente`: el caso pide rechazar en el servidor, pero el panel de Reglas define que la solicitud sobre el máximo «llega marcada» al validador en vez de rechazarse. Hoy no se hace ninguna de las dos cosas: el paso 1 acepta más bloques que el máximo.
+> Marcado `@pytest.mark.decision_pendiente`: el caso pide rechazar en el servidor, pero el panel de Reglas define que la solicitud sobre el máximo «llega marcada» al validador en vez de rechazarse.
