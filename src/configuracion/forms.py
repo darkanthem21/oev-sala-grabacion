@@ -13,6 +13,8 @@ SECCIONES = [
         ("Desfase mínimo", ["semanas_desfase"],
          "Semanas completas entre la solicitud y la fecha pedida. Con 1, lo que se "
          "pide esta semana es para dentro de dos."),
+        ("Anticipación máxima", ["meses_anticipacion"],
+         "Si la primera fecha disponible es de octubre, con 4 meses se puede pedir hasta fines de febrero."),
     ]),
     ("Reserva", [
         ("Confirmación previa", ["plazo_confirmacion_dias"],
@@ -44,6 +46,7 @@ SECCIONES = [
 
 # Va pegada al último control de la fila, porque "8" no dice nada y "8 bloques" sí.
 UNIDADES = {
+    "meses_anticipacion": "meses",
     "semanas_desfase": "semanas",
     "plazo_confirmacion_dias": "días antes",
     "tope_mensual": "bloques al mes",

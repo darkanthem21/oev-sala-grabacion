@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Tuple
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
+from django.utils.formats import date_format
 
 from agenda.models import Bloque, disponibilidad, impedimento
 from agenda.signals import Pedido
@@ -18,6 +19,7 @@ from personas.models import Area, Usuario
 from django.urls import reverse
 
 from .models import Acompanante, Solicitud, SolicitudBloque
+from .wizard import obtener_limites_reserva
 
 logger = logging.getLogger(__name__)
 
@@ -213,6 +215,33 @@ def obtener_bloques_dia_para_usuario(fecha: date, usuario=None, area_id=None) ->
     return resultado
 
 
+def marcas(usuario, fecha: date, cantidad: int) -> Dict[str, str]:
+    """Suma al pedido los bloques vivos del solicitante en el mes calendario de la reserva.
+    Cuentan las solicitudes pendientes y aceptadas, salvo las canceladas, en todas sus áreas.
+    """
+    parametros = Parametros.cargar()
+    previos = SolicitudBloque.objects.filter(
+        solicitud__solicitante=usuario,
+        solicitud__fecha__year=fecha.year,
+        solicitud__fecha__month=fecha.month,
+        solicitud__estado_validacion__in=[
+            Solicitud.EstadoValidacion.PENDIENTE, Solicitud.EstadoValidacion.ACEPTADA,
+        ],
+    ).exclude(solicitud__estado_confirmacion=Solicitud.EstadoConfirmacion.CANCELADA).count()
+
+    avisos = {}
+    if cantidad > parametros.max_bloques_solicitud:
+        avisos["sobre_bloques_por_solicitud"] = (
+            f"Pides {cantidad} bloques y el máximo por solicitud es {parametros.max_bloques_solicitud}."
+        )
+    if previos + cantidad > parametros.tope_mensual:
+        avisos["sobre_tope_mensual"] = (
+            f"Con esta solicitud sumas {previos + cantidad} bloques en {date_format(fecha, 'F')} "
+            f"y el tope mensual es {parametros.tope_mensual}."
+        )
+    return avisos
+
+
 def guardar_solicitud_completa(
     usuario,
     datos_reserva: Dict[str, Any],
@@ -234,16 +263,19 @@ def guardar_solicitud_completa(
         fecha_obj = datos_reserva.get("fecha")
         if isinstance(fecha_obj, str):
             fecha_obj = datetime.strptime(fecha_obj, "%Y-%m-%d").date()
+        bloques_ids = datos_reserva.get("bloques_ids", [])
         motivo = motivo_horario_invalido(
-            usuario, fecha_obj, datos_reserva.get("bloques_ids", []), datos_reserva.get("bloques_texto", ""),
+            usuario, fecha_obj, bloques_ids, datos_reserva.get("bloques_texto", ""),
             area_id=area.id,
         )
         if motivo:
             raise ValidationError(f"{motivo} Elige otro horario.")
 
-
+        avisos = marcas(usuario, fecha_obj, len(bloques_ids))
         solicitud = Solicitud(
             solicitante=usuario,
+            sobre_tope_mensual="sobre_tope_mensual" in avisos,
+            sobre_bloques_por_solicitud="sobre_bloques_por_solicitud" in avisos,
             area=area,
             fecha=fecha_obj,
             motivo=datos_reserva.get("motivo", "").strip(),
@@ -255,7 +287,6 @@ def guardar_solicitud_completa(
         solicitud.full_clean()
         solicitud.save()
 
-        bloques_ids = datos_reserva.get("bloques_ids", [])
         # Si un bloque ya no se puede pedir esa fecha, lo dice el full_clean de
         # cada SolicitudBloque (`impedimento`).
         bloques_db = Bloque.objects.filter(id__in=bloques_ids)
@@ -507,6 +538,8 @@ def motivo_horario_invalido(usuario, fecha, bloques_ids, bloques_texto="", area_
     """Por qué ese horario ya no se puede pedir, o None si sigue libre. El
     asistente guarda el horario en la sesión, y mientras se completa la jornada
     los bloqueos, las aprobaciones o las áreas de un bloque pueden cambiar."""
+    if fecha > obtener_limites_reserva()[1]:
+        return "La fecha que elegiste ya no está dentro del período permitido."
     bloques = list(Bloque.objects.filter(id__in=bloques_ids).order_by("inicio").prefetch_related("areas"))
     for bloque in bloques:
         if not bloque.activo:

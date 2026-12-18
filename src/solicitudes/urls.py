@@ -13,5 +13,4 @@ urlpatterns = [
     path("mis-solicitudes/<int:solicitud_id>/confirmar/", views.confirmar, name="confirmar_solicitud"),
     path("mis-solicitudes/<int:solicitud_id>/cancelar/", views.cancelar, name="cancelar_solicitud"),
     path("mis-sanciones/", views.mis_sanciones, name="mis_sanciones"),
-    path("validacion/", views.panel_validador, name="panel_validador"),
 ]

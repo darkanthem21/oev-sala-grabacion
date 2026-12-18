@@ -96,6 +96,12 @@ def cargar(hoy=None):
                 "id": s.pk,
                 "encargado": {"nombre": _nombre(s.solicitante)},
                 "area": s.area_id,
+                "marcas": [
+                    etiqueta for supera, etiqueta in (
+                        (s.sobre_tope_mensual, "Supera el tope mensual"),
+                        (s.sobre_bloques_por_solicitud, "Supera el máximo por solicitud"),
+                    ) if supera
+                ],
                 "motivo": s.motivo,
                 "observaciones": s.observaciones,
                 "personas": s.personas,

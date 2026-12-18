@@ -232,6 +232,13 @@
       {% endif %}
     </section>
 
+    {% if marcas %}
+      <aside class="aviso">
+        {% for aviso in marcas %}<p>{{ aviso }}</p>{% endfor %}
+        <p>Puedes enviar la solicitud. El validador verá qué límites superaste.</p>
+      </aside>
+    {% endif %}
+
     <form method="post" action="{% url 'solicitar' %}?paso=3" novalidate>
       {% csrf_token %}
       <input type="hidden" name="paso" value="3">

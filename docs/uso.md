@@ -172,6 +172,9 @@ completo:
 1. En el **Resumen de la reserva**, revisa la fecha, el horario, el solicitante,
    el área, el motivo, la cantidad de personas y los acompañantes. Si anotaste
    requerimientos, también aparecen aquí. **Modificar datos** vuelve al paso 2.
+   Si superas el máximo de bloques por solicitud o el tope mensual, verás un
+   aviso. Puedes enviar la solicitud igual. Para el mes de la reserva se suman
+   los bloques que pides y los de tus solicitudes pendientes o aceptadas sin cancelar.
 2. Lee los **Términos y condiciones** y marca **He leído y acepto los términos
    y condiciones de uso de la sala**. El botón no se activa hasta marcar la
    casilla. Si la OEV aún no publica los términos, aparece un aviso en lugar de
@@ -372,6 +375,10 @@ por resolver; **←**, **Hoy** y **→** cambian de semana.
 A la derecha, **Por resolver** lista los topes y las solicitudes sin tope de la
 semana. Un clic en un bloque o en un elemento de la lista abre su detalle en ese
 mismo panel; **Volver a la lista** regresa.
+
+En la lista y en el detalle, **Supera el tope mensual** y **Supera el máximo
+por solicitud** indican qué límites superó la persona al enviar la solicitud.
+Puedes aprobarla o rechazarla aunque tenga ambas marcas.
 
 ### Sin tope
 
@@ -742,11 +749,15 @@ Cada fila explica qué hace el sistema con ese valor.
 
 | Grupo | Parámetros |
 |---|---|
-| Recepción de solicitudes | Día y hora límite para pedir la semana siguiente, desfase mínimo en semanas |
+| Recepción de solicitudes | Día y hora límite para pedir la semana siguiente, desfase mínimo en semanas y anticipación máxima en meses |
 | Reserva | Días de anticipación para confirmar, tope mensual por persona, bloques por solicitud |
 | Cierre y sanciones | Inasistencias para sancionar, duración de la sanción |
 | Acceso | Intentos antes de bloquear una cuenta, duración del bloqueo |
 | Términos y condiciones | El texto que acepta el solicitante al enviar una solicitud |
+
+La **Anticipación máxima** se cuenta desde el mes de la primera fecha que se
+puede pedir. Si esa fecha cae en octubre y eliges 4 meses, el calendario permite
+pedir hasta el último día de febrero.
 
 Para cambiar valores:
 

@@ -34,6 +34,11 @@ class Parametros(models.Model):
         validators=[MinValueValidator(0), MaxValueValidator(8)],
     )
 
+    meses_anticipacion = models.PositiveSmallIntegerField(
+        "anticipación máxima", default=4,
+        validators=[MinValueValidator(1), MaxValueValidator(12)],
+    )
+
     plazo_confirmacion_dias = models.PositiveSmallIntegerField(
         "plazo de confirmación previa", default=2,
         validators=[MinValueValidator(1), MaxValueValidator(30)],
