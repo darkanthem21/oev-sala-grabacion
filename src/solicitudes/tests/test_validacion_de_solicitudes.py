@@ -417,13 +417,18 @@ def test_ac3_001_aprobacion_en_competencia(fases):
         client = cliente(validador)
         # Dos solicitudes pendientes, A y B, por el bloque de las 08:10 de la primera fecha pedible.
         area, personas, (a, b) = _competencia()
+        # Dos solicitudes que no compiten con A: C por el bloque de las 09:40 de esa fecha y D por el de las 08:10 una semana después.
+        tres = crear_usuario("tres@uach.cl", areas=[area])
+        cuatro = crear_usuario("cuatro@uach.cl", areas=[area])
+        c = solicitud_directa(tres, area, a.fecha, [bloque(a.fecha, "09:40")])
+        d = solicitud_directa(cuatro, area, a.fecha + timedelta(weeks=1), [bloque(a.fecha, "08:10")])
 
     try:
         with fases.ejecucion():
             # Aprobar A con el motivo `"La sala está ocupada por otra actividad."` para la otra.
             respuesta = _resolver(client, a, "aprobar", MOTIVO)
-            a.refresh_from_db()
-            b.refresh_from_db()
+            for solicitud in (a, b, c, d):
+                solicitud.refresh_from_db()
 
         with fases.verificacion():
             # La respuesta retorna `200 OK` con `{"ok": true}`.
@@ -431,12 +436,15 @@ def test_ac3_001_aprobacion_en_competencia(fases):
             # A queda aceptada y B rechazada con ese motivo.
             assert a.estado_validacion == EstadoV.ACEPTADA
             assert b.estado_validacion == EstadoV.RECHAZADA and b.motivo_resolucion == MOTIVO
+            # C y D siguen pendientes: aprobar A no toca las que no comparten su bloque y su fecha.
+            assert c.estado_validacion == EstadoV.PENDIENTE, "Aprobar A rechazó una solicitud de otro bloque del mismo día"
+            assert d.estado_validacion == EstadoV.PENDIENTE, "Aprobar A rechazó una solicitud del mismo bloque en otra fecha"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
             # Eliminar las solicitudes, los usuarios y el área de prueba.
-            eliminar(usuarios=[validador, *personas], areas=[area])
+            eliminar(usuarios=[validador, *personas, tres, cuatro], areas=[area])
 
 
 def test_ac3_002_segunda_aprobacion_del_mismo_bloque(fases):
@@ -445,8 +453,12 @@ def test_ac3_002_segunda_aprobacion_del_mismo_bloque(fases):
         # Validador con sesión iniciada.
         validador = _validador()
         client = cliente(validador)
-        # Dos solicitudes por el bloque de las 08:10: A ya aceptada y B pendiente.
-        area, personas, (a, b) = _competencia()
+        # B pendiente por los bloques de las 08:10 y las 09:40, y A aceptada solo por el de las 09:40: el choque está en el segundo bloque de B.
+        area = crear_area("Decanatura")
+        fecha = fecha_base()
+        personas = [crear_usuario(f"{n}@uach.cl", areas=[area], nombre=n.capitalize()) for n in ("uno", "dos")]
+        b = solicitud_directa(personas[1], area, fecha, [bloque(fecha, "08:10"), bloque(fecha, "09:40")])
+        a = solicitud_directa(personas[0], area, fecha, [bloque(fecha, "09:40")])
         Solicitud.objects.filter(pk=a.pk).update(estado_validacion=EstadoV.ACEPTADA)
 
     try:

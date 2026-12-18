@@ -314,7 +314,7 @@
     - ===================
 
 #### Notas:
-> Falla hoy: el correo de recordatorio (`notificaciones/recordatorio.txt`) trae la fecha, el horario y el área, pero no el motivo de la reserva.
+>
 
 ### [AC3-002]
 > **Firma Implementación:** `test_ac3_002_botones_de_confirmar_y_cancelar`
@@ -338,7 +338,7 @@
     - ===================
 
 #### Notas:
-> Falla hoy: el recordatorio es un correo de texto plano con las dos direcciones, sin botones ni las etiquetas «Confirmar asistencia» y «Cancelar reserva» que pide el AC3.
+>
 
 ### [AC3-003]
 > **Firma Implementación:** `test_ac3_003_botones_sin_sesion_iniciada`
