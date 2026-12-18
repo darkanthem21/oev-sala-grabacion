@@ -21,7 +21,7 @@ urlpatterns = [
     path("validacion/historial/", solicitudes.historial_validacion, name="historial_validacion"),
     path("validacion/historial/<int:solicitud_id>/", solicitudes.resolucion, name="historial_resolucion"),
     # La puerta del solicitante vivió acá; se redirige para no romper enlaces.
-    path("login/", RedirectView.as_view(pattern_name="login_solicitante", permanent=True)),
+    path("login/", RedirectView.as_view(pattern_name="login_solicitante", permanent=True, query_string=True)),
     path("logout/", auth.LogoutView.as_view(next_page="login_solicitante"), name="logout"),
     # US-01 AC6: las cuatro vistas de recuperación las trae Django, con enlace
     # firmado y sin tabla propia. Nosotros solo ponemos las plantillas.
