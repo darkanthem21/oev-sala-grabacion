@@ -28,7 +28,6 @@ Cómo cerrar un ADR:
 | ADR | Decisión | Historias | Tipo |
 | --- | --- | --- | --- |
 | ADR-G-01 | Mensaje al ingresar con una cuenta desactivada | US-01, US-08 | Conflicto |
-| ADR-G-02 | Edición del check-out ya enviado | US-15, US-20 | Conflicto |
 | ADR-G-03 | Bloques exclusivos por área: dónde se prueban | US-02, US-05 | Conflicto |
 | ADR-G-04 | Solicitud que supera un límite: rechazo o marca | US-04, US-02, US-07 | Conflicto |
 | ADR-G-05 | Qué cuenta como inasistencia | US-15, US-03, US-10/US-12 | Conflicto |
@@ -41,8 +40,9 @@ Cómo cerrar un ADR:
 | ADR-G-12 | Concurrencia en las pruebas | US-02, US-03, US-07, US-08 | Alcance de las pruebas |
 | ADR-G-13 | Pruebas de comportamiento en el navegador | US-01, US-07, US-15 | Alcance de las pruebas |
 | ADR-G-14 | Textos de funcionalidades no implementadas | US-01, US-02 | Alcance de las pruebas |
-| ADR-G-15 | Ítems mínimos del listado de check-out | US-15, US-20 | Alcance de las pruebas |
 | ADR-G-16 | Duración y configuración del bloqueo temporal | US-01, US-04 | Valor sin criterio |
+
+ADR-G-02 y ADR-G-15 afectaban solo a US-15 y pasaron a `adr-us-15-checkout-de-constancia.md` como ADR-15-03 y ADR-15-04. Sus números no se reutilizan.
 
 ---
 
@@ -64,28 +64,6 @@ Cómo cerrar un ADR:
 3. **Mensaje genérico en la puerta y aviso por correo.** Al intentar ingresar con una cuenta desactivada y la contraseña correcta, se envía un correo a esa cuenta. Se reescribe US-08 AC4; US-01 no cambia. Requiere código nuevo y un caso nuevo en US-08.
 
 **Propuesta de QA.** Opción 1. Es la única que no abre una vía para saber qué cuentas existen y no requiere código.
-
-**Decisión.** Propuesta de QA - Aceptada.
-
----
-
-## ADR-G-02. Edición del check-out ya enviado
-
-| Campo | Valor |
-| --- | --- |
-| Estado | Aceptado |
-| Tipo | Conflicto |
-| Criterios | US-15 AC4; US-20 (sin documento de casos) |
-| Casos afectados | US-15 AC4-003 (marcado `decision_pendiente`) |
-
-**Contexto.** US-15 AC4 dice que el registro "no debe ser editable". US-20 agregó que su autor puede modificarlo durante los primeros 10 minutos, y el sistema lo permite (`editar_checkout`, solo el autor, plazo que no se reinicia al editar).
-
-**Opciones.**
-
-1. **Manda US-15.** Se quita la edición del sistema. US-15 AC4-003 deja de estar pendiente y verifica que nadie edita. Se pierde la corrección de errores de tipeo justo después de enviar.
-2. **Manda US-20.** Se reescribe US-15 AC4 como "no editable por otras personas ni pasados 10 minutos del registro". US-15 AC4-003 verifica la edición del autor dentro del plazo y el rechazo fuera de él y por otra persona. No hay cambios de código.
-
-**Propuesta de QA.** Opción 2: el sistema ya funciona así y la regla es verificable. Conviene escribir también los casos de US-20, que hoy no tiene documento.
 
 **Decisión.** Propuesta de QA - Aceptada.
 
@@ -361,28 +339,6 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 2. **QA define los textos ahora** y la implementación los usa tal cual.
 
 **Propuesta de QA.** Opción 1, con revisión de QA en el pull request.
-
-**Decisión.** Propuesta de QA - Aceptada.
-
----
-
-## ADR-G-15. Ítems mínimos del listado de check-out
-
-| Campo | Valor |
-| --- | --- |
-| Estado | Aceptado |
-| Tipo | Alcance de las pruebas |
-| Criterios | US-15 AC1 (ítems: asistencia, limpieza, sin daños, sin faltantes y puntualidad); US-20 (listado configurable) |
-| Casos afectados | US-15 AC1-002 |
-
-**Contexto.** US-15 AC1 fija los ítems del checklist. US-20 hizo el listado configurable por el administrador, y US-15 AC1-002 prueba solo el listado por defecto. Hoy nada impide publicar un listado sin esos ítems.
-
-**Opciones.**
-
-1. **El sistema exige los ítems mínimos** al publicar un listado. Se agrega un caso (en US-20 o en US-15 AC1).
-2. **Basta con el listado por defecto.** Se reescribe US-15 AC1: los ítems son los del listado inicial y el administrador puede cambiarlos.
-
-**Propuesta de QA.** Opción 2, si el cliente acepta que el listado es responsabilidad del administrador; si no, opción 1.
 
 **Decisión.** Propuesta de QA - Aceptada.
 
