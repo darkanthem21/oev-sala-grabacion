@@ -146,6 +146,10 @@
         <label for="{{ form.motivo.id_for_label }}">{{ form.motivo.label }}</label>
         {{ form.motivo }}
         {% for e in form.motivo.errors %}<p class="campo-error">{{ e }}</p>{% endfor %}
+
+        <label for="{{ form.observaciones.id_for_label }}">{{ form.observaciones.label }}</label>
+        {{ form.observaciones }}
+        {% for e in form.observaciones.errors %}<p class="campo-error">{{ e }}</p>{% endfor %}
       </section>
 
       <section>
@@ -161,7 +165,8 @@
 
         {{ formset.management_form }}
         {% for fila in formset %}
-          <fieldset class="acompanante" x-cloak x-show="personas > {{ forloop.counter }}">
+          <fieldset class="acompanante" x-cloak x-show="personas > {{ forloop.counter }}"
+                    :disabled="personas <= {{ forloop.counter }}">
             <legend>Acompañante {{ forloop.counter }}</legend>
             <div class="par">
               <div>
@@ -193,7 +198,9 @@
 
   {% elif paso == 3 %}
     <h1>Paso 3: Revisión y confirmación</h1>
-    <p class="sub">Verifica los datos de tu reserva y acepta los términos antes de enviar la solicitud.</p>
+    {% if terminos %}
+      <p class="sub">Verifica los datos de tu reserva y acepta los términos antes de enviar la solicitud.</p>
+    {% endif %}
 
     {% if error_terminos %}
       <div class="error" role="alert">
@@ -209,6 +216,9 @@
         <dt>Solicitante</dt><dd>{{ user.get_full_name|default:user.email }}</dd>
         <dt>Área académica</dt><dd>{{ reserva.area_nombre }}</dd>
         <dt>Motivo</dt><dd>{{ reserva.motivo }}</dd>
+        {% if reserva.observaciones %}
+          <dt>Requerimientos</dt><dd>{{ reserva.observaciones }}</dd>
+        {% endif %}
         <dt>Personas en sala</dt><dd>{{ reserva.personas }} persona{{ reserva.personas|pluralize }}</dd>
       </dl>
 
@@ -226,25 +236,31 @@
       {% csrf_token %}
       <input type="hidden" name="paso" value="3">
 
-      <section>
-        <h2>Términos y condiciones</h2>
-        <div class="terminos" tabindex="0" role="region" aria-label="Términos y condiciones">
-          {{ terminos|linebreaks }}
-        </div>
-        <label class="acepto" for="id_acepta_terminos">
-          <input type="checkbox" name="acepta_terminos" id="id_acepta_terminos" x-model="acepta" value="1">
-          <span>He leído y acepto los términos y condiciones de uso de la sala</span>
-        </label>
-      </section>
+      {% if terminos %}
+        <section>
+          <h2>Términos y condiciones</h2>
+          <div class="terminos" tabindex="0" role="region" aria-label="Términos y condiciones">
+            {{ terminos|linebreaks }}
+          </div>
+          <label class="acepto" for="id_acepta_terminos">
+            <input type="checkbox" name="acepta_terminos" id="id_acepta_terminos" x-model="acepta" value="1">
+            <span>He leído y acepto los términos y condiciones de uso de la sala</span>
+          </label>
+        </section>
+      {% endif %}
 
       <div class="acciones-paso">
         <a href="{% url 'solicitar' %}?paso=2" class="btn">
           <svg class="icono-btn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
           <span>Modificar datos</span>
         </a>
-        <button type="submit" class="btn principal" :disabled="!acepta">Confirmar y enviar solicitud</button>
+        {% if terminos %}
+          <button type="submit" class="btn principal" :disabled="!acepta">Confirmar y enviar solicitud</button>
+        {% endif %}
       </div>
-      <p class="pista" x-show="!acepta">Acepta los términos para poder enviar.</p>
+      {% if terminos %}
+        <p class="pista" x-show="!acepta">Acepta los términos para poder enviar.</p>
+      {% endif %}
     </form>
   {% endif %}
 

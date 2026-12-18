@@ -535,10 +535,12 @@ def _manejar_paso_datos(request, wizard: SolicitudWizard, puede_cambiar_area: bo
 def _manejar_paso_confirmacion(request, wizard: SolicitudWizard, puede_cambiar_area: bool = False):
     resumen = wizard.obtener_resumen()
     error_terminos = None
-    terminos_texto = Parametros.cargar().terminos
+    terminos_texto = Parametros.cargar().terminos.strip()
 
-    if request.method == "POST":
-        acepta_terminos = bool(request.POST.get("acepta_terminos"))
+    if not terminos_texto:
+        error_terminos = "No puedes enviar la solicitud porque la OEV aún no ha publicado los términos y condiciones."
+    elif request.method == "POST":
+        acepta_terminos = request.POST.get("acepta_terminos", "").strip().lower() in {"1", "on", "true"}
         if not acepta_terminos:
             error_terminos = "Tienes que aceptar los términos y condiciones para enviar la solicitud."
         else:
