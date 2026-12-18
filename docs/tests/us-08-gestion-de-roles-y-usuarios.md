@@ -494,7 +494,7 @@
     - ===================
 
 #### Notas:
-> Marcado `@pytest.mark.decision_pendiente`: el criterio pide un mensaje de cuenta desactivada, pero US-01 AC4 exige el mismo mensaje para cualquier error de ingreso, para no revelar qué cuentas existen. Hoy la puerta responde el mensaje genérico. El equipo debe decidir cuál criterio manda.
+> Marcado `@pytest.mark.decision_pendiente`: el criterio pide un mensaje de cuenta desactivada, pero US-01 AC4 exige el mismo mensaje para cualquier error de ingreso, para no revelar qué cuentas existen. El equipo debe decidir cuál criterio manda.
 
 ### [AC4-003]
 > **Firma Implementación:** `test_ac4_003_perdida_del_acceso_con_sesion_abierta`

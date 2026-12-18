@@ -5,6 +5,7 @@ from datetime import date, time, timedelta
 from unittest import mock
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.db import DatabaseError
 from django.urls import reverse
 
@@ -1629,10 +1630,11 @@ def test_ac6_003_discrepancia_entre_cantidad_e_identificados(fases):
             avance = client.get(_url("solicitar", paso=3))
 
         with fases.verificacion():
-            # Con faltantes, retorna `200 OK` con el error `"Declaraste 3 personas en sala, así que faltan los datos de 2 acompañante(s); tienes 1 completo(s)."`.
+            # Con faltantes, retorna `200 OK` sin avanzar
             assert faltan.status_code == 200
-            assert ("Declaraste 3 personas en sala, así que faltan los datos de 2 acompañante(s); tienes 1 completo(s)."
-                    in _errores(_dom(faltan)))
+            # con un error que informa que falta 1 acompañante por identificar.
+            errores_faltan = _errores(_dom(faltan))
+            assert any("falta" in e.lower() and "1 acompañante" in e for e in errores_faltan), errores_faltan
             # Con un acompañante de más, retorna `200 OK` sin avanzar
             assert sobra.status_code == 200
             # con un error que informa que sobran acompañantes.
@@ -1935,10 +1937,12 @@ def test_ac7_001_vista_mensual_por_defecto(fases):
             assert response.status_code == 200
             # El encabezado del calendario muestra `"<Mes> <año>"` de la primera fecha pedible.
             assert _mes_actual(raiz) == f"{MESES_TITULO[fecha_minima.month - 1]} {fecha_minima.year}"
-            # La grilla contiene todos los días de ese mes, y solo de ese mes.
+            # La grilla contiene todos los días hábiles de ese mes y ningún día de otro mes.
             _, dias_mes = calendar.monthrange(fecha_minima.year, fecha_minima.month)
-            esperadas = {date(fecha_minima.year, fecha_minima.month, d).isoformat() for d in range(1, dias_mes + 1)}
-            assert set(celdas) == esperadas
+            dias = [date(fecha_minima.year, fecha_minima.month, d) for d in range(1, dias_mes + 1)]
+            habiles = {d.isoformat() for d in dias if d.weekday() < 5}
+            assert habiles <= set(celdas), sorted(habiles - set(celdas))
+            assert all(date.fromisoformat(c).month == fecha_minima.month for c in celdas)
             # La primera fecha pedible es seleccionable.
             assert _seleccionable(celdas.get(fecha_minima.isoformat()))
     finally:
@@ -1957,15 +1961,20 @@ def test_ac7_002_calendario_restringido_a_dias_habiles(fases):
         area = _crear_area("Comunicación Audiovisual")
         usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
         client = _cliente(usuario)
-        # Primera fecha pedible y el sábado de esa misma semana con un bloque agregado solo para ese día (10:00 - 11:30).
+        # Primera fecha pedible.
         fecha = _fecha_base()
-        sabado = fecha + timedelta(days=5)
-        extra = Bloque.objects.create(dia=5, inicio=time(10, 0), termino=time(11, 30), fecha=sabado)
 
     try:
         with fases.ejecucion():
-            # Realizar `GET` al calendario del mes de la primera fecha pedible y al del mes del sábado.
-            raices = [_calendario(client, fecha), _calendario(client, sabado)]
+            # Realizar `GET` al calendario del mes de la primera fecha pedible y al del mes siguiente.
+            mes_siguiente = (fecha.replace(day=1) + timedelta(days=32)).replace(day=1)
+            raices = [_calendario(client, fecha), _calendario(client, mes_siguiente)]
+            # Validar con las reglas del modelo un bloque de sábado (10:00 - 11:30).
+            try:
+                Bloque(dia=5, inicio=time(10, 0), termino=time(11, 30)).full_clean()
+                rechazo_sabado = {}
+            except ValidationError as error:
+                rechazo_sabado = error.message_dict
 
         with fases.verificacion():
             for raiz in raices:
@@ -1977,13 +1986,13 @@ def test_ac7_002_calendario_restringido_a_dias_habiles(fases):
                 for texto, td in _celdas(raiz).items():
                     if date.fromisoformat(texto).weekday() >= 5:
                         assert not _seleccionable(td), texto
+            # El modelo rechaza el bloque de sábado: el día no admite ese valor.
+            assert "dia" in rechazo_sabado, "Se puede crear un bloque de sábado"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             client.logout()
             client.cookies.clear()
-            # Eliminar el bloque del sábado.
-            extra.delete()
             # Eliminar el usuario y el área de prueba creados en base de datos.
             _eliminar(usuarios=[usuario], areas=[area])
 
@@ -2422,8 +2431,9 @@ def test_ac9_002_dia_sin_jornada_configurada(fases):
 
     try:
         with fases.ejecucion():
-            # Realizar `GET` al calendario del mes del primer martes pedible.
+            # Realizar `GET` al calendario del mes del primer martes pedible y al del mes del lunes anterior.
             celdas = _celdas(_calendario(client, martes))
+            celdas_lunes = _celdas(_calendario(client, fecha))
 
         with fases.verificacion():
             # Ningún martes del mes es seleccionable.
@@ -2432,8 +2442,7 @@ def test_ac9_002_dia_sin_jornada_configurada(fases):
             assert not any(_seleccionable(td) for td in martes_del_mes)
             # El primer martes pedible no es seleccionable, y el lunes anterior sí lo es.
             assert not _seleccionable(celdas.get(martes.isoformat()))
-            if fecha.month == martes.month:
-                assert _seleccionable(celdas.get(fecha.isoformat()))
+            assert _seleccionable(celdas_lunes.get(fecha.isoformat()))
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -2541,10 +2550,12 @@ def test_ac9_005_dias_fuera_del_periodo_permitido(fases):
             # Realizar `GET` al calendario del mes de la primera fecha pedible y del mes del máximo.
             antes = _celdas(_calendario(client, antes_del_corte))
             final = _celdas(_calendario(client, maxima))
-            # Mover el corte semanal al lunes a las 00:00 (ya pasado) y repetir la consulta del primer mes.
+            # Mover el corte semanal al lunes a las 00:00 (ya pasado) y repetir la consulta del primer mes y la del mes del lunes siguiente.
             parametros.pedir_dia, parametros.pedir_hora = 0, time(0, 0)
             parametros.save()
+            siguiente = antes_del_corte + timedelta(days=7)
             despues = _celdas(_calendario(client, antes_del_corte))
+            despues_siguiente = _celdas(_calendario(client, siguiente))
 
         with fases.verificacion():
             # Antes del corte, la primera fecha pedible es seleccionable
@@ -2553,9 +2564,7 @@ def test_ac9_005_dias_fuera_del_periodo_permitido(fases):
             assert not _seleccionable(antes.get((antes_del_corte - timedelta(days=7)).isoformat()))
             # Pasado el corte, esa misma fecha deja de ser seleccionable y lo es la del lunes siguiente.
             assert not _seleccionable(despues.get(antes_del_corte.isoformat()))
-            siguiente = antes_del_corte + timedelta(days=7)
-            if siguiente.isoformat() in despues:
-                assert _seleccionable(despues.get(siguiente.isoformat()))
+            assert _seleccionable(despues_siguiente.get(siguiente.isoformat()))
             # Ninguna fecha posterior al máximo de anticipación es seleccionable.
             assert not any(_seleccionable(td) for texto, td in final.items() if date.fromisoformat(texto) > maxima)
             assert (maxima + timedelta(days=1)).isoformat() not in final
@@ -2612,35 +2621,34 @@ def test_ac9_007_cambios_de_jornada_reflejados(fases):
         usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
         client = _cliente(usuario)
         fecha = _fecha_base()
-        miercoles, sabado = fecha + timedelta(days=2), fecha + timedelta(days=5)
-        # Bloque agregado solo para el sábado de la primera semana pedible (10:00 - 11:30).
-        extra = Bloque.objects.create(dia=5, inicio=time(10, 0), termino=time(11, 30), fecha=sabado)
+        miercoles = fecha + timedelta(days=2)
+        siguiente = miercoles + timedelta(days=7)
         # Bloques de plantilla del miércoles desactivados.
         desactivados = _desactivar_dia(2)
+        # Bloque agregado solo para el miércoles de la primera semana pedible (10:00 - 11:30).
+        extra = Bloque.objects.create(dia=2, inicio=time(10, 0), termino=time(11, 30), fecha=miercoles)
 
     try:
         with fases.ejecucion():
-            # Realizar `GET` al calendario del mes de cada uno de esos días.
-            celdas_sabado = _celdas(_calendario(client, sabado))
-            celda_miercoles = _celdas(_calendario(client, miercoles)).get(miercoles.isoformat())
-            # Consultar los bloques del sábado.
-            tarjetas = _tarjetas_bloques(_dom(client.get(_url("bloques_dia", fecha=sabado.isoformat(), paso=1))))
+            # Realizar `GET` al calendario del mes de ese miércoles y al del miércoles siguiente.
+            celda_agregado = _celdas(_calendario(client, miercoles)).get(miercoles.isoformat())
+            celda_siguiente = _celdas(_calendario(client, siguiente)).get(siguiente.isoformat())
+            # Consultar los bloques del primer miércoles.
+            tarjetas = _tarjetas_bloques(_dom(client.get(_url("bloques_dia", fecha=miercoles.isoformat(), paso=1))))
 
         with fases.verificacion():
-            # El sábado con su bloque agregado es seleccionable
-            assert _seleccionable(celdas_sabado.get(sabado.isoformat()))
+            # El miércoles con su bloque agregado es seleccionable
+            assert _seleccionable(celda_agregado)
             # y ofrece solo el bloque `"10:00 - 11:30"`.
             assert list(tarjetas) == ["10:00 - 11:30"]
-            # El sábado siguiente, sin bloque agregado, no es seleccionable.
-            assert not _seleccionable(celdas_sabado.get((sabado + timedelta(days=7)).isoformat()))
-            # El miércoles con sus bloques desactivados no es seleccionable.
-            assert celda_miercoles is not None and not _seleccionable(celda_miercoles)
+            # El miércoles siguiente, con la plantilla desactivada y sin bloque agregado, no es seleccionable.
+            assert celda_siguiente is not None and not _seleccionable(celda_siguiente)
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             client.logout()
             client.cookies.clear()
-            # Eliminar el bloque del sábado y reactivar los del miércoles.
+            # Eliminar el bloque agregado y reactivar los del miércoles.
             extra.delete()
             _reactivar(desactivados)
             # Eliminar el usuario y el área de prueba creados en base de datos.

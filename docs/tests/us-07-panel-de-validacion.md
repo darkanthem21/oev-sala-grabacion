@@ -25,8 +25,8 @@
   - **[004]:** Orden por prioridad del área (comprobar que dentro del grupo las solicitudes se ordenan por la prioridad de su área y se sugiere la de mayor prioridad)
   - **[005]:** Solicitud sin competencia (verificar que una solicitud que nadie más disputa se presenta sola, sin agruparse con otras)
 - **AC3: Una sola aprobación por bloque y fecha:** El validador debe poder aprobar a lo más una solicitud por bloque y fecha.
-  - **[001]:** Aprobación de una solicitud en competencia (confirmar que aprobar una solicitud rechaza enteras las que piden alguno de sus bloques en esa fecha)
-  - **[002]:** Segunda aprobación del mismo bloque y fecha (asegurar que no se puede aprobar una solicitud cuyo bloque ya está aprobado para otra ese día)
+  - **[001]:** Aprobación de una solicitud en competencia (confirmar que aprobar una solicitud rechaza enteras las que piden alguno de sus bloques en esa fecha, y solo esas)
+  - **[002]:** Segunda aprobación del mismo bloque y fecha (asegurar que no se puede aprobar una solicitud si cualquiera de sus bloques ya está aprobado para otra ese día)
   - **[003]:** Aprobaciones simultáneas de dos validadores (garantizar que si dos validadores aprueban a la vez solicitudes que compiten, solo una queda aceptada)
   - **[004]:** Solicitud ya resuelta o retirada (verificar que resolver una solicitud que otro validador ya resolvió, o que el solicitante retiró, se rechaza con un aviso y sin cambios)
   - **[005]:** Bloque liberado por una cancelación (comprobar que si la reserva aprobada se cancela, el bloque puede aprobarse de nuevo para otra solicitud de esa fecha)
@@ -320,6 +320,7 @@
     - ===================
     - Validador con sesión iniciada.
     - Dos solicitudes pendientes, A y B, por el bloque de las 08:10 de la primera fecha pedible.
+    - Dos solicitudes que no compiten con A: C por el bloque de las 09:40 de esa fecha y D por el de las 08:10 una semana después.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -329,6 +330,7 @@
     - ===================
     - La respuesta retorna `200 OK` con `{"ok": true}`.
     - A queda aceptada y B rechazada con ese motivo.
+    - C y D siguen pendientes: aprobar A no toca las que no comparten su bloque y su fecha.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -345,7 +347,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Validador con sesión iniciada.
-    - Dos solicitudes por el bloque de las 08:10: A ya aceptada y B pendiente.
+    - B pendiente por los bloques de las 08:10 y las 09:40, y A aceptada solo por el de las 09:40: el choque está en el segundo bloque de B.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
