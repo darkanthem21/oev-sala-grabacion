@@ -115,6 +115,8 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 >
@@ -170,6 +172,8 @@
     - Limpiar cookies del cliente HTTP con validación CSRF estricta (`cliente_csrf.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Eleva el contrato de envío a prueba activa de seguridad, verificando en tiempo de ejecución el rechazo por `CsrfViewMiddleware` ante tokens ausentes o manipulados.
@@ -218,6 +222,8 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Fiscaliza que la redirección heredada desde `/login/` no descarte la query string `?next=` al transferir hacia `/solicitante/entrar/`.
@@ -292,6 +298,8 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Happy Path del criterio AC2: garantiza el enmascaramiento nativo del navegador desde el renderizado inicial del servidor.
@@ -329,6 +337,8 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Verifica que la opción de mostrar contraseña sea estrictamente del lado del cliente (Alpine.js) y no forme parte del payload HTTP.
@@ -402,6 +412,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Garantiza que las credenciales no puedan autenticarse ni exponerse a través de parámetros GET en la URL.
@@ -1311,6 +1323,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_passed
 
 #### Notas:
 > Caso crítico de fiscalización de seguridad. Variantes: `"solicitante@uach.cl"`, `"SOLICITANTE@UACH.CL"`, `"Solicitante@Uach.Cl"`, `"  solicitante@uach.cl  "` y `"  SOLICITANTE@uach.cl "`.
@@ -1415,6 +1429,8 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Happy Path de descubribilidad del flujo de recuperación desde la pantalla de inicio de sesión.
@@ -1456,6 +1472,8 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Comprueba la estructura completa y navegabilidad de `personas/clave_pedir.html`. El botón no declara `type`, así que su valor por defecto es `submit`.
@@ -1553,6 +1571,8 @@
     - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Verifica validación de formulario en el servidor al omitir controles HTML5 del navegador. Entradas: `""`, `"   "`, `"no-es-correo"`, `"usuario@"` y `"@uach.cl"`.
