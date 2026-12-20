@@ -11,6 +11,7 @@ Este manual cubre lo que hoy está disponible en el sistema, ordenado por rol:
 | US-09 Historial de solicitudes | Solicitante | [Mis solicitudes](#mis-solicitudes) |
 | US-03 Confirmar la asistencia | Solicitante | [Confirmar la asistencia](#confirmar-la-asistencia) |
 | US-10 Historial de sanciones | Solicitante y administrador | [Mis sanciones](#mis-sanciones) y [Sanciones](#sanciones) |
+| US-11 Historial de resoluciones | Validador y administrador | [Historial](#historial) |
 | US-12 Historial de sanciones (administrador) | Administrador | [Sanciones](#sanciones) |
 | US-07 Panel del validador | Validador y administrador | [Validador](#3-validador) |
 | US-04 Panel de administrador | Administrador | [Jornada semanal](#jornada-semanal) y [Reglas](#reglas-los-parámetros-del-sistema) |
@@ -489,9 +490,9 @@ administrador también aprueba y rechaza, y la resolución queda a su nombre.
 
 ### Primeros pasos en un sistema recién instalado
 
-Un sistema nuevo parte con la cuenta de soporte, el
-[superusuario](#superusuario-y-panel-de-django), y sin áreas. Para dejarlo
-listo, en este orden:
+En local, la cuenta de soporte se habilita al arrancar. En el servidor,
+quien instala el sistema debe darle el rol Administrador durante la
+[puesta en marcha](despliegue.md#puesta-en-marcha). Luego sigue estos pasos.
 
 1. El superusuario entra por `/configuracion/entrar/`.
 2. En [Áreas](#áreas), crea las áreas. Sin un área activa un solicitante no
@@ -516,8 +517,8 @@ administra los saca del log (ver [despliegue](despliegue.md#correo)).
 ### Jornada semanal
 
 Un bloque es un tramo horario de un día de la semana, por ejemplo *lunes de
-08:10 a 09:40*. La jornada se define una vez y se repite todas las semanas. Se
-edita en la pestaña **Bloques**, vista **Semanal**.
+08:10 a 09:40*. En **Bloques**, vista **Semanal**, puedes definir un horario
+que se repite o hacer una excepción para una fecha.
 
 ![Jornada semanal](uso/us-04/bloques-semana.png)
 
@@ -530,25 +531,28 @@ desde ahí también se bloquea un bloque en una fecha. Para cambiar de semana us
 1. Pulsa **+** junto al nombre del día, o haz clic en un hueco de su columna.
 2. En el recuadro, ajusta **Inicio** y **Término**, o la **Duración**, que se
    calcula sola.
-3. Si el bloque es solo para algunas áreas, márcalas en **Solo para**. Sin
+3. En **Vale para**, elige **Solo esta semana** o **Siguientes semanas**.
+4. Si el bloque es solo para algunas áreas, márcalas en **Solo para**. Sin
    marcar, lo puede pedir cualquier área.
-4. Pulsa **Agregar el bloque**.
+5. Pulsa **Agregar el bloque**.
 
 **Cambiar o quitar un bloque**
 
 1. Haz clic sobre el bloque. Se abre un recuadro junto a él.
-2. Cambia las horas o las áreas de **Solo para** y pulsa **Guardar el
-   bloque**, o pulsa **Quitar de la jornada**. **Cancelar** o Esc lo cierran
-   sin cambios.
+2. Si el bloque se repite, elige **Solo esta semana** o **Siguientes semanas**.
+3. Para cambiarlo, ajusta las horas o las áreas y pulsa **Guardar el bloque**.
+   Para quitarlo, pulsa **Quitar esta semana** o **Quitar de la jornada**.
+4. Si el cambio de horario o la eliminación afecta solicitudes, revisa la lista
+   antes de pulsar **Cambiar y avisar** o **Quitar y avisar**. Al confirmar,
+   el sistema rechaza las pendientes, cancela las aprobadas y avisa por correo
+   a cada solicitante. Pulsa **Cancelar** para salir sin guardar.
 
 ![Cambiar un bloque](uso/us-04/bloques-editar.png)
 
-El recuadro recuerda que el horario vale para todas las semanas, y un bloqueo,
-solo para su fecha. Si el bloque se cruza con otro del mismo día, no se guarda:
-el error aparece en el recuadro y el otro bloque queda marcado. Quitar un bloque
-no pide confirmación; el aviso trae **Reponerlo**, por si fue un error. Un
-bloque quitado nunca se borra, así que las solicitudes que ya lo apuntan siguen
-siendo válidas.
+Si el horario se cruza con otro del mismo día, el sistema no guarda el cambio.
+Si quitaste un bloque de la jornada solo por una semana, puedes seleccionarlo
+y pulsar **Reponer esta semana**. Reponer el horario no recupera las solicitudes
+rechazadas ni las reservas canceladas.
 
 **Bloques solo para algunas áreas**
 

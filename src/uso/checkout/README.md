@@ -187,7 +187,7 @@ dependencias de `requirements.txt`.
 
 El manual operativo está integrado en [docs/uso.md](../../../docs/uso.md),
 el despliegue en [docs/despliegue.md](../../../docs/despliegue.md) y los casos
-de prueba manuales en [docs/tests/1-us-20.md](../../../docs/tests/1-us-20.md).
+de prueba manuales en [docs/tests/1-us-20.md](https://github.com/darkanthem21/oev-sala-grabacion/blob/81135de07924de5b0fa754f00bbbafec5a24d03d/docs/tests/1-us-20.md).
 
 La revisión de duplicaciones, referencias, compatibilidad y limpieza aplicada se
 documenta en [docs/revision-us-20.md](../../../docs/revision-us-20.md).

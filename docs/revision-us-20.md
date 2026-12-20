@@ -125,6 +125,6 @@ ejecución en navegador.
 
 - [Manual de uso](uso.md#administrar-el-listado-de-check-out).
 - [Organización y almacenamiento](../src/uso/checkout/README.md).
-- [Casos de prueba](tests/1-us-20.md).
+- [Casos de prueba](https://github.com/darkanthem21/oev-sala-grabacion/blob/81135de07924de5b0fa754f00bbbafec5a24d03d/docs/tests/1-us-20.md).
 - [Despliegue](despliegue.md).
 - [Diagramas de US-20](diagramas.md#editar-el-listado-y-registrar-un-check-out-us-20).

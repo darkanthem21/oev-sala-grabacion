@@ -106,6 +106,7 @@ def entidad(tabla):
 out = [
     "@startuml relaciones-bd",
     "!include ../estilo.iuml",
+    "skinparam classAttributeFontName JetBrainsMono NF",
     "' Generado por generar_relaciones.sh desde la base de desarrollo: no editar a mano.",
     "hide circle",
     "hide empty members",
