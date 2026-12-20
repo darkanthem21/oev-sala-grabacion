@@ -266,10 +266,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, el usuario y las áreas de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_70
-    - consultas_lectura:sum_70
-    - memoria_final_mb:sum_30
 
 #### Notas:
 > El criterio exige recorrer dos veces el asistente de US-02, así que casi todo lo medido es de esa historia.
@@ -302,9 +298,6 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar la solicitud, los usuarios y las áreas de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_60
-    - consultas_lectura:sum_60
 
 #### Notas:
 > El paso 1 y el paso 2 son del asistente de US-02 y van en Ejecución porque el criterio es el área que fija el asistente.
@@ -508,9 +501,6 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
 
 #### Notas:
 > Las casillas y las áreas del solicitante se leen dentro de Ejecución porque hacen falta mientras el área está desactivada, antes de reactivarla.
