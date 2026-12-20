@@ -132,6 +132,10 @@ class Solicitud(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(5)],
         verbose_name="cantidad de personas en sala",
     )
+    sobre_tope_mensual = models.BooleanField("supera el tope mensual", default=False, editable=False)
+    sobre_bloques_por_solicitud = models.BooleanField(
+        "supera el máximo de bloques por solicitud", default=False, editable=False,
+    )
     estado_validacion = models.CharField(
         max_length=20,
         choices=EstadoValidacion.choices,

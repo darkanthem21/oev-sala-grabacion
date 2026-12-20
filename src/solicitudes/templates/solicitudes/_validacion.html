@@ -55,6 +55,7 @@ function panelValidador(datos, validador, urlResolver) {
     cuando(fecha, id) { return this.diaLargo(fecha) + ", " + this.tramo(id); },
     fechaLarga(iso) { const d = fechaDe(iso); return this.diaLargo(iso) + " de " + MESES[d.getMonth()]; },
     enviada(iso) { const d = fechaDe(iso.slice(0, 10)); return d.getDate() + " de " + MESES[d.getMonth()] + ", " + iso.slice(11); },
+    nombreConMarcas(s) { return [s.encargado.nombre, ...s.marcas].join(" · "); },
     area(s) { return areas[s.area]; },
     personas(s) { return s.personas + (s.acompanantes.length ? ", con " + s.acompanantes.map(a => a.nombre).join(", ") : ""); },
 
@@ -317,7 +318,7 @@ function panelValidador(datos, validador, urlResolver) {
             <li><button type="button" @click="elegir({ tipo: 'tope', clave: cl, foco: pedidos(...partes(cl))[0].id })">
               <span class="marca-tope" aria-hidden="true"></span>
               <span class="cuando" x-text="cuando(...partes(cl))"></span>
-              <span class="quienes" x-text="pedidos(...partes(cl)).map(s => s.encargado.nombre).join(' y ')"></span>
+              <span class="quienes" x-text="pedidos(...partes(cl)).map(s => nombreConMarcas(s)).join(' y ')"></span>
             </button></li>
           </template>
           <li x-show="sueltas.length"><h3 x-text="'Sin tope (' + sueltas.length + ')'"></h3></li>
@@ -325,7 +326,7 @@ function panelValidador(datos, validador, urlResolver) {
             <li><button type="button" @click="elegir({ tipo: 'sol', id: s.id })">
               <span></span>
               <span class="cuando" x-text="cuando(s.fecha, s.bloques[0].bloque) + (s.bloques.length > 1 ? ' y ' + (s.bloques.length - 1) + ' más' : '')"></span>
-              <span class="quienes" x-text="s.encargado.nombre"></span>
+              <span class="quienes" x-text="nombreConMarcas(s)"></span>
             </button></li>
           </template>
         </ul>
@@ -339,6 +340,7 @@ function panelValidador(datos, validador, urlResolver) {
           <button type="button" class="volver" @click="cerrar()">Volver a la lista</button>
           <h2 class="lado-titulo" tabindex="-1" x-text="solicitud.encargado.nombre"></h2>
           <p class="meta" x-text="area(solicitud).nombre + ', prioridad ' + area(solicitud).prioridad"></p>
+          <p class="meta" x-show="solicitud.marcas.length" x-text="solicitud.marcas.join(' · ')"></p>
         </div>
         <div class="trozo">
           <dl class="ficha">
@@ -399,6 +401,7 @@ function panelValidador(datos, validador, urlResolver) {
               <input type="radio" name="foco" :value="s.id" :checked="s.id === tope.foco.id" @change="sel = { ...sel, foco: s.id }">
               <b x-text="s.encargado.nombre"></b>
               <span class="suave" x-text="area(s).nombre + ', prioridad ' + area(s).prioridad"></span>
+              <span class="suave" x-show="s.marcas.length" x-text="s.marcas.join(' · ')"></span>
               <span class="suave" x-show="area(s).nota" x-text="'Nota del área: ' + area(s).nota"></span>
               <span x-text="s.motivo"></span>
               <span class="suave" x-show="s.bloques.length > 1"

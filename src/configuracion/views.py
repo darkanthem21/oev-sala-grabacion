@@ -28,7 +28,10 @@ def reglas(request):
     parametros = Parametros.cargar()
 
     if request.method == "POST":
-        formulario = ParametrosForm(request.POST, instance=parametros)
+        # Una pestaña abierta antes de agregar la anticipación conserva el valor vigente.
+        datos = request.POST.copy()
+        datos.setdefault("meses_anticipacion", parametros.meses_anticipacion)
+        formulario = ParametrosForm(datos, instance=parametros)
         if formulario.is_valid():
             cambios = len(guardar(formulario, request.user))
             if cambios:

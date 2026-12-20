@@ -35,6 +35,7 @@ from .services import (
     cancelar_solicitud,
     confirmar_solicitud,
     guardar_solicitud_completa,
+    marcas,
     motivo_horario_invalido,
     obtener_bloques_dia_para_usuario,
     resolver,
@@ -560,6 +561,7 @@ def _manejar_paso_confirmacion(request, wizard: SolicitudWizard, puede_cambiar_a
     contexto = {
         "paso": PasoSolicitud.CONFIRMACION.value,
         "reserva": resumen,
+        "marcas": marcas(request.user, resumen["fecha"], len(resumen["bloques_ids"])).values(),
         "error_terminos": error_terminos,
         "terminos": terminos_texto,
         "puede_cambiar_area": puede_cambiar_area,

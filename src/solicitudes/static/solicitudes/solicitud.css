@@ -73,8 +73,8 @@
   border-left: 3px solid var(--info);
 }
 .error { border-left-color: var(--alerta); }
-.error p { margin: 0 0 var(--esp-1); }
-.error p:last-child { margin-bottom: 0; }
+.error p, .aviso p { margin: 0 0 var(--esp-1); }
+.error p:last-child, .aviso p:last-child { margin-bottom: 0; }
 .campo-error { margin: calc(-1 * var(--esp-3)) 0 var(--esp-4); font-size: var(--txt-sm); color: var(--alerta); }
 .lista { margin: 0 0 var(--esp-5); padding-left: var(--esp-4); }
 
