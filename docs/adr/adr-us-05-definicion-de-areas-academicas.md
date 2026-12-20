@@ -12,6 +12,10 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 | --- | --- | --- | --- |
 | ADR-05-01 | Criterio AC4 ausente | Interpretación | Aplicado |
 | ADR-05-02 | Identificador del área | Interpretación | Propuesto |
+| ADR-05-03 | Nombres de área que difieren solo en tildes o espacios | Interpretación | Propuesto |
+| ADR-05-04 | Mensaje ante un área inactiva | Criterio abierto | Propuesto |
+| ADR-05-05 | Quién edita la prioridad del área | Criterio abierto | Propuesto |
+| ADR-05-06 | La cuenta de soporte en la gestión de áreas | Interpretación | Propuesto |
 
 ---
 
@@ -41,7 +45,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 | Estado | Propuesto |
 | Tipo | Interpretación |
 | Criterios | US-05 AC1 ("editar y desactivar áreas académicas con nombre y un identificador") |
-| Casos afectados | US-05 AC1-001, AC1-002 |
+| Casos afectados | US-05 AC1-001, AC1-002; AC1-003 y AC5-003 si se agrega la sigla |
 
 **Contexto.** El modelo `Area` no tiene otro código que su clave primaria, y los casos toman esa clave como "identificador". Si el cliente espera un código visible (por ejemplo una sigla como `ICI` o `EC`), hoy no existe.
 
@@ -51,5 +55,93 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 2. **Agregar una sigla** única y editable al modelo. AC1-001 y AC1-002 verifican la sigla; AC1-003 suma la sigla vacía o duplicada.
 
 **Propuesta de QA.** Preguntar al cliente si usan siglas en sus planillas; si las usan, opción 2, porque además ayudaría a la carga de cuentas por planilla (AC5-003).
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-05-03. Nombres de área que difieren solo en tildes o espacios
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Interpretación |
+| Criterios | US-05 AC1 (áreas con nombre), AC5 (áreas como datos cargados; AC5-003 prueba la carga de cuentas por planilla) |
+| Casos afectados | US-05 AC1-003, AC5-003 |
+
+**Contexto.** El panel y la carga por planilla comparan los nombres de forma distinta. `AreaForm.clean_nombre` solo ignora las mayúsculas, así que el panel acepta "Educacion Continua", "Educación Continua" y "Educación  Continua" como tres áreas. `carga.revisar` quita además las tildes y junta los espacios: los tres nombres dan la misma clave y gana el último. Resultado: la carga asigna a algunas cuentas un área que no es la de la planilla, sin avisar (Media). Se confirmó fuera de pytest: la vista previa muestra "Educación Continua" en las dos filas, y al aplicar, `uno@uach.cl`, que en la planilla pidió "Educacion Continua", queda con la otra área; ni la vista previa ni el resultado lo advierten. La cuenta queda ligada a un área equivocada, y con ella su prioridad (ADR-G-11) y los bloques que puede pedir (AC6); si el equipo lo ve como corrupción de datos, sube a Alta. Ningún test lo detecta todavía, porque el caso que lo cubra depende de esta decisión. Viene de la auditoría de US-05 en `d9c19fc`.
+
+**Opciones.**
+
+1. **El panel rechaza los nombres que solo difieren en tildes, mayúsculas o espacios**, con la misma comparación que la carga. AC1-003 suma esos nombres como duplicados. Las áreas que ya existan así se revisan a mano.
+2. **La carga avisa** cuando un nombre de la planilla corresponde a más de un área y no asigna ninguna. AC5-003 suma una fila ambigua y el aviso que se defina.
+
+**Propuesta de QA.** Opción 1: corrige el origen, y dos áreas que se leen igual confunden también al solicitante y al validador. QA escribe la Observación QA de D-1 en el caso que corresponda cuando se decida.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-05-04. Mensaje ante un área inactiva
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Criterio abierto |
+| Criterios | US-05 AC3 ("Desactivar un área debe sacarla del formulario de solicitud"), AC2, AC6 |
+| Casos afectados | US-05 AC2-004 (cuenta nueva), AC3-002 (selector del asistente), AC6-001 (restricción de un bloque) |
+
+**Contexto.** Los formularios no ofrecen las áreas inactivas. Si una llega igual, la rechazan con el mensaje genérico de Django ("Escoja una opción válida…"), que no dice el motivo y trata de usted, mientras el resto del sistema tutea. Se llega ahí con un envío manipulado, pero también con un formulario que quedó abierto mientras el administrador desactivaba el área. Las tres pruebas ya comprueban que el envío se rechaza sin efectos. Viene de la auditoría de US-05 en `d9c19fc`.
+
+**Opciones.**
+
+1. **Mensaje propio** en los tres formularios, que diga que el área está desactivada. Las tres pruebas afirman ese literal.
+2. **Mantener el mensaje genérico.** Las pruebas quedan como están.
+
+**Propuesta de QA.** Opción 1, por el caso del formulario abierto: quien lo envía no hizo nada raro y merece saber por qué se rechazó.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-05-05. Quién edita la prioridad del área
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Criterio abierto |
+| Criterios | US-05 AC1 ("Cada área tiene también una prioridad") |
+| Casos afectados | Ninguno hoy |
+
+**Contexto.** ADR-G-11 fijó que la prioridad de una solicitud es la de su área, y esa prioridad ordena las solicitudes en competencia (US-07 AC2). El panel de áreas no la muestra ni la edita: solo se cambia en la administración de Django (`/admin/`), que no es parte de la interfaz que prueban los casos. Viene de la auditoría de US-05 en `d9c19fc`.
+
+**Opciones.**
+
+1. **El panel de áreas muestra y edita la prioridad.** Se agrega un caso en AC1 y hay que fijar la escala (valores permitidos y qué significa un empate).
+2. **Solo se edita en `/admin/`.** Se escribe en AC1 y no se agrega caso.
+
+**Propuesta de QA.** Opción 1: la prioridad decide qué solicitud se sugiere aprobar, y quien la define es el administrador, no la cuenta de soporte.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-05-06. La cuenta de soporte en la gestión de áreas
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Interpretación |
+| Criterios | US-05 AC1; la cuenta técnica la define US-08 (AC11 en el código) |
+| Casos afectados | US-05 AC1-006 |
+
+**Contexto.** AC1-006 prueba que el panel de áreas solo lo usa el administrador: sin sesión, el solicitante y el validador van al ingreso de administración. No prueba la cuenta de soporte (`is_staff` sin el rol de administrador), que entra a `/admin/`. ADR-G-10 resolvió las puertas frente a los roles, pero no esta cuenta. Viene de la auditoría de US-05 en `d9c19fc`.
+
+**Opciones.**
+
+1. **La cuenta de soporte no gestiona las áreas desde el panel.** AC1-006 la suma con el mismo resultado que las demás.
+2. **La cuenta de soporte también las gestiona.** AC1-006 la suma con acceso y se escribe en AC1.
+
+**Propuesta de QA.** Opción 1: la cuenta de soporte es técnica y tiene `/admin/` para lo excepcional. Si la respuesta vale para todos los paneles del administrador, la decisión pasa a `adr-general.md`.
 
 **Decisión.** Pendiente.
