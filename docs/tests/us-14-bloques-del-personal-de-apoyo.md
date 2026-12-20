@@ -55,8 +55,9 @@
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Reloj del servidor fijado hoy a las 23:30 de Santiago, cuando en UTC ya es mañana.
     - Cuenta de apoyo con sesión iniciada, área `"Decanatura"` y solicitante `rosa@uach.cl`.
-    - Una reserva aprobada para hoy y otra para mañana, según la hora de Santiago.
+    - Una reserva confirmada para hoy y otra aprobada para mañana.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -71,10 +72,18 @@
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las reservas, los usuarios y el área de prueba.
+    - Restaurar el reloj.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Costo evitable desde `a0a92fd` (US-17) hasta hoy: cada apertura de la vista de bloques del día lee dos veces los bloqueos del día.
+    - Causa: `bloques` (`uso/views.py`, línea 45) llama a `bloqueos_por_fecha(fecha, fecha)` para el contexto, y `bloques_del_dia` (`uso/services.py`, línea 90) la vuelve a llamar para asignar el bloqueo a cada bloque.
+    - Corrección: que `bloques_del_dia` devuelva los bloqueos que ya leyó, o que los reciba como argumento.
+    - Impacto: una consulta menos por apertura. No cambia lo que se muestra.
 
 #### Notas:
-> Las reservas de hoy, de ayer o de días pasados se crean con `bulk_create`, sin las reglas del modelo, como las que ya existen cuando el personal de apoyo abre su vista. Si hoy cae en fin de semana se usan los bloques del lunes.
+> Las reservas de hoy, de ayer o de días pasados se crean con `bulk_create`, sin las reglas del modelo, como las que ya existen cuando el personal de apoyo abre su vista. Si hoy cae en fin de semana se usan los bloques del lunes. Las reservas de hoy de esta historia se crean confirmadas, como en un día real: una aprobada sin confirmar ya se vería «No confirmada» (US-03).
 
 ### [AC1-002]
 > **Firma Implementación:** `test_ac1_002_orden_por_hora_de_inicio`
@@ -291,7 +300,7 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El título no dice `"Hoy"`.
+    - El título es la fecha consultada, sin `"Hoy"`: el día de la semana, el número y el mes, como `"lunes 4 de enero"`.
     - Solo se lista la reserva de esa fecha (`09:40–11:10`).
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -335,24 +344,33 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cuenta de apoyo con sesión iniciada.
+    - Cuenta de apoyo con sesión iniciada; su cliente HTTP entrega un error interno como respuesta `500`.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Realizar `GET` a `/apoyo/` con `fecha=2027-13-45`, `fecha=abc` y `fecha=` vacía.
+    - Realizar `GET` a `/apoyo/` con `fecha=2027-13-45`, `fecha=2027-02-30`, `fecha=abc` y `fecha=` vacía.
+    - Realizar `GET` a `/apoyo/` con las fechas extremas `fecha=9999-12-31` y `fecha=0001-01-01`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Cada una responde `200 OK` con el día actual (`"Hoy,"`).
+    - Cada fecha mal formada o inexistente responde `200 OK` con el día actual (`"Hoy,"`).
+    - Cada fecha extrema responde sin error interno (`200 OK`).
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la cuenta de apoyo y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `ca284f5` hasta hoy: la vista de bloques responde `500` con las fechas `9999-12-31` y `0001-01-01`. Se llega sin manipular la dirección: desde `?fecha=9999-12-30` el enlace "Día siguiente" lleva a `9999-12-31`, y el selector de fecha no tiene `min` ni `max`.
+    - Causa: en `uso/views.py`, `bloques` acepta cualquier fecha que entienda `date.fromisoformat` y después calcula el día anterior (línea 41) y el siguiente (línea 42). En `date.max` y `date.min` esas operaciones lanzan `OverflowError`, que el `try` no atrapa porque solo atrapa `ValueError`.
+    - Corrección: atrapar `OverflowError` junto con `ValueError`, o acotar la fecha y no generar el enlace que se sale del calendario.
+    - Impacto: es una entrada de borde que no expone datos ni afecta el uso diario, pero es un error interno al que se llega desde la propia interfaz. Lo que la vista muestre en esas fechas depende de una decisión pendiente del equipo (ADR-14-03).
 
 #### Notas:
->
+> Las fechas extremas son válidas y AC3 permite consultar días sin límite: el caso solo exige que no haya error interno, porque qué día muestran no está decidido.
 
 ### [AC3-004]
 > **Firma Implementación:** `test_ac3_004_consulta_de_un_dia_pasado`
@@ -478,7 +496,7 @@
     - ===================
 
 #### Notas:
->
+> La aprobación va en Ejecución porque es lo que hace aparecer la reserva: lo que cambie `resolver` (US-07) entra en la salud de este caso.
 
 ### [AC5-001]
 > **Firma Implementación:** `test_ac5_001_reserva_cancelada`
@@ -537,28 +555,31 @@
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Reloj del servidor fijado en la primera fecha pedible a las 07:00, antes de su primer bloque.
     - Cuenta de apoyo con sesión iniciada, administrador y solicitante del área `"Decanatura"`.
-    - Reserva aprobada de Rosa en la primera fecha pedible a las 08:10.
+    - Reserva confirmada de Rosa ese día a las 08:10.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Bloquear la sala todo ese día por mantención, con las reservas afectadas confirmadas.
+    - Avanzar el reloj a las 10:00 de ese día, cuando el bloque de las 08:10 ya terminó.
     - Realizar `GET` a `/apoyo/?fecha=<primera fecha pedible>`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - La reserva queda cancelada.
-    - Su bloque ya no se espera: o no aparece, o aparece marcado como cancelado y sin check-out.
+    - Su bloque aparece una sola vez, tachado (clase `cancelada`), con el estado `"Cancelada"` y la nota `"Sala bloqueada"`, sin check-out aunque ya terminó.
     - La vista avisa `"La sala está bloqueada"`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el bloqueo, la reserva, los usuarios y el área de prueba.
+    - Restaurar el reloj.
     - ===================
 
 #### Notas:
->
+> AC5 decide la marca: la reserva cancelada por el bloqueo se muestra tachada. El bloqueo solo cancela las reservas que todavía no empiezan, por eso se pone antes del bloque y la vista se lee después de que termina. Bloquear va en Ejecución porque es lo que cancela la reserva: lo que cambie `agenda.bloquear` (US-17) entra en la salud de este caso.
 
 ### [AC5-004]
 > **Firma Implementación:** `test_ac5_004_bloque_cancelado_y_vuelto_a_aprobar`
@@ -574,7 +595,7 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - La de Rosa aparece `"Cancelada"` y la de Luis `"Aprobada"`, sin confundirse.
+    - Hay exactamente dos filas: la de Rosa aparece `"Cancelada"` y la de Luis `"Aprobada"`, sin confundirse.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -608,27 +629,29 @@
     - ===================
 
 #### Notas:
->
+> El detalle del check-out es una vista de US-15: se abre en Ejecución porque el caso pide que el registro se pueda consultar y el protocolo 4.3 no permite peticiones en Verificación.
 
 ### [AC6-002]
 > **Firma Implementación:** `test_ac6_002_bloque_terminado_sin_checkout`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer sin check-out.
+    - Reloj del servidor fijado hoy a las 10:00, cuando el bloque de las 08:10 ya terminó.
+    - Cuenta de apoyo con sesión iniciada y dos reservas confirmadas a las 08:10 sin check-out: una de ayer y otra de hoy.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Realizar `GET` a `/apoyo/?fecha=<ayer>`.
+    - Realizar `GET` a `/apoyo/?fecha=<ayer>` y a `/apoyo/` (hoy).
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - La fila ofrece `"Hacer check-out"` con el enlace a su formulario.
+    - Cada fila ofrece `"Hacer check-out"` con el enlace a su formulario, también la de hoy.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar la reserva, los usuarios y el área de prueba.
+    - Eliminar las reservas, los usuarios y el área de prueba.
+    - Restaurar el reloj.
     - ===================
 
 #### Notas:
@@ -639,26 +662,28 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada en la primera fecha pedible.
+    - Reloj del servidor fijado hoy a las 08:30, con el bloque de las 08:10 en curso.
+    - Cuenta de apoyo con sesión iniciada y dos reservas confirmadas a las 08:10: una en la primera fecha pedible y otra de hoy.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Realizar `GET` a `/apoyo/?fecha=<primera fecha pedible>`.
-    - Abrir directamente `/apoyo/checkout/<código>/`.
+    - Realizar `GET` a `/apoyo/?fecha=<primera fecha pedible>` y a `/apoyo/` (hoy).
+    - Abrir directamente `/apoyo/checkout/<código>/` de cada una.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - La fila no ofrece check-out (`"—"`).
-    - La dirección directa responde `404 Not Found`.
+    - Ninguna fila ofrece check-out (`"—"`), tampoco la de hoy.
+    - Las direcciones directas responden `404 Not Found`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar la reserva, los usuarios y el área de prueba.
+    - Eliminar las reservas, los usuarios y el área de prueba.
+    - Restaurar el reloj.
     - ===================
 
 #### Notas:
->
+> La dirección directa del check-out es una vista de US-15 y aplica la misma regla de bloque terminado.
 
 ### [AC6-004]
 > **Firma Implementación:** `test_ac6_004_estado_compartido_entre_el_personal`
@@ -666,10 +691,10 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Dos cuentas de apoyo con sesión iniciada y una reserva confirmada de ayer.
+    - La primera cuenta ya registró el check-out del bloque.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - La primera cuenta registra el check-out del bloque.
     - La segunda realiza `GET` a `/apoyo/?fecha=<ayer>`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
