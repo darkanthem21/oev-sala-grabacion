@@ -1,6 +1,7 @@
 """US-07: Panel de validación de solicitudes."""
 
-from datetime import timedelta
+from datetime import datetime, time, timedelta
+from unittest import mock
 
 import pytest
 from django.core import mail
@@ -8,10 +9,9 @@ from django.utils import timezone
 
 from personas.models import Rol
 from solicitudes.models import Solicitud
-from solicitudes.services import recordar_confirmaciones
 from utiles_pruebas import (
-    bloque, cerrar, cliente, crear_area, crear_usuario, datos_json, dom, eliminar, enviar_solicitud,
-    fecha_base, solicitud_directa, url,
+    bloque, cerrar, cliente, crear_area, crear_usuario, datos_json, dom, eliminar, fecha_base, post_datos,
+    post_horario, solicitud_directa, url,
 )
 
 pytestmark = [pytest.mark.django_db, pytest.mark.us07]
@@ -20,6 +20,19 @@ MOTIVO = "La sala está ocupada por otra actividad."
 FALTA_MOTIVO = "Escribe el motivo del rechazo (mínimo 10 caracteres)."
 YA_RESUELTA = "Esta solicitud ya fue resuelta o retirada. Recarga la página para ver lo último."
 EstadoV = Solicitud.EstadoValidacion
+FALTA_MOTIVO_OTRAS = ("Escribe el motivo del rechazo de las otras solicitudes (mínimo 10 caracteres). "
+                      "Si no las ves, recarga la página.")
+
+
+def _recordar(url_base):
+    """Corre la tarea programada. Se importa aquí, no en el módulo: la tarea llega con US-03."""
+    from solicitudes.services import recordar_confirmaciones
+    return recordar_confirmaciones(url_base)
+
+
+def _reloj_en(fecha, hora=time(10, 0)):
+    """Fija la hora del servidor en `fecha` a `hora`."""
+    return mock.patch("django.utils.timezone.now", return_value=timezone.make_aware(datetime.combine(fecha, hora)))
 
 
 def _validador(correo="validador@uach.cl", nombre="Vera"):
@@ -99,14 +112,20 @@ def test_ac1_002_solo_solicitudes_pendientes(fases):
 
     try:
         with fases.ejecucion():
-            # Realizar `GET` a `/validador/` y leer las solicitudes por resolver.
-            ids = [s["id"] for s in _panel(client)["solicitudes"]]
+            # Realizar `GET` a `/validador/` y leer las solicitudes por resolver y las reservadas del calendario.
+            datos = _panel(client)
+            ids = [s["id"] for s in datos["solicitudes"]]
 
         with fases.verificacion():
             # Solo aparece la solicitud pendiente.
             assert ids == [pendiente.pk]
-            # Ni la aceptada, ni la rechazada, ni la retirada están por resolver.
-            assert not set(s.pk for s in otras) & set(ids)
+            # La aceptada figura entre las reservadas, ocupando su bloque; la rechazada y la retirada no figuran en ninguna parte.
+            aceptada, rechazada, retirada = otras
+            reservadas = {r["id"]: r for r in datos["reservadas"]}
+            assert aceptada.pk in reservadas
+            assert reservadas[aceptada.pk]["fecha"] == fecha.isoformat()
+            assert reservadas[aceptada.pk]["bloques"] == [bloque(fecha, "09:40").pk]
+            assert rechazada.pk not in reservadas and retirada.pk not in reservadas
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -167,18 +186,20 @@ def test_ac1_004_acceso_restringido(fases):
 
     try:
         with fases.ejecucion():
-            # Realizar `GET` a `/validador/` con cada cliente y a `/configuracion/validacion/` como administrador.
+            # Realizar `GET` a `/validador/` y a `/solicitar/validacion/` con cada cliente, y a `/configuracion/validacion/` como administrador.
             panel = {k: c.get(url("panel_validador")) for k, c in clientes.items()}
+            otra_ruta = {k: c.get("/solicitar/validacion/") for k, c in clientes.items()}
             pestana = clientes["admin"].get(url("panel_validacion"))
 
         with fases.verificacion():
-            # El validador abre el panel (`200 OK`) y el administrador abre su pestaña Validación (`200 OK`).
-            assert panel["validador"].status_code == 200
+            # El validador abre el panel por las dos rutas (`200 OK`) y el administrador abre su pestaña Validación (`200 OK`).
+            assert panel["validador"].status_code == 200 and otra_ruta["validador"].status_code == 200
             assert pestana.status_code == 200
-            # El solicitante, el personal de apoyo y el cliente sin sesión son redirigidos con `302` a `/validacion/entrar/`.
-            for nombre in ("solicitante", "apoyo", "anónimo"):
-                assert panel[nombre].status_code == 302, nombre
-                assert panel[nombre]["Location"].startswith("/validacion/entrar/"), nombre
+            # En las dos rutas, el solicitante, el personal de apoyo, el cliente sin sesión y el administrador, que no tiene el rol de validador, son redirigidos con `302` a `/validacion/entrar/`.
+            for nombre in ("solicitante", "apoyo", "anónimo", "admin"):
+                for respuesta in (panel[nombre], otra_ruta[nombre]):
+                    assert respuesta.status_code == 302, nombre
+                    assert respuesta["Location"].startswith("/validacion/entrar/"), nombre
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies de los clientes HTTP.
@@ -222,6 +243,43 @@ def test_ac1_005_robustez_ante_caracteres_maliciosos(fases):
             eliminar(usuarios=[validador, solicitante], areas=[area])
 
 
+def test_ac1_006_panel_en_fin_de_semana(fases):
+    """[AC1-006] Panel en fin de semana con una pendiente de ese fin de semana."""
+    with fases.setup():
+        # Área activa `"Decanatura"` y una solicitud pendiente por el bloque de las 08:10 de la primera fecha pedible, cambiada con `update()` al sábado de esa semana, como queda al editarla desde la administración de Django.
+        area = crear_area("Decanatura")
+        solicitante = crear_usuario("rosa@uach.cl", areas=[area])
+        fecha = fecha_base()
+        sabado = fecha + timedelta(days=5 - fecha.weekday())
+        solicitud = solicitud_directa(solicitante, area, fecha, [bloque(fecha, "08:10")])
+        Solicitud.objects.filter(pk=solicitud.pk).update(fecha=sabado)
+        # Reloj fijado en ese sábado a las 10:00.
+        reloj = _reloj_en(sabado)
+        reloj.start()
+        # Validador con sesión iniciada; su cliente HTTP entrega un error interno como respuesta `500`.
+        validador = _validador()
+        client = cliente(validador)
+        client.raise_request_exception = False
+
+    try:
+        with fases.ejecucion():
+            # Realizar `GET` a `/validador/`.
+            respuesta = client.get(url("panel_validador"))
+
+        with fases.verificacion():
+            # El panel abre (`200 OK`).
+            assert respuesta.status_code == 200, (
+                f"El panel responde {respuesta.status_code} en fin de semana con una pendiente de ese día")
+    finally:
+        with fases.teardown():
+            # Restaurar el reloj.
+            reloj.stop()
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            cerrar(client)
+            # Eliminar la solicitud, los usuarios y el área de prueba.
+            eliminar(usuarios=[validador, solicitante], areas=[area])
+
+
 # ---------------------------------------------------------------------------
 # AC2 — Solicitudes en competencia mostradas juntas
 # ---------------------------------------------------------------------------
@@ -241,15 +299,15 @@ def test_ac2_001_competencia_por_el_mismo_bloque(fases):
 
     try:
         with fases.ejecucion():
-            # Realizar `GET` a `/validador/` y agrupar las pendientes por fecha y bloque.
+            # Realizar `GET` a `/validador/` y leer las pendientes.
             datos = _panel(client)
+
+        with fases.verificacion():
+            # Agrupadas por fecha y bloque, las tres quedan en el mismo grupo.
             grupos = {}
             for s in datos["solicitudes"]:
                 for b in s["bloques"]:
                     grupos.setdefault((s["fecha"], b["bloque"]), []).append(s)
-
-        with fases.verificacion():
-            # Las tres quedan en el mismo grupo de fecha y bloque.
             grupo = grupos[(fecha.isoformat(), pedido.pk)]
             assert sorted(s["id"] for s in grupo) == sorted(s.pk for s in solicitudes)
             # Cada una lleva su solicitante y su motivo para compararlas.
@@ -284,9 +342,10 @@ def test_ac2_002_mismo_bloque_en_fechas_distintas(fases):
             claves = {s["id"]: (s["fecha"], s["bloques"][0]["bloque"]) for s in datos["solicitudes"]}
 
         with fases.verificacion():
-            # Piden el mismo bloque, pero en fechas distintas, así que no forman un mismo grupo.
+            # Piden el mismo bloque, una en la primera fecha pedible y otra una semana después, así que no forman un mismo grupo.
             assert claves[a.pk][1] == claves[b.pk][1]
-            assert claves[a.pk] != claves[b.pk]
+            assert claves[a.pk][0] == fecha.isoformat()
+            assert claves[b.pk][0] == (fecha + timedelta(weeks=1)).isoformat()
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -347,15 +406,16 @@ def test_ac2_004_orden_por_prioridad_del_area(fases):
 
     try:
         with fases.ejecucion():
-            # Realizar `GET` a `/validador/` y ordenar el grupo por la prioridad de su área.
+            # Realizar `GET` a `/validador/` y leer las pendientes y las áreas.
             datos = _panel(client)
-            prioridad = {a["id"]: a["prioridad"] for a in datos["areas"]}
-            grupo = sorted((s for s in datos["solicitudes"] if s["id"] in (de_baja.pk, de_alta.pk)),
-                           key=lambda s: prioridad[s["area"]])
 
         with fases.verificacion():
-            # Cada solicitud trae su área y la prioridad de esa área.
+            # Cada solicitud trae su área, la prioridad de esa área y la hora de envío (`enviada`), que desempata.
+            prioridad = {a["id"]: a["prioridad"] for a in datos["areas"]}
             assert prioridad[alta.pk] == 1 and prioridad[baja.pk] == 5
+            grupo = sorted((s for s in datos["solicitudes"] if s["id"] in (de_baja.pk, de_alta.pk)),
+                           key=lambda s: prioridad[s["area"]])
+            assert all(s.get("enviada") for s in grupo)
             # Ordenadas por prioridad, la de `"Decanatura"` queda primero aunque se envió después.
             assert [s["id"] for s in grupo] == [de_alta.pk, de_baja.pk]
     finally:
@@ -373,26 +433,29 @@ def test_ac2_005_solicitud_sin_competencia(fases):
         validador = _validador()
         client = cliente(validador)
         area = crear_area("Decanatura")
-        # Una sola solicitud pendiente para el bloque de las 08:10 de la primera fecha pedible.
+        # Una sola solicitud pendiente para el bloque de las 08:10 de la primera fecha pedible, y otra para el bloque de las 09:40 del mismo día.
         solicitante = crear_usuario("rosa@uach.cl", areas=[area])
         fecha = fecha_base()
-        sola = solicitud_directa(solicitante, area, fecha, [bloque(fecha, "08:10")])
+        pedido = bloque(fecha, "08:10")
+        sola = solicitud_directa(solicitante, area, fecha, [pedido])
+        otra = solicitud_directa(solicitante, area, fecha, [bloque(fecha, "09:40")])
 
     try:
         with fases.ejecucion():
-            # Realizar `GET` a `/validador/` y contar las pendientes de esa fecha y bloque.
+            # Realizar `GET` a `/validador/` y leer las pendientes.
             datos = _panel(client)
-            mismas = [s for s in datos["solicitudes"] if s["fecha"] == fecha.isoformat()
-                      and any(b["bloque"] == bloque(fecha, "08:10").pk for b in s["bloques"])]
 
         with fases.verificacion():
-            # Es la única de su fecha y bloque: no forma grupo con otras.
+            # Es la única de su fecha y bloque: no forma grupo con otras, aunque la del bloque de las 09:40 también está en el panel.
+            mismas = [s for s in datos["solicitudes"] if s["fecha"] == fecha.isoformat()
+                      and any(b["bloque"] == pedido.pk for b in s["bloques"])]
             assert [s["id"] for s in mismas] == [sola.pk]
+            assert _de(datos, otra) is not None
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
-            # Eliminar la solicitud, los usuarios y el área de prueba.
+            # Eliminar las solicitudes, los usuarios y el área de prueba.
             eliminar(usuarios=[validador, solicitante], areas=[area])
 
 
@@ -415,8 +478,10 @@ def test_ac3_001_aprobacion_en_competencia(fases):
         # Validador con sesión iniciada.
         validador = _validador()
         client = cliente(validador)
-        # Dos solicitudes pendientes, A y B, por el bloque de las 08:10 de la primera fecha pedible.
-        area, personas, (a, b) = _competencia()
+        # Dos solicitudes pendientes en la primera fecha pedible: A por el bloque de las 08:10, y B por los de las 08:10 y 11:10.
+        area, personas, (a,) = _competencia(("uno",))
+        personas.append(crear_usuario("dos@uach.cl", areas=[area], nombre="Dos"))
+        b = solicitud_directa(personas[1], area, a.fecha, [bloque(a.fecha, "08:10"), bloque(a.fecha, "11:10")])
         # Dos solicitudes que no compiten con A: C por el bloque de las 09:40 de esa fecha y D por el de las 08:10 una semana después.
         tres = crear_usuario("tres@uach.cl", areas=[area])
         cuatro = crear_usuario("cuatro@uach.cl", areas=[area])
@@ -427,15 +492,16 @@ def test_ac3_001_aprobacion_en_competencia(fases):
         with fases.ejecucion():
             # Aprobar A con el motivo `"La sala está ocupada por otra actividad."` para la otra.
             respuesta = _resolver(client, a, "aprobar", MOTIVO)
-            for solicitud in (a, b, c, d):
-                solicitud.refresh_from_db()
 
         with fases.verificacion():
             # La respuesta retorna `200 OK` con `{"ok": true}`.
             assert respuesta.status_code == 200 and respuesta.json() == {"ok": True}
-            # A queda aceptada y B rechazada con ese motivo.
+            # A queda aceptada y B rechazada entera con ese motivo, con sus dos bloques, aunque nadie más pedía el de las 11:10.
+            for solicitud in (a, b, c, d):
+                solicitud.refresh_from_db()
             assert a.estado_validacion == EstadoV.ACEPTADA
             assert b.estado_validacion == EstadoV.RECHAZADA and b.motivo_resolucion == MOTIVO
+            assert b.solicitudes_bloques.count() == 2, "B no se rechazó entera"
             # C y D siguen pendientes: aprobar A no toca las que no comparten su bloque y su fecha.
             assert c.estado_validacion == EstadoV.PENDIENTE, "Aprobar A rechazó una solicitud de otro bloque del mismo día"
             assert d.estado_validacion == EstadoV.PENDIENTE, "Aprobar A rechazó una solicitud del mismo bloque en otra fecha"
@@ -465,13 +531,13 @@ def test_ac3_002_segunda_aprobacion_del_mismo_bloque(fases):
         with fases.ejecucion():
             # Intentar aprobar B.
             respuesta = _resolver(client, b, "aprobar")
-            b.refresh_from_db()
 
         with fases.verificacion():
             # La respuesta retorna `400 Bad Request` con `"Uno de sus bloques ya está aprobado para otra solicitud ese día."`.
             assert respuesta.status_code == 400
             assert respuesta.json()["error"] == "Uno de sus bloques ya está aprobado para otra solicitud ese día."
             # B sigue pendiente.
+            b.refresh_from_db()
             assert b.estado_validacion == EstadoV.PENDIENTE
     finally:
         with fases.teardown():
@@ -496,7 +562,6 @@ def test_ac3_003_aprobaciones_simultaneas(fases):
             primera = _resolver(c1, a, "aprobar", MOTIVO)
             # El segundo, con la pantalla de antes, aprueba B.
             segunda = _resolver(c2, b, "aprobar", MOTIVO)
-            aceptadas = list(Solicitud.objects.filter(pk__in=[a.pk, b.pk], estado_validacion=EstadoV.ACEPTADA))
 
         with fases.verificacion():
             # La primera aprobación responde `200 OK`.
@@ -504,6 +569,7 @@ def test_ac3_003_aprobaciones_simultaneas(fases):
             # La segunda responde `400 Bad Request` con `"Esta solicitud ya fue resuelta o retirada. Recarga la página para ver lo último."`.
             assert segunda.status_code == 400 and segunda.json()["error"] == YA_RESUELTA
             # Solo A queda aceptada.
+            aceptadas = list(Solicitud.objects.filter(pk__in=[a.pk, b.pk], estado_validacion=EstadoV.ACEPTADA))
             assert aceptadas == [a]
     finally:
         with fases.teardown():
@@ -520,32 +586,35 @@ def test_ac3_004_solicitud_ya_resuelta_o_retirada(fases):
         validador = _validador()
         client = cliente(validador)
         area = crear_area("Decanatura")
-        # Una solicitud ya rechazada y otra retirada por el solicitante.
+        # Una solicitud ya rechazada desde el panel por otro validador y otra retirada por el solicitante.
         solicitante = crear_usuario("rosa@uach.cl", areas=[area])
         fecha = fecha_base()
-        rechazada = solicitud_directa(solicitante, area, fecha, [bloque(fecha, "08:10")], estado=EstadoV.RECHAZADA)
+        rechazada = solicitud_directa(solicitante, area, fecha, [bloque(fecha, "08:10")])
+        otro = _validador("otro@uach.cl", "Otro")
+        cliente_otro = cliente(otro)
+        _resolver(cliente_otro, rechazada, "rechazar", MOTIVO)
         retirada = solicitud_directa(solicitante, area, fecha, [bloque(fecha, "09:40")], estado=EstadoV.RETIRADA)
 
     try:
         with fases.ejecucion():
             # Intentar aprobar ambas.
             respuestas = [_resolver(client, s, "aprobar") for s in (rechazada, retirada)]
-            rechazada.refresh_from_db()
-            retirada.refresh_from_db()
 
         with fases.verificacion():
             # Ambas responden `400 Bad Request` con `"Esta solicitud ya fue resuelta o retirada. Recarga la página para ver lo último."`.
             for respuesta in respuestas:
                 assert respuesta.status_code == 400 and respuesta.json()["error"] == YA_RESUELTA
             # Ninguna cambia de estado.
-            assert rechazada.estado_validacion == EstadoV.RECHAZADA
+            rechazada.refresh_from_db()
+            retirada.refresh_from_db()
+            assert rechazada.estado_validacion == EstadoV.RECHAZADA and rechazada.resuelta_por == otro
             assert retirada.estado_validacion == EstadoV.RETIRADA
     finally:
         with fases.teardown():
-            # Cerrar sesión y limpiar cookies del cliente HTTP.
-            cerrar(client)
+            # Cerrar sesión y limpiar cookies de ambos clientes HTTP.
+            cerrar(client, cliente_otro)
             # Eliminar las solicitudes, los usuarios y el área de prueba.
-            eliminar(usuarios=[validador, solicitante], areas=[area])
+            eliminar(usuarios=[validador, otro, solicitante], areas=[area])
 
 
 def test_ac3_005_bloque_liberado_por_una_cancelacion(fases):
@@ -563,11 +632,11 @@ def test_ac3_005_bloque_liberado_por_una_cancelacion(fases):
         with fases.ejecucion():
             # Aprobar B.
             respuesta = _resolver(client, b, "aprobar")
-            b.refresh_from_db()
 
         with fases.verificacion():
             # La respuesta retorna `200 OK` y B queda aceptada para el mismo bloque y fecha.
             assert respuesta.status_code == 200
+            b.refresh_from_db()
             assert b.estado_validacion == EstadoV.ACEPTADA
     finally:
         with fases.teardown():
@@ -593,12 +662,12 @@ def test_ac4_001_rechazo_con_motivo(fases):
         with fases.ejecucion():
             # Rechazar la solicitud con el motivo `"La sala está ocupada por otra actividad."`.
             respuesta = _resolver(client, solicitud, "rechazar", MOTIVO)
-            solicitud.refresh_from_db()
 
         with fases.verificacion():
             # La respuesta retorna `200 OK`.
             assert respuesta.status_code == 200
             # La solicitud queda rechazada con ese motivo.
+            solicitud.refresh_from_db()
             assert solicitud.estado_validacion == EstadoV.RECHAZADA
             assert solicitud.motivo_resolucion == MOTIVO
     finally:
@@ -612,28 +681,34 @@ def test_ac4_001_rechazo_con_motivo(fases):
 def test_ac4_002_rechazo_sin_motivo_suficiente(fases):
     """[AC4-002] Rechazo sin motivo o con un motivo insuficiente."""
     with fases.setup():
-        # Validador con sesión iniciada y una solicitud pendiente por el bloque de las 08:10.
+        # Validador con sesión iniciada y dos solicitudes pendientes por el bloque de las 08:10.
         validador = _validador()
         client = cliente(validador)
-        area, personas, (solicitud,) = _competencia(("uno",))
+        area, personas, (solicitud, segunda) = _competencia()
 
     try:
         with fases.ejecucion():
-            # Rechazar sin motivo, con solo espacios y con `"Ocupada"` (7 caracteres).
-            respuestas = [_resolver(client, solicitud, "rechazar", m) for m in ("", "          ", "Ocupada")]
-            solicitud.refresh_from_db()
+            # Rechazar la primera sin motivo, con solo espacios, con `"Ocupada"` (7 caracteres) y con `"Sala llen"` (9 caracteres).
+            respuestas = [_resolver(client, solicitud, "rechazar", m) for m in ("", "          ", "Ocupada", "Sala llen")]
+            # Rechazar la segunda con `"Sala llena"` (10 caracteres).
+            diez = _resolver(client, segunda, "rechazar", "Sala llena")
 
         with fases.verificacion():
             # Cada intento responde `400 Bad Request` con `"Escribe el motivo del rechazo (mínimo 10 caracteres)."`.
             for respuesta in respuestas:
                 assert respuesta.status_code == 400 and respuesta.json()["error"] == FALTA_MOTIVO
-            # La solicitud sigue pendiente y sin motivo.
+            # La primera sigue pendiente y sin motivo.
+            solicitud.refresh_from_db()
             assert solicitud.estado_validacion == EstadoV.PENDIENTE and not solicitud.motivo_resolucion
+            # La segunda responde `200 OK` y queda rechazada con `"Sala llena"`.
+            segunda.refresh_from_db()
+            assert diez.status_code == 200
+            assert segunda.estado_validacion == EstadoV.RECHAZADA and segunda.motivo_resolucion == "Sala llena"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
-            # Eliminar la solicitud, los usuarios y el área de prueba.
+            # Eliminar las solicitudes, los usuarios y el área de prueba.
             eliminar(usuarios=[validador, *personas], areas=[area])
 
 
@@ -692,12 +767,12 @@ def test_ac4_004_motivo_solo_al_solicitante_correspondiente(fases, django_captur
                 _resolver(client, rechazada, "rechazar", MOTIVO)
             # Leer el historial de `dos@uach.cl`.
             historial_dos = cliente_dos.get(url("mis_solicitudes")).content.decode("utf-8")
-            otra.refresh_from_db()
 
         with fases.verificacion():
             # El único correo es para `uno@uach.cl`.
             assert [m.to for m in mail.outbox] == [["uno@uach.cl"]]
             # La solicitud de `dos@uach.cl` sigue pendiente, sin motivo, y su historial no muestra el motivo.
+            otra.refresh_from_db()
             assert otra.estado_validacion == EstadoV.PENDIENTE and not otra.motivo_resolucion
             assert MOTIVO not in historial_dos
     finally:
@@ -728,12 +803,13 @@ def test_ac4_005_motivo_al_aprobar_otra(fases, django_capture_on_commit_callback
             correos = {m.to[0]: m.body for m in mail.outbox}
 
         with fases.verificacion():
-            # Sin motivo responde `400 Bad Request` y no resuelve nada.
+            # Sin motivo responde `400 Bad Request` con `"Escribe el motivo del rechazo de las otras solicitudes (mínimo 10 caracteres). Si no las ves, recarga la página."`.
             assert sin_motivo.status_code == 400
-            assert sin_motivo.json()["error"].startswith("Escribe el motivo del rechazo de las otras solicitudes")
+            assert sin_motivo.json()["error"] == FALTA_MOTIVO_OTRAS
             # Con motivo responde `200 OK`.
             assert con_motivo.status_code == 200
-            # A B y a C les llega un correo con `"Motivo: La sala está ocupada por otra actividad."`.
+            # Salen exactamente tres correos, uno a cada solicitante; a B y a C les llega con `"Motivo: La sala está ocupada por otra actividad."`.
+            assert sorted(m.to[0] for m in mail.outbox) == ["dos@uach.cl", "tres@uach.cl", "uno@uach.cl"]
             for correo in ("dos@uach.cl", "tres@uach.cl"):
                 assert f"Motivo: {MOTIVO}" in correos[correo]
             # Al de A le llega la aprobación, sin motivo.
@@ -768,11 +844,11 @@ def test_ac5_001_registro_de_validador_hora_y_motivo(fases):
             # Aprobar la primera y rechazar la segunda con el motivo `"La sala está ocupada por otra actividad."`.
             _resolver(client, aprobada, "aprobar")
             _resolver(client, rechazada, "rechazar", MOTIVO)
-            aprobada.refresh_from_db()
-            rechazada.refresh_from_db()
 
         with fases.verificacion():
             # Ambas registran al validador y la hora de la resolución.
+            aprobada.refresh_from_db()
+            rechazada.refresh_from_db()
             for s in (aprobada, rechazada):
                 assert s.resuelta_por == validador
                 assert antes <= s.resuelta_en <= timezone.now()
@@ -798,11 +874,11 @@ def test_ac5_002_registro_de_rechazos_por_competencia(fases):
         with fases.ejecucion():
             # Aprobar A con el motivo `"La sala está ocupada por otra actividad."` para B.
             _resolver(client, a, "aprobar", MOTIVO)
-            a.refresh_from_db()
-            b.refresh_from_db()
 
         with fases.verificacion():
             # B registra al mismo validador y la misma hora que A.
+            a.refresh_from_db()
+            b.refresh_from_db()
             assert b.resuelta_por == a.resuelta_por == validador
             assert b.resuelta_en == a.resuelta_en
             # B registra que el bloque se asignó a A.
@@ -827,11 +903,11 @@ def test_ac5_003_resolucion_de_un_administrador(fases):
         with fases.ejecucion():
             # Aprobar la solicitud desde el panel como administrador.
             respuesta = _resolver(client, solicitud, "aprobar")
-            solicitud.refresh_from_db()
 
         with fases.verificacion():
             # La respuesta retorna `200 OK` y la resolución queda a nombre del administrador.
             assert respuesta.status_code == 200
+            solicitud.refresh_from_db()
             assert solicitud.resuelta_por == admin
     finally:
         with fases.teardown():
@@ -860,7 +936,6 @@ def test_ac5_004_inmutabilidad_de_la_resolucion(fases):
             editar = cliente_soporte.post(f"/admin/solicitudes/solicitud/{solicitud.pk}/change/",
                                           {"motivo_resolucion": "Otro motivo"})
             borrar = cliente_soporte.post(f"/admin/solicitudes/solicitud/{solicitud.pk}/delete/", {"post": "yes"})
-            solicitud.refresh_from_db()
 
         with fases.verificacion():
             # El panel responde `400 Bad Request` con `"Esta solicitud ya fue resuelta o retirada. Recarga la página para ver lo último."`.
@@ -868,6 +943,8 @@ def test_ac5_004_inmutabilidad_de_la_resolucion(fases):
             # La administración de Django responde `403 Forbidden` al cambio y al borrado.
             assert editar.status_code == 403 and borrar.status_code == 403
             # La resolución sigue intacta.
+            assert Solicitud.objects.filter(pk=solicitud.pk).exists(), "La solicitud resuelta se borró desde la administración"
+            solicitud.refresh_from_db()
             assert solicitud.estado_validacion == EstadoV.RECHAZADA and solicitud.motivo_resolucion == MOTIVO
     finally:
         with fases.teardown():
@@ -891,10 +968,10 @@ def test_ac5_005_datos_de_resolucion_no_falsificables(fases):
         with fases.ejecucion():
             # Aprobar enviando además `resuelta_por=<otra cuenta>` y `resuelta_en=2020-01-01T00:00`.
             _resolver(client, solicitud, "aprobar", resuelta_por=otro.pk, resuelta_en="2020-01-01T00:00")
-            solicitud.refresh_from_db()
 
         with fases.verificacion():
             # La resolución queda a nombre del validador de la sesión.
+            solicitud.refresh_from_db()
             assert solicitud.resuelta_por == validador
             # Con la hora del servidor, no la enviada.
             assert antes <= solicitud.resuelta_en <= timezone.now()
@@ -918,7 +995,6 @@ def test_ac5_006_consulta_del_registro(fases):
         with fases.ejecucion():
             # Rechazar la solicitud con el motivo `"La sala está ocupada por otra actividad."`.
             _resolver(client, solicitud, "rechazar", MOTIVO)
-            solicitud.refresh_from_db()
             # Realizar `GET` a `/validacion/historial/` y leer la fila de la solicitud.
             raiz = dom(client.get(url("historial_validacion")))
             fila = next(tr for tr in raiz.primero("tbody").buscar("tr") if f"#{solicitud.pk}" in tr.texto)
@@ -930,6 +1006,7 @@ def test_ac5_006_consulta_del_registro(fases):
             assert celdas["Motivo"] == MOTIVO
             assert celdas["Validador"] == "Vera Valida"
             # Y la fecha y hora de la resolución.
+            solicitud.refresh_from_db()
             assert celdas["Resuelta"] == timezone.localtime(solicitud.resuelta_en).strftime("%d/%m/%Y %H:%M")
     finally:
         with fases.teardown():
@@ -951,17 +1028,21 @@ def test_ac6_001_solicitud_nueva_sin_aprobacion_automatica(fases):
         solicitante = crear_usuario("rosa@uach.cl", areas=[area])
         client = cliente(solicitante)
         fecha = fecha_base()
+        # Asistente con el bloque de las 08:10 de la primera fecha pedible y los datos de la actividad ya enviados (pasos 1 y 2).
+        client.get(url("solicitar"))
+        post_horario(client, fecha, [bloque(fecha, "08:10")])
+        post_datos(client)
 
     try:
         with fases.ejecucion():
-            # Enviar una solicitud completa del bloque de las 08:10 de la primera fecha pedible.
-            envio = enviar_solicitud(client, fecha, [bloque(fecha, "08:10")])
-            solicitud = Solicitud.objects.get(solicitante=solicitante)
+            # Enviar el paso 3 con los términos aceptados.
+            envio = client.post(url("solicitar", paso=3), {"paso": "3", "acepta_terminos": "1"})
 
         with fases.verificacion():
             # El envío redirige con `302` a la confirmación.
             assert envio.status_code == 302
             # La solicitud queda pendiente, sin validador ni hora de resolución.
+            solicitud = Solicitud.objects.get(solicitante=solicitante)
             assert solicitud.estado_validacion == EstadoV.PENDIENTE
             assert solicitud.resuelta_por is None and solicitud.resuelta_en is None
     finally:
@@ -994,12 +1075,12 @@ def test_ac6_002_aprobacion_forzada_desde_el_envio(fases):
             envio = client.post(url("solicitar", paso=3), {"paso": "3", "acepta_terminos": "1",
                                                            "estado_validacion": "ACEPTADA",
                                                            "estado_confirmacion": "CONFIRMADA"})
-            solicitud = Solicitud.objects.get(solicitante=solicitante)
 
         with fases.verificacion():
             # El envío se registra (`302`).
             assert envio.status_code == 302
             # La solicitud queda pendiente y sin confirmación habilitada.
+            solicitud = Solicitud.objects.get(solicitante=solicitante)
             assert solicitud.estado_validacion == EstadoV.PENDIENTE
             assert solicitud.estado_confirmacion == Solicitud.EstadoConfirmacion.NO_HABILITADA
     finally:
@@ -1013,27 +1094,31 @@ def test_ac6_002_aprobacion_forzada_desde_el_envio(fases):
 def test_ac6_003_solicitud_sin_resolver_al_llegar_su_fecha(fases):
     """[AC6-003] Solicitud sin resolver al llegar su fecha."""
     with fases.setup():
-        # Validador con sesión iniciada y una solicitud pendiente cuya fecha ya pasó (ayer).
+        # Validador con sesión iniciada y una solicitud pendiente para la primera fecha pedible.
         validador = _validador()
         client = cliente(validador)
         area, personas, (solicitud,) = _competencia(("uno",))
-        Solicitud.objects.filter(pk=solicitud.pk).update(fecha=timezone.localdate() - timedelta(days=1))
+        # Reloj fijado en esa fecha a las 10:00: la solicitud llega a su fecha sin que nadie la haya resuelto.
+        reloj = _reloj_en(solicitud.fecha)
+        reloj.start()
 
     try:
         with fases.ejecucion():
             # Correr la tarea de recordatorios y abrir el panel del validador.
-            recordar_confirmaciones("http://testserver")
+            _recordar("http://testserver")
             datos = _panel(client)
-            solicitud.refresh_from_db()
 
         with fases.verificacion():
             # La solicitud no pasa a aprobada: queda rechazada, sin validador y con un motivo automático.
+            solicitud.refresh_from_db()
             assert solicitud.estado_validacion == EstadoV.RECHAZADA, "La solicitud vencida sigue pendiente"
             assert solicitud.resuelta_por is None and solicitud.motivo_resolucion.strip()
             # La solicitud ya no aparece en el panel del validador.
-            assert _de(datos, solicitud) is None
+            assert _de(datos, solicitud) is None, "La solicitud vencida sigue en la bandeja del validador"
     finally:
         with fases.teardown():
+            # Restaurar el reloj.
+            reloj.stop()
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
             # Eliminar la solicitud, los usuarios y el área de prueba.
@@ -1045,22 +1130,22 @@ def test_ac6_004_aprobacion_por_un_rol_no_autorizado(fases):
     with fases.setup():
         # Una solicitud pendiente de `uno@uach.cl` por el bloque de las 08:10.
         area, personas, (solicitud,) = _competencia(("uno",))
-        # El mismo solicitante y una cuenta de personal de apoyo, con sesión iniciada.
+        # El mismo solicitante y una cuenta de personal de apoyo, con sesión iniciada, y un cliente sin sesión.
         apoyo = crear_usuario("apoyo@uach.cl", roles=[Rol.APOYO])
-        clientes = [cliente(personas[0]), cliente(apoyo)]
+        clientes = [cliente(personas[0]), cliente(apoyo), cliente()]
 
     try:
         with fases.ejecucion():
             # Enviar la aprobación de la solicitud con cada cliente.
             respuestas = [_resolver(c, solicitud, "aprobar") for c in clientes]
-            solicitud.refresh_from_db()
 
         with fases.verificacion():
-            # Ambas peticiones redirigen con `302` a `/validacion/entrar/`.
+            # Las tres peticiones redirigen con `302` a `/validacion/entrar/`.
             for respuesta in respuestas:
                 assert respuesta.status_code == 302
                 assert respuesta["Location"].startswith("/validacion/entrar/")
             # La solicitud sigue pendiente.
+            solicitud.refresh_from_db()
             assert solicitud.estado_validacion == EstadoV.PENDIENTE
     finally:
         with fases.teardown():
@@ -1076,26 +1161,30 @@ def test_ac6_005_aviso_de_la_solicitud_vencida(fases):
     with fases.setup():
         # Dos solicitudes pendientes por el bloque de las 08:10, de `uno@uach.cl` y `dos@uach.cl`.
         area, personas, (vencida, vigente) = _competencia()
-        # La de `uno@uach.cl` con fecha de ayer; la de `dos@uach.cl` sigue en su fecha futura.
-        Solicitud.objects.filter(pk=vencida.pk).update(fecha=timezone.localdate() - timedelta(days=1))
+        # Reloj fijado en la fecha de la de `uno@uach.cl`, a las 10:00; la de `dos@uach.cl` pasa a una semana después.
+        Solicitud.objects.filter(pk=vigente.pk).update(fecha=vigente.fecha + timedelta(weeks=1))
+        reloj = _reloj_en(vencida.fecha)
+        reloj.start()
         # Bandeja de correo vacía.
         mail.outbox.clear()
 
     try:
         with fases.ejecucion():
             # Correr la tarea de recordatorios.
-            recordar_confirmaciones("http://testserver")
-            vencida.refresh_from_db()
-            vigente.refresh_from_db()
+            _recordar("http://testserver")
 
         with fases.verificacion():
             # Sale un solo correo, dirigido a `uno@uach.cl`.
             assert [m.to for m in mail.outbox] == [["uno@uach.cl"]], "No se avisó la solicitud vencida"
             # El correo incluye el motivo automático guardado en la solicitud vencida.
+            vencida.refresh_from_db()
             assert vencida.motivo_resolucion.strip() and vencida.motivo_resolucion in mail.outbox[0].body
             # La solicitud de `dos@uach.cl` sigue pendiente.
+            vigente.refresh_from_db()
             assert vigente.estado_validacion == EstadoV.PENDIENTE
     finally:
         with fases.teardown():
+            # Restaurar el reloj.
+            reloj.stop()
             # Eliminar las solicitudes, los usuarios y el área de prueba.
             eliminar(usuarios=personas, areas=[area])

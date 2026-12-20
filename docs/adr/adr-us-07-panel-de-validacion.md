@@ -6,7 +6,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 | --- | --- |
 | Documento de casos | `docs/tests/us-07-panel-de-validacion.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-04 (marca de límites), ADR-G-06 (periodicidad de resolución), ADR-G-11 (prioridad), ADR-G-12 (concurrencia), ADR-G-13 (navegador) |
+| Decisiones generales que también la afectan | ADR-G-04 (marca de límites), ADR-G-06 (periodicidad de resolución), ADR-G-11 (prioridad), ADR-G-12 (concurrencia), ADR-G-13 (navegador), ADR-G-19 (registro de las resoluciones) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
@@ -64,9 +64,9 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 | Estado | Aceptado |
 | Tipo | Interpretación |
 | Criterios | US-07 AC6 ("Ninguna solicitud debe aprobarse sola") |
-| Casos afectados | US-07 AC6-003 |
+| Casos afectados | US-07 AC6-003, AC6-005 |
 
-**Contexto.** AC6-003 verifica que una solicitud pendiente cuya fecha ya pasó no se aprueba sola. Hoy queda pendiente indefinidamente y sigue en la bandeja del validador.
+**Contexto.** AC6-003 verifica que una solicitud pendiente cuya fecha ya pasó no se aprueba sola. Hoy queda pendiente indefinidamente. La de un día anterior ya sale del panel por el filtro de fecha; la que sigue en la bandeja es la del mismo día.
 
 **Opciones.**
 
