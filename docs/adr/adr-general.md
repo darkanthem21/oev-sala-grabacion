@@ -20,8 +20,8 @@ Tipos de decisión (campo **Tipo** de cada ADR):
 Cómo cerrar un ADR:
 
 1. Escribir la opción elegida en **Decisión**, con la fecha y quién decidió, y pasar el estado a **Aceptado**.
-2. Ajustar el criterio en el backlog y en el `.md` de la historia; ajustar los casos con el mismo texto en el `.md` y en el `.py` (protocolo QA, 5.2).
-3. Pasar el estado a **Aplicado** cuando el criterio, los casos y el código estén ajustados. Los casos tocados se miden en el ciclo QA siguiente (protocolo QA, 9.4).
+2. Ajustar el criterio en el backlog y en el `.md` de la historia; ajustar los casos con el mismo texto en el `.md` y en el `.py` (ciclo QA, qa-2, 5.4).
+3. Pasar el estado a **Aplicado** cuando el criterio, los casos y el código estén ajustados. Los casos tocados se miden en el ciclo QA siguiente (ciclo QA, qa-5, 4.3).
 
 > **Nota para quien mantenga estos archivos.** La herramienta QA recorre todos los `.md` del proyecto. Estos archivos no usan los encabezados de historia, criterios o casos de prueba, ni encabezados de caso con corchetes, ni la negrita de la firma de implementación, para que no los tome como documentos de historia. Los casos se nombran como `US-01 AC4-007`.
 
@@ -336,7 +336,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 | Criterios | US-01 AC7, US-02 AC8 |
 | Casos afectados | US-01 AC7-001 a AC7-008, US-02 AC8-001 a AC8-008 |
 
-**Contexto.** Estos casos se escribieron antes de que existan las pantallas: sus oráculos dicen "se rechaza" o "se acepta" sin el texto exacto del mensaje. El protocolo QA pide literales en las aserciones (5.3).
+**Contexto.** Estos casos se escribieron antes de que existan las pantallas: sus oráculos dicen "se rechaza" o "se acepta" sin el texto exacto del mensaje. El ciclo QA pide literales en las aserciones (qa-1, 8.4).
 
 **Opciones.**
 

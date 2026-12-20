@@ -28,7 +28,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 | Criterios | US-05 (numeración AC1, AC2, AC3, AC5 y AC6, sin AC4) |
 | Casos afectados | Ninguno |
 
-**Contexto.** La historia salta de AC3 a AC5. El protocolo QA conserva la numeración del backlog, así que el hueco se mantiene, pero no se sabe si AC4 se eliminó, se fusionó con otro o falta.
+**Contexto.** La historia salta de AC3 a AC5. El ciclo QA (qa-1, 5) conserva la numeración del backlog, así que el hueco se mantiene, pero no se sabe si AC4 se eliminó, se fusionó con otro o falta.
 
 **Opciones.** (a) AC4 se eliminó: anotarlo en la historia con la fecha; (b) se fusionó con otro criterio: anotar con cuál; (c) falta: recuperarlo del backlog y diseñar sus casos.
 

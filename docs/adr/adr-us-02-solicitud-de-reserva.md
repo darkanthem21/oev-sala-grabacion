@@ -28,7 +28,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-02
 | Criterios | US-02 (numeración de AC1 a AC10 sin AC2) |
 | Casos afectados | Ninguno |
 
-**Contexto.** La historia salta de AC1 a AC3. El protocolo QA conserva la numeración del backlog, así que el hueco se mantiene, pero no se sabe si AC2 se eliminó, se fusionó con otro o falta.
+**Contexto.** La historia salta de AC1 a AC3. El ciclo QA (qa-1, 5) conserva la numeración del backlog, así que el hueco se mantiene, pero no se sabe si AC2 se eliminó, se fusionó con otro o falta.
 
 **Opciones.** (a) AC2 se eliminó: anotarlo en la historia con la fecha; (b) se fusionó con otro criterio: anotar con cuál; (c) falta: recuperarlo del backlog y diseñar sus casos.
 

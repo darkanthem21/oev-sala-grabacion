@@ -63,7 +63,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 | Intentos fallidos | Tras 5 códigos incorrectos seguidos el código queda anulado (umbral de AC5, `intentos_maximos`) | AC7-008 |
 | Nombre del criterio | "Código de 6 dígitos de un solo uso" | — |
 
-**Por qué importa el límite de intentos.** El criterio no lo pide, pero sin él un código de 6 dígitos con 10 minutos de vigencia se puede adivinar probando combinaciones. Es un riesgo de seguridad del mismo flujo (protocolo QA, 3.3).
+**Por qué importa el límite de intentos.** El criterio no lo pide, pero sin él un código de 6 dígitos con 10 minutos de vigencia se puede adivinar probando combinaciones. Es un riesgo de seguridad del mismo flujo (ciclo QA, qa-1, 6.3).
 
 **Propuesta de QA.** Confirmar los cinco supuestos; para el límite de los 10 minutos, que a los 10:00 exactos ya no sirva. Agregar al criterio el límite de intentos.
 
@@ -107,7 +107,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 **Opciones.**
 
 1. **El ingreso debe funcionar sin JavaScript.** Se agrega a AC2 que la contraseña se envía por `POST` también sin JavaScript. AC2-004 queda como defecto de AC2.
-2. **El ingreso exige JavaScript.** AC2-004 deja de ser un defecto del criterio y queda como riesgo de seguridad del mismo flujo (protocolo QA, 3.3); se revisa su prioridad.
+2. **El ingreso exige JavaScript.** AC2-004 deja de ser un defecto del criterio y queda como riesgo de seguridad del mismo flujo (ciclo QA, qa-1, 6.3); se revisa su prioridad.
 
 **Propuesta de QA.** Opción 1: la corrección es agregar `method` y `action` al formulario, y protege la contraseña también cuando htmx falla por red o por la política de contenido, no solo sin JavaScript.
 

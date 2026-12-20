@@ -10,7 +10,7 @@ el registro del reporte y el acceso a las evidencias.
 | `views.py` | Editor administrativo, formulario del personal de apoyo y descarga de fotos |
 | `services.py` | Guardado del reporte con copia del listado original |
 | `permissions.py` | Acceso según el rol del usuario |
-| `tests/test_checkout_de_constancia.py` | Pruebas de US-15 (check-out de constancia), en el formato de `docs/tests/protocolo-qa.md` |
+| `tests/test_checkout_de_constancia.py` | Pruebas de US-15 (check-out de constancia), en el formato de `docs/tests/qa-1-escribir-casos-de-prueba.md` |
 
 Los recursos de la interfaz están agrupados siguiendo el descubrimiento de Django:
 
