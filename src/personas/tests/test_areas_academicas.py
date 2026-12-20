@@ -9,15 +9,17 @@ from agenda.models import Bloque, Bloqueo
 from personas.models import Area, CambioArea, Rol, Usuario
 from solicitudes.models import Solicitud
 from utiles_pruebas import (
-    avisos, bloque, celdas, cerrar, cliente, crear_area, crear_usuario, dom, eliminar, enviar_solicitud,
+    avisos, bloque, celdas, cerrar, cliente, crear_area, crear_usuario, dom, eliminar,
     elegir_area, fecha_base, ficha, filas_de_tabla, horarios_ofrecidos, post_datos, post_horario,
-    seleccionable, solicitud_directa, titulo, url, calendario,
+    jornada_semanal, post_confirmacion, seleccionable, solicitud_directa, titulo, url, calendario,
 )
 
 pytestmark = [pytest.mark.django_db, pytest.mark.us05]
 
 TITULO_PASO_1 = "Paso 1: Selecciona fecha y horario"
 SIN_AREA = "No puedes solicitar todavía"
+MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+         "noviembre", "diciembre"]
 
 
 def _admin(correo="admin@uach.cl", **extra):
@@ -40,6 +42,13 @@ def _post_area(client, accion, area=None, **datos):
 def _datos_cuenta(nombre, correo, roles, areas=(), apellido="Prueba"):
     return {"accion": "guardar", "first_name": nombre, "last_name": apellido, "email": correo,
             "roles": list(roles), "areas": [a.pk for a in areas]}
+
+
+def _recorrer_asistente(client, fecha, bloques, area):
+    """Recorre el asistente completo con `area` y devuelve la respuesta de cada paso, sin afirmar nada."""
+    eleccion = elegir_area(client, area)
+    client.get(url("solicitar"))
+    return [eleccion, post_horario(client, fecha, bloques), post_datos(client), post_confirmacion(client)]
 
 
 def _restringir(client, el_bloque, areas, fecha, **extra):
@@ -66,20 +75,19 @@ def test_ac1_001_creacion_de_un_area(fases):
         with fases.ejecucion():
             # Enviar `POST` a `/configuracion/areas/` con `accion=crear`, nombre `"Instituto de Informática"` y una nota.
             respuesta = _post_area(client, "crear", nombre="Instituto de Informática", nota="Graba en la tarde.")
-            # Leer el área creada y parsear el listado de áreas.
-            area = Area.objects.filter(nombre="Instituto de Informática").first()
-            fila = _fila_area(dom(respuesta), "Instituto de Informática")
 
         with fases.verificacion():
             # La respuesta final retorna `200 OK` con el aviso `"Creaste el área «Instituto de Informática»."`.
             assert respuesta.status_code == 200
             assert "Creaste el área «Instituto de Informática»." in avisos(dom(respuesta))
             # El área existe, está activa y conserva su nota.
+            area = Area.objects.filter(nombre="Instituto de Informática").first()
             assert area is not None and area.activa
             assert area.nota == "Graba en la tarde."
             # Tiene un identificador propio (clave primaria numérica).
             assert isinstance(area.pk, int) and area.pk > 0
             # El listado muestra la fila del área con estado `"Activa"`.
+            fila = _fila_area(dom(respuesta), "Instituto de Informática")
             assert fila is not None and fila[3] == "Activa"
     finally:
         with fases.teardown():
@@ -109,15 +117,15 @@ def test_ac1_002_edicion_del_nombre_de_un_area(fases):
             respuesta = _post_area(client, "editar", area, nombre="Educación Continua", nota="")
             # Realizar `GET` a `/solicitar/mis-solicitudes/` como el solicitante.
             historial = cliente_solicitante.get(url("mis_solicitudes")).content.decode("utf-8")
-            area.refresh_from_db()
-            solicitud.refresh_from_db()
 
         with fases.verificacion():
             # Se muestra el aviso `"Guardaste «Educación Continua»."`.
             assert "Guardaste «Educación Continua»." in avisos(dom(respuesta))
             # El área conserva su identificador y ahora se llama `"Educación Continua"`.
+            area.refresh_from_db()
             assert area.pk == identificador and area.nombre == "Educación Continua"
             # La solicitud sigue ligada a la misma área.
+            solicitud.refresh_from_db()
             assert solicitud.area_id == identificador
             # El historial del solicitante muestra el nombre nuevo y no el anterior.
             assert "Educación Continua" in historial and "Educacion Continua" not in historial
@@ -132,10 +140,11 @@ def test_ac1_002_edicion_del_nombre_de_un_area(fases):
 def test_ac1_003_nombre_vacio_o_duplicado(fases):
     """[AC1-003] Nombre vacío o duplicado."""
     with fases.setup():
-        # Administrador con sesión iniciada y área activa `"Decanatura"`.
+        # Administrador con sesión iniciada y áreas activas `"Decanatura"` y `"Rectoría"`.
         admin = _admin()
         client = cliente(admin)
         area = crear_area("Decanatura")
+        otra = crear_area("Rectoría")
         areas_antes = Area.objects.count()
 
     try:
@@ -144,10 +153,8 @@ def test_ac1_003_nombre_vacio_o_duplicado(fases):
             vacio = _post_area(client, "crear", nombre="", nota="")
             espacios = _post_area(client, "crear", nombre="   ", nota="")
             duplicado = _post_area(client, "crear", nombre="DECANATURA", nota="")
-            # Enviar `accion=editar` de otra área nueva con el nombre `"decanatura"`.
-            otra = crear_area("Rectoría")
+            # Enviar `accion=editar` de `"Rectoría"` con el nombre `"decanatura"`.
             renombrar = _post_area(client, "editar", otra, nombre="decanatura", nota="")
-            otra.refresh_from_db()
 
         with fases.verificacion():
             # El nombre vacío y el de solo espacios avisan `"Escribe el nombre del área. No se guardó nada."`.
@@ -157,7 +164,8 @@ def test_ac1_003_nombre_vacio_o_duplicado(fases):
             assert "Ya existe un área con ese nombre. No se guardó nada." in avisos(dom(duplicado))
             assert "Ya existe un área con ese nombre. No se guardó nada." in avisos(dom(renombrar))
             # No se creó ninguna área y la editada conserva su nombre.
-            assert Area.objects.count() == areas_antes + 1
+            assert Area.objects.count() == areas_antes
+            otra.refresh_from_db()
             assert otra.nombre == "Rectoría"
     finally:
         with fases.teardown():
@@ -184,7 +192,6 @@ def test_ac1_004_desactivacion_y_reactivacion(fases):
             fila_inactiva = _fila_area(dom(desactivar), "Decanatura")
             # Enviar `accion=reactivar` para el área y leer su estado.
             reactivar = _post_area(client, "reactivar", area)
-            area.refresh_from_db()
 
         with fases.verificacion():
             # Desactivar avisa `"Desactivaste «Decanatura». Ya no se ofrece al pedir; las solicitudes que la usan no cambian."`.
@@ -195,6 +202,7 @@ def test_ac1_004_desactivacion_y_reactivacion(fases):
             assert fila_inactiva is not None and fila_inactiva[3] == "Inactiva"
             # Reactivar avisa `"Reactivaste «Decanatura». Vuelve a ofrecerse al pedir."` y el área queda activa.
             assert "Reactivaste «Decanatura». Vuelve a ofrecerse al pedir." in avisos(dom(reactivar))
+            area.refresh_from_db()
             assert area.activa is True
     finally:
         with fases.teardown():
@@ -207,44 +215,53 @@ def test_ac1_004_desactivacion_y_reactivacion(fases):
 def test_ac1_005_accion_repetida_o_desconocida(fases):
     """[AC1-005] Acción repetida, desconocida o sobre un área inexistente."""
     with fases.setup():
-        # Administrador con sesión iniciada y área inactiva `"Decanatura"`.
+        # Administrador con sesión iniciada, área inactiva `"Decanatura"` y área activa `"Rectoría"`.
         admin = _admin()
         client = cliente(admin)
         area = crear_area("Decanatura", activa=False)
-        cambios_antes = CambioArea.objects.filter(area=area).count()
+        rectoria = crear_area("Rectoría")
+        cambios_antes = CambioArea.objects.filter(area__in=[area, rectoria]).count()
 
     try:
         with fases.ejecucion():
-            # Enviar `accion=desactivar` sobre el área ya inactiva.
+            # Enviar `accion=desactivar` sobre el área ya inactiva y `accion=reactivar` sobre el área ya activa.
             repetida = _post_area(client, "desactivar", area)
-            # Enviar `accion=borrar` (acción desconocida) y `accion=desactivar` sobre un identificador inexistente.
+            reactivada = _post_area(client, "reactivar", rectoria)
+            # Enviar `accion=borrar` (acción desconocida), y `accion=desactivar` sobre un identificador inexistente y sobre uno no numérico (`abc`).
             desconocida = client.post(url("panel_areas"), {"accion": "borrar", "area": area.pk})
             inexistente = client.post(url("panel_areas"), {"accion": "desactivar", "area": 999999})
-            area.refresh_from_db()
+            client.raise_request_exception = False
+            no_numerico = client.post(url("panel_areas"), {"accion": "desactivar", "area": "abc"})
+            client.raise_request_exception = True
 
         with fases.verificacion():
-            # La acción repetida avisa `"«Decanatura» ya estaba inactiva."` y no agrega registros de cambio.
+            # Las acciones repetidas avisan `"«Decanatura» ya estaba inactiva."` y `"«Rectoría» ya estaba activa."`, y no agregan registros de cambio.
             assert "«Decanatura» ya estaba inactiva." in avisos(dom(repetida))
-            assert CambioArea.objects.filter(area=area).count() == cambios_antes
+            assert "«Rectoría» ya estaba activa." in avisos(dom(reactivada))
+            assert CambioArea.objects.filter(area__in=[area, rectoria]).count() == cambios_antes
             # La acción desconocida retorna `400 Bad Request`.
             assert desconocida.status_code == 400
-            # El identificador inexistente retorna `404 Not Found`.
+            # El identificador inexistente retorna `404 Not Found`, y el no numérico se rechaza sin error del servidor (`400` o `404`).
             assert inexistente.status_code == 404
-            # El área sigue existiendo e inactiva.
-            assert area.activa is False
+            assert no_numerico.status_code in (400, 404), f"El identificador no numérico respondió {no_numerico.status_code}"
+            # Las áreas siguen existiendo, con su estado.
+            area.refresh_from_db()
+            rectoria.refresh_from_db()
+            assert area.activa is False and rectoria.activa is True
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
-            # Eliminar el administrador y el área de prueba.
-            eliminar(usuarios=[admin], areas=[area])
+            # Eliminar el administrador y las áreas de prueba.
+            eliminar(usuarios=[admin], areas=[area, rectoria])
 
 
 def test_ac1_006_gestion_restringida_al_administrador(fases):
     """[AC1-006] Gestión de áreas restringida al administrador."""
     with fases.setup():
-        # Área activa `"Decanatura"`, un cliente sin sesión y un solicitante y un validador con sesión iniciada.
+        # Área activa `"Decanatura"`, área inactiva `"Rectoría"`, un cliente sin sesión y un solicitante y un validador con sesión iniciada.
         area = crear_area("Decanatura")
+        rectoria = crear_area("Rectoría", activa=False)
         anonimo = cliente()
         solicitante = crear_usuario("solicitante@uach.cl", areas=[area])
         validador = crear_usuario("validador@uach.cl", roles=[Rol.VALIDADOR])
@@ -254,28 +271,34 @@ def test_ac1_006_gestion_restringida_al_administrador(fases):
         with fases.ejecucion():
             # Realizar `GET` a `/configuracion/areas/` con cada cliente.
             listados = {k: c.get(url("panel_areas")) for k, c in clientes.items()}
-            # Enviar `accion=crear` y `accion=desactivar` con cada cliente.
+            # Enviar `accion=crear`, `accion=editar` y `accion=desactivar` sobre `"Decanatura"`, y `accion=reactivar` sobre `"Rectoría"`, con cada cliente.
             creaciones = {k: c.post(url("panel_areas"), {"accion": "crear", "nombre": f"Intrusa {k}"})
                           for k, c in clientes.items()}
+            ediciones = {k: c.post(url("panel_areas"), {"accion": "editar", "area": area.pk, "nombre": f"Intrusa {k}"})
+                         for k, c in clientes.items()}
             bajas = {k: c.post(url("panel_areas"), {"accion": "desactivar", "area": area.pk})
                      for k, c in clientes.items()}
-            area.refresh_from_db()
+            altas = {k: c.post(url("panel_areas"), {"accion": "reactivar", "area": rectoria.pk})
+                     for k, c in clientes.items()}
 
         with fases.verificacion():
             for nombre in clientes:
                 # Cada `GET` y cada `POST` redirige con `302` al ingreso de administración `/configuracion/entrar/`.
-                for respuesta in (listados[nombre], creaciones[nombre], bajas[nombre]):
+                for respuesta in (listados[nombre], creaciones[nombre], ediciones[nombre], bajas[nombre], altas[nombre]):
                     assert respuesta.status_code == 302, nombre
                     assert respuesta["Location"].startswith("/configuracion/entrar/"), nombre
-            # No se creó ninguna área y `"Decanatura"` sigue activa.
+            # No se creó ninguna área, `"Decanatura"` conserva su nombre y sigue activa, y `"Rectoría"` sigue inactiva.
             assert not Area.objects.filter(nombre__startswith="Intrusa").exists()
-            assert area.activa is True
+            area.refresh_from_db()
+            rectoria.refresh_from_db()
+            assert area.nombre == "Decanatura" and area.activa is True
+            assert rectoria.activa is False
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies de los clientes HTTP.
             cerrar(*clientes.values())
-            # Eliminar los usuarios y el área de prueba.
-            eliminar(usuarios=[solicitante, validador], areas=[area])
+            # Eliminar los usuarios y las áreas de prueba.
+            eliminar(usuarios=[solicitante, validador], areas=[area, rectoria])
 
 
 # ---------------------------------------------------------------------------
@@ -297,11 +320,11 @@ def test_ac2_001_asociacion_a_varias_areas(fases):
             # Enviar `POST` a `/configuracion/usuarios/nueva/` con el rol Solicitante y ambas áreas.
             respuesta = client.post(url("panel_usuario_nuevo"), _datos_cuenta(
                 "Rosa", "docente@uach.cl", [Rol.SOLICITANTE], [decanatura, continua]), follow=True)
-            docente = Usuario.objects.filter(email="docente@uach.cl").first()
 
         with fases.verificacion():
             # La cuenta se crea y queda con las dos áreas.
             assert respuesta.status_code == 200
+            docente = Usuario.objects.filter(email="docente@uach.cl").first()
             assert docente is not None
             assert set(docente.areas.values_list("nombre", flat=True)) == {"Decanatura", "Educación Continua"}
     finally:
@@ -322,20 +345,22 @@ def test_ac2_002_areas_disponibles_al_solicitar(fases):
         docente = crear_usuario("docente@uach.cl", areas=[decanatura, continua])
         client = cliente(docente)
         fecha = fecha_base()
+        temprano, siguiente = bloque(fecha, "08:10"), bloque(fecha, "09:40")
 
     try:
         with fases.ejecucion():
             # Enviar una solicitud completa del bloque de las 08:10 eligiendo `"Decanatura"`.
-            primera = enviar_solicitud(client, fecha, [bloque(fecha, "08:10")], area=decanatura)
+            primera = _recorrer_asistente(client, fecha, [temprano], decanatura)
             # Enviar otra solicitud del bloque de las 09:40 eligiendo `"Educación Continua"`.
             client.get(url("solicitar", cambiar_area=1))
-            segunda = enviar_solicitud(client, fecha, [bloque(fecha, "09:40")], area=continua)
-            registradas = list(Solicitud.objects.filter(solicitante=docente).order_by("id"))
+            segunda = _recorrer_asistente(client, fecha, [siguiente], continua)
 
         with fases.verificacion():
-            # Ambos envíos redirigen con `302` a la confirmación de la solicitud.
-            assert primera.status_code == 302 and segunda.status_code == 302
+            # Cada paso de los dos recorridos avanza con `302`, y ambos envíos terminan en la confirmación de la solicitud.
+            for paso, respuesta in enumerate(primera + segunda):
+                assert respuesta.status_code == 302, f"El paso {paso % 4} del recorrido {paso // 4 + 1} no avanzó"
             # Quedan dos solicitudes, cada una ligada al área elegida.
+            registradas = list(Solicitud.objects.filter(solicitante=docente).order_by("id"))
             assert [s.area.nombre for s in registradas] == ["Decanatura", "Educación Continua"]
     finally:
         with fases.teardown():
@@ -358,6 +383,7 @@ def test_ac2_003_retiro_de_una_de_sus_areas(fases):
         cliente_docente = cliente(docente)
         fecha = fecha_base()
         solicitud = solicitud_directa(docente, continua, fecha, [bloque(fecha, "08:10")])
+        libre = bloque(fecha, "09:40")
 
     try:
         with fases.ejecucion():
@@ -366,9 +392,8 @@ def test_ac2_003_retiro_de_una_de_sus_areas(fases):
                 "Rosa", "docente@uach.cl", [Rol.SOLICITANTE], [decanatura], apellido="Docente"))
             # Como el solicitante, realizar `GET` a `/solicitar/`, avanzar el paso 1 y parsear el paso 2.
             cliente_docente.get(url("solicitar"))
-            post_horario(cliente_docente, fecha, [bloque(fecha, "09:40")])
+            post_horario(cliente_docente, fecha, [libre])
             paso2 = dom(cliente_docente.get(url("solicitar", paso=2)))
-            solicitud.refresh_from_db()
 
         with fases.verificacion():
             # El usuario queda solo con `"Decanatura"`.
@@ -376,6 +401,7 @@ def test_ac2_003_retiro_de_una_de_sus_areas(fases):
             # El asistente fija `"Decanatura"` como área de la solicitud nueva.
             assert ficha(paso2).get("Área académica") == "Decanatura"
             # La solicitud ya enviada conserva `"Educación Continua"`.
+            solicitud.refresh_from_db()
             assert solicitud.area_id == continua.pk
     finally:
         with fases.teardown():
@@ -392,6 +418,10 @@ def test_ac2_004_solicitante_sin_area_activa(fases):
         admin = _admin()
         client = cliente(admin)
         inactiva = crear_area("Decanatura", activa=False)
+        # Solicitante existente `rosa@uach.cl` cuya única área, `"Rectoría"`, se desactivó.
+        rectoria = crear_area("Rectoría")
+        rosa = crear_usuario("rosa@uach.cl", areas=[rectoria], nombre="Rosa", apellido="Prueba")
+        Area.objects.filter(pk=rectoria.pk).update(activa=False)
 
     try:
         with fases.ejecucion():
@@ -401,6 +431,9 @@ def test_ac2_004_solicitante_sin_area_activa(fases):
             # Enviar la creación de un solicitante solo con el área inactiva.
             con_inactiva = client.post(url("panel_usuario_nuevo"), _datos_cuenta(
                 "Rosa", "inactiva@uach.cl", [Rol.SOLICITANTE], [inactiva]))
+            # Guardar la cuenta de `rosa@uach.cl` con el nombre `"Rosa María"` y su área inactiva.
+            existente = client.post(url("panel_usuario", rosa.pk), _datos_cuenta(
+                "Rosa María", "rosa@uach.cl", [Rol.SOLICITANTE], [rectoria]))
 
         with fases.verificacion():
             # Sin áreas, la página retorna `200 OK` con `"Un solicitante necesita al menos un área activa para pedir la sala."`.
@@ -410,12 +443,17 @@ def test_ac2_004_solicitante_sin_area_activa(fases):
             assert con_inactiva.status_code == 200
             # No se creó ninguna de las dos cuentas.
             assert not Usuario.objects.filter(email__in=["sinarea@uach.cl", "inactiva@uach.cl"]).exists()
+            # Con la cuenta existente, la página retorna `200 OK` con el mismo mensaje y la cuenta no cambia.
+            assert existente.status_code == 200
+            assert "Un solicitante necesita al menos un área activa para pedir la sala." in existente.content.decode()
+            rosa.refresh_from_db()
+            assert rosa.first_name == "Rosa" and list(rosa.areas.values_list("pk", flat=True)) == [rectoria.pk]
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
-            # Eliminar el administrador y el área de prueba.
-            eliminar(usuarios=[admin], areas=[inactiva])
+            # Eliminar los usuarios y las áreas de prueba.
+            eliminar(usuarios=[admin, rosa], areas=[inactiva, rectoria])
 
 
 def test_ac2_005_conteo_de_personas_por_area(fases):
@@ -546,17 +584,21 @@ def test_ac3_003_conservacion_del_historial(fases):
     try:
         with fases.ejecucion():
             # Desactivar `"Educación Continua"` desde el panel de áreas.
-            _post_area(cliente_admin, "desactivar", area)
+            desactivar = _post_area(cliente_admin, "desactivar", area)
             # Aprobar la solicitud pendiente como validador.
             aprobar = cliente_validador.post(url("resolver_solicitud"), {"accion": "aprobar", "solicitud": pendiente.pk})
             # Leer el historial del solicitante y el historial de validación.
             historial = cliente_solicitante.get(url("mis_solicitudes")).content.decode("utf-8")
             validacion = cliente_validador.get(url("historial_validacion")).content.decode("utf-8")
-            pendiente.refresh_from_db()
-            aceptada.refresh_from_db()
 
         with fases.verificacion():
-            # Ambas solicitudes conservan el área desactivada.
+            # El área queda inactiva, con el aviso `"Desactivaste «Educación Continua». Ya no se ofrece al pedir; las solicitudes que la usan no cambian."`, y ambas solicitudes la conservan.
+            assert ("Desactivaste «Educación Continua». Ya no se ofrece al pedir; las solicitudes que la usan no cambian."
+                    in avisos(dom(desactivar)))
+            area.refresh_from_db()
+            assert area.activa is False
+            pendiente.refresh_from_db()
+            aceptada.refresh_from_db()
             assert pendiente.area_id == area.pk and aceptada.area_id == area.pk
             # La pendiente se pudo aprobar (`200 OK`) y quedó aceptada.
             assert aprobar.status_code == 200
@@ -650,8 +692,12 @@ def test_ac5_001_areas_como_registros_editables(fases):
         # Administrador con sesión iniciada.
         admin = _admin()
         client = cliente(admin)
+        # Solicitante `solicitante@uach.cl` cuya única área, `"Rectoría"`, está inactiva, con sesión iniciada.
+        rectoria = crear_area("Rectoría", activa=False)
+        solicitante = crear_usuario("solicitante@uach.cl", areas=[rectoria], nombre="Sol", apellido="Prueba")
+        cliente_solicitante = cliente(solicitante)
 
-    area = solicitante = None
+    area = None
     try:
         with fases.ejecucion():
             # Crear el área `"Instituto de Informática"` desde el panel de áreas.
@@ -660,9 +706,9 @@ def test_ac5_001_areas_como_registros_editables(fases):
             # Leer las casillas del formulario de cuenta nueva y el filtro de áreas de `/configuracion/usuarios/`.
             casillas = [c.attrs.get("value") for c in dom(client.get(url("panel_usuario_nuevo"))).buscar("input", name="areas")]
             filtro = dom(client.get(url("panel_usuarios"))).primero("select", name="area")
-            # Crear un solicitante con esa área y realizar `GET` a `/solicitar/` con su sesión.
-            solicitante = crear_usuario("solicitante@uach.cl", areas=[area])
-            cliente_solicitante = cliente(solicitante)
+            # Asociar el solicitante al área nueva desde `/configuracion/usuarios/<id>/` y realizar `GET` a `/solicitar/` con su sesión.
+            client.post(url("panel_usuario", solicitante.pk), _datos_cuenta(
+                "Sol", "solicitante@uach.cl", [Rol.SOLICITANTE], [area]))
             pagina = dom(cliente_solicitante.get(url("solicitar")))
 
         with fases.verificacion():
@@ -675,9 +721,9 @@ def test_ac5_001_areas_como_registros_editables(fases):
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies de los clientes HTTP.
-            cerrar(client, cliente_solicitante if solicitante else None)
+            cerrar(client, cliente_solicitante)
             # Eliminar los usuarios y el área de prueba.
-            eliminar(usuarios=[admin, solicitante], areas=[area])
+            eliminar(usuarios=[admin, solicitante], areas=[area, rectoria])
 
 
 def test_ac5_002_instalacion_sin_areas_fijas(fases):
@@ -686,17 +732,16 @@ def test_ac5_002_instalacion_sin_areas_fijas(fases):
         # Base de datos recién migrada y administrador con sesión iniciada.
         admin = _admin()
         client = cliente(admin)
+        existentes = Area.objects.count()
 
     creadas = []
     try:
         with fases.ejecucion():
-            # Contar las áreas existentes y realizar `GET` a `/configuracion/areas/`.
-            existentes = Area.objects.count()
+            # Realizar `GET` a `/configuracion/areas/`.
             vacio = dom(client.get(url("panel_areas"))).primero("p", clase="vacio")
             # Crear `"Decanatura"` y `"Educación Continua Online"` desde el panel.
             for nombre in ("Decanatura", "Educación Continua Online"):
                 _post_area(client, "crear", nombre=nombre, nota="")
-            creadas = list(Area.objects.order_by("nombre"))
 
         with fases.verificacion():
             # La instalación no trae áreas y el panel lo dice con `"Todavía no hay áreas. Sin un área activa, nadie puede solicitar la sala."`.
@@ -706,6 +751,7 @@ def test_ac5_002_instalacion_sin_areas_fijas(fases):
             # El nombre del área no tiene opciones fijas en el modelo.
             assert not Area._meta.get_field("nombre").choices
             # Las áreas creadas son exactamente las registradas por el administrador.
+            creadas = list(Area.objects.order_by("nombre"))
             assert [a.nombre for a in creadas] == ["Decanatura", "Educación Continua Online"]
     finally:
         with fases.teardown():
@@ -780,9 +826,9 @@ def test_ac6_001_restriccion_de_un_bloque(fases):
             jornada = client.get(url("panel_bloques", vista="semana", desde=fecha.isoformat())).content.decode()
 
         with fases.verificacion():
-            # Se muestra el aviso `"Ahora el bloque del lunes de 08:10 a 09:40 es solo para Decanatura y Educación Continua."`.
-            assert any(a.startswith("Ahora") and a.endswith("es solo para Decanatura y Educación Continua.")
-                       for a in avisos(dom(respuesta)))
+            # Se muestra el aviso `"Ahora el bloque de los lunes de 08:10 a 09:40 es solo para Decanatura y Educación Continua."`.
+            assert ("Ahora el bloque de los lunes de 08:10 a 09:40 es solo para Decanatura y Educación Continua."
+                    in avisos(dom(respuesta)))
             # El bloque queda restringido exactamente a esas dos áreas.
             assert exclusivas == {"Decanatura", "Educación Continua"}
             # El área inactiva no se acepta y la restricción no cambia.
@@ -813,28 +859,33 @@ def test_ac6_002_bloque_exclusivo_oculto(fases):
         fecha = fecha_base()
         exclusivo = bloque(fecha, "08:10")
         exclusivo.areas.set([decanatura])
+        # Todos los bloques del martes siguiente quedan solo para `"Decanatura"`.
+        martes = fecha + timedelta(days=1)
+        for otro in Bloque.objects.filter(activo=True, **jornada_semanal(Bloque), dia=martes.weekday()):
+            otro.areas.set([decanatura])
 
     try:
         with fases.ejecucion():
             # Consultar los bloques que el asistente ofrece esa fecha.
             ofrecidos = horarios_ofrecidos(client, fecha)
-            # Dejar todos los bloques de ese día de la semana solo para `"Decanatura"` y leer la celda de la fecha.
-            for otro in Bloque.objects.filter(activo=True, fecha__isnull=True, dia=fecha.weekday()):
-                otro.areas.set([decanatura])
+            # Leer en el calendario la celda de la primera fecha pedible y la del martes siguiente.
             celda = celdas(calendario(client, fecha)).get(fecha.isoformat())
+            celda_martes = celdas(calendario(client, martes)).get(martes.isoformat())
 
         with fases.verificacion():
             # El bloque de `"08:10 - 09:40"` no se ofrece y el de `"09:40 - 11:10"` sí.
             assert "08:10 - 09:40" not in ofrecidos
             assert "09:40 - 11:10" in ofrecidos
-            # Con todos sus bloques exclusivos de otra área, el día no es seleccionable.
-            assert celda is not None and not seleccionable(celda)
+            # La primera fecha pedible, que conserva otros bloques libres, sigue seleccionable.
+            assert celda is not None and seleccionable(celda)
+            # El martes, con todos sus bloques exclusivos de otra área, no es seleccionable.
+            assert celda_martes is not None and not seleccionable(celda_martes)
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
             # Quitar las restricciones y eliminar el usuario y las áreas de prueba.
-            for otro in Bloque.objects.filter(fecha__isnull=True, dia=fecha.weekday()):
+            for otro in Bloque.objects.filter(**jornada_semanal(Bloque), dia__in=[fecha.weekday(), martes.weekday()]):
                 otro.areas.clear()
             eliminar(usuarios=[solicitante], areas=[decanatura, continua])
 
@@ -973,13 +1024,17 @@ def test_ac6_006_restriccion_con_solicitudes_existentes(fases):
     try:
         with fases.ejecucion():
             # Dejar ambos bloques solo para `"Decanatura"` desde la jornada semanal.
-            _restringir(client, reservado, [decanatura], fecha)
-            _restringir(client, pedido, [decanatura], fecha)
-            aceptada.refresh_from_db()
-            pendiente.refresh_from_db()
+            respuestas = [_restringir(client, reservado, [decanatura], fecha), _restringir(client, pedido, [decanatura], fecha)]
 
         with fases.verificacion():
+            # Cada envío avisa `"Ahora el bloque de los lunes de <inicio> a <término> es solo para Decanatura."` y los dos bloques quedan solo para `"Decanatura"`.
+            for el_bloque, respuesta in zip((reservado, pedido), respuestas):
+                aviso = f"Ahora el bloque de los lunes de {el_bloque.inicio:%H:%M} a {el_bloque.termino:%H:%M} es solo para Decanatura."
+                assert aviso in avisos(dom(respuesta))
+                assert list(el_bloque.areas.values_list("nombre", flat=True)) == ["Decanatura"]
             # La reserva aceptada sigue aceptada con el mismo bloque y horario `08:10 - 09:40`.
+            aceptada.refresh_from_db()
+            pendiente.refresh_from_db()
             assert aceptada.estado_validacion == Solicitud.EstadoValidacion.ACEPTADA
             sb = aceptada.solicitudes_bloques.get()
             assert sb.bloque_id == reservado.pk
@@ -1019,17 +1074,20 @@ def test_ac6_007_restriccion_en_todas_las_semanas(fases):
             semana_1 = horarios_ofrecidos(client, fecha)
             semana_2 = horarios_ofrecidos(client, fecha + timedelta(weeks=1))
             # Cambiar el horario del bloque a `08:00 - 09:30` solo en la semana de la primera fecha.
-            cliente_admin.post(url("editar_bloque"), {
+            cambio = cliente_admin.post(url("editar_bloque"), {
                 "bloque": exclusivo.pk, "inicio": "08:00", "termino": "09:30",
                 "alcance": "semana", "desde": fecha.isoformat(),
-            })
-            movido = Bloque.objects.get(activo=True, fecha=fecha, inicio=time(8, 0))
+            }, follow=True)
             semana_movida = horarios_ofrecidos(client, fecha)
 
         with fases.verificacion():
             # El bloque exclusivo no se ofrece en ninguna de las dos semanas.
             assert "08:10 - 09:40" not in semana_1 and "08:10 - 09:40" not in semana_2
+            # El cambio avisa `"Cambiaste el bloque del lunes <día> de <mes> de 08:10 a 09:40: ahora es de 08:00 a 09:30, solo esa semana."`.
+            assert (f"Cambiaste el bloque del lunes {fecha.day} de {MESES[fecha.month - 1]} de 08:10 a 09:40: "
+                    "ahora es de 08:00 a 09:30, solo esa semana.") in avisos(dom(cambio))
             # El bloque movido de esa semana conserva la restricción a `"Decanatura"`.
+            movido = Bloque.objects.get(activo=True, fecha=fecha, inicio=time(8, 0))
             assert list(movido.areas.values_list("nombre", flat=True)) == ["Decanatura"]
             # Y tampoco se ofrece con su nuevo horario `"08:00 - 09:30"`.
             assert "08:00 - 09:30" not in semana_movida
