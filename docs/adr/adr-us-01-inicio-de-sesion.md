@@ -6,12 +6,16 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 | --- | --- |
 | Documento de casos | `docs/tests/us-01-inicio-de-sesion.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-01 (cuenta desactivada), ADR-G-10 (puerta frente a roles), ADR-G-13 (navegador), ADR-G-14 (textos de AC7), ADR-G-16 (duración del bloqueo) |
+| Decisiones generales que también la afectan | ADR-G-01 (cuenta desactivada), ADR-G-10 (puerta frente a roles), ADR-G-13 (navegador), ADR-G-14 (textos de AC7), ADR-G-16 (duración del bloqueo), ADR-G-17 (intentos de una cuenta desactivada) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
 | ADR-01-01 | El código de 6 dígitos frente al enlace de recuperación | Conflicto | Aceptado |
 | ADR-01-02 | Reglas del código de 6 dígitos | Criterio abierto | Aceptado |
+| ADR-01-03 | La ruta heredada `/login/` dentro de US-01 | Interpretación | Propuesto |
+| ADR-01-04 | Ingreso sin JavaScript | Interpretación | Propuesto |
+| ADR-01-05 | La puerta del solicitante con una sesión ya abierta | Criterio abierto | Propuesto |
+| ADR-01-06 | El tiempo de respuesta como canal para descubrir cuentas | Alcance de las pruebas | Propuesto |
 
 ---
 
@@ -65,3 +69,91 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 
 **Decisión.** Propuesta de QA - Aceptada.
 
+---
+
+## ADR-01-03. La ruta heredada `/login/` dentro de US-01
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Interpretación |
+| Criterios | US-01 AC1 ("La página debe mostrar un formulario con los campos…") |
+| Casos afectados | US-01 AC1-003 (hoy falla) |
+
+**Contexto.** AC1-003 prueba que la ruta heredada `/login/` lleva a la puerta del solicitante sin perder la página que se pedía (`?next=`). Hoy la redirección descarta la query string y el caso falla (su Observación QA, Media). AC1 pide mostrar el formulario y no habla de enlaces antiguos, así que no está claro si esa compatibilidad es parte de US-01. Viene de la auditoría de US-01 en `d9c19fc`.
+
+**Opciones.**
+
+1. **Es parte de US-01.** Se agrega a AC1 que los enlaces antiguos de ingreso llevan al formulario y conservan el destino. AC1-003 y su observación se mantienen, y se corrige la redirección.
+2. **No es parte de US-01.** AC1-003 se retira, o pasa a la historia que se haga cargo de las rutas heredadas, con su observación.
+
+**Propuesta de QA.** Opción 1: la ruta existe, hay enlaces y marcadores que apuntan a ella y la corrección es de una línea. Retirar el caso dejaría una ruta viva sin prueba.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-01-04. Ingreso sin JavaScript
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Interpretación |
+| Criterios | US-01 AC2 ("El campo de contraseña debe ocultar los caracteres ingresados…") |
+| Casos afectados | US-01 AC2-004 (hoy falla) |
+
+**Contexto.** AC2-004 pide que la contraseña viaje por `POST` y no quede en la URL. El formulario de ingreso solo declara `hx-post`: si htmx no carga (sin JavaScript, por un error de red o por la política de contenido), el navegador lo envía por `GET` y la contraseña queda en la URL, en el historial y en los registros del proxy. El servidor no autentica por `GET`, así que no se abre ninguna sesión (Observación QA de AC2-004, Media). AC2 habla de ocultar los caracteres; el envío por `POST` es una lectura del caso. Viene de la auditoría de US-01 en `d9c19fc`.
+
+**Opciones.**
+
+1. **El ingreso debe funcionar sin JavaScript.** Se agrega a AC2 que la contraseña se envía por `POST` también sin JavaScript. AC2-004 queda como defecto de AC2.
+2. **El ingreso exige JavaScript.** AC2-004 deja de ser un defecto del criterio y queda como riesgo de seguridad del mismo flujo (protocolo QA, 3.3); se revisa su prioridad.
+
+**Propuesta de QA.** Opción 1: la corrección es agregar `method` y `action` al formulario, y protege la contraseña también cuando htmx falla por red o por la política de contenido, no solo sin JavaScript.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-01-05. La puerta del solicitante con una sesión ya abierta
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Criterio abierto |
+| Criterios | US-01 AC3; caso de uso CU-01, curso 1b |
+| Casos afectados | US-01 AC3-006 |
+
+**Contexto.** Cuando ya hay una sesión abierta del mismo rol, la puerta `/solicitante/entrar/` puede mostrar el formulario (`200`) o llevar al panel (`302`). Hoy muestra el formulario. El curso 1b del caso de uso solo dice que el sistema "no eleva sus privilegios y actúa de forma segura", y el oráculo de AC3-006 acepta las dos respuestas, así que en ese punto el test no puede fallar. ADR-G-10 resolvió la puerta frente a los roles, no la sesión del mismo rol. Viene de la auditoría de US-01 en `d9c19fc`.
+
+**Opciones.**
+
+1. **Lleva al panel (`302`).** Quien ya entró no vuelve a ver el formulario; para cambiar de cuenta hay que cerrar la sesión.
+2. **Muestra el formulario (`200`).** Es lo que hace hoy. Permite entrar con otra cuenta sin cerrar la sesión, y la nueva reemplaza a la anterior.
+
+**Propuesta de QA.** Opción 1: es la respuesta habitual a una sesión ya abierta y deja un solo camino para cambiar de cuenta. Con cualquiera de las dos, AC3-006 fija el literal de esa respuesta.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-01-06. El tiempo de respuesta como canal para descubrir cuentas
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Alcance de las pruebas |
+| Criterios | US-01 AC4 ("mensaje de error genérico"), AC5 |
+| Casos afectados | Ninguno hoy; tocaría US-01 AC4-004 y AC5-010 |
+
+**Contexto.** Una cuenta existente y una inexistente reciben el mismo mensaje, pero no cuestan lo mismo: la existente guarda el contador de fallos, así que hace más consultas. La diferencia de tiempo deja un canal para descubrir qué correos están registrados. AC4-004 y AC5-010 comparan las respuestas, no los tiempos, y pytest mediría el tiempo con poca precisión. Viene de la auditoría de US-01 en `d9c19fc`.
+
+**Opciones.**
+
+1. **No cubrirlo.** Se anota en las Notas de AC4-004 que el tiempo de respuesta queda fuera de las pruebas.
+2. **Agregar un caso de tiempo** en AC4 con una tolerancia amplia. Puede dar resultados distintos según la carga de la máquina.
+3. **Igualar el trabajo en el código** y probar el número de consultas de los dos caminos, que pytest mide con exactitud.
+
+**Propuesta de QA.** Opción 1, dejando el riesgo anotado: un caso de tiempo en pytest sería inestable, y la opción 3 cambia el código por un riesgo que ningún criterio pide cubrir.
+
+**Decisión.** Pendiente.
