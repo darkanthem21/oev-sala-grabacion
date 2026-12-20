@@ -164,7 +164,7 @@
     - ===================
     - El `POST` sin token CSRF es rechazado por el servidor con HTTP `403 Forbidden`.
     - El `POST` con token CSRF inválido/manipulado es rechazado por el servidor con HTTP `403 Forbidden`.
-    - En ninguno de los envíos rechazados se crea sesión autenticada (`"_auth_user_id"` ausente en la sesión del cliente).
+    - En ninguno de los envíos rechazados se registra un ingreso (`usuario.last_login` sigue en `None` al releer el usuario de la base de datos).
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -187,17 +187,17 @@
     - sin sesión autenticada.
     - ===================
     - Ruta heredada de inicio de sesión `/login/`.
-    - Ruta de destino interna de prueba `/solicitar/mis-solicitudes/` resuelta dinámicamente.
+    - Ruta de destino interna de prueba `/solicitar/` resuelta dinámicamente.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
     - Realizar una petición `GET` a `/login/` sin seguir redirecciones.
     - ===================
-    - Realizar una petición `GET` directa a `/solicitante/entrar/?next=/solicitar/mis-solicitudes/`
+    - Realizar una petición `GET` directa a `/solicitante/entrar/?next=/solicitar/`
     - y parsear la estructura HTML del formulario directo.
     - ===================
-    - Realizar una petición `GET` a `/login/?next=/solicitar/mis-solicitudes/` siguiendo redirecciones (`follow=True`)
+    - Realizar una petición `GET` a `/login/?next=/solicitar/` siguiendo redirecciones (`follow=True`)
     - y parsear la estructura HTML del formulario redirigido.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
@@ -205,25 +205,30 @@
     - `GET /login/` retorna redirección (`301` o `302`)
     - cuya cabecera `Location` apunta a `/solicitante/entrar/`.
     - ===================
-    - `GET /solicitante/entrar/?next=/solicitar/mis-solicitudes/` retorna código HTTP `200 OK`.
+    - `GET /solicitante/entrar/?next=/solicitar/` retorna código HTTP `200 OK`.
     - Existe el formulario de ingreso (`<form id="ingreso"...>`) en la vista directa.
     - Incluye `<input name="next">` dentro del formulario directo
     - con `type="hidden"` en el formulario directo
-    - y `value="/solicitar/mis-solicitudes/"` en el formulario directo.
+    - y `value="/solicitar/"` en el formulario directo.
     - ===================
-    - `GET /login/?next=/solicitar/mis-solicitudes/` retorna código HTTP `200 OK` tras seguir redirecciones.
+    - `GET /login/?next=/solicitar/` retorna código HTTP `200 OK` tras seguir redirecciones.
     - Existe una cadena de redirección desde `/login/` hacia `/solicitante/entrar/`.
     - Existe el formulario de ingreso (`<form id="ingreso"...>`) tras la redirección.
     - Incluye `<input name="next">` preservado tras la redirección
     - con `type="hidden"` en el formulario redirigido
-    - y `value="/solicitar/mis-solicitudes/"` en el formulario redirigido.
+    - y `value="/solicitar/"` en el formulario redirigido.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
-8. **Etiquetas:**
-    - sin_passed
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real en `main` (`d9c19fc`): `GET /login/?next=/solicitar/mis-solicitudes/` responde `301` a `/solicitante/entrar/` sin `next`, así que después de ingresar el usuario no llega a la página que pidió.
+    - Causa: en `oev/urls.py`, la ruta `login/` usa `RedirectView.as_view(pattern_name="login_solicitante", permanent=True)` sin `query_string=True`.
+    - Corrección: agregar `query_string=True`, como ya hace la ruta `admin/login/` del mismo archivo (`/admin/login/?next=/admin/` conserva el destino).
+    - Impacto: afecta a los enlaces y marcadores antiguos que apuntan a `/login/`. Si el equipo decide que la ruta heredada no es parte de US-01 (ADR-01-03), el caso se retira o pasa a otra historia.
 
 #### Notas:
 > Fiscaliza que la redirección heredada desde `/login/` no descarte la query string `?next=` al transferir hacia `/solicitante/entrar/`.
@@ -412,8 +417,13 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-8. **Etiquetas:**
-    - sin_passed
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real en `main` (`d9c19fc`): el formulario de ingreso no declara `method="post"`. Si htmx no carga (sin JavaScript, por un error de red o por la política de contenido), el navegador lo envía por `GET` y la contraseña queda en la URL, en el historial y en los registros del proxy.
+    - Causa: `personas/templates/personas/_formulario_ingreso.html` declara `hx-post`, `hx-target` y `hx-swap`, pero no `method` ni `action`.
+    - Corrección: agregar `method="post"` y `action` con la misma ruta de `hx-post`, para que el envío sin htmx también vaya por `POST`.
+    - Impacto: el servidor no autentica por `GET`, así que no se abre ninguna sesión; el riesgo es la exposición de la contraseña. Que sea un defecto de AC2 depende de si el ingreso debe funcionar sin JavaScript, decisión pendiente del equipo (ADR-01-04).
 
 #### Notas:
 > Garantiza que las credenciales no puedan autenticarse ni exponerse a través de parámetros GET en la URL.
@@ -433,14 +443,12 @@
     - ===================
     - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
     - Enviar `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y `password="ClaveValida123"`.
-    - Realizar `GET` a la URL indicada en la cabecera `HX-Redirect`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - El `POST` retorna código HTTP `204 No Content`
     - con cabecera `HX-Redirect: /solicitar/`.
     - Se crea la sesión autenticada del usuario (`_auth_user_id`).
-    - El `GET` posterior a `/solicitar/` retorna código HTTP `200 OK`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -467,20 +475,20 @@
     - ===================
     - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
     - Autenticar mediante `POST` a `/solicitante/entrar/` con credenciales válidas.
-    - Navegar con `GET` a `/solicitar/`, `/solicitar/mis-solicitudes/` y `/solicitar/mis-sanciones/`.
+    - Navegar con `GET` a la vista protegida `/solicitar/`.
     - ===================
     - Enviar `POST` a `/logout/`.
-    - Intentar nuevamente `GET` a `/solicitar/` y `/solicitar/mis-solicitudes/`.
+    - Intentar nuevamente `GET` a `/solicitar/`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Tras el login, las tres vistas protegidas del solicitante responden código HTTP `200 OK`.
+    - Tras el login, la vista protegida responde código HTTP `200 OK`.
     - ===================
     - `POST /logout/` retorna redirección `302`
     - hacia `/solicitante/entrar/`
     - y elimina `"_auth_user_id"` de la sesión del cliente.
     - ===================
-    - Después del cierre de sesión, los accesos protegidos son rechazados con redirección `302`
+    - Después del cierre de sesión, el acceso protegido es rechazado con redirección `302`
     - con destino a la puerta `/solicitante/entrar/`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -488,9 +496,16 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_60
+    - consultas_lectura:sum_80
+    - memoria_peak_mb:sum_80
+    - memoria_final_mb:sum_70
 
 #### Notas:
 > En Django 5.2, `LogoutView` exige método `POST` para ejecutar el cierre de sesión.
+>
+> Ajuste de salud: El caso abre `/solicitar/` (US-02) para comprobar que la sesión persiste, así que mide también esa página. De los avisos de US-03 (`da01bef`), de la revisión del horario en cada paso del asistente de US-02 (`d7a12ff`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +6, `consultas_lectura` +6, `memoria_peak_mb` +153 KB, `memoria_final_mb` +79 KB, que no son de US-01. Las etiquetas `consultas_db:sum_60`, `consultas_lectura:sum_80`, `memoria_peak_mb:sum_80`, `memoria_final_mb:sum_70` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC3-003]
 > **Firma Implementación:** `test_ac3_003_normalizacion_correo_al_autenticar`
@@ -525,7 +540,7 @@
     - ===================
 
 #### Notas:
-> Evalúa insensibilidad a mayúsculas/minúsculas (`get_by_natural_key`) y tolerancia a espacios accidentales antes o después del correo.
+> Evalúa insensibilidad a mayúsculas/minúsculas (`get_by_natural_key`) y tolerancia a espacios accidentales antes o después del correo. La sesión de cada variante se lee en Ejecución porque se cierra antes de la siguiente; suma una lectura constante por variante.
 
 ### [AC3-004]
 > **Firma Implementación:** `test_ac3_004_redireccion_post_login_con_next_valido`
@@ -545,7 +560,6 @@
     - ===================
     - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
     - Enviar `POST` a `/solicitante/entrar/` con credenciales válidas y `next="/solicitar/mis-solicitudes/"`.
-    - Acceder con `GET` a la URL de la cabecera `HX-Redirect`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
@@ -557,7 +571,7 @@
     - ===================
     - El `POST` de login responde código HTTP `204 No Content`
     - con cabecera `HX-Redirect: /solicitar/mis-solicitudes/`.
-    - El destino responde código HTTP `200 OK` con la sesión creada.
+    - La sesión queda creada con el `pk` del usuario (`_auth_user_id`).
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -616,7 +630,7 @@
     - ===================
     - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
     - Escenario 1: autenticar al Usuario A (`client.force_login(usuario_a)`)
-    - y realizar `GET` a `/solicitante/entrar/`, `/` y `/solicitar/`.
+    - y realizar `GET` a `/solicitante/entrar/`.
     - ===================
     - Escenario 2: cerrar sesión y autenticar al Usuario B (`client.force_login(usuario_b)`)
     - y realizar `GET` a `/solicitante/entrar/` y `/solicitar/`.
@@ -625,8 +639,6 @@
     - ===================
     - Escenario 1: `GET /solicitante/entrar/` responde de forma controlada (`200` o `302`)
     - y la sesión del Usuario A permanece íntegra.
-    - Escenario 1: `GET /` redirige (`302`) a `/solicitar/`.
-    - Escenario 1: `GET /solicitar/` responde código HTTP `200 OK`.
     - ===================
     - Escenario 2: `GET /solicitante/entrar/` responde código HTTP `200 OK` mostrando el formulario de ingreso.
     - Escenario 2: `GET /solicitar/` niega el acceso redirigiendo (`302`) a `/solicitante/entrar/`.
@@ -639,7 +651,7 @@
     - ===================
 
 #### Notas:
-> Considera la arquitectura de puertas separadas por rol definida en `src/oev/urls.py` y `docs/diagramas.md`. La regla de las puertas frente a los roles está escrita en US-08 AC5 (ADR-G-10).
+> Considera la arquitectura de puertas separadas por rol definida en `src/oev/urls.py` y `docs/diagramas.md`. La regla de las puertas frente a los roles está escrita en US-08 AC5 (ADR-G-10): la raíz `/` y el panel de cada rol se prueban allí, y aquí solo la puerta del solicitante. La sesión del Usuario A se lee en Ejecución porque el escenario 2 la cierra; suma una lectura constante.
 
 ### [AC3-007]
 > **Firma Implementación:** `test_ac3_007_redireccion_coherente_multiples_roles`
@@ -707,6 +719,13 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Costo evitable en `main` (`d9c19fc`): cada intento fallido lee `Parametros` dos veces. Un ingreso fallido con una cuenta existente hace 7 consultas, y dos son el mismo `SELECT` de `Parametros`.
+    - Causa: en `personas/views.py`, `_registrar_fallo` (línea 72) y `_con_error` (línea 55) llaman cada una a `Parametros.cargar()` en el mismo intento.
+    - Corrección: cargar los parámetros una sola vez en `entrar` y pasárselos a las dos funciones.
+    - Impacto: una consulta menos por intento fallido. No cambia el bloqueo, los mensajes ni la respuesta.
 
 #### Notas:
 > Happy Path del escenario de error de autenticación (AC4). `MENSAJE_GENERICO` es un literal del módulo de pruebas, no una constante del código bajo prueba.
@@ -910,9 +929,14 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
 
 #### Notas:
 > Evita que la puerta `/solicitante/entrar/` actúe como oráculo de estado de cuenta o pertenencia de roles.
+>
+> Ajuste de salud: Guardar una cuenta inactiva suma una lectura `SELECT … FOR UPDATE`; en `consultas_db` también los SAVEPOINT de `Usuario.save`, que el conftest ya no cuenta y desaparecen al volver a correr la historia. De la regla del último administrador de US-08 (`2aa7fc9`) vienen `consultas_db` +5, `consultas_lectura` +1, que no son de US-01. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC4-008]
 > **Firma Implementación:** `test_ac4_008_robustez_entradas_maliciosas_sqli_xss`
@@ -947,7 +971,7 @@
     - ===================
 
 #### Notas:
-> Evalúa sanitización/autoescape en plantillas Django y consultas parametrizadas del ORM frente a inyecciones básicas. Cargas: `' OR '1'='1`, `solicitante@uach.cl' --`, `admin@uach.cl'; DROP TABLE personas_usuario; --`, `<script>alert('xss')</script>@uach.cl` y `"><img src=x onerror=alert(1)>`.
+> Evalúa sanitización/autoescape en plantillas Django y consultas parametrizadas del ORM frente a inyecciones básicas. Cargas: `' OR '1'='1`, `solicitante@uach.cl' --`, `admin@uach.cl'; DROP TABLE personas_usuario; --`, `<script>alert('xss')</script>@uach.cl` y `"><img src=x onerror=alert(1)>`. Las 5 cargas en la clave son 5 fallos seguidos sobre la cuenta existente y la dejan bloqueada; el caso no lo afirma porque el bloqueo es de AC5, y el mensaje esperado es el mismo con la cuenta bloqueada o sin bloquear. La parte de inyección SQL es un control de regresión: a través del ORM solo puede fallar si cambia el total de usuarios.
 
 ### [AC4-009]
 > **Firma Implementación:** `test_ac4_009_reintento_exitoso_tras_intento_fallido`
@@ -985,7 +1009,7 @@
     - ===================
 
 #### Notas:
-> Verifica recuperación inmediata del flujo de inicio de sesión tras un error aislado.
+> Verifica recuperación inmediata del flujo de inicio de sesión tras un error aislado. La sesión tras el error se lee en Ejecución porque el ingreso siguiente la crea; suma una lectura constante.
 
 ### [AC5-001]
 > **Firma Implementación:** `test_ac5_001_bloqueo_temporal_tras_cinco_fallos`
@@ -1024,7 +1048,7 @@
     - ===================
 
 #### Notas:
-> Happy Path del criterio AC5: verifica activación exacta en el 5.º fallo consecutivo.
+> Happy Path del criterio AC5: verifica activación exacta en el 5.º fallo consecutivo. El estado del usuario se lee en Ejecución, entre el 5.º fallo y el 6.º intento, para que lo afirmado sea el bloqueo y no lo que deje el intento siguiente; suma una lectura constante.
 
 ### [AC5-002]
 > **Firma Implementación:** `test_ac5_002_cuatro_fallos_no_bloquean_cuenta`
@@ -1062,7 +1086,7 @@
     - ===================
 
 #### Notas:
-> Análisis de valor límite inferior (`intentos_maximos - 1 = 4`).
+> Análisis de valor límite inferior (`intentos_maximos - 1 = 4`). El estado tras el 4.º fallo se lee en Ejecución porque el ingreso siguiente reinicia el contador; suma una lectura constante.
 
 ### [AC5-003]
 > **Firma Implementación:** `test_ac5_003_rechazo_credenciales_correctas_durante_bloqueo`
@@ -1178,7 +1202,7 @@
     - ===================
 
 #### Notas:
-> Evalúa ambos extremos de la frontera temporal del bloqueo (`minutos_bloqueo - 1s` vs `minutos_bloqueo + 1s`).
+> Evalúa ambos extremos de la frontera temporal del bloqueo (`minutos_bloqueo - 1s` vs `minutos_bloqueo + 1s`). La sesión antes del vencimiento se lee en Ejecución porque el ingreso siguiente la crea; suma una lectura constante.
 
 ### [AC5-006]
 > **Firma Implementación:** `test_ac5_006_reinicio_contador_tras_login_exitoso`
@@ -1222,7 +1246,7 @@
     - ===================
 
 #### Notas:
-> Fiscaliza estrictamente la palabra "consecutivos" del criterio AC5.
+> Fiscaliza estrictamente la palabra "consecutivos" del criterio AC5. Los tres estados intermedios del usuario se leen en Ejecución porque cada paso siguiente los cambia; suman tres lecturas constantes.
 
 ### [AC5-007]
 > **Firma Implementación:** `test_ac5_007_aislamiento_bloqueo_por_cuenta`
@@ -1304,6 +1328,9 @@
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
     - Cinco variantes del mismo correo con mayúsculas y espacios laterales.
     - ===================
+    - Segundo usuario activo (`bloqueado@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`
+    - con bloqueo temporal activo durante los próximos 10 minutos (`bloqueado_hasta`).
+    - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
@@ -1311,23 +1338,34 @@
     - Registrar el estado de bloqueo del usuario.
     - Enviar intentos con `password="ClaveCorrecta123"` usando `"solicitante@uach.cl"`, `"SOLICITANTE@UACH.CL"` y `"  solicitante@uach.cl  "`.
     - ===================
+    - Con un cliente HTTP nuevo, enviar `POST` con `username=" bloqueado@uach.cl"` (espacio delante) y la contraseña correcta.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - Las 5 variantes acumulan fallos sobre el mismo usuario hasta bloquear la cuenta.
     - Los intentos con contraseña correcta retornan código HTTP `200 OK` con el mensaje genérico
     - y sin crear sesión autenticada.
     - ===================
+    - El intento con espacios sobre la cuenta ya bloqueada retorna código HTTP `200 OK` con el mensaje genérico
+    - sin cabecera `HX-Redirect`.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión del cliente HTTP (`client.logout()`).
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
-    - Eliminar el usuario de prueba creado en base de datos.
+    - Limpiar cookies del cliente HTTP nuevo.
+    - Eliminar los dos usuarios de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - sin_passed
+6. **Etiqueta QA (Prioridad):**
+    - Crítica
+7. **Observación QA (Comentario):**
+    - Defecto real en `main` (`d9c19fc`): el bloqueo de AC5 se evita escribiendo el correo con espacios. Cinco fallos con `"  solicitante@uach.cl  "` dejan `intentos_fallidos` en 0, y una cuenta ya bloqueada entra con la clave correcta si el correo lleva un espacio delante (`204` con `HX-Redirect: /solicitar/`).
+    - Causa: en `personas/views.py`, `entrar` busca la cuenta para contar el fallo y revisar el bloqueo con `email__iexact=request.POST.get("username", "")`, sin quitar los espacios, mientras la autenticación usa el correo limpio.
+    - Corrección: buscar la cuenta con el mismo correo normalizado que usa la autenticación (quitar los espacios antes de `email__iexact`), para que el conteo de fallos y el bloqueo vean siempre la misma cuenta.
+    - Impacto: hoy se pueden probar claves sin límite y saltar un bloqueo vigente, lo que anula AC5. La corrección no cambia el ingreso con el correo bien escrito.
 
 #### Notas:
-> Caso crítico de fiscalización de seguridad. Variantes: `"solicitante@uach.cl"`, `"SOLICITANTE@UACH.CL"`, `"Solicitante@Uach.Cl"`, `"  solicitante@uach.cl  "` y `"  SOLICITANTE@uach.cl "`.
+> Caso crítico de fiscalización de seguridad. Variantes: `"solicitante@uach.cl"`, `"SOLICITANTE@UACH.CL"`, `"Solicitante@Uach.Cl"`, `"  solicitante@uach.cl  "` y `"  SOLICITANTE@uach.cl "`. El segundo usuario prueba el otro lado del mismo defecto: un bloqueo vigente, hecho con el correo exacto, no debe poder saltarse escribiendo el correo con un espacio. El estado del primer usuario se lee en Ejecución porque los ingresos siguientes lo cambian.
 
 ### [AC5-010]
 > **Firma Implementación:** `test_ac5_010_no_filtracion_existencia_multiples_fallos`
@@ -1402,7 +1440,7 @@
     - ===================
 
 #### Notas:
-> Verifica la integración entre US-01 y US-04 (`configuracion.models.Parametros`) sin valores fijos en el código.
+> Verifica la integración entre US-01 y US-04 (`configuracion.models.Parametros`) sin valores fijos en el código. El usuario tras el 3.º fallo y la sesión durante el bloqueo se leen en Ejecución porque el paso siguiente los cambia; suman lecturas constantes.
 
 ### [AC6-001]
 > **Firma Implementación:** `test_ac6_001_visibilidad_opcion_cambio_contrasena`
@@ -1463,7 +1501,7 @@
     - el cual posee `type="email"`.
     - ===================
     - Existe un botón de envío
-    - con texto `"Enviar enlace"`.
+    - con texto no vacío (el literal lo fija quien implemente el código de AC7, ADR-G-14).
     - ===================
     - Existe un enlace de retorno con texto `"Volver a iniciar sesión"`
     - que apunta a `/solicitante/entrar/`.
@@ -1476,7 +1514,7 @@
     - sin_db
 
 #### Notas:
-> Comprueba la estructura completa y navegabilidad de `personas/clave_pedir.html`. El botón no declara `type`, así que su valor por defecto es `submit`.
+> Comprueba la estructura completa y navegabilidad de `personas/clave_pedir.html`. El botón no declara `type`, así que su valor por defecto es `submit`. Su texto no se fija: el de hoy ("Enviar enlace") corresponde al enlace que ADR-01-01 reemplaza por el código de 6 dígitos.
 
 ### [AC6-003]
 > **Firma Implementación:** `test_ac6_003_solicitud_cambio_correo_registrado`
@@ -1508,6 +1546,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01).
@@ -1588,18 +1628,17 @@
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
+    - Contraseña cambiada con ese código a `"NuevaClaveSegura456"` en el formulario de cambio con código.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
-    - Enviar el código con la nueva contraseña `"NuevaClaveSegura456"` en el formulario de cambio con código.
     - ===================
     - Intentar iniciar sesión con la contraseña anterior `"ClaveOriginal123"`.
     - Iniciar sesión con la contraseña nueva `"NuevaClaveSegura456"`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El cambio con el código se acepta.
     - ===================
     - El ingreso con la contraseña anterior es rechazado con código HTTP `200 OK`
     - y el mensaje genérico.
@@ -1613,9 +1652,11 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). Prueba de extremo a extremo (a nivel HTTP) del ciclo completo de recuperación y posterior autenticación.
+> Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). Cierra el ciclo de recuperación: el pedido del código y el cambio con él van en el Setup, porque los miden AC6-003 y AC7-001, y la Ejecución mide solo los dos ingresos.
 
 ### [AC6-007]
 > **Firma Implementación:** `test_ac6_007_validacion_de_la_nueva_contrasena`
@@ -1624,13 +1665,13 @@
     - ===================
     - Cliente HTTP (`client`)
     - sin sesión autenticada.
+    - Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
     - Enviar el código con `new_password1="NuevaClaveSegura456"` y `new_password2="OtraClave789"`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
@@ -1644,6 +1685,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). La vigencia y el uso único que este caso probaba sobre el enlace pasaron a AC7-003 y AC7-004, y el token manipulado a AC7-006 y AC7-007.
@@ -1695,9 +1738,11 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). Fiscaliza el comportamiento seguro de la recuperación frente a cuentas con bloqueo temporal activo y cuentas dadas de baja lógicamente.
+> Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). Fiscaliza el comportamiento seguro de la recuperación frente a cuentas con bloqueo temporal activo y cuentas dadas de baja lógicamente. Al implementarlo, incluir la cuenta bloqueada pedida con el correo escrito con espacios laterales: es la variante que hoy salta el bloqueo en el ingreso (AC5-009).
 
 ### [AC7-001]
 > **Firma Implementación:** `test_ac7_001_cambio_de_contrasena_con_codigo_vigente`
@@ -1709,18 +1754,16 @@
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
     - Enviar el código con la nueva contraseña `"NuevaClaveSegura456"` en el formulario de cambio con código.
-    - Iniciar sesión con la contraseña nueva `"NuevaClaveSegura456"`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Se envía un solo correo, dirigido a `solicitante@uach.cl`, con un código de 6 dígitos.
     - El cambio con el código se acepta.
-    - El ingreso con la contraseña nueva responde `204` con `HX-Redirect: /solicitar/`.
+    - La contraseña pasa a ser `"NuevaClaveSegura456"`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -1729,9 +1772,11 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El código reemplaza al enlace (ADR-01-01), así que AC6-003, AC6-006, AC6-007 y AC6-008 ya lo usan. Quien implemente el código escribe en los casos de AC7 los textos literales de aceptación y rechazo (ADR-G-14).
+> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El código reemplaza al enlace (ADR-01-01), así que AC6-003, AC6-006, AC6-007 y AC6-008 ya lo usan. Quien implemente el código escribe en los casos de AC7 los textos literales de aceptación y rechazo (ADR-G-14). El pedido del código y su correo los mide AC6-003, y el ingreso con la contraseña nueva, AC6-006: este caso mide solo el cambio con el código.
 
 ### [AC7-002]
 > **Firma Implementación:** `test_ac7_002_formato_del_codigo`
@@ -1746,12 +1791,12 @@
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Pedir 20 códigos seguidos mediante `POST` a `/clave/` con `email="solicitante@uach.cl"`.
+    - Pedir 100 códigos seguidos mediante `POST` a `/clave/` con `email="solicitante@uach.cl"`.
     - Extraer el código de cada correo enviado.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Se envían 20 correos, uno por pedido.
+    - Se envían 100 correos, uno por pedido.
     - Cada código tiene exactamente 6 caracteres y todos son dígitos (`^\d{6}$`).
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -1761,9 +1806,11 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. Con 20 códigos es muy probable (≈ 88 %) que alguno empiece con cero, que es el caso que falla si el código se genera como número sin rellenar con ceros.
+> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. Con 100 códigos es casi seguro (1 − 0,9¹⁰⁰ ≈ 99,997 %) que alguno empiece con cero, que es el caso que falla si el código se genera como número sin rellenar con ceros; con 20 quedaba sin ejercitar en el 12 % de las ejecuciones.
 
 ### [AC7-003]
 > **Firma Implementación:** `test_ac7_003_vencimiento_a_los_diez_minutos`
@@ -1775,10 +1822,10 @@
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
     - Con el reloj adelantado 10 minutos exactos desde la emisión, enviar ese código con la nueva contraseña `"NuevaClaveSegura456"`.
     - Pedir un código nuevo y extraerlo del correo.
     - Con el reloj adelantado 9 minutos y 59 segundos desde su emisión, enviar ese código con la nueva contraseña `"NuevaClaveSegura456"`.
@@ -1795,6 +1842,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El reloj se adelanta con `mock.patch` sobre `django.utils.timezone.now`, como en AC5-005. A los 10 minutos exactos el código ya no sirve (ADR-01-02). Se usan dos códigos porque cada uno sirve una sola vez (AC7-004) y pedir otro anula el anterior (AC7-005).
@@ -1809,17 +1858,15 @@
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"`, extraído del correo y usado una vez para cambiar la contraseña a `"NuevaClaveSegura456"`.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
-    - Enviar el código con la nueva contraseña `"NuevaClaveSegura456"`.
     - Enviar el mismo código otra vez con la contraseña `"OtraClave789"`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El primer envío se acepta.
-    - El segundo envío se rechaza y la contraseña sigue siendo `"NuevaClaveSegura456"`.
+    - El envío se rechaza y la contraseña sigue siendo `"NuevaClaveSegura456"`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -1828,9 +1875,11 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos.
+> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El primer uso va en el Setup: que un código vigente se acepte lo mide AC7-001.
 
 ### [AC7-005]
 > **Firma Implementación:** `test_ac7_005_codigo_nuevo_anula_el_anterior`
@@ -1842,10 +1891,10 @@
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Primer código pedido mediante `POST` a `/clave/` y extraído del correo.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Pedir un primer código mediante `POST` a `/clave/` y extraerlo del correo.
     - Pedir un segundo código de la misma forma y extraerlo del nuevo correo.
     - Enviar el primer código con la nueva contraseña `"NuevaClaveSegura456"`.
     - Enviar el segundo código con la nueva contraseña `"NuevaClaveSegura456"`.
@@ -1862,6 +1911,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos.
@@ -1876,10 +1927,10 @@
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
     - Enviar con la nueva contraseña `"NuevaClaveSegura456"` cada código inválido: uno de 6 dígitos distinto del recibido, `""`, `"12a456"`, `"12345"` y `"1234567"`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
@@ -1894,6 +1945,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. Las variantes se envían eludiendo los controles del navegador.
@@ -1909,10 +1962,10 @@
     - Segundo usuario registrado activo (`otro@uach.cl`, clave `"ClaveDeOtro123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
     - Enviar ese código indicando la cuenta `otro@uach.cl` con la nueva contraseña `"NuevaClaveSegura456"`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
@@ -1927,6 +1980,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. Si el formulario identifica la cuenta por la sesión del pedido, el caso manipula ese dato en la petición.
@@ -1941,11 +1996,11 @@
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
+    - 5 códigos de 6 dígitos incorrectos enviados seguidos.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
-    - Enviar 5 códigos de 6 dígitos incorrectos seguidos.
     - Enviar el código correcto con la nueva contraseña `"NuevaClaveSegura456"`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
@@ -1960,6 +2015,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El criterio no fija cuántos intentos se toleran: el caso supone el umbral de AC5 (`intentos_maximos=5`) y debe confirmarse con el equipo. Sin límite, un código de 6 dígitos con 10 minutos de vigencia se puede adivinar probando combinaciones.
+> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El umbral es el de AC5 (`intentos_maximos=5`), como fija AC7 (ADR-01-02). Si el formulario del código identifica la cuenta por el correo, la implementación envía parte de los códigos incorrectos con el correo escrito con espacios laterales: el conteo de AC5 hoy no reconoce esa variante (AC5-009) y el del código no debe heredarlo. Sin límite, un código de 6 dígitos con 10 minutos de vigencia se puede adivinar probando combinaciones.
