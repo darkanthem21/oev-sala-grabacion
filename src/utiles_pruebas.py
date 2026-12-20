@@ -180,6 +180,9 @@ def crear_usuario(correo, roles=None, areas=(), nombre="", apellido="", clave=CL
 def cliente(usuario=None):
     """Cliente HTTP con la sesión del usuario iniciada (o sin sesión)."""
     client = Client()
+    # Cada cliente carga su cadena de middleware en su primera petición: se carga
+    # aquí para que no la mida la Ejecución del test que lo usa por primera vez.
+    client.handler.load_middleware()
     if usuario is not None:
         client.force_login(usuario)
     return client
@@ -200,18 +203,24 @@ def fecha_base():
     return primera_fecha_pedible()
 
 
+def jornada_semanal(Bloque):
+    """Filtro de los bloques de la jornada semanal. Los bloques con `fecha` son de
+    un día puntual; el campo llegó en `8d11c4c`, y antes todos eran semanales."""
+    return {"fecha__isnull": True} if any(c.name == "fecha" for c in Bloque._meta.get_fields()) else {}
+
+
 def bloque(fecha, inicio):
     """El bloque de la jornada semanal que empieza a esa hora el día de la semana de `fecha`."""
     from agenda.models import Bloque
 
     hora, minuto = (int(p) for p in inicio.split(":"))
-    return Bloque.objects.get(activo=True, fecha__isnull=True, dia=fecha.weekday(), inicio=time(hora, minuto))
+    return Bloque.objects.get(activo=True, dia=fecha.weekday(), inicio=time(hora, minuto), **jornada_semanal(Bloque))
 
 
 def bloques_del_dia(fecha):
     from agenda.models import Bloque
 
-    return list(Bloque.objects.filter(activo=True, fecha__isnull=True, dia=fecha.weekday()).order_by("inicio"))
+    return list(Bloque.objects.filter(activo=True, dia=fecha.weekday(), **jornada_semanal(Bloque)).order_by("inicio"))
 
 
 def url(nombre, *args, **query):

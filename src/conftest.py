@@ -10,6 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
+from django.core.signals import request_finished, request_started
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
@@ -54,9 +55,11 @@ def preparar_entorno_pruebas(django_db_setup):
     """
     Inicializa el entorno una sola vez por sesión antes del primer test:
     - Ejecuta django_db_setup (creación de BD y migraciones).
-    - Precalienta URLs, middlewares y motores de templates de Django para evitar
-      que el primer test pague la carga perezosa en Call y en tracemalloc.
+    - Precalienta URLs, middlewares, motores y plantillas de Django, estáticos y
+      plugins de PIL para evitar que el primer test pague la carga perezosa en
+      Call y en tracemalloc.
     """
+    from django.contrib.staticfiles.storage import staticfiles_storage
     from django.template import engines
     from django.test.client import ClientHandler
     from django.urls import get_resolver
@@ -67,6 +70,25 @@ def preparar_entorno_pruebas(django_db_setup):
 
     ClientHandler().load_middleware()
     engines.all()
+    # El almacenamiento de estáticos se crea en el primer `{% static %}`, o al
+    # cargar WhiteNoise: se crea aquí para que no lo mida la Ejecución de un test.
+    _ = staticfiles_storage.base_url
+    # PIL carga sus plugins de formato la primera vez que valida una imagen.
+    try:
+        from PIL import Image
+        Image.init()
+    except ImportError:
+        pass
+    # Cada plantilla se compila en la primera petición que la usa: se compilan
+    # todas aquí y el cargador con caché las conserva para los tests.
+    for motor in engines.all():
+        for carpeta in motor.template_dirs:
+            for ruta in Path(carpeta).rglob("*"):
+                if ruta.is_file() and ruta.suffix in (".html", ".txt"):
+                    try:
+                        motor.get_template(ruta.relative_to(carpeta).as_posix())
+                    except Exception:
+                        pass
 
 def obtener_archivo_csv(marcadores_str):
     """
@@ -166,6 +188,55 @@ def fases(request):
     return tracker
 
 
+MARCADORES_TRANSACCION = (
+    'SAVEPOINT',
+    'RELEASE SAVEPOINT',
+    'ROLLBACK TO SAVEPOINT',
+    'BEGIN',
+    'COMMIT',
+    'ROLLBACK',
+)
+
+
+def es_lectura(sql):
+    """Indica si la sentencia lee: un SELECT, también abierto como cursor de servidor.
+
+    Con psycopg 3, `.iterator()` (por ejemplo, las casillas de un formulario) abre un
+    cursor de servidor y Django registra `DECLARE "..." NO SCROLL CURSOR ... FOR SELECT ...`.
+    """
+    sentencia = re.sub(r'\s+', ' ', (sql or '').strip().upper())
+    return sentencia.startswith('SELECT') or (sentencia.startswith('DECLARE ') and ' CURSOR ' in sentencia
+                                                 and ' FOR SELECT ' in sentencia)
+
+
+def es_marcador_transaccion(sql):
+    """Indica si la sentencia solo abre, cierra o revierte una transacción."""
+    sentencia = re.sub(r'\s+', ' ', (sql or '').strip().upper())
+    return any(sentencia == m or sentencia.startswith(m + ' ') for m in MARCADORES_TRANSACCION)
+
+
+def contar_duplicadas_por_peticion(queries, fronteras):
+    """Cuenta las sentencias SQL repetidas dentro de cada petición, no entre peticiones.
+
+    `fronteras` son las consultas del log tras las que empezó o terminó una petición
+    (señales request_started y request_finished). Una sentencia que se repite en peticiones
+    distintas (la sesión, el usuario y sus grupos se leen en cada una) no es un N+1: solo
+    cuentan las repetidas dentro del mismo tramo.
+    """
+    ids_frontera = {id(q) for q in fronteras}
+    duplicadas = 0
+    vistos = set()
+    for q in queries:
+        sql = q.get('sql')
+        if sql in vistos:
+            duplicadas += 1
+        else:
+            vistos.add(sql)
+        if id(q) in ids_frontera:
+            vistos = set()
+    return duplicadas
+
+
 @pytest.fixture(autouse=True)
 def recolectar_metricas(request, db):
     """
@@ -175,11 +246,25 @@ def recolectar_metricas(request, db):
     """
     usa_fases = 'fases' in request.fixturenames
     medir_test_completo = MEDIR_MEMORIA and not usa_fases
+    # Última consulta registrada al empezar y al terminar cada petición. Se guarda la consulta
+    # misma (no su posición): el log es un deque con tope y sus posiciones se corren al llenarse.
+    fronteras = []
+
+    def marcar_frontera(**_kwargs):
+        if connection.queries_log:
+            fronteras.append(connection.queries_log[-1])
+
     if medir_test_completo:
         gc.collect()
         tracemalloc.start()
-    with CaptureQueriesContext(connection) as ctx:
-        yield  # Aquí se ejecuta el test real
+    request_started.connect(marcar_frontera, weak=False)
+    request_finished.connect(marcar_frontera, weak=False)
+    try:
+        with CaptureQueriesContext(connection) as ctx:
+            yield  # Aquí se ejecuta el test real
+    finally:
+        request_started.disconnect(marcar_frontera)
+        request_finished.disconnect(marcar_frontera)
 
     current = peak = 0
     if medir_test_completo:
@@ -191,6 +276,20 @@ def recolectar_metricas(request, db):
     if tracker and tracker.usado:
         current, peak = tracker.memoria_final, tracker.memoria_peak
     queries = tracker.consultas_ejecucion if (tracker and tracker.usado) else ctx.captured_queries
+    # Los marcadores de transacción no son consultas del código bajo prueba:
+    # dentro de la transacción del test, cada transaction.atomic() anidado
+    # (ej. Usuario.save desde 2aa7fc9) agrega un SAVEPOINT y un RELEASE que
+    # inflaban consultas_db sin cambiar las lecturas ni las escrituras.
+    # Una frontera que cae en un marcador de transacción pasa a la última consulta real anterior
+    fronteras_reales = []
+    ultima_real = None
+    ids_frontera = {id(q) for q in fronteras}
+    for q in queries:
+        if not es_marcador_transaccion(q.get('sql', '')):
+            ultima_real = q
+        if id(q) in ids_frontera and ultima_real is not None:
+            fronteras_reales.append(ultima_real)
+    queries = [q for q in queries if not es_marcador_transaccion(q.get('sql', ''))]
     total_queries = len(queries)
 
     # Cálculos de rendimiento de DB
@@ -198,12 +297,12 @@ def recolectar_metricas(request, db):
     consulta_mas_lenta = max((float(q.get('time', 0)) for q in queries), default=0.0)
     tiempo_db_promedio = (tiempo_db_total / total_queries) if total_queries > 0 else 0.0
 
-    # Detección simple de N+1 (consultas SQL exactamente idénticas)
-    sql_unicos = set(q.get('sql') for q in queries)
-    consultas_duplicadas = total_queries - len(sql_unicos)
+    # Detección simple de N+1: sentencias SQL idénticas dentro de una misma petición
+    # (sin peticiones, todo el tramo medido cuenta como una)
+    consultas_duplicadas = contar_duplicadas_por_peticion(queries, fronteras_reales)
 
     # Conteo por tipo de operación SQL (Lectura vs Escritura)
-    consultas_lectura = sum(1 for q in queries if q.get('sql', '').strip().upper().startswith('SELECT'))
+    consultas_lectura = sum(1 for q in queries if es_lectura(q.get('sql', '')))
     consultas_escritura = sum(1 for q in queries if q.get('sql', '').strip().upper().startswith(('INSERT', 'UPDATE', 'DELETE')))
 
     # Inyectamos las métricas en el nodo del test
@@ -215,8 +314,10 @@ def recolectar_metricas(request, db):
         'tiempo_db_promedio_s': round(tiempo_db_promedio, 4),
         'consulta_mas_lenta_s': round(consulta_mas_lenta, 4),
         'consultas_duplicadas': consultas_duplicadas,
-        'memoria_peak_mb': round(peak / (1024 * 1024), 3) if MEDIR_MEMORIA else '',
-        'memoria_final_mb': round(current / (1024 * 1024), 3) if MEDIR_MEMORIA else ''
+        # 6 decimales (≈ 1 byte): con 3, la resolución era de 1 KB, más gruesa que la
+        # tolerancia de memoria de la herramienta QA (de 0 a pocos KB).
+        'memoria_peak_mb': round(peak / (1024 * 1024), 6) if MEDIR_MEMORIA else '',
+        'memoria_final_mb': round(current / (1024 * 1024), 6) if MEDIR_MEMORIA else ''
     }
 
 
@@ -352,19 +453,26 @@ def pytest_sessionfinish(session, exitstatus):
         csv_path = directorio_destino / nombre_archivo
 
         historial = []
+        columnas = campos
         if csv_path.exists():
             with open(csv_path, mode='r', encoding='utf-8') as archivo_csv:
                 lector = csv.DictReader(archivo_csv)
-                if lector.fieldnames == campos:
+                # La herramienta QA agrega columnas propias (ej. qa_observacion):
+                # mientras el archivo tenga todas las de este conftest, el
+                # historial se conserva con sus columnas, en vez de reemplazarse.
+                if lector.fieldnames and set(campos) <= set(lector.fieldnames):
+                    columnas = list(lector.fieldnames)
                     historial = list(lector)
-                    
+
         historial.extend(resultados)
 
         with open(csv_path, mode='w', newline='', encoding='utf-8') as archivo_csv:
             escritor = csv.DictWriter(
                 archivo_csv,
-                fieldnames=campos,
-                quoting=csv.QUOTE_ALL
+                fieldnames=columnas,
+                quoting=csv.QUOTE_ALL,
+                restval='',
+                extrasaction='ignore'
             )
             escritor.writeheader()
             escritor.writerows(historial)
