@@ -58,7 +58,6 @@
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Enviar `POST` a `/configuracion/areas/` con `accion=crear`, nombre `"Instituto de Informática"` y una nota.
-    - Leer el área creada y parsear el listado de áreas.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
@@ -103,19 +102,19 @@
     - ===================
 
 #### Notas:
->
+> El historial es la página de Mis solicitudes (US-09) y va en Ejecución porque el criterio es que muestre el nombre nuevo.
 
 ### [AC1-003]
 > **Firma Implementación:** `test_ac1_003_nombre_vacio_o_duplicado`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Administrador con sesión iniciada y área activa `"Decanatura"`.
+    - Administrador con sesión iniciada y áreas activas `"Decanatura"` y `"Rectoría"`.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Enviar `accion=crear` con nombre vacío, con solo espacios y con `"DECANATURA"`.
-    - Enviar `accion=editar` de otra área nueva con el nombre `"decanatura"`.
+    - Enviar `accion=editar` de `"Rectoría"` con el nombre `"decanatura"`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
@@ -157,32 +156,39 @@
     - ===================
 
 #### Notas:
->
+> El estado tras desactivar se lee dentro de Ejecución porque hace falta entre las dos acciones.
 
 ### [AC1-005]
 > **Firma Implementación:** `test_ac1_005_accion_repetida_o_desconocida`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Administrador con sesión iniciada y área inactiva `"Decanatura"`.
+    - Administrador con sesión iniciada, área inactiva `"Decanatura"` y área activa `"Rectoría"`.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Enviar `accion=desactivar` sobre el área ya inactiva.
-    - Enviar `accion=borrar` (acción desconocida) y `accion=desactivar` sobre un identificador inexistente.
+    - Enviar `accion=desactivar` sobre el área ya inactiva y `accion=reactivar` sobre el área ya activa.
+    - Enviar `accion=borrar` (acción desconocida), y `accion=desactivar` sobre un identificador inexistente y sobre uno no numérico (`abc`).
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - La acción repetida avisa `"«Decanatura» ya estaba inactiva."` y no agrega registros de cambio.
+    - Las acciones repetidas avisan `"«Decanatura» ya estaba inactiva."` y `"«Rectoría» ya estaba activa."`, y no agregan registros de cambio.
     - La acción desconocida retorna `400 Bad Request`.
-    - El identificador inexistente retorna `404 Not Found`.
-    - El área sigue existiendo e inactiva.
+    - El identificador inexistente retorna `404 Not Found`, y el no numérico se rechaza sin error del servidor (`400` o `404`).
+    - Las áreas siguen existiendo, con su estado.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar el administrador y el área de prueba.
+    - Eliminar el administrador y las áreas de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real en `main` (`d9c19fc`): el panel de áreas responde `500` cuando el identificador del área no es numérico (`area=abc` o `area=`); con `area=999999` responde `404`.
+    - Causa: `areas()` (`personas/views.py`) llama a `get_object_or_404(Area, pk=request.POST.get("area"))`, y con un valor no numérico Django lanza `ValueError` antes de buscar.
+    - Corrección: validar que el identificador sea numérico (o atrapar el `ValueError`) y responder `400` o `404`, como con un identificador inexistente.
+    - Impacto: es una entrada manipulada y sin efectos en los datos, pero queda en los registros como error del servidor y no como un rechazo controlado.
 
 #### Notas:
 >
@@ -192,22 +198,22 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Área activa `"Decanatura"`, un cliente sin sesión y un solicitante y un validador con sesión iniciada.
+    - Área activa `"Decanatura"`, área inactiva `"Rectoría"`, un cliente sin sesión y un solicitante y un validador con sesión iniciada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Realizar `GET` a `/configuracion/areas/` con cada cliente.
-    - Enviar `accion=crear` y `accion=desactivar` con cada cliente.
+    - Enviar `accion=crear`, `accion=editar` y `accion=desactivar` sobre `"Decanatura"`, y `accion=reactivar` sobre `"Rectoría"`, con cada cliente.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - Cada `GET` y cada `POST` redirige con `302` al ingreso de administración `/configuracion/entrar/`.
-    - No se creó ninguna área y `"Decanatura"` sigue activa.
+    - No se creó ninguna área, `"Decanatura"` conserva su nombre y sigue activa, y `"Rectoría"` sigue inactiva.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
-    - Eliminar los usuarios y el área de prueba.
+    - Eliminar los usuarios y las áreas de prueba.
     - ===================
 
 #### Notas:
@@ -235,7 +241,7 @@
     - ===================
 
 #### Notas:
->
+> La creación de la cuenta pasa por el panel de cuentas (US-08), donde se administra la pertenencia a las áreas: un cambio de ese panel cambia también las métricas de este caso. Si baja su salud sin cambios de US-05, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 
 ### [AC2-002]
 > **Firma Implementación:** `test_ac2_002_areas_disponibles_al_solicitar`
@@ -252,7 +258,7 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Ambos envíos redirigen con `302` a la confirmación de la solicitud.
+    - Cada paso de los dos recorridos avanza con `302`, y ambos envíos terminan en la confirmación de la solicitud.
     - Quedan dos solicitudes, cada una ligada al área elegida.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -260,9 +266,17 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, el usuario y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_70
+    - consultas_lectura:sum_70
+    - memoria_final_mb:sum_30
 
 #### Notas:
+> El criterio exige recorrer dos veces el asistente de US-02, así que casi todo lo medido es de esa historia.
 >
+> Ajuste de salud: El caso recorre el asistente de solicitud de US-02. De la revisión del horario en cada paso del asistente de US-02 (`d7a12ff`) y del bloqueo de la cuenta de US-10 (`63c714a`) vienen `consultas_db` +28, `consultas_lectura` +28, `memoria_final_mb` +34 KB, que no son de US-05. Las etiquetas `consultas_db:sum_70`, `consultas_lectura:sum_70`, `memoria_final_mb:sum_30` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+>
+> Costo explicado: `consultas_lectura` +14 en `7770bef`, por los bloques reservados para algunas áreas (AC6 de esta misma historia). Es un costo de US-05 y no lleva ajuste. Una parte es evitable: la lectura de las áreas de cada bloque sin prefetch (Observación QA de AC6-003).
 
 ### [AC2-003]
 > **Firma Implementación:** `test_ac2_003_retiro_de_una_de_sus_areas`
@@ -288,9 +302,16 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar la solicitud, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_60
+    - consultas_lectura:sum_60
 
 #### Notas:
+> El paso 1 y el paso 2 son del asistente de US-02 y van en Ejecución porque el criterio es el área que fija el asistente.
 >
+> Ajuste de salud: El caso recorre el asistente de solicitud de US-02. El caso pasa por los paneles de cuentas de US-08, donde se administra la pertenencia a las áreas. De la revisión del horario en cada paso del asistente de US-02 (`d7a12ff`) vienen `consultas_db` +5, `consultas_lectura` +5, que no son de US-05. Las etiquetas `consultas_db:sum_60`, `consultas_lectura:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+>
+> Costo explicado: `consultas_lectura` +3 en `7770bef`, por los bloques reservados para algunas áreas (AC6 de esta misma historia). Es un costo de US-05 y no lleva ajuste. Una parte es evitable: la lectura de las áreas de cada bloque sin prefetch (Observación QA de AC6-003).
 
 ### [AC2-004]
 > **Firma Implementación:** `test_ac2_004_solicitante_sin_area_activa`
@@ -298,26 +319,31 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Administrador con sesión iniciada y área inactiva `"Decanatura"`.
+    - Solicitante existente `rosa@uach.cl` cuya única área, `"Rectoría"`, se desactivó.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Enviar la creación de un solicitante sin áreas.
     - Enviar la creación de un solicitante solo con el área inactiva.
+    - Guardar la cuenta de `rosa@uach.cl` con el nombre `"Rosa María"` y su área inactiva.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - Sin áreas, la página retorna `200 OK` con `"Un solicitante necesita al menos un área activa para pedir la sala."`.
     - Con el área inactiva, la página retorna `200 OK` sin crear la cuenta.
     - No se creó ninguna de las dos cuentas.
+    - Con la cuenta existente, la página retorna `200 OK` con el mismo mensaje y la cuenta no cambia.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar el administrador y el área de prueba.
+    - Eliminar los usuarios y las áreas de prueba.
     - ===================
 
 #### Notas:
+> El formulario solo ofrece las áreas activas y las que la cuenta ya tiene. Por eso la cuenta nueva con el área inactiva la rechaza el formulario como opción inválida ("Escoja una opción válida…"), antes de llegar a la regla; la cuenta existente sí llega a la regla.
 >
+> Los tres envíos pasan por el panel de cuentas (US-08), donde se administra la pertenencia a las áreas: un cambio de ese panel cambia también las métricas de este caso. Si baja su salud sin cambios de US-05, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 
 ### [AC2-005]
 > **Firma Implementación:** `test_ac2_005_conteo_de_personas_por_area`
@@ -369,7 +395,7 @@
     - ===================
 
 #### Notas:
->
+> El selector de área y el asistente son de US-02 y van en Ejecución porque el criterio es lo que ofrece el formulario de solicitud.
 
 ### [AC3-002]
 > **Firma Implementación:** `test_ac3_002_envio_con_un_area_desactivada`
@@ -398,7 +424,9 @@
     - ===================
 
 #### Notas:
+> El selector de área y los pasos 1 y 2 son del asistente de US-02 y van en Ejecución porque el criterio es lo que el asistente acepta: un cambio del asistente cambia también las métricas de este caso. Si baja su salud sin cambios de US-05, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 >
+> Costo explicado: `consultas_lectura` +1 en `7770bef`, por los bloques reservados para algunas áreas (AC6 de esta misma historia). Es un costo de US-05 y no lleva ajuste. Una parte es evitable: la lectura de las áreas de cada bloque sin prefetch (Observación QA de AC6-003).
 
 ### [AC3-003]
 > **Firma Implementación:** `test_ac3_003_conservacion_del_historial`
@@ -416,7 +444,7 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Ambas solicitudes conservan el área desactivada.
+    - El área queda inactiva, con el aviso `"Desactivaste «Educación Continua». Ya no se ofrece al pedir; las solicitudes que la usan no cambian."`, y ambas solicitudes la conservan.
     - La pendiente se pudo aprobar (`200 OK`) y quedó aceptada.
     - El historial del solicitante y el historial de validación muestran `"Educación Continua"`.
     - ===================
@@ -427,7 +455,7 @@
     - ===================
 
 #### Notas:
->
+> La aprobación (US-07), Mis solicitudes (US-09) y el historial de validación (US-11) van en Ejecución porque el criterio es que la pendiente se resuelva y el historial siga visible.
 
 ### [AC3-004]
 > **Firma Implementación:** `test_ac3_004_imposibilidad_de_borrar_un_area`
@@ -480,9 +508,16 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_50
+    - consultas_lectura:sum_50
 
 #### Notas:
+> Las casillas y las áreas del solicitante se leen dentro de Ejecución porque hacen falta mientras el área está desactivada, antes de reactivarla.
 >
+> Ajuste de salud: El caso recorre el asistente de solicitud de US-02. El caso pasa por los paneles de cuentas de US-08, donde se administra la pertenencia a las áreas. De la revisión del horario en cada paso del asistente de US-02 (`d7a12ff`) vienen `consultas_db` +1, `consultas_lectura` +1, que no son de US-05. Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+>
+> Costo explicado: `consultas_lectura` +1 en `7770bef`, por los bloques reservados para algunas áreas (AC6 de esta misma historia). Es un costo de US-05 y no lleva ajuste. Una parte es evitable: la lectura de las áreas de cada bloque sin prefetch (Observación QA de AC6-003).
 
 ### [AC5-001]
 > **Firma Implementación:** `test_ac5_001_areas_como_registros_editables`
@@ -490,12 +525,13 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Administrador con sesión iniciada.
+    - Solicitante `solicitante@uach.cl` cuya única área, `"Rectoría"`, está inactiva, con sesión iniciada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Crear el área `"Instituto de Informática"` desde el panel de áreas.
     - Leer las casillas del formulario de cuenta nueva y el filtro de áreas de `/configuracion/usuarios/`.
-    - Crear un solicitante con esa área y realizar `GET` a `/solicitar/` con su sesión.
+    - Asociar el solicitante al área nueva desde `/configuracion/usuarios/<id>/` y realizar `GET` a `/solicitar/` con su sesión.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
@@ -510,7 +546,9 @@
     - ===================
 
 #### Notas:
+> El área nueva se lee dentro de Ejecución porque su identificador hace falta para asociarla a la cuenta. La asociación pasa por el panel de cuentas (US-08).
 >
+> Costo explicado: `consultas_lectura` +1 en `7770bef`, por los bloques reservados para algunas áreas (AC6 de esta misma historia). Es un costo de US-05 y no lleva ajuste. Una parte es evitable: la lectura de las áreas de cada bloque sin prefetch (Observación QA de AC6-003).
 
 ### [AC5-002]
 > **Firma Implementación:** `test_ac5_002_instalacion_sin_areas_fijas`
@@ -521,7 +559,7 @@
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Contar las áreas existentes y realizar `GET` a `/configuracion/areas/`.
+    - Realizar `GET` a `/configuracion/areas/`.
     - Crear `"Decanatura"` y `"Educación Continua Online"` desde el panel.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
@@ -565,7 +603,7 @@
     - ===================
 
 #### Notas:
->
+> La carga por planilla es del panel de cuentas (US-08): un cambio de ese panel cambia también las métricas de este caso. Si baja su salud sin cambios de US-05, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 
 ### [AC6-001]
 > **Firma Implementación:** `test_ac6_001_restriccion_de_un_bloque`
@@ -583,7 +621,7 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Se muestra el aviso `"Ahora el bloque del lunes de 08:10 a 09:40 es solo para Decanatura y Educación Continua."`.
+    - Se muestra el aviso `"Ahora el bloque de los lunes de 08:10 a 09:40 es solo para Decanatura y Educación Continua."`.
     - El bloque queda restringido exactamente a esas dos áreas.
     - El área inactiva no se acepta y la restricción no cambia.
     - La jornada muestra el bloque con `"Solo Decanatura y Educación Continua"`.
@@ -595,7 +633,7 @@
     - ===================
 
 #### Notas:
->
+> La restricción se lee dentro de Ejecución porque hace falta entre los dos envíos. El área inactiva la rechaza el formulario como opción inválida ("Escoja una opción válida…"), porque no la ofrece.
 
 ### [AC6-002]
 > **Firma Implementación:** `test_ac6_002_bloque_exclusivo_oculto`
@@ -605,16 +643,18 @@
     - Áreas activas `"Decanatura"` y `"Educación Continua"`.
     - Solicitante solo de `"Educación Continua"`, con sesión iniciada y el asistente abierto.
     - El bloque de las 08:10 de la primera fecha pedible queda solo para `"Decanatura"`.
+    - Todos los bloques del martes siguiente quedan solo para `"Decanatura"`.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Consultar los bloques que el asistente ofrece esa fecha.
-    - Dejar todos los bloques de ese día de la semana solo para `"Decanatura"` y leer la celda de la fecha.
+    - Leer en el calendario la celda de la primera fecha pedible y la del martes siguiente.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - El bloque de `"08:10 - 09:40"` no se ofrece y el de `"09:40 - 11:10"` sí.
-    - Con todos sus bloques exclusivos de otra área, el día no es seleccionable.
+    - La primera fecha pedible, que conserva otros bloques libres, sigue seleccionable.
+    - El martes, con todos sus bloques exclusivos de otra área, no es seleccionable.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -623,7 +663,7 @@
     - ===================
 
 #### Notas:
->
+> Los bloques ofrecidos y el calendario son del asistente de US-02 y van en Ejecución porque el criterio es lo que se ofrece con cada área: un cambio del asistente cambia también las métricas de este caso. Si baja su salud sin cambios de US-05, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 
 ### [AC6-003]
 > **Firma Implementación:** `test_ac6_003_rechazo_en_servidor`
@@ -650,9 +690,16 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Quitar las restricciones y eliminar el usuario y las áreas de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Costo evitable en `main` (`d9c19fc`): el paso 3 lee las áreas de cada bloque sin prefetch. Suma 2 `SELECT` de `personas_area` por bloque; con 3 bloques, el paso 3 pasa de 61 a 69 consultas.
+    - Causa: `SolicitudBloque.clean` (`solicitudes/models.py`, línea 386, desde `7770bef`) llama a `bloque.admite(...)`, que recorre `self.areas.all()` (`agenda/models.py`, línea 86) una vez por cada bloque de la solicitud.
+    - Corrección: `prefetch_related("areas")` en los bloques que valida el paso 3.
+    - Impacto: las consultas del paso 3 dejan de crecer con el número de bloques. No cambia qué bloques se aceptan.
 
 #### Notas:
->
+> El paso 1 y el paso 2 son del asistente de US-02 y van en Ejecución porque el criterio es lo que el asistente acepta con cada área: un cambio del asistente cambia también las métricas de este caso. Si baja su salud sin cambios de US-05, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 
 ### [AC6-004]
 > **Firma Implementación:** `test_ac6_004_usuario_con_varias_areas`
@@ -680,7 +727,7 @@
     - ===================
 
 #### Notas:
->
+> Las consultas de los horarios ofrecidos abren el paso 1 del asistente de US-02 y van en Ejecución porque el criterio es lo que se ofrece con cada área.
 
 ### [AC6-005]
 > **Firma Implementación:** `test_ac6_005_bloque_sin_areas_o_con_areas_inactivas`
@@ -707,7 +754,7 @@
     - ===================
 
 #### Notas:
->
+> Las consultas de los bloques ofrecidos abren el paso 1 del asistente de US-02 y van en Ejecución porque el criterio es lo que se ofrece con cada área: un cambio del asistente cambia también las métricas de este caso. Si baja su salud sin cambios de US-05, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 
 ### [AC6-006]
 > **Firma Implementación:** `test_ac6_006_restriccion_con_solicitudes_existentes`
@@ -723,6 +770,7 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
+    - Cada envío avisa `"Ahora el bloque de los lunes de <inicio> a <término> es solo para Decanatura."` y los dos bloques quedan solo para `"Decanatura"`.
     - La reserva aceptada sigue aceptada con el mismo bloque y horario `08:10 - 09:40`.
     - La solicitud pendiente sigue pendiente, a resolver por el validador.
     - ===================
@@ -752,6 +800,7 @@
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - El bloque exclusivo no se ofrece en ninguna de las dos semanas.
+    - El cambio avisa `"Cambiaste el bloque del lunes <día> de <mes> de 08:10 a 09:40: ahora es de 08:00 a 09:30, solo esa semana."`.
     - El bloque movido de esa semana conserva la restricción a `"Decanatura"`.
     - Y tampoco se ofrece con su nuevo horario `"08:00 - 09:30"`.
     - ===================
@@ -763,3 +812,5 @@
 
 #### Notas:
 > El cambio de horario «solo esta semana» crea un bloque con fecha que hereda las áreas del bloque de la jornada (`agenda.services.cambiar`).
+>
+> Las consultas de los bloques ofrecidos abren el paso 1 del asistente de US-02 y van en Ejecución porque el criterio es lo que se ofrece cada semana: un cambio del asistente cambia también las métricas de este caso. Si baja su salud sin cambios de US-05, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
