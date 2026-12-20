@@ -64,7 +64,8 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer de `"Rosa Pérez"`.
+    - Reloj del servidor fijado el día hábil anterior a las 09:40, el término exacto del bloque de las 08:10.
+    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ese día a las 08:10 de `"Rosa Pérez"`.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -79,6 +80,7 @@
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, los usuarios y el área de prueba.
+    - Restaurar el reloj.
     - ===================
 
 #### Notas:
@@ -89,7 +91,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+    - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -117,7 +119,8 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Archivos subidos en una carpeta temporal.
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada en la primera fecha pedible.
+    - Reloj del servidor fijado el día hábil anterior a las 09:39:59, un segundo antes del término del bloque de las 08:10.
+    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ese día a las 08:10.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -132,6 +135,7 @@
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, los usuarios, el área de prueba y los archivos temporales.
+    - Restaurar el reloj.
     - ===================
 
 #### Notas:
@@ -143,7 +147,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Cuenta de apoyo con sesión iniciada.
-    - Reservas de ayer: cancelada (08:10), no confirmada (09:40) y solicitud pendiente (11:10).
+    - Reservas del día hábil anterior: cancelada (08:10), no confirmada (09:40) y solicitud pendiente (11:10).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -168,7 +172,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Archivos subidos en una carpeta temporal.
-    - Una reserva confirmada de ayer y clientes sin sesión, de solicitante y de validador.
+    - Una reserva confirmada del día hábil anterior y clientes sin sesión, de solicitante y de validador.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -194,7 +198,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Archivos subidos en una carpeta temporal.
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+    - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -203,16 +207,23 @@
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - Vuelve a los bloques con el aviso `"Check-out registrado con sus respuestas y evidencias."`.
-    - Queda un check-out con asistencia y una respuesta por cada pregunta del listado.
+    - Queda un check-out con asistencia y una respuesta `"Sí"` (cumple) por cada pregunta del listado.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el check-out, la reserva, los usuarios, el área de prueba y los archivos temporales.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Costo evitable desde `72ac1e6` hasta hoy: cada envío completo del check-out pasa de 19 a 31 sentencias. Escribe una fila por pregunta (9 `INSERT` con el listado inicial, más si el administrador agrega preguntas), anida una transacción y repite lecturas.
+    - Causa: `guardar_reporte` (`uso/checkout/services.py`) hace un `RespuestaCheckout.objects.create` por pregunta (línea 56) y está decorada con `@transaction.atomic` (línea 10) dentro de la transacción de la vista; la vista lee el `Checkout` dos veces y llama dos veces a `buscar`.
+    - Corrección: `bulk_create` para las respuestas, quitar el `@transaction.atomic` interno y reutilizar el registro leído al inicio. La segunda lectura con `select_for_update` protege de envíos simultáneos y se queda.
+    - Impacto: guardar las respuestas por pregunta es lo que pide AC4-004; lo evitable es la forma. El costo deja de crecer con el listado.
 
 #### Notas:
->
+> El envío sigue la redirección a la lista del día (US-14) para leer el aviso, que se muestra en la página siguiente.
 
 ### [AC2-002]
 > **Firma Implementación:** `test_ac2_002_items_sin_marcar`
@@ -220,16 +231,18 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Archivos subidos en una carpeta temporal.
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+    - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Enviar el check-out sin responder `"¿La sala está sin basura ni objetos personales?"`.
+    - Enviarlo de nuevo sin responder ninguna pregunta del listado.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - Responde `200 OK` con el aviso `"Revisa los campos indicados. Si adjuntaste fotos, vuelve a seleccionarlas antes de enviar."`.
-    - La pregunta sin responder muestra su error.
+    - La pregunta sin responder muestra el error `"Este campo es obligatorio."`, y las demás no.
+    - Sin ninguna respuesta, cada pregunta del listado muestra `"Este campo es obligatorio."`.
     - No se registra el check-out.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -247,7 +260,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Archivos subidos en una carpeta temporal.
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+    - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -255,7 +268,7 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Responde `200 OK` con el formulario de asistencia y su error.
+    - Responde `200 OK` con el formulario de asistencia y el error `"Este campo es obligatorio."`.
     - No se registra el check-out.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -273,7 +286,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Archivos subidos en una carpeta temporal.
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+    - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
     - Un envío armado con la revisión vigente del listado, que después el administrador reemplaza por una revisión nueva.
     - ===================
 2. **Ejecución (Pasos a seguir):**
@@ -286,7 +299,7 @@
     - ===================
     - El valor no válido responde `200 OK` con el aviso de revisión y no registra nada.
     - El envío con la revisión anterior responde `"El listado cambió mientras respondías. Recarga la página para revisar la versión vigente."` y no registra nada.
-    - La respuesta para un ítem inexistente no queda en el registro.
+    - El envío con la respuesta extra se acepta (`302`) y esa respuesta no queda en el registro.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -295,7 +308,7 @@
     - ===================
 
 #### Notas:
-> Un campo de respuesta para una pregunta que no existe se ignora: no llega al registro, que solo guarda las preguntas del listado vigente. Un envío armado sobre una revisión anterior del listado se rechaza entero, para que las respuestas no queden asociadas a preguntas que cambiaron.
+> Un campo de respuesta para una pregunta que no existe se ignora: no llega al registro, que solo guarda las preguntas del listado vigente. Un envío armado sobre una revisión anterior del listado se rechaza entero, para que las respuestas no queden asociadas a preguntas que cambiaron. Los dos primeros envíos no deben registrar nada, y el tercero sí: lo que dejó cada uno se lee en Ejecución, antes del envío siguiente.
 
 ### [AC2-005]
 > **Firma Implementación:** `test_ac2_005_item_incumplido_sin_antecedentes`
@@ -303,18 +316,20 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Archivos subidos en una carpeta temporal.
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+    - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Enviar el check-out con `"No"` en `"¿La sala está sin basura ni objetos personales?"`, sin observación ni foto.
     - Enviarlo de nuevo con foto y con la observación `"daño"`, de menos de 10 caracteres.
+    - Enviarlo una tercera vez con la observación `"Quedó basura en el piso"` y sin foto.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - Responde `200 OK` con `"Describe el incumplimiento con al menos 10 caracteres."`.
     - Y con `"Adjunta una foto de integridad para esta respuesta No."`.
     - El segundo envío también responde `"Describe el incumplimiento con al menos 10 caracteres."`.
+    - El tercero responde solo `"Adjunta una foto de integridad para esta respuesta No."`.
     - No se registra el check-out.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -332,23 +347,35 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Archivos subidos en una carpeta temporal.
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+    - Cuenta de apoyo con sesión iniciada y tres reservas confirmadas del día hábil anterior: a las 08:10, 09:40 y 11:10.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Leer los campos del listado tras indicar la asistencia.
-    - Enviar el check-out con observaciones y la foto final `final.png`.
+    - Enviar el check-out de las 08:10 sin foto final, y con las observaciones `"ok"`, de menos de 10 caracteres.
+    - Enviar el check-out de las 08:10 con observaciones y la foto final `final.png`.
+    - Enviar el de las 09:40 con una foto final JPEG y el de las 11:10 con una WebP.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - El formulario incluye el campo `observaciones` y un campo de archivo `foto_final` que acepta imágenes.
+    - Sin foto final, el envío responde el aviso de revisión y `"Este campo es obligatorio."` junto a la foto.
+    - Con observaciones cortas, responde `"Asegúrese de que este valor tenga al menos 10 carácter(es) (tiene2)."` junto a ellas.
     - El registro guarda las observaciones y la fotografía.
+    - Las fotos JPEG y WebP también se aceptan y quedan registradas.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar el check-out, la reserva, los usuarios, el área de prueba y los archivos temporales.
+    - Eliminar los check-outs, las reservas, los usuarios, el área de prueba y los archivos temporales.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Defecto real en `main` (`d9c19fc`): con observaciones finales de menos de 10 caracteres, el formulario responde "Asegúrese de que este valor tenga al menos 10 carácter(es) (tiene2).", el mensaje por defecto de Django: trata de usted, mientras el resto del check-out tutea, y le falta el espacio en "(tiene2)".
+    - Causa: el campo `observaciones` del formulario del check-out no define su propio `error_messages["min_length"]`; la misma regla en la observación de un incumplimiento sí tiene el suyo ("Describe el incumplimiento con al menos 10 caracteres.").
+    - Corrección: dar al campo un mensaje propio, tuteando, y actualizar el literal de AC3-001 en el `.md` y en el `.py` en el mismo pull request (ADR-G-14).
+    - Impacto: solo de redacción.
 
 #### Notas:
 > Las fotos se guardan en una carpeta temporal (`settings.MEDIA_ROOT = tmp_path`) para no dejar archivos en el repositorio.
@@ -359,7 +386,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Archivos subidos en una carpeta temporal.
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+    - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -387,22 +414,23 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Archivos subidos en una carpeta temporal.
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
-    - Imagen PNG de más de 5 MB.
+    - Cuenta de apoyo con sesión iniciada y dos reservas confirmadas del día hábil anterior: a las 08:10 y 09:40.
+    - Imágenes PNG de 5 MB y 1 byte, y de 5 MB exactos.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Enviar el check-out con esa imagen como foto final.
+    - Enviar el check-out de las 08:10 con la imagen de 5 MB y 1 byte, y el de las 09:40 con la de 5 MB exactos.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - Responde `200 OK` con `"Usa una imagen JPEG, PNG o WebP de hasta 5 MB."`.
-    - No se registra el check-out.
+    - No se registra ese check-out.
+    - La imagen de 5 MB exactos se acepta (`302`) y su check-out queda registrado.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar la reserva, los usuarios, el área de prueba y los archivos temporales.
+    - Eliminar el check-out, las reservas, los usuarios, el área de prueba y los archivos temporales.
     - ===================
 
 #### Notas:
@@ -415,21 +443,23 @@
     - ===================
     - Archivos subidos en una carpeta temporal.
     - Cuenta de apoyo con sesión iniciada y un check-out registrado con foto final.
+    - Otro check-out registrado con un `"No"` y su foto de integridad.
     - Clientes sin sesión, de solicitante y de administrador.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Pedir `/apoyo/cierre/<id>/foto/` con la cuenta de apoyo y con cada otro cliente.
+    - Pedir `/apoyo/evidencia/<id>/` (la foto de integridad) con los mismos clientes.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El personal de apoyo y el administrador la descargan (`200 OK`).
-    - Sin sesión o como solicitante redirige con `302` al ingreso.
+    - El personal de apoyo y el administrador descargan las dos fotos (`200 OK`).
+    - Sin sesión o como solicitante redirige con `302` al ingreso `/apoyo/entrar/`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
-    - Eliminar el check-out, la reserva, los usuarios, el área de prueba y los archivos temporales.
+    - Eliminar los check-outs, las reservas, los usuarios, el área de prueba y los archivos temporales.
     - ===================
 
 #### Notas:
@@ -441,11 +471,11 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Archivos subidos en una carpeta temporal.
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+    - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
+    - Un check-out registrado con observaciones `"<script>alert(1)</script> y sala ordenada"`.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Enviar el check-out con observaciones `"<script>alert(1)</script> y sala ordenada"`.
     - Abrir el registro completado.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
@@ -467,7 +497,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Archivos subidos en una carpeta temporal.
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer con los bloques de las 08:10 y 09:40.
+    - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior con los bloques de las 08:10 y 09:40.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -476,7 +506,7 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El registro queda ligado al bloque de las 08:10 de esa reserva y fecha.
+    - El registro queda ligado al bloque de las 08:10 de esa reserva y fecha, y el de las 09:40 no tiene check-out.
     - Al abrirlo desde el bloque se ve `"Check-out completado"`.
     - En la lista del día, el bloque de las 08:10 dice `"Completado"` y el de las 09:40 sigue pendiente.
     - ===================
@@ -487,7 +517,7 @@
     - ===================
 
 #### Notas:
->
+> La lista del día es la vista de US-14: se abre en Ejecución porque el caso pide ver los dos bloques en ella.
 
 ### [AC4-002]
 > **Firma Implementación:** `test_ac4_002_segundo_envio_para_el_mismo_bloque`
@@ -495,7 +525,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Archivos subidos en una carpeta temporal.
-    - Dos cuentas de apoyo con sesión iniciada y una reserva confirmada de ayer.
+    - Dos cuentas de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -527,14 +557,14 @@
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Abrir `/apoyo/checkout/<código>/editar/` como la otra cuenta y enviarle un cambio a inasistencia.
-    - Abrir la edición como su autor y enviar un cambio a inasistencia dentro de los 10 minutos.
+    - Abrir la edición como su autor y, con el reloj a los 9 minutos del registro, enviar un cambio a inasistencia.
     - Con el reloj adelantado 10 minutos y 1 segundo desde el registro, enviar como su autor el check-out completo con asistencia.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - La otra cuenta no puede abrir ni enviar la edición (`403` o `404`) y el registro no cambia.
+    - La otra cuenta no puede abrir ni enviar la edición (`403 Forbidden`) y el registro no cambia.
     - El autor abre la edición (`200 OK`) y su cambio se acepta: el registro pasa a inasistencia y guarda quién y cuándo lo editó.
-    - Pasados 10 minutos del registro, el envío del autor se rechaza (`403`) y el registro sigue como inasistencia.
+    - Pasados 10 minutos del registro, el envío del autor se rechaza (`403`) aunque lo editó a los 9 minutos, y el registro sigue como inasistencia.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -543,7 +573,7 @@
     - ===================
 
 #### Notas:
-> Manda el sistema (ADR-15-03): el autor puede corregir el check-out durante los 10 minutos siguientes a su registro (ver docs/uso.md). A los 10 minutos exactos todavía puede; el caso prueba un segundo después.
+> Manda el sistema (ADR-15-03): el autor puede corregir el check-out durante los 10 minutos siguientes a su registro (ver docs/uso.md). A los 10 minutos exactos todavía puede; el caso prueba un segundo después. Que el registro no cambió con el intento de la otra cuenta se lee en Ejecución, antes de que su autor lo edite.
 
 ### [AC4-004]
 > **Firma Implementación:** `test_ac4_004_conservacion_del_checklist_respondido`
@@ -552,10 +582,10 @@
     - ===================
     - Archivos subidos en una carpeta temporal.
     - Cuenta de apoyo con sesión iniciada y un check-out registrado con el listado vigente.
+    - Un listado nuevo publicado después, con la pregunta `"¿Se apagó el aire acondicionado?"`.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Publicar un listado nuevo con la pregunta `"¿Se apagó el aire acondicionado?"`.
     - Abrir el registro completado.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
@@ -578,7 +608,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Archivos subidos en una carpeta temporal.
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+    - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -604,7 +634,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Archivos subidos en una carpeta temporal.
-    - Cuenta de apoyo con sesión iniciada, otra cuenta de apoyo y una reserva confirmada de ayer.
+    - Cuenta de apoyo con sesión iniciada, otra cuenta de apoyo y una reserva confirmada del día hábil anterior.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -654,7 +684,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer de `"Rosa Pérez"`.
+    - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior de `"Rosa Pérez"`.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -671,9 +701,16 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Alta
+7. **Observación QA (Comentario):**
+    - Defecto real en `main` (`d9c19fc`): la ausencia marcada en el check-out no cuenta como inasistencia. La vista guarda `Checkout.asistio=False` y muestra "Inasistencia registrada. No se requiere revisión de la sala.", pero la reserva no aparece en `Solicitud.objects.inasistencias()` y el historial del solicitante sigue diciendo "Confirmada".
+    - Causa: `inasistencias()` (`solicitudes/models.py`) solo cuenta las reservas aceptadas que quedaron sin confirmar y las canceladas en la misma semana (su docstring dice "el check-out no anota ausencias"), y `estado_clave` no mira el check-out.
+    - Corrección: que `inasistencias()` incluya las reservas con algún check-out `asistio=False`, contadas una vez por reserva, y que `estado_clave` lo refleje.
+    - Impacto: una ausencia comprobada en la sala no llega a las sanciones de US-10 y US-12 (ADR-G-05). El dato no se pierde: `Checkout.asistio` queda guardado y se cuenta cuando se corrija. La misma corrección resuelve AC6-003 y AC6-004.
 
 #### Notas:
->
+> El envío sigue la redirección a la lista del día (US-14) para leer el aviso, que se muestra en la página siguiente.
 
 ### [AC6-002]
 > **Firma Implementación:** `test_ac6_002_asistencia_sin_inasistencia`
@@ -681,7 +718,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Archivos subidos en una carpeta temporal.
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+    - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -689,6 +726,7 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
+    - El check-out queda con asistencia.
     - Rosa no tiene inasistencias.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -705,32 +743,41 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer de `"Rosa Pérez"`.
+    - Cuenta de apoyo y administrador con sesión iniciada, y una reserva confirmada del día hábil anterior de `"Rosa Pérez"`.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Enviar el check-out con `asistencia=no`.
-    - Leer el total de inasistencias de Rosa que usa la pestaña Sanciones.
+    - Abrir la pestaña Sanciones `/configuracion/sanciones/` como administrador.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Rosa suma `1` inasistencia para sancionar.
+    - En la fila de Rosa, la columna `"Inasistencias"` dice `1`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
-    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Alta
+7. **Observación QA (Comentario):**
+    - Defecto real en `main` (`d9c19fc`): la inasistencia registrada por el check-out no aparece en la columna «Inasistencias» de la pestaña Sanciones del administrador.
+    - Causa: la pestaña Sanciones (`historial_personas`) y el detalle de la persona (`detalle_de`) usan el mismo criterio de `inasistencias()`, que no cuenta los check-outs con `asistio=False`.
+    - Corrección: la de AC6-001, contar en `inasistencias()` las reservas con check-out de ausencia.
+    - Impacto: el administrador sanciona sin ver las ausencias comprobadas. El caso solo corre en PostgreSQL, porque la vista usa `ArraySubquery`.
 
 #### Notas:
+> La pestaña Sanciones cuenta las inasistencias con `ArraySubquery`, que solo existe en PostgreSQL: con SQLite el test se detiene en el motor antes de su aserción.
 >
+> La pestaña Sanciones es de US-12 y se mide con el caso, porque el criterio es que la inasistencia cuente ahí: un cambio de esa pestaña cambia también las métricas de este caso. Si baja su salud sin cambios de US-15, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 
 ### [AC6-004]
 > **Firma Implementación:** `test_ac6_004_reserva_de_varios_bloques_con_ausencia`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer con los bloques de las 08:10 y 09:40.
+    - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior con los bloques de las 08:10 y 09:40.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -746,6 +793,13 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar los check-outs, la reserva, los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Alta
+7. **Observación QA (Comentario):**
+    - Defecto real en `main` (`d9c19fc`): una reserva de dos bloques con la ausencia marcada en los dos registra los dos check-outs con `asistio=False`, pero cuenta 0 inasistencias en vez de 1.
+    - Causa: la de AC6-001, `inasistencias()` no lee los check-outs.
+    - Corrección: la de AC6-001, contando la reserva una sola vez aunque tenga varios check-outs de ausencia.
+    - Impacto: el mismo de AC6-001; al corregirlo hay que cuidar que una reserva de varios bloques no cuente varias inasistencias.
 
 #### Notas:
 > La inasistencia se cuenta por reserva y no por bloque (ADR-G-05).
@@ -755,15 +809,15 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer sin check-out.
+    - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior sin check-out.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Realizar `GET` a `/apoyo/?fecha=<ayer>`.
+    - Realizar `GET` a `/apoyo/?fecha=<día hábil anterior>`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El bloque aparece señalado con `"Hacer check-out"`.
+    - El bloque aparece señalado con `"Hacer check-out"`, con el enlace a su check-out.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -772,18 +826,18 @@
     - ===================
 
 #### Notas:
->
+> La vista de bloques del día es la de US-14 y se mide con el caso, porque el señalamiento del check-out pendiente se ve ahí: un cambio de esa vista cambia también las métricas de este caso. Si baja su salud sin cambios de US-15, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 
 ### [AC7-002]
 > **Firma Implementación:** `test_ac7_002_pendiente_para_el_administrador`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Administrador con sesión iniciada y una reserva confirmada de ayer sin check-out.
+    - Administrador con sesión iniciada y una reserva confirmada del día hábil anterior sin check-out.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Realizar `GET` a la vista de bloques del día de ayer y al historial de check-out.
+    - Realizar `GET` a la vista de bloques del día hábil anterior y al historial de check-out.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
@@ -794,9 +848,13 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - posible_falso_positivo
 
 #### Notas:
+> La vista de bloques del día es la de US-14 y se mide con el caso, porque el señalamiento del check-out pendiente se ve ahí: un cambio de esa vista cambia también las métricas de este caso. Si baja su salud sin cambios de US-15, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 >
+> Posible falso positivo: el test falla porque el administrador no ve el bloque de Rosa señalado como pendiente de check-out. `/apoyo/` exige el rol de apoyo (`user_passes_test` en `uso/views.py`) y lo redirige a `/apoyo/entrar/`, y `historial_checkout` solo lista los check-outs registrados. AC7 pide el señalamiento "para el personal técnico y el administrador", pero no dice dónde lo ve el administrador, y el caso lo busca en la vista de bloques del día y en el historial. No se pudo descartar que el fallo sea del oráculo y no del código: si ADR-G-20 elige otra vista, el oráculo cambia; si confirma una de estas, es un defecto real (Alta: falta una funcionalidad que el criterio exige) y pasa a la Observación QA. Para resolverlo: cerrar ADR-G-20. Auditoría de US-15 en `d9c19fc`.
 
 ### [AC7-003]
 > **Firma Implementación:** `test_ac7_003_fin_del_senalamiento_al_completar`
@@ -804,7 +862,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Archivos subidos en una carpeta temporal.
-    - Cuenta de apoyo y administrador con sesión iniciada, y una reserva confirmada de ayer sin check-out.
+    - Cuenta de apoyo y administrador con sesión iniciada, y una reserva confirmada del día hábil anterior sin check-out.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -823,7 +881,7 @@
     - ===================
 
 #### Notas:
->
+> La vista de bloques del día es la de US-14 y se mide con el caso, porque el señalamiento del check-out pendiente se ve ahí: un cambio de esa vista cambia también las métricas de este caso. Si baja su salud sin cambios de US-15, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 
 ### [AC7-004]
 > **Firma Implementación:** `test_ac7_004_bloques_que_no_requieren_checkout`
@@ -831,15 +889,15 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Cuenta de apoyo con sesión iniciada.
-    - Ayer, una reserva cancelada (08:10) y otra no confirmada (09:40); y una confirmada en la primera fecha pedible.
+    - El día hábil anterior, una reserva cancelada (08:10) y otra no confirmada (09:40); y una confirmada en la primera fecha pedible.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Leer la vista de ayer y la de la primera fecha pedible.
+    - Leer la vista del día hábil anterior y la de la primera fecha pedible.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Ninguna de esas filas se señala con `"Hacer check-out"`.
+    - Las tres filas aparecen y ninguna se señala con `"Hacer check-out"`: su check-out dice `"—"`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -848,14 +906,14 @@
     - ===================
 
 #### Notas:
->
+> La vista de bloques del día es la de US-14 y se mide con el caso, porque el señalamiento del check-out pendiente se ve ahí: un cambio de esa vista cambia también las métricas de este caso. Si baja su salud sin cambios de US-15, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 
 ### [AC8-001]
 > **Firma Implementación:** `test_ac8_001_respuestas_conservadas_sin_conexion`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+    - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -870,6 +928,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no hay respaldo del formulario en el navegador. Al implementarlo, estos casos necesitan una prueba de navegador (JavaScript), no solo de servidor; cómo hacerla se decide entonces (ADR-G-13). Las fotos no se guardan en el navegador porque no se pueden proteger allí (ADR-15-01).
@@ -879,7 +939,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+    - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -887,27 +947,30 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El check-out queda registrado una sola vez.
+    - El check-out queda registrado con las respuestas y observaciones guardadas sin conexión.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación (ver AC8-001).
+> Pendiente de implementación (ver AC8-001). Que un segundo envío no duplique el registro lo prueba AC4-002 en el servidor.
 
 ### [AC8-003]
 > **Firma Implementación:** `test_ac8_003_limpieza_de_la_copia_local`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+    - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
+    - Una copia del checklist de ese bloque guardada en el navegador.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Enviar un check-out que tenía copia guardada en el navegador.
+    - Enviar el check-out de ese bloque.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
@@ -927,15 +990,16 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+    - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
+    - Un check-out de ese bloque guardado en el navegador sin conexión, y otra cuenta de apoyo que registró el check-out del mismo bloque.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Enviar un check-out guardado sin conexión para un bloque que otra persona ya registró.
+    - Enviar el check-out guardado al volver la conexión.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El envío diferido se rechaza sin duplicar el registro.
+    - El navegador informa que el envío diferido se rechazó.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -944,4 +1008,4 @@
     - ===================
 
 #### Notas:
-> Pendiente de implementación (ver AC8-001).
+> Pendiente de implementación (ver AC8-001). Que el servidor no duplique ni reemplace el registro de la otra persona lo prueba AC4-002; este caso prueba lo que ve quien hizo el envío diferido. Hoy el servidor responde a ese envío con la misma redirección que a uno aceptado.
