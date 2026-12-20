@@ -6,7 +6,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-15
 | --- | --- |
 | Documento de casos | `docs/tests/us-15-checkout-de-constancia.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-05 (inasistencia), ADR-G-13 (navegador) |
+| Decisiones generales que también la afectan | ADR-G-05 (inasistencia), ADR-G-13 (navegador), ADR-G-20 (pendientes para el administrador), ADR-G-21 (inasistencia en el historial) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
@@ -14,6 +14,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-15
 | ADR-15-02 | Evidencia: observaciones y fotografías | Valor sin criterio | Aceptado |
 | ADR-15-03 | Edición del check-out ya enviado | Conflicto | Aceptado |
 | ADR-15-04 | Ítems mínimos del listado de check-out | Alcance de las pruebas | Aceptado |
+| ADR-15-05 | Envío diferido: la foto obligatoria y el aviso de rechazo | Conflicto | Propuesto |
 
 ---
 
@@ -79,7 +80,7 @@ La foto final obligatoria llegó con el listado configurable, pero solo cambia l
 | Estado | Aceptado |
 | Tipo | Conflicto |
 | Criterios | US-15 AC4 |
-| Casos afectados | US-15 AC4-003 (marcado `decision_pendiente`) |
+| Casos afectados | US-15 AC4-003 (aplica la opción 2 y prueba además que editar no reinicia el plazo) |
 
 **Contexto.** US-15 AC4 dice que el registro "no debe ser editable". El sistema permite que su autor lo modifique durante los primeros 10 minutos (`editar_checkout`, solo el autor, plazo que no se reinicia al editar).
 
@@ -113,3 +114,28 @@ La foto final obligatoria llegó con el listado configurable, pero solo cambia l
 **Propuesta de QA.** Opción 2, si el cliente acepta que el listado es responsabilidad del administrador; si no, opción 1.
 
 **Decisión.** Propuesta de QA - Aceptada.
+
+---
+
+## ADR-15-05. Envío diferido: la foto obligatoria y el aviso de rechazo
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Conflicto |
+| Criterios | US-15 AC3 (foto final obligatoria), AC8 ("sin las fotos"; "se rechaza sin duplicarlo"), AC4 |
+| Casos afectados | US-15 AC8-002 y AC8-004 (pendientes de implementación), AC4-002 |
+
+**Contexto.** Dos reglas aceptadas chocan en el respaldo sin conexión. ADR-15-01 no guarda las fotos en el navegador, y ADR-15-02 hace obligatoria la foto final del cierre: un envío diferido llegaría siempre sin foto y se rechazaría. Además, el servidor responde al segundo envío de un bloque con la misma redirección que a un envío aceptado, así que un envío diferido no sabría que fue rechazado, y AC8 pide que "se rechaza". AC4-002 prueba hoy que el servidor no duplica el registro. Viene de la auditoría de US-15 en `d9c19fc`.
+
+**Opciones para la foto.**
+
+1. **Pedir las fotos al volver la conexión.** La copia guarda las respuestas y las observaciones; antes de enviar, el formulario vuelve a pedir las fotos. AC8-002 lo verifica.
+2. **Guardar también las fotos en el navegador.** Reemplaza esa parte de ADR-15-01 y hay que resolver la protección de la copia.
+3. **Aceptar el envío diferido sin fotos** y pedirlas después. Es una excepción a ADR-15-02.
+
+**Opciones para el segundo envío.** (a) El servidor responde con un aviso propio que dice que el bloque ya tiene check-out, y AC4-002 afirma ese aviso en lugar de la redirección; (b) la respuesta no cambia y AC8-004 solo prueba que no se duplica.
+
+**Propuesta de QA.** Opción 1 y aviso (a): se mantienen las dos reglas aceptadas y quien hizo el envío diferido sabe qué pasó. AC8-002 y AC8-004 se escriben con esta decisión cuando se implemente AC8 (ADR-G-13).
+
+**Decisión.** Pendiente.
