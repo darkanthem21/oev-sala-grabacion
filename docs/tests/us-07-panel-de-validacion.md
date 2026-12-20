@@ -18,6 +18,7 @@
   - **[003]:** Ninguna solicitud pendiente fuera de alcance (asegurar que el validador puede llegar a toda solicitud pendiente, aunque sea de otra semana o pida un bloque que ya se quitó de la jornada)
   - **[004]:** Acceso restringido al validador y al administrador (impedir que usuarios sin sesión o sin esos roles vean el panel o los datos de las solicitudes)
   - **[005]:** Robustez ante caracteres especiales o maliciosos (proteger el panel frente a motivos o nombres con código HTML o JavaScript, mostrándolos como texto)
+  - **[006]:** Panel en fin de semana con una pendiente de ese fin de semana (impedir que una solicitud pendiente fechada en sábado o domingo deje al validador sin panel)
 - **AC2: Solicitudes en competencia mostradas juntas:** Cuando dos o más solicitudes pidan el mismo bloque en la misma fecha, la vista debe mostrarlas juntas para poder compararlas
   - **[001]:** Dos o más solicitudes por el mismo bloque y fecha (confirmar que se muestran juntas, con los datos de cada una para compararlas)
   - **[002]:** Mismo bloque en fechas distintas (verificar que las solicitudes de un mismo bloque en fechas diferentes no se agrupan)
@@ -77,9 +78,22 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Costo evitable en `main` (`d9c19fc`): cada apertura del panel lee dos veces los bloqueos del mismo rango (`agenda_bloqueo`). Existe desde `6531049`.
+    - Causa: `cargar` (`solicitudes/validacion.py`) llama a `_dias_bloqueados` (línea 83) y a `disponibilidad` (línea 78) con el mismo rango, y las dos repiten el mismo `SELECT`.
+    - Corrección: leer los bloqueos una vez en `cargar` y pasárselos a las dos.
+    - Impacto: una consulta menos por apertura del panel. No cambia lo que se muestra.
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_50
 
 #### Notas:
 > El panel del validador se dibuja en el navegador (Alpine) con los datos que el servidor entrega en `<script id="datos-panel">`. La prueba verifica ese contrato de datos; la presentación visual no la cubre pytest.
+>
+> Ajuste de salud: El panel del validador carga los bloques por área en cada apertura. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +1, `consultas_lectura` +1, `memoria_peak_mb` +80 KB, que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC1-002]
 > **Firma Implementación:** `test_ac1_002_solo_solicitudes_pendientes`
@@ -91,21 +105,25 @@
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Realizar `GET` a `/validador/` y leer las solicitudes por resolver.
+    - Realizar `GET` a `/validador/` y leer las solicitudes por resolver y las reservadas del calendario.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - Solo aparece la solicitud pendiente.
-    - Ni la aceptada, ni la rechazada, ni la retirada están por resolver.
+    - La aceptada figura entre las reservadas, ocupando su bloque; la rechazada y la retirada no figuran en ninguna parte.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_50
 
 #### Notas:
->
+> Ajuste de salud: El panel del validador carga los bloques por área en cada apertura. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +1, `consultas_lectura` +1, `memoria_peak_mb` +80 KB, que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC1-003]
 > **Firma Implementación:** `test_ac1_003_ninguna_pendiente_fuera_de_alcance`
@@ -131,9 +149,15 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Reactivar el bloque y eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_50
 
 #### Notas:
+> La pendiente con su bloque desactivado se arma con `update()`, como queda cuando el administrador quita un bloque de la jornada.
 >
+> Ajuste de salud: El panel del validador carga los bloques por área en cada apertura. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +1, `consultas_lectura` +1, `memoria_peak_mb` +79 KB, que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC1-004]
 > **Firma Implementación:** `test_ac1_004_acceso_restringido`
@@ -144,21 +168,35 @@
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Realizar `GET` a `/validador/` con cada cliente y a `/configuracion/validacion/` como administrador.
+    - Realizar `GET` a `/validador/` y a `/solicitar/validacion/` con cada cliente, y a `/configuracion/validacion/` como administrador.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El validador abre el panel (`200 OK`) y el administrador abre su pestaña Validación (`200 OK`).
-    - El solicitante, el personal de apoyo y el cliente sin sesión son redirigidos con `302` a `/validacion/entrar/`.
+    - El validador abre el panel por las dos rutas (`200 OK`) y el administrador abre su pestaña Validación (`200 OK`).
+    - En las dos rutas, el solicitante, el personal de apoyo, el cliente sin sesión y el administrador, que no tiene el rol de validador, son redirigidos con `302` a `/validacion/entrar/`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Defecto real en `main` (`d9c19fc`): el nombre de ruta `panel_validador` está registrado dos veces, en `/validador/` y en `/solicitar/validacion/`. `reverse("panel_validador")` devuelve solo una.
+    - Causa: `oev/urls.py` (línea 17) y `solicitudes/urls.py` (línea 16) usan el mismo `name`.
+    - Corrección: dejar una sola ruta del panel, o dar a la segunda un nombre propio.
+    - Impacto: la segunda ruta queda viva sin un nombre con que enlazarla. AC1-004 recorre las dos mientras existan.
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_60
 
 #### Notas:
+> `/solicitar/validacion/` registra el mismo nombre de ruta que `/validador/` (`panel_validador`); mientras existan las dos, el caso recorre ambas. El administrador entra a la validación por su propia pestaña (ADR-G-10).
 >
+> Ajuste de salud: El panel del validador carga los bloques por área en cada apertura. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +2, `consultas_lectura` +2, `memoria_peak_mb` +175 KB, `memoria_final_mb` +29 KB, que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC1-005]
 > **Firma Implementación:** `test_ac1_005_robustez_ante_caracteres_maliciosos`
@@ -182,9 +220,49 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_50
 
 #### Notas:
+> La segunda mitad (que el texto se muestre como texto) la hace la plantilla del componente en el navegador (ADR-G-13): el test comprueba que el HTML no trae las etiquetas sin escapar y que los datos conservan el texto original.
 >
+> Ajuste de salud: El panel del validador carga los bloques por área en cada apertura. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +1, `consultas_lectura` +1, `memoria_peak_mb` +83 KB, que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+
+### [AC1-006]
+> **Firma Implementación:** `test_ac1_006_panel_en_fin_de_semana`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Área activa `"Decanatura"` y una solicitud pendiente por el bloque de las 08:10 de la primera fecha pedible, cambiada con `update()` al sábado de esa semana, como queda al editarla desde la administración de Django.
+    - Reloj fijado en ese sábado a las 10:00.
+    - Validador con sesión iniciada; su cliente HTTP entrega un error interno como respuesta `500`.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Realizar `GET` a `/validador/`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - El panel abre (`200 OK`).
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Restaurar el reloj.
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar la solicitud, los usuarios y el área de prueba.
+    - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real en `main` (`d9c19fc`): si hoy es sábado o domingo y hay una solicitud pendiente fechada ese mismo fin de semana, `GET /validador/` responde `500` (`IndexError`). La misma pendiente en un día hábil no rompe el panel.
+    - Causa: `cargar` (`solicitudes/validacion.py`) hace partir las semanas en la siguiente cuando hoy es fin de semana, pero toma la última de la pendiente más lejana con `fecha__gte=hoy`. Con una pendiente de este fin de semana la lista de semanas queda vacía y `semanas[-1]` falla (línea 61). Se llega a ese estado porque `Solicitud.clean` valida la fecha solo al crear y la administración de Django permite cambiarla.
+    - Corrección: validar la fecha también al editar una solicitud, y que `cargar` tolere una lista de semanas vacía o tome las pendientes desde `primera`.
+    - Impacto: solo se alcanza desde la administración, pero deja al validador sin panel todo el fin de semana. No hay pérdida de datos.
+
+#### Notas:
+> El asistente no deja pedir sábados ni domingos y `Solicitud.clean` valida la fecha solo al crear, pero la administración de Django permite cambiar la fecha de una pendiente sin validarla. El caso arma ese estado con `update()`.
 
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_competencia_por_el_mismo_bloque`
@@ -196,11 +274,11 @@
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Realizar `GET` a `/validador/` y agrupar las pendientes por fecha y bloque.
+    - Realizar `GET` a `/validador/` y leer las pendientes.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Las tres quedan en el mismo grupo de fecha y bloque.
+    - Agrupadas por fecha y bloque, las tres quedan en el mismo grupo.
     - Cada una lleva su solicitante y su motivo para compararlas.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -208,9 +286,15 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_50
 
 #### Notas:
 > Los topes los arma el navegador agrupando por fecha y bloque (por id, no por hora). La prueba arma los grupos con la misma regla sobre los datos del servidor; no verifica el dibujo.
+>
+> Ajuste de salud: El panel del validador carga los bloques por área en cada apertura. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +1, `consultas_lectura` +1, `memoria_peak_mb` +79 KB, que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC2-002]
 > **Firma Implementación:** `test_ac2_002_mismo_bloque_en_fechas_distintas`
@@ -226,16 +310,22 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Piden el mismo bloque, pero en fechas distintas, así que no forman un mismo grupo.
+    - Piden el mismo bloque, una en la primera fecha pedible y otra una semana después, así que no forman un mismo grupo.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_50
 
 #### Notas:
+> El agrupamiento lo hace el componente en el navegador (ADR-G-13): el test comprueba los datos con que agrupa, no el dibujo.
 >
+> Ajuste de salud: El panel del validador carga los bloques por área en cada apertura. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +1, `consultas_lectura` +1, `memoria_peak_mb` +81 KB, que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC2-003]
 > **Firma Implementación:** `test_ac2_003_coincidencia_en_uno_de_varios_bloques`
@@ -259,9 +349,13 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_50
 
 #### Notas:
->
+> Ajuste de salud: El panel del validador carga los bloques por área en cada apertura. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +1, `consultas_lectura` +1, `memoria_peak_mb` +79 KB, que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC2-004]
 > **Firma Implementación:** `test_ac2_004_orden_por_prioridad_del_area`
@@ -273,11 +367,11 @@
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Realizar `GET` a `/validador/` y ordenar el grupo por la prioridad de su área.
+    - Realizar `GET` a `/validador/` y leer las pendientes y las áreas.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Cada solicitud trae su área y la prioridad de esa área.
+    - Cada solicitud trae su área, la prioridad de esa área y la hora de envío (`enviada`), que desempata.
     - Ordenadas por prioridad, la de `"Decanatura"` queda primero aunque se envió después.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -285,9 +379,15 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_50
 
 #### Notas:
-> El orden y la sugerencia los calcula el navegador con la prioridad de cada área, que el servidor entrega en `areas`. La prueba verifica que los datos permiten ese orden; no verifica la sugerencia dibujada.
+> El orden y la sugerencia los calcula el navegador con la prioridad de cada área, que el servidor entrega en `areas`. La prueba verifica que los datos permiten ese orden; no verifica la sugerencia dibujada. El orden y la sugerencia de cuál aprobar los hace el componente en el navegador (ADR-G-13): el test ordena con los datos que entrega el servidor.
+>
+> Ajuste de salud: El panel del validador carga los bloques por área en cada apertura. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +1, `consultas_lectura` +1, `memoria_peak_mb` +81 KB, que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC2-005]
 > **Firma Implementación:** `test_ac2_005_solicitud_sin_competencia`
@@ -295,24 +395,28 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Validador con sesión iniciada y área activa `"Decanatura"`.
-    - Una sola solicitud pendiente para el bloque de las 08:10 de la primera fecha pedible.
+    - Una sola solicitud pendiente para el bloque de las 08:10 de la primera fecha pedible, y otra para el bloque de las 09:40 del mismo día.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Realizar `GET` a `/validador/` y contar las pendientes de esa fecha y bloque.
+    - Realizar `GET` a `/validador/` y leer las pendientes.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Es la única de su fecha y bloque: no forma grupo con otras.
+    - Es la única de su fecha y bloque: no forma grupo con otras, aunque la del bloque de las 09:40 también está en el panel.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar la solicitud, los usuarios y el área de prueba.
+    - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_50
 
 #### Notas:
->
+> Ajuste de salud: El panel del validador carga los bloques por área en cada apertura. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +1, `consultas_lectura` +1, `memoria_peak_mb` +82 KB, que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC3-001]
 > **Firma Implementación:** `test_ac3_001_aprobacion_en_competencia`
@@ -320,7 +424,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Validador con sesión iniciada.
-    - Dos solicitudes pendientes, A y B, por el bloque de las 08:10 de la primera fecha pedible.
+    - Dos solicitudes pendientes en la primera fecha pedible: A por el bloque de las 08:10, y B por los de las 08:10 y 11:10.
     - Dos solicitudes que no compiten con A: C por el bloque de las 09:40 de esa fecha y D por el de las 08:10 una semana después.
     - ===================
 2. **Ejecución (Pasos a seguir):**
@@ -330,7 +434,7 @@
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - La respuesta retorna `200 OK` con `{"ok": true}`.
-    - A queda aceptada y B rechazada con ese motivo.
+    - A queda aceptada y B rechazada entera con ese motivo, con sus dos bloques, aunque nadie más pedía el de las 11:10.
     - C y D siguen pendientes: aprobar A no toca las que no comparten su bloque y su fecha.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -338,9 +442,16 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Costo evitable desde `fe9d8f1` hasta hoy: cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces, y el historial de validación (US-11) hace dos `SELECT 1 … auth_group` idénticos. Es la lectura de más que tienen 16 tests de AC3 a AC6.
+    - Causa: `puede_validar` (`solicitudes/views.py`, línea 59) evalúa `es_administrador` y después `tiene_rol(Rol.VALIDADOR)`, cada uno con su consulta; `_envoltorio_validacion` (línea 103) vuelve a llamar a `es_administrador`, y `tiene_rol` no guarda el resultado.
+    - Corrección: `tiene_rol(Rol.ADMINISTRADOR, Rol.VALIDADOR)` resuelve los dos roles en una sola consulta (sin olvidar `is_active`), o guardar los roles de la cuenta durante la petición.
+    - Impacto: una consulta menos por resolución y otra en el historial de validación (US-08 la ve en sus pantallas por rol). No cambia quién puede validar.
 
 #### Notas:
->
+> Costo explicado: `consultas_lectura` +1 en `fe9d8f1` (US-08), porque cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces. No lleva ajuste: es la lectura que elimina la corrección de la Observación QA de AC3-001, y descontarla ocultaría ese costo evitable.
 
 ### [AC3-002]
 > **Firma Implementación:** `test_ac3_002_segunda_aprobacion_del_mismo_bloque`
@@ -366,7 +477,7 @@
     - ===================
 
 #### Notas:
->
+> Costo explicado: `consultas_lectura` +1 en `fe9d8f1` (US-08), porque cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces. No lleva ajuste: es la lectura que elimina la corrección de la Observación QA de AC3-001, y descontarla ocultaría ese costo evitable.
 
 ### [AC3-003]
 > **Firma Implementación:** `test_ac3_003_aprobaciones_simultaneas`
@@ -395,6 +506,8 @@
 
 #### Notas:
 > La simultaneidad se reproduce en secuencia: el segundo validador resuelve con la pantalla de antes. En producción `services.resolver` bloquea las filas de la solicitud y sus rivales (`SELECT … FOR UPDATE`) para que dos resoluciones a la vez se esperen.
+>
+> Costo explicado: `consultas_lectura` +2 en `fe9d8f1` (US-08), porque cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces. No lleva ajuste: es la lectura que elimina la corrección de la Observación QA de AC3-001, y descontarla ocultaría ese costo evitable.
 
 ### [AC3-004]
 > **Firma Implementación:** `test_ac3_004_solicitud_ya_resuelta_o_retirada`
@@ -402,7 +515,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Validador con sesión iniciada y área activa `"Decanatura"`.
-    - Una solicitud ya rechazada y otra retirada por el solicitante.
+    - Una solicitud ya rechazada desde el panel por otro validador y otra retirada por el solicitante.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -415,12 +528,12 @@
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
-    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
 
 #### Notas:
->
+> Costo explicado: `consultas_lectura` +2 en `fe9d8f1` (US-08), porque cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces. No lleva ajuste: es la lectura que elimina la corrección de la Observación QA de AC3-001, y descontarla ocultaría ese costo evitable.
 
 ### [AC3-005]
 > **Firma Implementación:** `test_ac3_005_bloque_liberado_por_una_cancelacion`
@@ -445,7 +558,7 @@
     - ===================
 
 #### Notas:
->
+> Costo explicado: `consultas_lectura` +1 en `fe9d8f1` (US-08), porque cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces. No lleva ajuste: es la lectura que elimina la corrección de la Observación QA de AC3-001, y descontarla ocultaría ese costo evitable.
 
 ### [AC4-001]
 > **Firma Implementación:** `test_ac4_001_rechazo_con_motivo`
@@ -470,32 +583,34 @@
     - ===================
 
 #### Notas:
->
+> Costo explicado: `consultas_lectura` +1 en `fe9d8f1` (US-08), porque cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces. No lleva ajuste: es la lectura que elimina la corrección de la Observación QA de AC3-001, y descontarla ocultaría ese costo evitable.
 
 ### [AC4-002]
 > **Firma Implementación:** `test_ac4_002_rechazo_sin_motivo_suficiente`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Validador con sesión iniciada y una solicitud pendiente por el bloque de las 08:10.
+    - Validador con sesión iniciada y dos solicitudes pendientes por el bloque de las 08:10.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Rechazar sin motivo, con solo espacios y con `"Ocupada"` (7 caracteres).
+    - Rechazar la primera sin motivo, con solo espacios, con `"Ocupada"` (7 caracteres) y con `"Sala llen"` (9 caracteres).
+    - Rechazar la segunda con `"Sala llena"` (10 caracteres).
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - Cada intento responde `400 Bad Request` con `"Escribe el motivo del rechazo (mínimo 10 caracteres)."`.
-    - La solicitud sigue pendiente y sin motivo.
+    - La primera sigue pendiente y sin motivo.
+    - La segunda responde `200 OK` y queda rechazada con `"Sala llena"`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar la solicitud, los usuarios y el área de prueba.
+    - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
 
 #### Notas:
->
+> Costo explicado: `consultas_lectura` +3 en `fe9d8f1` (US-08), porque cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces. No lleva ajuste: es la lectura que elimina la corrección de la Observación QA de AC3-001, y descontarla ocultaría ese costo evitable.
 
 ### [AC4-003]
 > **Firma Implementación:** `test_ac4_003_motivo_comunicado_al_solicitante`
@@ -521,7 +636,9 @@
     - ===================
 
 #### Notas:
-> Los correos salen al confirmar la transacción (`transaction.on_commit`); la prueba los ejecuta con `django_capture_on_commit_callbacks`.
+> Los correos salen al confirmar la transacción (`transaction.on_commit`); la prueba los ejecuta con `django_capture_on_commit_callbacks`. El historial es la página de Mis solicitudes (US-09) y va en Ejecución porque el criterio es lo que ve el solicitante.
+>
+> Costo explicado: `consultas_lectura` +1 en `fe9d8f1` (US-08), porque cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces. No lleva ajuste: es la lectura que elimina la corrección de la Observación QA de AC3-001, y descontarla ocultaría ese costo evitable.
 
 ### [AC4-004]
 > **Firma Implementación:** `test_ac4_004_motivo_solo_al_solicitante_correspondiente`
@@ -548,7 +665,9 @@
     - ===================
 
 #### Notas:
-> Igual que AC4-003: los correos se ejecutan con `django_capture_on_commit_callbacks`.
+> Igual que AC4-003: los correos se ejecutan con `django_capture_on_commit_callbacks`. El historial es la página de Mis solicitudes (US-09) y va en Ejecución porque el criterio es lo que ve el solicitante.
+>
+> Costo explicado: `consultas_lectura` +1 en `fe9d8f1` (US-08), porque cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces. No lleva ajuste: es la lectura que elimina la corrección de la Observación QA de AC3-001, y descontarla ocultaría ese costo evitable.
 
 ### [AC4-005]
 > **Firma Implementación:** `test_ac4_005_motivo_al_aprobar_otra`
@@ -565,9 +684,9 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Sin motivo responde `400 Bad Request` y no resuelve nada.
+    - Sin motivo responde `400 Bad Request` con `"Escribe el motivo del rechazo de las otras solicitudes (mínimo 10 caracteres). Si no las ves, recarga la página."`.
     - Con motivo responde `200 OK`.
-    - A B y a C les llega un correo con `"Motivo: La sala está ocupada por otra actividad."`.
+    - Salen exactamente tres correos, uno a cada solicitante; a B y a C les llega con `"Motivo: La sala está ocupada por otra actividad."`.
     - Al de A le llega la aprobación, sin motivo.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -578,6 +697,8 @@
 
 #### Notas:
 > Igual que AC4-003: los correos se ejecutan con `django_capture_on_commit_callbacks`.
+>
+> Costo explicado: `consultas_lectura` +2 en `fe9d8f1` (US-08), porque cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces. No lleva ajuste: es la lectura que elimina la corrección de la Observación QA de AC3-001, y descontarla ocultaría ese costo evitable.
 
 ### [AC5-001]
 > **Firma Implementación:** `test_ac5_001_registro_de_validador_hora_y_motivo`
@@ -602,7 +723,7 @@
     - ===================
 
 #### Notas:
->
+> Costo explicado: `consultas_lectura` +2 en `fe9d8f1` (US-08), porque cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces. No lleva ajuste: es la lectura que elimina la corrección de la Observación QA de AC3-001, y descontarla ocultaría ese costo evitable.
 
 ### [AC5-002]
 > **Firma Implementación:** `test_ac5_002_registro_de_rechazos_por_competencia`
@@ -627,7 +748,7 @@
     - ===================
 
 #### Notas:
->
+> Costo explicado: `consultas_lectura` +1 en `fe9d8f1` (US-08), porque cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces. No lleva ajuste: es la lectura que elimina la corrección de la Observación QA de AC3-001, y descontarla ocultaría ese costo evitable.
 
 ### [AC5-003]
 > **Firma Implementación:** `test_ac5_003_resolucion_de_un_administrador`
@@ -651,7 +772,7 @@
     - ===================
 
 #### Notas:
->
+> Entre `2aa7fc9` y `9d2b77c` el administrador por rol abría la pestaña Validación, pero `resolver_solicitud` todavía exigía `is_staff`: ese tramo FAILED del historial fue un defecto real, corregido en `fe9d8f1` (US-08).
 
 ### [AC5-004]
 > **Firma Implementación:** `test_ac5_004_inmutabilidad_de_la_resolucion`
@@ -678,7 +799,9 @@
     - ===================
 
 #### Notas:
+> Hasta `b906a21` un superusuario podía borrar una solicitud resuelta desde la administración: ese tramo FAILED del historial fue un defecto real, corregido en `b706282` (US-11). Los dos envíos a la administración de Django van en Ejecución porque el criterio es que la resolución no se pueda cambiar por ningún camino.
 >
+> Costo explicado: `consultas_lectura` +1 en `fe9d8f1` (US-08), porque cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces. No lleva ajuste: es la lectura que elimina la corrección de la Observación QA de AC3-001, y descontarla ocultaría ese costo evitable.
 
 ### [AC5-005]
 > **Firma Implementación:** `test_ac5_005_datos_de_resolucion_no_falsificables`
@@ -703,7 +826,7 @@
     - ===================
 
 #### Notas:
->
+> Costo explicado: `consultas_lectura` +1 en `fe9d8f1` (US-08), porque cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces. No lleva ajuste: es la lectura que elimina la corrección de la Observación QA de AC3-001, y descontarla ocultaría ese costo evitable.
 
 ### [AC5-006]
 > **Firma Implementación:** `test_ac5_006_consulta_del_registro`
@@ -729,7 +852,9 @@
     - ===================
 
 #### Notas:
+> El historial de validación es la vista de US-11.
 >
+> Costo explicado: `consultas_lectura` +3 en `fe9d8f1` (US-08), porque cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces. No lleva ajuste: es la lectura que elimina la corrección de la Observación QA de AC3-001, y descontarla ocultaría ese costo evitable.
 
 ### [AC6-001]
 > **Firma Implementación:** `test_ac6_001_solicitud_nueva_sin_aprobacion_automatica`
@@ -737,10 +862,11 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Área activa `"Decanatura"` y solicitante con sesión iniciada, sin otras solicitudes en la sala.
+    - Asistente con el bloque de las 08:10 de la primera fecha pedible y los datos de la actividad ya enviados (pasos 1 y 2).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Enviar una solicitud completa del bloque de las 08:10 de la primera fecha pedible.
+    - Enviar el paso 3 con los términos aceptados.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
@@ -752,9 +878,16 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_80
+    - memoria_final_mb:sum_70
 
 #### Notas:
+> El envío del paso 3 es del asistente de US-02 y va en Ejecución porque es el comportamiento bajo prueba.
 >
+> Ajuste de salud: El caso envía el paso 3 del asistente de US-02, porque el criterio es lo que pasa al enviar. De la revisión del horario en cada paso del asistente de US-02 (`d7a12ff`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +20, `consultas_lectura` +20, `memoria_peak_mb` +213 KB, `memoria_final_mb` +50 KB, que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_80`, `memoria_final_mb:sum_70` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC6-002]
 > **Firma Implementación:** `test_ac6_002_aprobacion_forzada_desde_el_envio`
@@ -777,16 +910,21 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
 
 #### Notas:
->
+> Ajuste de salud: El caso envía el paso 3 del asistente de US-02, porque el criterio es lo que pasa al enviar. De la revisión del horario en cada paso del asistente de US-02 (`d7a12ff`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +12, `consultas_lectura` +12, `memoria_peak_mb` +23 KB, que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC6-003]
 > **Firma Implementación:** `test_ac6_003_solicitud_sin_resolver_al_llegar_su_fecha`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Validador con sesión iniciada y una solicitud pendiente cuya fecha ya pasó (ayer).
+    - Validador con sesión iniciada y una solicitud pendiente para la primera fecha pedible.
+    - Reloj fijado en esa fecha a las 10:00: la solicitud llega a su fecha sin que nadie la haya resuelto.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -799,12 +937,20 @@
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Restaurar el reloj.
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Alta
+7. **Observación QA (Comentario):**
+    - Funcionalidad que el criterio exige y no está implementada: las solicitudes pendientes no vencen. Con el reloj fijado, las pendientes de ayer y de hoy siguen pendientes, y la de hoy sigue en la bandeja del validador; solo se pueden rechazar a mano.
+    - Causa: ningún archivo de `src/` implementa el vencimiento. `recordar_confirmaciones` solo trabaja con las aceptadas, y `resolver` impide aprobar una solicitud con `fecha <= hoy`, pero no la rechaza.
+    - Corrección: que la tarea programada rechace las pendientes cuya fecha llegó, con un motivo automático y sin validador, y las saque de la bandeja (ADR-07-03). Quien lo implemente escribe en el caso el texto literal del motivo; si va en otra tarea que `recordar_confirmaciones`, cambia el paso de Ejecución.
+    - Impacto: AC6 no se cumple. Lo que sí se cumple es que ninguna solicitud se aprueba sola (aprobar una vencida responde `400`).
 
 #### Notas:
-> La solicitud que nadie resolvió vence sola al pasar su fecha (ADR-07-03).
+> La solicitud que nadie resolvió vence sola al pasar su fecha (ADR-07-03). AC6 dice "antes de su fecha": la del mismo día ya no se puede aprobar (`resolver` rechaza `fecha <= hoy`), así que el caso la deja llegar a su fecha. El caso supone que el vencimiento corre en la tarea programada; si va en otra tarea, se cambia el paso de ejecución.
 
 ### [AC6-004]
 > **Firma Implementación:** `test_ac6_004_aprobacion_por_un_rol_no_autorizado`
@@ -812,7 +958,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Una solicitud pendiente de `uno@uach.cl` por el bloque de las 08:10.
-    - El mismo solicitante y una cuenta de personal de apoyo, con sesión iniciada.
+    - El mismo solicitante y una cuenta de personal de apoyo, con sesión iniciada, y un cliente sin sesión.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -820,7 +966,7 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Ambas peticiones redirigen con `302` a `/validacion/entrar/`.
+    - Las tres peticiones redirigen con `302` a `/validacion/entrar/`.
     - La solicitud sigue pendiente.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -830,7 +976,7 @@
     - ===================
 
 #### Notas:
->
+> Costo explicado: `consultas_lectura` +2 en `fe9d8f1` (US-08), porque cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces. No lleva ajuste: es la lectura que elimina la corrección de la Observación QA de AC3-001, y descontarla ocultaría ese costo evitable.
 
 ### [AC6-005]
 > **Firma Implementación:** `test_ac6_005_aviso_de_la_solicitud_vencida`
@@ -838,7 +984,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Dos solicitudes pendientes por el bloque de las 08:10, de `uno@uach.cl` y `dos@uach.cl`.
-    - La de `uno@uach.cl` con fecha de ayer; la de `dos@uach.cl` sigue en su fecha futura.
+    - Reloj fijado en la fecha de la de `uno@uach.cl`, a las 10:00; la de `dos@uach.cl` pasa a una semana después.
     - Bandeja de correo vacía.
     - ===================
 2. **Ejecución (Pasos a seguir):**
@@ -853,8 +999,16 @@
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Alta
+7. **Observación QA (Comentario):**
+    - Funcionalidad que el criterio exige y no está implementada: cuando una solicitud vence sin resolverse, el solicitante no recibe ningún correo, porque el vencimiento no existe.
+    - Causa: la de AC6-003, ningún archivo de `src/` implementa el vencimiento.
+    - Corrección: al vencer cada solicitud, enviar al solicitante un correo con el motivo automático guardado, con la misma tarea de AC6-003.
+    - Impacto: el solicitante no se entera de que su solicitud no se atendió.
 
 #### Notas:
 > La solicitud vencida se rechaza sola con un motivo automático (ADR-07-03). Quien implemente el vencimiento escribe aquí el texto literal del motivo. El caso supone que lo hace la tarea que corre cada hora; si el vencimiento va en otra tarea, se cambia el paso de ejecución.
