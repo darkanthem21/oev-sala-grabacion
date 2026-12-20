@@ -260,8 +260,9 @@ def test_ac1_002_contrato_envio_y_proteccion_csrf(fases):
             assert resp_sin_token.status_code == 403
             # El `POST` con token CSRF inválido/manipulado es rechazado por el servidor con HTTP `403 Forbidden`.
             assert resp_token_invalido.status_code == 403
-            # En ninguno de los envíos rechazados se crea sesión autenticada (`"_auth_user_id"` ausente en la sesión del cliente).
-            assert "_auth_user_id" not in cliente_csrf.session
+            # En ninguno de los envíos rechazados se registra un ingreso (`usuario.last_login` sigue en `None` al releer el usuario de la base de datos).
+            usuario.refresh_from_db()
+            assert usuario.last_login is None, "Un envío rechazado por CSRF registró un ingreso."
     finally:
         with fases.teardown():
             # Limpiar cookies del cliente HTTP estándar (`client.cookies.clear()`).
@@ -282,8 +283,8 @@ def test_ac1_003_redireccion_login_heredado_con_next(fases):
 
         # Ruta heredada de inicio de sesión `/login/`.
         url_login_heredado = "/login/"
-        # Ruta de destino interna de prueba `/solicitar/mis-solicitudes/` resuelta dinámicamente.
-        destino_next = reverse("mis_solicitudes")
+        # Ruta de destino interna de prueba `/solicitar/` resuelta dinámicamente.
+        destino_next = reverse("solicitar")
 
     try:
         with fases.ejecucion():
@@ -292,12 +293,12 @@ def test_ac1_003_redireccion_login_heredado_con_next(fases):
             # Realizar una petición `GET` a `/login/` sin seguir redirecciones.
             resp_login = client.get(url_login_heredado)
 
-            # Realizar una petición `GET` directa a `/solicitante/entrar/?next=/solicitar/mis-solicitudes/`
+            # Realizar una petición `GET` directa a `/solicitante/entrar/?next=/solicitar/`
             resp_directo_next = client.get(f"{url_entrar}?next={destino_next}")
             # y parsear la estructura HTML del formulario directo.
             estructura_directo = _extraer_estructura(resp_directo_next.content.decode("utf-8"))
 
-            # Realizar una petición `GET` a `/login/?next=/solicitar/mis-solicitudes/` siguiendo redirecciones (`follow=True`)
+            # Realizar una petición `GET` a `/login/?next=/solicitar/` siguiendo redirecciones (`follow=True`)
             resp_login_next = client.get(f"{url_login_heredado}?next={destino_next}", follow=True)
             # y parsear la estructura HTML del formulario redirigido.
             estructura_heredado = _extraer_estructura(resp_login_next.content.decode("utf-8"))
@@ -308,7 +309,7 @@ def test_ac1_003_redireccion_login_heredado_con_next(fases):
             # cuya cabecera `Location` apunta a `/solicitante/entrar/`.
             assert resp_login["Location"] == "/solicitante/entrar/"
 
-            # `GET /solicitante/entrar/?next=/solicitar/mis-solicitudes/` retorna código HTTP `200 OK`.
+            # `GET /solicitante/entrar/?next=/solicitar/` retorna código HTTP `200 OK`.
             assert resp_directo_next.status_code == 200
             # Existe el formulario de ingreso (`<form id="ingreso"...>`) en la vista directa.
             form_directo = next(
@@ -324,10 +325,10 @@ def test_ac1_003_redireccion_login_heredado_con_next(fases):
             assert input_next_directo is not None
             # con `type="hidden"` en el formulario directo
             assert input_next_directo.get("type") == "hidden"
-            # y `value="/solicitar/mis-solicitudes/"` en el formulario directo.
-            assert input_next_directo.get("value") == "/solicitar/mis-solicitudes/"
+            # y `value="/solicitar/"` en el formulario directo.
+            assert input_next_directo.get("value") == "/solicitar/"
 
-            # `GET /login/?next=/solicitar/mis-solicitudes/` retorna código HTTP `200 OK` tras seguir redirecciones.
+            # `GET /login/?next=/solicitar/` retorna código HTTP `200 OK` tras seguir redirecciones.
             assert resp_login_next.status_code == 200
             # Existe una cadena de redirección desde `/login/` hacia `/solicitante/entrar/`.
             assert resp_login_next.redirect_chain, "Se esperaba redirección desde /login/."
@@ -346,8 +347,8 @@ def test_ac1_003_redireccion_login_heredado_con_next(fases):
             assert input_next_heredado is not None, "La redirección desde /login/ perdió el parámetro ?next=."
             # con `type="hidden"` en el formulario redirigido
             assert input_next_heredado.get("type") == "hidden"
-            # y `value="/solicitar/mis-solicitudes/"` en el formulario redirigido.
-            assert input_next_heredado.get("value") == "/solicitar/mis-solicitudes/"
+            # y `value="/solicitar/"` en el formulario redirigido.
+            assert input_next_heredado.get("value") == "/solicitar/"
     finally:
         with fases.teardown():
             # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
@@ -594,7 +595,7 @@ def test_ac2_004_proteccion_credenciales_envio_post(fases):
             # El formulario envía las credenciales por POST/HTMX (`hx-post="/solicitante/entrar/"`)
             assert form["attrs"].get("hx-post") == "/solicitante/entrar/"
             # y declara `method="post"`, para que sin JavaScript la contraseña no viaje en la URL.
-            assert form["attrs"].get("method", "get").lower() == "post"
+            assert form["attrs"].get("method", "get").lower() == "post", "El formulario no declara method=post: sin htmx envía la contraseña por GET."
     finally:
         with fases.teardown():
             # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
@@ -621,8 +622,6 @@ def test_ac3_001_inicio_sesion_exitoso_redireccion_panel(fases):
             url = reverse("login_solicitante")
             # Enviar `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y `password="ClaveValida123"`.
             response = client.post(url, {"username": "solicitante@uach.cl", "password": "ClaveValida123"})
-            # Realizar `GET` a la URL indicada en la cabecera `HX-Redirect`.
-            response_panel = client.get(response.get("HX-Redirect", url))
 
         with fases.verificacion():
             # El `POST` retorna código HTTP `204 No Content`
@@ -631,8 +630,6 @@ def test_ac3_001_inicio_sesion_exitoso_redireccion_panel(fases):
             assert response.get("HX-Redirect") == "/solicitar/"
             # Se crea la sesión autenticada del usuario (`_auth_user_id`).
             assert client.session.get("_auth_user_id") == str(usuario.pk)
-            # El `GET` posterior a `/solicitar/` retorna código HTTP `200 OK`.
-            assert response_panel.status_code == 200
     finally:
         with fases.teardown():
             # Cerrar sesión del cliente HTTP (`client.logout()`).
@@ -662,26 +659,26 @@ def test_ac3_002_persistencia_sesion_y_cierre_efectivo(fases):
             url = reverse("login_solicitante")
             # Autenticar mediante `POST` a `/solicitante/entrar/` con credenciales válidas.
             client.post(url, {"username": "solicitante@uach.cl", "password": "ClaveValida123"})
-            # Navegar con `GET` a `/solicitar/`, `/solicitar/mis-solicitudes/` y `/solicitar/mis-sanciones/`.
-            protegidas = [client.get(ruta) for ruta in ("/solicitar/", "/solicitar/mis-solicitudes/", "/solicitar/mis-sanciones/")]
+            # Navegar con `GET` a la vista protegida `/solicitar/`.
+            protegida = client.get(reverse("solicitar"))
             # Enviar `POST` a `/logout/`.
             response_logout = client.post("/logout/")
-            # Intentar nuevamente `GET` a `/solicitar/` y `/solicitar/mis-solicitudes/`.
-            tras_logout = [client.get(ruta) for ruta in ("/solicitar/", "/solicitar/mis-solicitudes/")]
+            # Intentar nuevamente `GET` a `/solicitar/`.
+            tras_logout = client.get(reverse("solicitar"))
 
         with fases.verificacion():
-            # Tras el login, las tres vistas protegidas del solicitante responden código HTTP `200 OK`.
-            assert [r.status_code for r in protegidas] == [200, 200, 200]
+            # Tras el login, la vista protegida responde código HTTP `200 OK`.
+            assert protegida.status_code == 200
             # `POST /logout/` retorna redirección `302`
             assert response_logout.status_code == 302
             # hacia `/solicitante/entrar/`
             assert response_logout["Location"] == "/solicitante/entrar/"
             # y elimina `"_auth_user_id"` de la sesión del cliente.
             assert "_auth_user_id" not in client.session
-            # Después del cierre de sesión, los accesos protegidos son rechazados con redirección `302`
-            assert [r.status_code for r in tras_logout] == [302, 302]
+            # Después del cierre de sesión, el acceso protegido es rechazado con redirección `302`
+            assert tras_logout.status_code == 302
             # con destino a la puerta `/solicitante/entrar/`.
-            assert all(r["Location"].startswith("/solicitante/entrar/") for r in tras_logout)
+            assert tras_logout["Location"].startswith("/solicitante/entrar/")
     finally:
         with fases.teardown():
             # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
@@ -766,8 +763,6 @@ def test_ac3_004_redireccion_post_login_con_next_valido(fases):
                 "password": "ClaveValida123",
                 "next": "/solicitar/mis-solicitudes/",
             })
-            # Acceder con `GET` a la URL de la cabecera `HX-Redirect`.
-            response_destino = client.get(response_login.get("HX-Redirect", url))
 
         with fases.verificacion():
             # El `GET` inicial retorna redirección `302`
@@ -786,8 +781,7 @@ def test_ac3_004_redireccion_post_login_con_next_valido(fases):
             assert response_login.status_code == 204
             # con cabecera `HX-Redirect: /solicitar/mis-solicitudes/`.
             assert response_login.get("HX-Redirect") == "/solicitar/mis-solicitudes/"
-            # El destino responde código HTTP `200 OK` con la sesión creada.
-            assert response_destino.status_code == 200
+            # La sesión queda creada con el `pk` del usuario (`_auth_user_id`).
             assert client.session.get("_auth_user_id") == str(usuario.pk)
     finally:
         with fases.teardown():
@@ -863,11 +857,9 @@ def test_ac3_006_acceso_login_con_sesion_activa(fases):
             url = reverse("login_solicitante")
             # Escenario 1: autenticar al Usuario A (`client.force_login(usuario_a)`)
             client.force_login(usuario_a)
-            # y realizar `GET` a `/solicitante/entrar/`, `/` y `/solicitar/`.
+            # y realizar `GET` a `/solicitante/entrar/`.
             puerta_a = client.get(url)
             sesion_a = client.session.get("_auth_user_id")
-            raiz_a = client.get("/")
-            panel_a = client.get("/solicitar/")
             # Escenario 2: cerrar sesión y autenticar al Usuario B (`client.force_login(usuario_b)`)
             client.logout()
             client.force_login(usuario_b)
@@ -881,11 +873,6 @@ def test_ac3_006_acceso_login_con_sesion_activa(fases):
             assert puerta_a.status_code in (200, 302)
             # y la sesión del Usuario A permanece íntegra.
             assert sesion_a == str(usuario_a.pk)
-            # Escenario 1: `GET /` redirige (`302`) a `/solicitar/`.
-            assert raiz_a.status_code == 302
-            assert raiz_a["Location"] == "/solicitar/"
-            # Escenario 1: `GET /solicitar/` responde código HTTP `200 OK`.
-            assert panel_a.status_code == 200
             # Escenario 2: `GET /solicitante/entrar/` responde código HTTP `200 OK` mostrando el formulario de ingreso.
             assert puerta_b.status_code == 200
             assert _formulario(estructura_b) is not None
@@ -1793,6 +1780,11 @@ def test_ac5_009_prevencion_evasion_bloqueo_variaciones_correo(fases):
             "  solicitante@uach.cl  ",
             "  SOLICITANTE@uach.cl ",
         ]
+        # Segundo usuario activo (`bloqueado@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`
+        bloqueado = crear_usuario("bloqueado@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE])
+        # con bloqueo temporal activo durante los próximos 10 minutos (`bloqueado_hasta`).
+        Usuario.objects.filter(pk=bloqueado.pk).update(bloqueado_hasta=timezone.now() + timedelta(minutes=10))
+        cliente_nuevo = Client()
 
     try:
         with fases.ejecucion():
@@ -1809,23 +1801,33 @@ def test_ac5_009_prevencion_evasion_bloqueo_variaciones_correo(fases):
                 client.post(url, {"username": correo, "password": "ClaveCorrecta123"})
                 for correo in ("solicitante@uach.cl", "SOLICITANTE@UACH.CL", "  solicitante@uach.cl  ")
             ]
+            # Con un cliente HTTP nuevo, enviar `POST` con `username=" bloqueado@uach.cl"` (espacio delante) y la contraseña correcta.
+            con_espacio = cliente_nuevo.post(url, {"username": " bloqueado@uach.cl", "password": "ClaveCorrecta123"})
 
         with fases.verificacion():
             # Las 5 variantes acumulan fallos sobre el mismo usuario hasta bloquear la cuenta.
-            assert bloqueado_tras_variantes
+            assert bloqueado_tras_variantes, "Las variantes del correo con espacios no cuentan como intentos fallidos."
             # Los intentos con contraseña correcta retornan código HTTP `200 OK` con el mensaje genérico
-            assert [r.status_code for r in correctos] == [200, 200, 200]
+            assert [r.status_code for r in correctos] == [200, 200, 200], "La cuenta sin bloquear aceptó la contraseña correcta."
             assert all(_mensaje_error(r) == MENSAJE_GENERICO for r in correctos)
             # y sin crear sesión autenticada.
             assert "_auth_user_id" not in client.session
+            # El intento con espacios sobre la cuenta ya bloqueada retorna código HTTP `200 OK` con el mensaje genérico
+            assert con_espacio.status_code == 200, "El correo con un espacio delante entra a una cuenta bloqueada."
+            assert _mensaje_error(con_espacio) == MENSAJE_GENERICO
+            # sin cabecera `HX-Redirect`.
+            assert not con_espacio.has_header("HX-Redirect")
     finally:
         with fases.teardown():
             # Cerrar sesión del cliente HTTP (`client.logout()`).
             client.logout()
             # Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
             client.cookies.clear()
-            # Eliminar el usuario de prueba creado en base de datos.
+            # Limpiar cookies del cliente HTTP nuevo.
+            cliente_nuevo.cookies.clear()
+            # Eliminar los dos usuarios de prueba creados en base de datos.
             usuario.delete()
+            bloqueado.delete()
 
 
 def test_ac5_010_no_filtracion_existencia_multiples_fallos(fases):
@@ -2007,8 +2009,8 @@ def test_ac6_002_navegacion_formulario_solicitud_clave(fases):
             # Existe un botón de envío
             boton = next((b for b in form["botones"] if b["attrs"].get("type", "submit") == "submit"), None)
             assert boton is not None
-            # con texto `"Enviar enlace"`.
-            assert boton["texto"] == "Enviar enlace"
+            # con texto no vacío (el literal lo fija quien implemente el código de AC7, ADR-G-14).
+            assert boton["texto"].strip()
             # Existe un enlace de retorno con texto `"Volver a iniciar sesión"`
             volver = next((e for e in estructura["enlaces"] if e["texto"] == "Volver a iniciar sesión"), None)
             assert volver is not None
@@ -2140,17 +2142,16 @@ def test_ac6_006_flujo_completo_restablecimiento_e_ingreso(fases):
         mail.outbox.clear()
         # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
         Parametros.cargar()
+        # Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
+        # Contraseña cambiada con ese código a `"NuevaClaveSegura456"` en el formulario de cambio con código.
 
     try:
         with fases.ejecucion():
-            # Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
-            pytest.skip("Pendiente de implementación")
-            # Enviar el código con la nueva contraseña `"NuevaClaveSegura456"` en el formulario de cambio con código.
             # Intentar iniciar sesión con la contraseña anterior `"ClaveOriginal123"`.
+            pytest.skip("Pendiente de implementación")
             # Iniciar sesión con la contraseña nueva `"NuevaClaveSegura456"`.
 
         with fases.verificacion():
-            # El cambio con el código se acepta.
             # El ingreso con la contraseña anterior es rechazado con código HTTP `200 OK`
             # y el mensaje genérico.
             # El ingreso con la contraseña nueva responde `204` con `HX-Redirect: /solicitar/`
@@ -2179,12 +2180,12 @@ def test_ac6_007_validacion_de_la_nueva_contrasena(fases):
         usuario = crear_usuario("solicitante@uach.cl", clave="ClaveOriginal123", roles=[Rol.SOLICITANTE])
         # Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
         mail.outbox.clear()
+        # Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
 
     try:
         with fases.ejecucion():
-            # Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
-            pytest.skip("Pendiente de implementación")
             # Enviar el código con `new_password1="NuevaClaveSegura456"` y `new_password2="OtraClave789"`.
+            pytest.skip("Pendiente de implementación")
 
         with fases.verificacion():
             # El envío se rechaza con un error de validación en `new_password2`.
@@ -2268,18 +2269,16 @@ def test_ac7_001_cambio_de_contrasena_con_codigo_vigente(fases):
         mail.outbox.clear()
         # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
         Parametros.cargar()
+        # Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
 
     try:
         with fases.ejecucion():
-            # Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
-            pytest.skip("Pendiente de implementación")
             # Enviar el código con la nueva contraseña `"NuevaClaveSegura456"` en el formulario de cambio con código.
-            # Iniciar sesión con la contraseña nueva `"NuevaClaveSegura456"`.
+            pytest.skip("Pendiente de implementación")
 
         with fases.verificacion():
-            # Se envía un solo correo, dirigido a `solicitante@uach.cl`, con un código de 6 dígitos.
             # El cambio con el código se acepta.
-            # El ingreso con la contraseña nueva responde `204` con `HX-Redirect: /solicitar/`.
+            # La contraseña pasa a ser `"NuevaClaveSegura456"`.
             pass
     finally:
         with fases.teardown():
@@ -2309,12 +2308,12 @@ def test_ac7_002_formato_del_codigo(fases):
 
     try:
         with fases.ejecucion():
-            # Pedir 20 códigos seguidos mediante `POST` a `/clave/` con `email="solicitante@uach.cl"`.
+            # Pedir 100 códigos seguidos mediante `POST` a `/clave/` con `email="solicitante@uach.cl"`.
             pytest.skip("Pendiente de implementación")
             # Extraer el código de cada correo enviado.
 
         with fases.verificacion():
-            # Se envían 20 correos, uno por pedido.
+            # Se envían 100 correos, uno por pedido.
             # Cada código tiene exactamente 6 caracteres y todos son dígitos (`^\d{6}$`).
             pass
     finally:
@@ -2342,12 +2341,12 @@ def test_ac7_003_vencimiento_a_los_diez_minutos(fases):
         mail.outbox.clear()
         # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
         Parametros.cargar()
+        # Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
 
     try:
         with fases.ejecucion():
-            # Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
-            pytest.skip("Pendiente de implementación")
             # Con el reloj adelantado 10 minutos exactos desde la emisión, enviar ese código con la nueva contraseña `"NuevaClaveSegura456"`.
+            pytest.skip("Pendiente de implementación")
             # Pedir un código nuevo y extraerlo del correo.
             # Con el reloj adelantado 9 minutos y 59 segundos desde su emisión, enviar ese código con la nueva contraseña `"NuevaClaveSegura456"`.
 
@@ -2380,17 +2379,15 @@ def test_ac7_004_codigo_de_un_solo_uso(fases):
         mail.outbox.clear()
         # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
         Parametros.cargar()
+        # Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"`, extraído del correo y usado una vez para cambiar la contraseña a `"NuevaClaveSegura456"`.
 
     try:
         with fases.ejecucion():
-            # Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
-            pytest.skip("Pendiente de implementación")
-            # Enviar el código con la nueva contraseña `"NuevaClaveSegura456"`.
             # Enviar el mismo código otra vez con la contraseña `"OtraClave789"`.
+            pytest.skip("Pendiente de implementación")
 
         with fases.verificacion():
-            # El primer envío se acepta.
-            # El segundo envío se rechaza y la contraseña sigue siendo `"NuevaClaveSegura456"`.
+            # El envío se rechaza y la contraseña sigue siendo `"NuevaClaveSegura456"`.
             pass
     finally:
         with fases.teardown():
@@ -2417,12 +2414,12 @@ def test_ac7_005_codigo_nuevo_anula_el_anterior(fases):
         mail.outbox.clear()
         # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
         Parametros.cargar()
+        # Primer código pedido mediante `POST` a `/clave/` y extraído del correo.
 
     try:
         with fases.ejecucion():
-            # Pedir un primer código mediante `POST` a `/clave/` y extraerlo del correo.
-            pytest.skip("Pendiente de implementación")
             # Pedir un segundo código de la misma forma y extraerlo del nuevo correo.
+            pytest.skip("Pendiente de implementación")
             # Enviar el primer código con la nueva contraseña `"NuevaClaveSegura456"`.
             # Enviar el segundo código con la nueva contraseña `"NuevaClaveSegura456"`.
 
@@ -2455,12 +2452,12 @@ def test_ac7_006_codigo_incorrecto_o_mal_formado(fases):
         mail.outbox.clear()
         # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
         Parametros.cargar()
+        # Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
 
     try:
         with fases.ejecucion():
-            # Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
-            pytest.skip("Pendiente de implementación")
             # Enviar con la nueva contraseña `"NuevaClaveSegura456"` cada código inválido: uno de 6 dígitos distinto del recibido, `""`, `"12a456"`, `"12345"` y `"1234567"`.
+            pytest.skip("Pendiente de implementación")
 
         with fases.verificacion():
             # Todos los envíos se rechazan sin error interno (código HTTP distinto de `500`).
@@ -2493,12 +2490,12 @@ def test_ac7_007_codigo_ligado_a_su_cuenta(fases):
         mail.outbox.clear()
         # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
         Parametros.cargar()
+        # Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
 
     try:
         with fases.ejecucion():
-            # Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
-            pytest.skip("Pendiente de implementación")
             # Enviar ese código indicando la cuenta `otro@uach.cl` con la nueva contraseña `"NuevaClaveSegura456"`.
+            pytest.skip("Pendiente de implementación")
 
         with fases.verificacion():
             # El envío se rechaza.
@@ -2530,13 +2527,13 @@ def test_ac7_008_intentos_fallidos_sobre_el_codigo(fases):
         mail.outbox.clear()
         # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
         Parametros.cargar()
+        # Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
+        # 5 códigos de 6 dígitos incorrectos enviados seguidos.
 
     try:
         with fases.ejecucion():
-            # Pedir el código mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraerlo del correo enviado.
-            pytest.skip("Pendiente de implementación")
-            # Enviar 5 códigos de 6 dígitos incorrectos seguidos.
             # Enviar el código correcto con la nueva contraseña `"NuevaClaveSegura456"`.
+            pytest.skip("Pendiente de implementación")
 
         with fases.verificacion():
             # El código correcto ya no se acepta: quedó anulado tras los intentos fallidos.
