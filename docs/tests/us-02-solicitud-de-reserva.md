@@ -121,11 +121,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_80
-    - memoria_final_mb:sum_60
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +5, `consultas_lectura` +5, `memoria_peak_mb` +218 KB, `memoria_final_mb` +69 KB, que no son de US-02. Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_80`, `memoria_final_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -225,10 +220,6 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar los usuarios y las áreas de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_80
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +2, `consultas_lectura` +2, `memoria_peak_mb` +111 KB, que no son de US-02. Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -335,10 +326,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_40
-    - consultas_lectura:sum_40
-    - memoria_peak_mb:sum_50
 
 #### Notas:
 > Los requerimientos llegan con un envío directo del paso 2: hoy el formulario no dibuja ese campo (AC3-001 lo detecta), así que este caso prueba el registro del dato, no que el solicitante pueda escribirlo.
@@ -373,11 +360,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_30
-    - consultas_lectura:sum_30
-    - memoria_peak_mb:sum_80
-    - memoria_final_mb:sum_50
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +10, `consultas_lectura` +10, `memoria_peak_mb` +128 KB, `memoria_final_mb` +30 KB, que no son de US-02. Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_80`, `memoria_final_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -408,11 +390,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_60
-    - consultas_lectura:sum_60
-    - memoria_peak_mb:sum_70
-    - memoria_final_mb:sum_60
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-10 (`2865189`), de los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +6, `consultas_lectura` +6, `memoria_peak_mb` +254 KB, `memoria_final_mb` +108 KB, que no son de US-02. Las etiquetas `consultas_db:sum_60`, `consultas_lectura:sum_60`, `memoria_peak_mb:sum_70`, `memoria_final_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -446,10 +423,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_30
-    - consultas_lectura:sum_30
-    - memoria_peak_mb:sum_50
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +7, `consultas_lectura` +7, `memoria_peak_mb` +59 KB, que no son de US-02. Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -519,10 +492,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_30
-    - consultas_lectura:sum_30
-    - memoria_peak_mb:sum_50
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +12, `consultas_lectura` +12, `memoria_peak_mb` +75 KB, que no son de US-02. Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -559,11 +528,6 @@
     - Reactivar el bloque de las 17:10.
     - Eliminar el bloqueo, las solicitudes, los usuarios y las áreas de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_70
-    - consultas_lectura:sum_70
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_40
 
 #### Notas:
 > Con la selección manipulada, el paso 1 responde con un solo mensaje para cualquier bloque que no se puede pedir; el id no numérico tiene su propio mensaje.
@@ -597,10 +561,6 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar la solicitud, los usuarios y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_40
-    - consultas_lectura:sum_40
-    - memoria_peak_mb:sum_50
 
 #### Notas:
 > El envío va en el Setup porque el criterio es lo que ve la otra pantalla: la Ejecución mide solo esa consulta, y el registro de la solicitud lo miden AC5-001 y AC10-003.
@@ -679,10 +639,6 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar el bloqueo, las solicitudes, los usuarios y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
 
 #### Notas:
 > El cambio de vigencia (reserva aceptada de otro y bloqueo de la Oficina) se simula en base de datos entre el paso 2 y el envío.
@@ -715,11 +671,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_60
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +7, `consultas_lectura` +7, `memoria_peak_mb` +366 KB, `memoria_final_mb` +73 KB, que no son de US-02. Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -783,11 +734,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y las áreas de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_30
-    - consultas_lectura:sum_30
-    - memoria_peak_mb:sum_70
-    - memoria_final_mb:sum_60
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +10, `consultas_lectura` +10, `memoria_peak_mb` +159 KB, `memoria_final_mb` +67 KB, que no son de US-02. Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_70`, `memoria_final_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -881,10 +827,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y las áreas de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_60
-    - consultas_lectura:sum_60
-    - memoria_peak_mb:sum_80
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +3, `consultas_lectura` +3, `memoria_peak_mb` +121 KB, que no son de US-02. Las etiquetas `consultas_db:sum_60`, `consultas_lectura:sum_60`, `memoria_peak_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -919,11 +861,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y las áreas de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_60
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +5, `consultas_lectura` +5, `memoria_peak_mb` +205 KB, `memoria_final_mb` +69 KB, que no son de US-02. Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -959,11 +896,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_60
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +3, `consultas_lectura` +3, `memoria_peak_mb` +206 KB, `memoria_final_mb` +14 KB, que no son de US-02. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -1000,10 +932,6 @@
     - Causa: `solicitar` (`solicitudes/views.py`, línea 415) llama a `motivo_horario_invalido` en toda petición del paso 2 o 3; `guardar_solicitud_completa` (`solicitudes/services.py`, línea 228) la vuelve a llamar, y cada `SolicitudBloque` pasa por `full_clean()` y luego por `save()`, que llama otra vez a `clean()` (`solicitudes/models.py`, líneas 373 y 423).
     - Corrección: dejar una sola revisión del horario dentro de la transacción del envío (la de `guardar_solicitud_completa`) y no repetir `clean()` en `save()` cuando el objeto ya pasó por `full_clean()`.
     - Impacto: la primera revisión es la que exige AC3-011 y se mantiene; las otras tres son costo de cada envío. No cambia lo que se acepta o se rechaza.
-8. **Etiquetas:**
-    - consultas_db:sum_30
-    - consultas_lectura:sum_30
-    - memoria_peak_mb:sum_50
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +4, `consultas_lectura` +4, `memoria_peak_mb` +10 KB, que no son de US-02. Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -1036,10 +964,6 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar la solicitud, los usuarios y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_40
-    - consultas_lectura:sum_40
-    - memoria_peak_mb:sum_60
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +5, `consultas_lectura` +5, `memoria_peak_mb` +50 KB, que no son de US-02. Las etiquetas `consultas_db:sum_40`, `consultas_lectura:sum_40`, `memoria_peak_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -1072,10 +996,6 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar la solicitud, los usuarios y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_40
-    - consultas_lectura:sum_40
-    - memoria_peak_mb:sum_70
 
 #### Notas:
 > El envío va en el Setup porque el criterio es lo que ve la otra pantalla: la Ejecución mide solo esa consulta, y el registro de la solicitud lo miden AC5-001 y AC10-003.
@@ -1112,10 +1032,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_40
-    - consultas_lectura:sum_40
-    - memoria_peak_mb:sum_50
 
 #### Notas:
 > El fallo se inyecta con `mock.patch.object(Acompanante.objects, "create", side_effect=DatabaseError)`, el último paso del registro; el cliente HTTP devuelve el error interno como respuesta (`raise_request_exception = False`).
@@ -1149,10 +1065,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_40
-    - consultas_lectura:sum_40
-    - memoria_peak_mb:sum_80
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +9, `consultas_lectura` +9, `memoria_peak_mb` +178 KB, que no son de US-02. Las etiquetas `consultas_db:sum_40`, `consultas_lectura:sum_40`, `memoria_peak_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -1186,10 +1098,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +6, `consultas_lectura` +6, `memoria_peak_mb` +369 KB, que no son de US-02. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -1218,8 +1126,6 @@
     - Cerrar sesión y limpiar cookies de los dos clientes HTTP.
     - Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > Único caso de concurrencia con hilos (ADR-G-12): los demás simulan la simultaneidad en secuencia. Requiere PostgreSQL, porque SQLite serializa las escrituras y el choque no ocurre; con SQLite el caso se salta. Las consultas de los hilos no entran en las métricas de la fase de ejecución, que solo mide la conexión del hilo principal.
@@ -1250,10 +1156,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_30
-    - consultas_lectura:sum_30
-    - memoria_peak_mb:sum_30
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +5, `consultas_lectura` +5, `memoria_peak_mb` +13 KB, que no son de US-02. Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_30` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -1283,10 +1185,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_30
-    - consultas_lectura:sum_30
-    - memoria_peak_mb:sum_40
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +5, `consultas_lectura` +5, `memoria_peak_mb` +14 KB, que no son de US-02. Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_40` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -1356,10 +1254,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_30
-    - consultas_lectura:sum_30
-    - memoria_peak_mb:sum_50
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +6, `consultas_lectura` +6, `memoria_peak_mb` +59 KB, que no son de US-02. Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -1391,10 +1285,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_30
-    - consultas_lectura:sum_30
-    - memoria_peak_mb:sum_50
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +6, `consultas_lectura` +6, `memoria_peak_mb` +57 KB, que no son de US-02. Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -1429,10 +1319,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_30
-    - consultas_lectura:sum_30
-    - memoria_peak_mb:sum_40
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +9, `consultas_lectura` +9, `memoria_peak_mb` +62 KB, que no son de US-02. Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_40` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -1464,10 +1350,6 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar la solicitud, los usuarios y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_40
-    - consultas_lectura:sum_40
-    - memoria_peak_mb:sum_60
 
 #### Notas:
 > El envío va en el Setup porque el criterio es lo que ve la otra pantalla: la Ejecución mide solo esa consulta, y el registro de la solicitud lo miden AC5-001 y AC10-003.
@@ -1505,10 +1387,6 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar la solicitud, los usuarios y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_40
-    - consultas_lectura:sum_40
-    - memoria_peak_mb:sum_70
 
 #### Notas:
 > El panel del validador es uno de los tres lugares que nombra el caso, así que su costo se mide con él.
@@ -1541,11 +1419,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_60
-    - consultas_lectura:sum_60
-    - memoria_peak_mb:sum_80
-    - memoria_final_mb:sum_70
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-10 (`2865189`), de los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +4, `consultas_lectura` +4, `memoria_peak_mb` +178 KB, `memoria_final_mb` +102 KB, que no son de US-02. Las etiquetas `consultas_db:sum_60`, `consultas_lectura:sum_60`, `memoria_peak_mb:sum_80`, `memoria_final_mb:sum_70` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -1655,11 +1528,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el bloqueo, las solicitudes, los usuarios y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +1, `consultas_lectura` +1, `memoria_peak_mb` +82 KB, `memoria_final_mb` +13 KB, que no son de US-02. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -1689,11 +1557,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_60
-    - consultas_lectura:sum_60
-    - memoria_peak_mb:sum_80
-    - memoria_final_mb:sum_70
 
 #### Notas:
 > Comprueba la estructura que entrega el servidor; el uso con teclado y lector de pantalla queda fuera de pytest (ADR-G-13).
@@ -1722,8 +1585,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el asistente no permite solicitar un mismo horario en un rango de fechas. El rango no cruza fines de semana ni cambios de mes: eso lo prueba AC8-006.
@@ -1748,8 +1609,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el asistente no permite solicitar un mismo horario en un rango de fechas.
@@ -1774,8 +1633,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el asistente no permite solicitar un mismo horario en un rango de fechas. Al implementarlo, los bordes se toman de los límites de reserva del día en que corre (como AC7-004), no de fechas fijas.
@@ -1803,8 +1660,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el asistente no permite solicitar un mismo horario en un rango de fechas. Al implementarlo, cada motivo (reservado, bloqueado, fuera de jornada) lleva su propia aserción con mensaje, para saber cuál falla.
@@ -1829,8 +1684,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el asistente no permite solicitar un mismo horario en un rango de fechas.
@@ -1855,8 +1708,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el asistente no permite solicitar un mismo horario en un rango de fechas. Al implementarlo, el rango empieza en el último lunes pedible de un mes, para que cruce el cambio de mes sea cual sea el día en que corre.
@@ -1881,8 +1732,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el asistente no permite solicitar un mismo horario en un rango de fechas.
@@ -1907,8 +1756,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el asistente no permite solicitar un mismo horario en un rango de fechas.
@@ -1939,11 +1786,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_70
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +2, `consultas_lectura` +2, `memoria_peak_mb` +170 KB, `memoria_final_mb` +24 KB, que no son de US-02. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_70` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -1971,11 +1813,6 @@
     - Reactivar los bloques del martes.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_70
-    - memoria_final_mb:sum_60
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +4, `consultas_lectura` +4, `memoria_peak_mb` +187 KB, `memoria_final_mb` +66 KB, que no son de US-02. Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_70`, `memoria_final_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -2005,10 +1842,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_80
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +4, `consultas_lectura` +4, `memoria_peak_mb` +189 KB, que no son de US-02. Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -2040,11 +1873,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar los bloqueos, el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_80
-    - memoria_final_mb:sum_40
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +5, `consultas_lectura` +5, `memoria_peak_mb` +291 KB, `memoria_final_mb` +66 KB, que no son de US-02. Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_80`, `memoria_final_mb:sum_40` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -2078,11 +1906,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_60
-    - consultas_lectura:sum_60
-    - memoria_peak_mb:sum_80
-    - memoria_final_mb:sum_60
 
 #### Notas:
 > El corte semanal se fuerza con `Parametros` (`pedir_dia`/`pedir_hora`): domingo 23:59 nunca está pasado y lunes 00:00 siempre lo está. Los parámetros originales se restauran en el teardown. El corte semanal se cambia en Ejecución porque el caso compara el mismo calendario antes y después del corte; suma una escritura constante. Las fechas salen de `primera_fecha_pedible()`, así que el caso no depende del día en que corre, salvo el domingo entre las 23:59 y las 24:00, cuando el corte "aún no pasado" ya pasó.
@@ -2151,11 +1974,6 @@
     - Eliminar el bloque agregado y reactivar los del miércoles.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_60
-    - consultas_lectura:sum_60
-    - memoria_peak_mb:sum_80
-    - memoria_final_mb:sum_50
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +8, `consultas_lectura` +8, `memoria_peak_mb` +252 KB, `memoria_final_mb` +66 KB, que no son de US-02. Las etiquetas `consultas_db:sum_60`, `consultas_lectura:sum_60`, `memoria_peak_mb:sum_80`, `memoria_final_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -2189,11 +2007,6 @@
     - Reactivar los bloques del martes.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_40
-    - consultas_lectura:sum_40
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_50
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +16, `consultas_lectura` +16, `memoria_peak_mb` +729 KB, `memoria_final_mb` +89 KB, que no son de US-02. Las etiquetas `consultas_db:sum_40`, `consultas_lectura:sum_40`, `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -2225,9 +2038,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_30
-    - consultas_lectura:sum_30
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +2, `consultas_lectura` +2, que no son de US-02. Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -2257,9 +2067,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_30
-    - consultas_lectura:sum_30
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los avisos de US-03 (`da01bef`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +2, `consultas_lectura` +2, que no son de US-02. Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -2288,10 +2095,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_30
-    - consultas_lectura:sum_30
-    - memoria_peak_mb:sum_50
 
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +4, `consultas_lectura` +4, `memoria_peak_mb` +10 KB, que no son de US-02. Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -2358,9 +2161,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_30
-    - consultas_lectura:sum_30
 
 #### Notas:
 > El cambio de los términos se guarda directo en `Parametros`, no por la pantalla de US-04 AC5, y va en el Setup para que la Ejecución mida solo el paso 3.
@@ -2390,8 +2190,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la solicitud no guarda la evidencia de la aceptación de los términos (ADR-G-08). Que un valor manipulado como `"false"` no cuente como aceptación lo prueba AC10-004.

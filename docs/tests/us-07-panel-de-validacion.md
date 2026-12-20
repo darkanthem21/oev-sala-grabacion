@@ -85,10 +85,6 @@
     - Causa: `cargar` (`solicitudes/validacion.py`) llama a `_dias_bloqueados` (línea 83) y a `disponibilidad` (línea 78) con el mismo rango, y las dos repiten el mismo `SELECT`.
     - Corrección: leer los bloqueos una vez en `cargar` y pasárselos a las dos.
     - Impacto: una consulta menos por apertura del panel. No cambia lo que se muestra.
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_50
 
 #### Notas:
 > El panel del validador se dibuja en el navegador (Alpine) con los datos que el servidor entrega en `<script id="datos-panel">`. La prueba verifica ese contrato de datos; la presentación visual no la cubre pytest.
@@ -117,10 +113,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_50
 
 #### Notas:
 > Ajuste de salud: El panel del validador carga los bloques por área en cada apertura. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +1, `consultas_lectura` +1, `memoria_peak_mb` +80 KB, que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -149,10 +141,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Reactivar el bloque y eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_50
 
 #### Notas:
 > La pendiente con su bloque desactivado se arma con `update()`, como queda cuando el administrador quita un bloque de la jornada.
@@ -187,11 +175,6 @@
     - Causa: `oev/urls.py` (línea 17) y `solicitudes/urls.py` (línea 16) usan el mismo `name`.
     - Corrección: dejar una sola ruta del panel, o dar a la segunda un nombre propio.
     - Impacto: la segunda ruta queda viva sin un nombre con que enlazarla. AC1-004 recorre las dos mientras existan.
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_60
 
 #### Notas:
 > `/solicitar/validacion/` registra el mismo nombre de ruta que `/validador/` (`panel_validador`); mientras existan las dos, el caso recorre ambas. El administrador entra a la validación por su propia pestaña (ADR-G-10).
@@ -220,10 +203,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_50
 
 #### Notas:
 > La segunda mitad (que el texto se muestre como texto) la hace la plantilla del componente en el navegador (ADR-G-13): el test comprueba que el HTML no trae las etiquetas sin escapar y que los datos conservan el texto original.
@@ -286,10 +265,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_50
 
 #### Notas:
 > Los topes los arma el navegador agrupando por fecha y bloque (por id, no por hora). La prueba arma los grupos con la misma regla sobre los datos del servidor; no verifica el dibujo.
@@ -317,10 +292,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_50
 
 #### Notas:
 > El agrupamiento lo hace el componente en el navegador (ADR-G-13): el test comprueba los datos con que agrupa, no el dibujo.
@@ -349,10 +320,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_50
 
 #### Notas:
 > Ajuste de salud: El panel del validador carga los bloques por área en cada apertura. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +1, `consultas_lectura` +1, `memoria_peak_mb` +79 KB, que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -379,10 +346,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_50
 
 #### Notas:
 > El orden y la sugerencia los calcula el navegador con la prioridad de cada área, que el servidor entrega en `areas`. La prueba verifica que los datos permiten ese orden; no verifica la sugerencia dibujada. El orden y la sugerencia de cuál aprobar los hace el componente en el navegador (ADR-G-13): el test ordena con los datos que entrega el servidor.
@@ -410,10 +373,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_50
 
 #### Notas:
 > Ajuste de salud: El panel del validador carga los bloques por área en cada apertura. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +1, `consultas_lectura` +1, `memoria_peak_mb` +82 KB, que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -878,11 +837,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_80
-    - memoria_final_mb:sum_70
 
 #### Notas:
 > El envío del paso 3 es del asistente de US-02 y va en Ejecución porque es el comportamiento bajo prueba.
@@ -910,10 +864,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Ajuste de salud: El caso envía el paso 3 del asistente de US-02, porque el criterio es lo que pasa al enviar. De la revisión del horario en cada paso del asistente de US-02 (`d7a12ff`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +12, `consultas_lectura` +12, `memoria_peak_mb` +23 KB, que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.

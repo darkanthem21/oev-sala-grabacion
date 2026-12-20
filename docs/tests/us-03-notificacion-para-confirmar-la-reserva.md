@@ -541,11 +541,6 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar la reserva, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_80
 
 #### Notas:
 > La consulta de los horarios después de cancelar abre el asistente de US-02, así que también mide ese código (y el de bloques por área, US-05 AC6).

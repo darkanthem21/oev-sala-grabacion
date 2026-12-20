@@ -86,11 +86,6 @@
     - Causa: `_contexto` (`agenda/views.py`, línea 303) llama a `plantilla_semanal()` y después a `jornada()`, que la vuelve a llamar (`agenda/models.py`, línea 314). Desde `7770bef` cada lectura arrastra su prefetch de áreas.
     - Corrección: que `jornada()` reciba la plantilla ya leída, o leerla una sola vez en `_contexto` y derivar de ella la jornada.
     - Impacto: de 2 a 3 consultas menos por render; cada guardado de un bloque vuelve a pintar el panel, así que también lo pagan los guardados.
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > La consulta de los horarios ofrecidos va en Ejecución porque el criterio es lo que el asistente ofrece: mide también la página del paso 1 de US-02 y los bloques por área de US-05.
@@ -124,11 +119,6 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Restaurar los bloques originales y eliminar el bloque nuevo, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > La consulta de los horarios ofrecidos va en Ejecución porque el criterio es lo que el asistente ofrece: mide también la página del paso 1 de US-02 y los bloques por área de US-05.
@@ -188,11 +178,6 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar los registros de cambio, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_60
 
 #### Notas:
 > La anticipación mínima se configura con el día y la hora límite para pedir y con el desfase en semanas; la prueba cambia el desfase. La lectura del calendario va en Ejecución porque el criterio es lo que ve el solicitante: mide también el calendario de US-02.
@@ -502,10 +487,6 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Los dos envíos del paso 1 son del asistente de US-02 y van en Ejecución porque son el comportamiento bajo prueba.
@@ -719,9 +700,6 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
 
 #### Notas:
 > La lectura del paso 3 va en Ejecución porque el criterio es lo que ve el solicitante: mide también la página del asistente de US-02.
@@ -753,9 +731,6 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
 
 #### Notas:
 > La lectura del paso 3 va en Ejecución porque el criterio es lo que ve el solicitante: mide también la página del asistente de US-02.
@@ -817,8 +792,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el administrador creado en base de datos.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Marcado `@pytest.mark.decision_pendiente`: candidato del AC6 sin definir (ADR-G-06). No existe el parámetro. Se prueba como un tope de solicitudes, distinto del tope mensual de bloques, porque ese ya lo prueban AC2-001 (valor por defecto), AC2-002 (edición) y AC7-001 (cómo se aplica, ADR-G-04). Si el equipo decide que es el mismo tope (ADR-04-02), este caso no mide nada propio y se retira.
@@ -843,8 +816,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el administrador creado en base de datos.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Marcado `@pytest.mark.decision_pendiente`: candidato del AC6 sin definir. No existe el parámetro.
@@ -869,8 +840,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el administrador creado en base de datos.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Marcado `@pytest.mark.decision_pendiente`: candidato del AC6 sin definir. No existe el parámetro.
@@ -896,8 +865,6 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar las solicitudes, los registros de cambio, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el tope mensual por persona se guarda, pero la solicitud que lo supera no llega marcada al validador como promete el panel de Reglas.
@@ -924,8 +891,6 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe un límite de bloques por área.
