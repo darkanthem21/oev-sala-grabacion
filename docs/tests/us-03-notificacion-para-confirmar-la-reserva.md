@@ -64,6 +64,13 @@
     - ===================
     - Eliminar las reservas, los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Alta
+7. **Observación QA (Comentario):**
+    - Defecto real en `main` (`d9c19fc`): la tarea cuenta el plazo en días corridos y no en hábiles. Con la tarea cada hora, la reserva del lunes se recuerda el sábado a las 00:05 y la del martes, el domingo, en vez del jueves anterior que pide AC1.
+    - Causa: `recordar_confirmaciones` (`solicitudes/services.py`, línea 592) filtra con `fecha__lte=hoy + timedelta(days=plazo)`.
+    - Corrección: calcular la fecha límite sumando `plazo` días hábiles a hoy (saltando sábados y domingos) y filtrar con esa fecha.
+    - Impacto: para la reserva del lunes, el aviso y el plazo para confirmar caen en el fin de semana. Si el solicitante no confirma, la reserva cuenta como inasistencia (ADR-G-05) y alimenta las sanciones. La misma corrección resuelve AC1-006 y US-04 AC1-005.
 
 #### Notas:
 > La tarea programada es el comando `recordar_confirmaciones`; en producción la corre el contenedor de tareas cada hora (docs/despliegue.md) y solo envía desde las 08:00 (ADR-03-01). La marca del recordatorio impide repetirlo. Con días corridos, la reserva del lunes se avisaría el sábado; con días hábiles se avisa el jueves.
@@ -76,6 +83,7 @@
     - Reloj fijado en el jueves siguiente a las 10:00.
     - Plazo por defecto y reservas aceptadas sin confirmar para el martes siguiente (a tres días hábiles), para hoy y de ayer.
     - Una reserva aceptada sin confirmar para el lunes siguiente (a dos días hábiles).
+    - Una reserva aceptada sin confirmar para el viernes (a un día hábil y uno corrido), que a las 07:59 ya está dentro del plazo con cualquier forma de contar.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -85,23 +93,32 @@
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - A las 07:59 no se avisa ninguna reserva ni sale ningún correo.
-    - A las 10:00 se avisa solo la reserva del lunes.
+    - A las 10:00 se avisan solo las reservas del viernes y del lunes.
     - Las del martes, de hoy y de ayer siguen sin confirmación habilitada.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Eliminar las reservas, el usuario y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Defecto real en `main` (`d9c19fc`): la tarea envía avisos a cualquier hora; fuera de pytest, todos salen a las 00:05. AC1 dice que la tarea corre cada hora, pero solo envía avisos desde las 08:00.
+    - Causa: ni `recordar_confirmaciones` ni el comando revisan la hora, y el contenedor `tareas` corre la tarea y duerme 3600 s en un bucle (`docker-compose.yml`, líneas 47 a 53).
+    - Corrección: que `recordar_confirmaciones` no envíe nada antes de las 08:00 locales.
+    - Impacto: correos de madrugada; no cambia el plazo para confirmar ni pone datos en riesgo. Cuando se corrija, el caso seguirá fallando en la aserción de las 10:00 hasta que se corrija el conteo en días hábiles de AC1-001.
 
 #### Notas:
-> Las reservas se crean a una distancia exacta de hoy con `bulk_create`, sin las reglas del modelo, porque la tarea solo mira la fecha. Con días corridos, el martes estaría a cinco días y el lunes a cuatro: ninguna se avisaría.
+> Las reservas se crean a una distancia exacta de hoy con `bulk_create`, sin las reglas del modelo, porque la tarea solo mira la fecha. Con días corridos, el martes estaría a cinco días y el lunes a cuatro: ninguna se avisaría. La reserva del viernes está a un día con cualquier forma de contar: si se avisa a las 07:59, falta la regla de las 08:00.
 
 ### [AC1-003]
 > **Firma Implementación:** `test_ac1_003_solicitudes_que_no_corresponde_notificar`
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Reloj fijado en el lunes siguiente a las 10:00 durante todo el caso: "hoy" es ese lunes y "a dos días", el miércoles.
     - Plazo por defecto y, a dos días de hoy, solicitudes pendiente, rechazada y retirada, y reservas confirmada y cancelada.
+    - Una reserva aceptada sin confirmar a dos días de hoy, que sí corresponde avisar (control).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -109,22 +126,24 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - No se avisa ninguna ni sale ningún correo.
-    - Ninguna queda marcada como recordada.
+    - Solo se avisa la reserva de control, con un único correo.
+    - Ninguna de las otras queda marcada como recordada.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Restaurar el reloj.
     - Eliminar las solicitudes, el usuario y el área de prueba.
     - ===================
 
 #### Notas:
->
+> La reserva de control prueba que la tarea corrió: sin ella, el caso pasaría también si la tarea no avisara nada.
 
 ### [AC1-004]
 > **Firma Implementación:** `test_ac1_004_ejecuciones_repetidas`
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Reloj fijado en el lunes siguiente a las 10:00 durante todo el caso: "hoy" es ese lunes y "a dos días", el miércoles.
     - Plazo por defecto y una reserva aceptada sin confirmar a dos días de hoy.
     - ===================
 2. **Ejecución (Pasos a seguir):**
@@ -139,6 +158,7 @@
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Restaurar el reloj.
     - Eliminar la reserva, el usuario y el área de prueba.
     - ===================
 
@@ -150,6 +170,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Reloj fijado en el lunes siguiente a las 10:00 durante todo el caso: "hoy" es ese lunes y "a dos días", el miércoles.
     - Plazo por defecto, una reserva a un día de hoy que nunca se avisó y otra para hoy.
     - ===================
 2. **Ejecución (Pasos a seguir):**
@@ -165,11 +186,12 @@
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Restaurar el reloj.
     - Eliminar las reservas, el usuario y el área de prueba.
     - ===================
 
 #### Notas:
->
+> La marca de la reserva tras el envío fallido se lee en Ejecución porque la corrida siguiente la cambia.
 
 ### [AC1-006]
 > **Firma Implementación:** `test_ac1_006_plazo_tomado_de_la_configuracion`
@@ -192,6 +214,13 @@
     - ===================
     - Restaurar el plazo por defecto y eliminar la reserva, el usuario y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Alta
+7. **Observación QA (Comentario):**
+    - Defecto real en `main` (`d9c19fc`): el plazo se lee de la configuración, pero se cuenta en días corridos. Con el plazo de 4 días hábiles no se avisa la reserva del miércoles siguiente.
+    - Causa: la de AC1-001, `recordar_confirmaciones` suma `timedelta(days=plazo)`.
+    - Corrección: la de AC1-001, contar el plazo configurado en días hábiles.
+    - Impacto: cambiar el plazo en el panel no produce el efecto que espera el administrador cuando entre medio hay un fin de semana.
 
 #### Notas:
 > «A dos días» es el valor por defecto del plazo de confirmación previa (US-04), no una constante (ADR-G-09), y se cuenta en días hábiles (ADR-03-01): con días corridos el miércoles estaría a seis días y no se avisaría con 4.
@@ -201,6 +230,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Reloj fijado en el lunes siguiente a las 10:00 durante todo el caso: "hoy" es ese lunes y "a dos días", el miércoles.
     - Reserva aceptada sin confirmar a dos días de hoy de `rosa@uach.cl`, otro solicitante sin reservas y bandeja vacía.
     - ===================
 2. **Ejecución (Pasos a seguir):**
@@ -214,6 +244,7 @@
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Restaurar el reloj.
     - Eliminar la reserva, los usuarios y el área de prueba.
     - ===================
 
@@ -225,6 +256,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Reloj fijado en el lunes siguiente a las 10:00 durante todo el caso: "hoy" es ese lunes y "a dos días", el miércoles.
     - Reserva aceptada sin confirmar a dos días de hoy y su solicitante con sesión iniciada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
@@ -239,18 +271,20 @@
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Restaurar el reloj.
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, el usuario y el área de prueba.
     - ===================
 
 #### Notas:
->
+> La página Mis solicitudes (US-09) se mide con el caso, porque allí se muestran la franja y los avisos; un cambio de esa página cambia también las métricas de este caso.
 
 ### [AC2-003]
 > **Firma Implementación:** `test_ac2_003_alerta_que_desaparece`
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Reloj fijado en el lunes siguiente a las 10:00 durante todo el caso: "hoy" es ese lunes y "a dos días", el miércoles.
     - Tres reservas aceptadas sin confirmar a dos días de hoy, ya recordadas, con su solicitante con sesión iniciada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
@@ -266,42 +300,49 @@
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Restaurar el reloj.
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las reservas, el usuario y el área de prueba.
     - ===================
 
 #### Notas:
->
+> La página Mis solicitudes (US-09) se mide con el caso, porque allí se muestran la franja y los avisos; un cambio de esa página cambia también las métricas de este caso.
 
 ### [AC2-004]
 > **Firma Implementación:** `test_ac2_004_alerta_solo_para_su_dueno`
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Reloj fijado en el lunes siguiente a las 10:00 durante todo el caso: "hoy" es ese lunes y "a dos días", el miércoles.
     - Reserva recordada de `rosa@uach.cl` y otro solicitante `luis@uach.cl` con sesión iniciada.
+    - `rosa@uach.cl` con sesión iniciada en otro cliente HTTP (control).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Leer la franja de reservas por confirmar como `luis@uach.cl`.
+    - Leer la franja como `rosa@uach.cl`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - No se le muestra ninguna franja.
+    - A `rosa@uach.cl` sí: `"Tienes 1 reserva por confirmar."`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
-    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Restaurar el reloj.
+    - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar la reserva, los usuarios y el área de prueba.
     - ===================
 
 #### Notas:
->
+> La página Mis solicitudes (US-09) se mide con el caso, porque allí se muestran la franja y los avisos; un cambio de esa página cambia también las métricas de este caso.
 
 ### [AC3-001]
 > **Firma Implementación:** `test_ac3_001_resumen_de_la_reserva`
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Reloj fijado en el lunes siguiente a las 10:00 durante todo el caso: "hoy" es ese lunes y "a dos días", el miércoles.
     - Reserva aceptada a dos días de hoy, con motivo `"Grabación de clase"`, y bandeja vacía.
     - ===================
 2. **Ejecución (Pasos a seguir):**
@@ -311,13 +352,21 @@
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - El correo menciona la reserva y su área `"Decanatura"`.
-    - Incluye la fecha en palabras y el horario `"de 08:10 a 09:40"`.
+    - Incluye la fecha en palabras (`"miércoles <día> de <mes>"`) y el horario `"de 08:10 a 09:40"`.
     - Incluye el motivo `"Grabación de clase"`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Restaurar el reloj.
     - Eliminar la reserva, el usuario y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Defecto real en `main` (`d9c19fc`): el resumen del correo incluye el número, la fecha, el área y el horario, pero no el motivo de la reserva.
+    - Causa: `recordatorio.txt` no usa `solicitud.motivo`.
+    - Corrección: agregar el motivo a la plantilla. Si se agrega también la versión HTML (AC3-002), escapar el motivo en ella, porque la plantilla de texto usa `{% autoescape off %}`.
+    - Impacto: el resumen es menos útil para reconocer la reserva; no cambia el flujo de confirmar o cancelar.
 
 #### Notas:
 >
@@ -327,7 +376,9 @@
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Reloj fijado en el lunes siguiente a las 10:00 durante todo el caso: "hoy" es ese lunes y "a dos días", el miércoles.
     - Reserva aceptada a dos días de hoy y bandeja vacía.
+    - Dirección base del sitio fijada en `https://oev.example` (`URL_BASE`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -335,13 +386,22 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El mensaje ofrece la acción `"Confirmar asistencia"` con la dirección completa de su confirmación.
-    - Y la acción `"Cancelar reserva"` con la dirección completa de su cancelación.
+    - El mensaje ofrece la acción `"Confirmar asistencia"` con la dirección completa `https://oev.example/solicitar/mis-solicitudes/<id>/confirmar/`.
+    - Y la acción `"Cancelar reserva"` con la dirección completa `https://oev.example/solicitar/mis-solicitudes/<id>/cancelar/`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Restaurar la dirección base.
+    - Restaurar el reloj.
     - Eliminar la reserva, el usuario y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real en `main` (`d9c19fc`): el correo es de texto plano (`content_subtype=plain`), sin alternativa HTML y sin los botones «Confirmar asistencia» y «Cancelar reserva»; solo trae las dos direcciones completas.
+    - Causa: `notificaciones.services.avisar` envía con `send_mail` solo el texto, y `recordatorio.txt` no tiene las etiquetas de las dos acciones.
+    - Corrección: enviar un correo con alternativa HTML (`EmailMultiAlternatives`) que tenga los dos botones, y conservar la versión de texto plano. Quien lo implemente escribe en el caso cómo se reconoce cada botón.
+    - Impacto: las dos acciones se pueden hacer desde los enlaces del texto; lo que no se cumple es el formato que exige AC3 (ADR-03-02). Si el equipo considera los botones parte del flujo principal, sube a Alta.
 
 #### Notas:
 >
@@ -351,6 +411,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Reloj fijado en el lunes siguiente a las 10:00 durante todo el caso: "hoy" es ese lunes y "a dos días", el miércoles.
     - Reserva aceptada a dos días de hoy de `rosa@uach.cl` y un cliente sin sesión.
     - ===================
 2. **Ejecución (Pasos a seguir):**
@@ -365,6 +426,7 @@
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Restaurar el reloj.
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, el usuario y el área de prueba.
     - ===================
@@ -377,6 +439,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Reloj fijado en el lunes siguiente a las 10:00 durante todo el caso: "hoy" es ese lunes y "a dos días", el miércoles.
     - Reserva aceptada de `rosa@uach.cl` y otro solicitante `luis@uach.cl` con sesión iniciada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
@@ -390,6 +453,7 @@
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Restaurar el reloj.
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, los usuarios y el área de prueba.
     - ===================
@@ -402,6 +466,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Reloj fijado en el lunes siguiente a las 10:00 durante todo el caso: "hoy" es ese lunes y "a dos días", el miércoles.
     - Reserva aceptada de `rosa@uach.cl` con motivo `"<script>alert(1)</script>"` y su solicitante con sesión iniciada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
@@ -414,18 +479,20 @@
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Restaurar el reloj.
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, el usuario y el área de prueba.
     - ===================
 
 #### Notas:
->
+> Cuando el correo tenga versión HTML (AC3-002) y el motivo (AC3-001), este caso debe cubrir también el correo: la plantilla de texto usa `autoescape off`.
 
 ### [AC4-001]
 > **Firma Implementación:** `test_ac4_001_confirmacion_de_la_asistencia`
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Reloj fijado en el lunes siguiente a las 10:00 durante todo el caso: "hoy" es ese lunes y "a dos días", el miércoles.
     - Reserva aceptada a dos días de hoy, ya recordada, con su solicitante con sesión iniciada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
@@ -439,12 +506,13 @@
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Restaurar el reloj.
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, el usuario y el área de prueba.
     - ===================
 
 #### Notas:
-> La «página de éxito» es Mis solicitudes con el aviso de confirmación, como describe docs/uso.md.
+> La «página de éxito» es Mis solicitudes con el aviso de confirmación, como describe docs/uso.md. La página Mis solicitudes (US-09) se mide con el caso, porque allí se muestran la franja y los avisos; un cambio de esa página cambia también las métricas de este caso.
 
 ### [AC4-002]
 > **Firma Implementación:** `test_ac4_002_cancelacion_de_la_reserva`
@@ -454,10 +522,10 @@
     - Validador que aprobó la reserva y bandeja de correo vacía.
     - Reserva aceptada del bloque de las 08:10 de la primera fecha pedible y su solicitante con sesión iniciada.
     - Otro solicitante con el asistente abierto.
+    - Horarios que el asistente le ofrece esa fecha antes de cancelar.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Consultar como el otro solicitante los horarios ofrecidos esa fecha.
     - Enviar `POST` a `/solicitar/mis-solicitudes/<id>/cancelar/` siguiendo la redirección.
     - Consultar de nuevo los horarios ofrecidos.
     - ===================
@@ -473,15 +541,23 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar la reserva, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_80
 
 #### Notas:
+> La consulta de los horarios después de cancelar abre el asistente de US-02, así que también mide ese código (y el de bloques por área, US-05 AC6).
 >
+> Ajuste de salud: De la revisión del horario en cada paso del asistente de US-02 (`d7a12ff`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +4, `consultas_lectura` +4, `memoria_peak_mb` +219 KB, `memoria_final_mb` +32 KB, que no son de US-03. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC4-003]
 > **Firma Implementación:** `test_ac4_003_apertura_del_enlace_sin_accion`
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Reloj fijado en el lunes siguiente a las 10:00 durante todo el caso: "hoy" es ese lunes y "a dos días", el miércoles.
     - Reserva aceptada a dos días de hoy y su solicitante con sesión iniciada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
@@ -490,11 +566,12 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Ambas páginas responden `200 OK` con un formulario `POST` para la acción.
+    - Ambas páginas responden `200 OK` con el formulario `POST` de la acción (botón `"Confirmar asistencia"` o `"Sí, cancelar la reserva"`), que envía a la misma dirección.
     - La reserva sigue sin confirmar ni cancelar.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Restaurar el reloj.
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, el usuario y el área de prueba.
     - ===================
@@ -507,6 +584,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Reloj fijado en el lunes siguiente a las 10:00 durante todo el caso: "hoy" es ese lunes y "a dos días", el miércoles.
     - Reservas de `rosa@uach.cl`: confirmada, cancelada y una aceptada para hoy, con su sesión iniciada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
@@ -521,18 +599,20 @@
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Restaurar el reloj.
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las reservas, el usuario y el área de prueba.
     - ===================
 
 #### Notas:
->
+> La página Mis solicitudes (US-09) se mide con el caso, porque allí se muestran la franja y los avisos; un cambio de esa página cambia también las métricas de este caso.
 
 ### [AC4-005]
 > **Firma Implementación:** `test_ac4_005_confirmar_y_cancelar_a_la_vez`
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Reloj fijado en el lunes siguiente a las 10:00 durante todo el caso: "hoy" es ese lunes y "a dos días", el miércoles.
     - Dos reservas aceptadas de `rosa@uach.cl` a dos días de hoy y dos pestañas con su sesión.
     - ===================
 2. **Ejecución (Pasos a seguir):**
@@ -546,6 +626,7 @@
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Restaurar el reloj.
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar las reservas, el usuario y el área de prueba.
     - ===================

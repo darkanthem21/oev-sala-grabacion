@@ -31,7 +31,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 1. **Frecuencia:** si basta correr la tarea cada hora (el primer aviso sale en la primera hora del día) o debe correr a una hora fija, por ejemplo a las 08:00.
 2. **Fin de semana:** si "a dos días" son días corridos (aviso en fin de semana) o hábiles (la reserva del lunes se avisa el jueves anterior).
 
-**Propuesta de QA.** Correr cada hora pero enviar desde una hora fija (para no mandar correos de madrugada) y contar días hábiles, porque la sala solo funciona de lunes a viernes. Los dos cambios afectan los oráculos de AC1-001 y AC1-002.
+**Propuesta de QA.** Correr cada hora pero enviar desde una hora fija (para no mandar correos de madrugada) y contar días hábiles, porque la sala solo funciona de lunes a viernes. Los dos cambios afectan los oráculos de AC1-001 y AC1-002. Al aplicarla, actualizar `docs/casos-de-uso.md` (CU-05): su "Estado" no menciona los fallos de AC1 y sus "Comentarios" dicen que correr la tarea cada hora cumple, sin la regla de la hora fija.
 
 **Decisión.** Propuesta de QA - Aceptada.
 
@@ -58,6 +58,6 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 2. **Correo HTML con botones de un solo clic.** Se quita la confirmación en la página; AC4-003 se invierte. Riesgo: confirmaciones o cancelaciones hechas por programas que abren los enlaces.
 3. **Texto plano.** Se reescribe AC3 para aceptar enlaces en lugar de botones y se cambia el oráculo de AC3-002.
 
-**Propuesta de QA.** Opción 1, y confirmar que Mis solicitudes con el aviso es la "página de éxito".
+**Propuesta de QA.** Opción 1, y confirmar que Mis solicitudes con el aviso es la "página de éxito". Al aplicarla, actualizar `docs/uso.md` («El recordatorio»), que habla de "dos enlaces" y no de botones.
 
 **Decisión.** Propuesta de QA - Aceptada.
