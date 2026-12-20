@@ -848,8 +848,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - posible_falso_positivo
 
 #### Notas:
 > La vista de bloques del día es la de US-14 y se mide con el caso, porque el señalamiento del check-out pendiente se ve ahí: un cambio de esa vista cambia también las métricas de este caso. Si baja su salud sin cambios de US-15, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
@@ -928,8 +926,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no hay respaldo del formulario en el navegador. Al implementarlo, estos casos necesitan una prueba de navegador (JavaScript), no solo de servidor; cómo hacerla se decide entonces (ADR-G-13). Las fotos no se guardan en el navegador porque no se pueden proteger allí (ADR-15-01).
@@ -954,8 +950,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación (ver AC8-001). Que un segundo envío no duplique el registro lo prueba AC4-002 en el servidor.
