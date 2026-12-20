@@ -1,14 +1,20 @@
 """US-08: Gestión de roles y usuarios."""
 
+import re
+
 import pytest
 from django.contrib.auth.models import Group
+from django.contrib.auth.tokens import default_token_generator
 from django.core import mail
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
+from django.utils.http import urlsafe_base64_decode
 
 from personas import services
 from personas.forms import UsuarioForm
-from personas.models import CambioUsuario, Rol, Usuario
+from configuracion.models import Parametros
+from personas.models import CambioUsuario, Rol, Sancion, Usuario
 from solicitudes.models import Solicitud
 from utiles_pruebas import (
     CLAVE, avisos, bloque, cerrar, cliente, crear_area, crear_usuario, dom, eliminar, fecha_base,
@@ -37,6 +43,16 @@ def _datos(nombre, correo, roles, areas=(), apellido="Prueba"):
 def _errores_formulario(raiz):
     """Los errores del formulario de cuenta: los de cada campo y los generales."""
     return [n.texto for n in raiz.buscar(clase="error")]
+
+
+def _errores_por_campo(raiz):
+    """Los errores dentro de cada campo del formulario de cuenta, por el nombre del
+    campo: los de cada dato en su etiqueta y los de cada grupo en su `fieldset`."""
+    errores = {lb.texto.split(" ")[0]: [e.texto for e in lb.buscar("span", clase="error")]
+               for lb in raiz.buscar("label", clase="campo")}
+    for grupo in raiz.buscar("fieldset", clase="opciones"):
+        errores[grupo.primero("legend").texto] = [e.texto for e in grupo.buscar("p", clase="error")]
+    return errores
 
 
 def _ingresar(client, ruta, correo, clave=CLAVE):
@@ -74,9 +90,10 @@ def test_ac1_001_presencia_y_semantica_del_formulario(fases):
             correo = etiquetas["Correo"].primero("input")
             assert correo.attrs.get("name") == "email" and correo.attrs.get("type") == "email"
             assert "required" in correo.attrs
-            # El grupo `"Roles"` ofrece una casilla `name="roles"` por rol, cada una dentro de su etiqueta.
+            # El grupo `"Roles"` ofrece una casilla `name="roles"` por rol (`"Administrador"`, `"Validador"`, `"Personal de apoyo"` y `"Solicitante"`), cada una dentro de su etiqueta.
             casillas = [lb.primero("input", name="roles") for lb in leyenda_roles.buscar("label")]
-            assert sorted(c.attrs["value"] for c in casillas) == sorted(Rol.values)
+            assert sorted(c.attrs["value"] for c in casillas) == ["Administrador", "Personal de apoyo", "Solicitante",
+                                                              "Validador"]
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -99,7 +116,6 @@ def test_ac1_002_creacion_con_un_rol(fases):
             # Enviar `POST` a `/configuracion/usuarios/nueva/` con nombre `"Vera"`, correo `validador@uach.cl` y el rol Validador.
             respuesta = client.post(url("panel_usuario_nuevo"),
                                     _datos("Vera", "validador@uach.cl", [Rol.VALIDADOR]), follow=True)
-            cuenta = Usuario.objects.filter(email="validador@uach.cl").first()
 
         with fases.verificacion():
             # La respuesta final retorna `200 OK` con el aviso `"Creaste la cuenta de Vera Prueba. Le llegará un correo a validador@uach.cl para crear su contraseña."`.
@@ -107,10 +123,16 @@ def test_ac1_002_creacion_con_un_rol(fases):
             assert ("Creaste la cuenta de Vera Prueba. Le llegará un correo a validador@uach.cl para crear su contraseña."
                     in avisos(dom(respuesta)))
             # La cuenta queda activa, con nombre `"Vera"` y solo el rol Validador.
+            cuenta = Usuario.objects.filter(email="validador@uach.cl").first()
             assert cuenta is not None and cuenta.is_active and cuenta.first_name == "Vera"
             assert list(cuenta.groups.values_list("name", flat=True)) == [Rol.VALIDADOR]
             # Sale un correo a `validador@uach.cl` para crear la contraseña.
             assert [m.to for m in mail.outbox] == [["validador@uach.cl"]]
+            # El correo trae el enlace `/clave/<uid>/<token>/` de esa cuenta, con un token válido.
+            enlace = re.search(r"/clave/([^/\s]+)/([^/\s]+)/", mail.outbox[0].body)
+            assert enlace is not None, "El correo no trae el enlace para crear la contraseña"
+            assert urlsafe_base64_decode(enlace.group(1)).decode() == str(cuenta.pk)
+            assert default_token_generator.check_token(cuenta, enlace.group(2)), "El token del enlace no es válido"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -164,15 +186,15 @@ def test_ac1_004_creacion_con_datos_faltantes(fases):
         with fases.ejecucion():
             # Enviar la creación sin nombre, con el correo `"no-es-correo"` y sin roles, y parsear la respuesta.
             sin_datos = client.post(url("panel_usuario_nuevo"), _datos("", "no-es-correo", []))
-            errores = _errores_formulario(dom(sin_datos))
+            errores = _errores_por_campo(dom(sin_datos))
 
         with fases.verificacion():
             # La respuesta retorna `200 OK` con el formulario.
             assert sin_datos.status_code == 200
-            # Indica `"Escribe el nombre."`, `"Ese correo no es válido."` y `"Elige al menos un rol."`.
-            assert "Escribe el nombre." in errores
-            assert "Ese correo no es válido." in errores
-            assert "Elige al menos un rol." in errores
+            # Indica cada error junto a su campo: `"Escribe el nombre."` en el nombre, `"Ese correo no es válido."` en el correo y `"Elige al menos un rol."` en los roles.
+            assert errores["Nombre"] == ["Escribe el nombre."]
+            assert errores["Correo"] == ["Ese correo no es válido."]
+            assert errores["Roles"] == ["Elige al menos un rol."]
             # No se creó ninguna cuenta.
             assert Usuario.objects.count() == cuentas_antes
     finally:
@@ -198,10 +220,12 @@ def test_ac1_005_rol_inexistente_o_reservado(fases):
             reservado = client.post(url("panel_usuario_nuevo"), _datos("Rosa", "jefa@uach.cl", [Rol.ADMINISTRADOR]))
 
         with fases.verificacion():
-            # Ambos envíos retornan `200 OK` con el formulario y un error en los roles.
+            # Ambos envíos retornan `200 OK` con el formulario y, en el grupo de roles, `"Escoja una opción válida. Dueño no es una de las opciones disponibles."` y `"Escoja una opción válida. Administrador no es una de las opciones disponibles."`.
             assert inexistente.status_code == 200 and reservado.status_code == 200
-            assert dom(inexistente).primero("fieldset", clase="con-error") is not None
-            assert dom(reservado).primero("fieldset", clase="con-error") is not None
+            assert _errores_por_campo(dom(inexistente))["Roles"] == [
+                "Escoja una opción válida. Dueño no es una de las opciones disponibles."]
+            assert _errores_por_campo(dom(reservado))["Roles"] == [
+                "Escoja una opción válida. Administrador no es una de las opciones disponibles."]
             # No se creó ninguna de las dos cuentas.
             assert not Usuario.objects.filter(email__in=["rol@uach.cl", "jefa@uach.cl"]).exists()
     finally:
@@ -215,36 +239,46 @@ def test_ac1_005_rol_inexistente_o_reservado(fases):
 def test_ac1_006_gestion_restringida_al_administrador(fases):
     """[AC1-006] Gestión de cuentas restringida al administrador."""
     with fases.setup():
-        # Área activa `"Decanatura"`, un cliente sin sesión y un solicitante y un validador con sesión iniciada.
+        # Área activa `"Decanatura"`, un cliente sin sesión y, con sesión iniciada, un solicitante, una validadora `"Vera"`, un personal de apoyo y una cuenta técnica (`is_staff` sin roles).
         area = crear_area("Decanatura")
         solicitante = crear_usuario("solicitante@uach.cl", areas=[area])
-        validador = crear_usuario("validador@uach.cl", roles=[Rol.VALIDADOR])
-        clientes = {"anónimo": cliente(), "solicitante": cliente(solicitante), "validador": cliente(validador)}
+        validador = crear_usuario("validador@uach.cl", roles=[Rol.VALIDADOR], nombre="Vera")
+        apoyo = crear_usuario("apoyo@uach.cl", roles=[Rol.APOYO])
+        tecnica = crear_usuario("tecnica@uach.cl", roles=[], is_staff=True)
+        clientes = {"anónimo": cliente(), "solicitante": cliente(solicitante), "validador": cliente(validador),
+                    "apoyo": cliente(apoyo), "técnica": cliente(tecnica)}
 
     try:
         with fases.ejecucion():
-            # Realizar `GET` a `/configuracion/usuarios/` y a `/configuracion/usuarios/nueva/` con cada cliente.
+            # Realizar `GET` a `/configuracion/usuarios/`, a `/configuracion/usuarios/nueva/` y a la cuenta de la validadora `/configuracion/usuarios/<id>/` con cada cliente.
             listados = {k: c.get(url("panel_usuarios")) for k, c in clientes.items()}
             formularios = {k: c.get(url("panel_usuario_nuevo")) for k, c in clientes.items()}
-            # Enviar la creación de una cuenta con cada cliente.
+            fichas = {k: c.get(url("panel_usuario", validador.pk)) for k, c in clientes.items()}
+            # Enviar con cada cliente la creación de una cuenta y la edición de la validadora con el nombre `"Intrusa"`.
             creaciones = {k: c.post(url("panel_usuario_nuevo"), _datos("Intrusa", f"intrusa{i}@uach.cl",
                                                                       [Rol.VALIDADOR]))
                           for i, (k, c) in enumerate(clientes.items())}
+            ediciones = {k: c.post(url("panel_usuario", validador.pk),
+                                   _datos("Intrusa", "validador@uach.cl", [Rol.VALIDADOR]))
+                         for k, c in clientes.items()}
 
         with fases.verificacion():
             for nombre in clientes:
                 # Cada petición redirige con `302` al ingreso de administración `/configuracion/entrar/`.
-                for respuesta in (listados[nombre], formularios[nombre], creaciones[nombre]):
+                for respuesta in (listados[nombre], formularios[nombre], fichas[nombre], creaciones[nombre],
+                                  ediciones[nombre]):
                     assert respuesta.status_code == 302, nombre
                     assert respuesta["Location"].startswith("/configuracion/entrar/"), nombre
-            # No se creó ninguna cuenta.
+            # No se creó ninguna cuenta y la validadora conserva su nombre `"Vera"`.
             assert not Usuario.objects.filter(email__startswith="intrusa").exists()
+            validador.refresh_from_db()
+            assert validador.first_name == "Vera"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies de los clientes HTTP.
             cerrar(*clientes.values())
             # Eliminar los usuarios y el área de prueba.
-            eliminar(usuarios=[solicitante, validador], areas=[area])
+            eliminar(usuarios=[solicitante, validador, apoyo, tecnica], areas=[area])
 
 
 # ---------------------------------------------------------------------------
@@ -297,6 +331,7 @@ def test_ac2_002_correo_con_mayusculas_o_espacios(fases):
 
         with fases.verificacion():
             # Ambos envíos retornan `200 OK` con el error `"Ya hay una cuenta con ese correo."`.
+            assert mayusculas.status_code == 200 and espacios.status_code == 200
             assert CORREO_EN_USO in _errores_formulario(dom(mayusculas))
             assert CORREO_EN_USO in _errores_formulario(dom(espacios))
             # Sigue existiendo una sola cuenta para esa dirección.
@@ -385,12 +420,12 @@ def test_ac3_001_edicion_de_nombre_correo_y_roles(fases):
             # Enviar `POST` a `/configuracion/usuarios/<id>/` con nombre `"Pablo"`, correo `pablo@uach.cl` y el rol Validador.
             respuesta = client.post(url("panel_usuario", cuenta.pk),
                                     _datos("Pablo", "pablo@uach.cl", [Rol.VALIDADOR]), follow=True)
-            cuenta.refresh_from_db()
 
         with fases.verificacion():
             # Se muestra el aviso `"Guardaste la cuenta de Pablo Prueba."`.
             assert "Guardaste la cuenta de Pablo Prueba." in avisos(dom(respuesta))
             # La cuenta queda con el nombre, el correo y el rol nuevos.
+            cuenta.refresh_from_db()
             assert (cuenta.first_name, cuenta.email) == ("Pablo", "pablo@uach.cl")
             assert list(cuenta.groups.values_list("name", flat=True)) == [Rol.VALIDADOR]
     finally:
@@ -411,16 +446,18 @@ def test_ac3_002_edicion_con_datos_invalidos(fases):
 
     try:
         with fases.ejecucion():
-            # Enviar la edición sin nombre, con el correo `"no-es-correo"` y sin roles.
+            # Enviar la edición sin nombre, con el correo `"no-es-correo"` y sin roles, y parsear la respuesta.
             respuesta = client.post(url("panel_usuario", cuenta.pk), _datos("", "no-es-correo", []))
-            errores = _errores_formulario(dom(respuesta))
-            cuenta.refresh_from_db()
+            errores = _errores_por_campo(dom(respuesta))
 
         with fases.verificacion():
-            # La respuesta retorna `200 OK` con `"Escribe el nombre."`, `"Ese correo no es válido."` y `"Elige al menos un rol."`.
+            # La respuesta retorna `200 OK` con cada error junto a su campo: `"Escribe el nombre."` en el nombre, `"Ese correo no es válido."` en el correo y `"Elige al menos un rol."` en los roles.
             assert respuesta.status_code == 200
-            assert {"Escribe el nombre.", "Ese correo no es válido.", "Elige al menos un rol."} <= set(errores)
+            assert errores["Nombre"] == ["Escribe el nombre."]
+            assert errores["Correo"] == ["Ese correo no es válido."]
+            assert errores["Roles"] == ["Elige al menos un rol."]
             # La cuenta conserva su nombre, su correo y su rol.
+            cuenta.refresh_from_db()
             assert (cuenta.first_name, cuenta.email) == ("Pedro", "apoyo@uach.cl")
             assert list(cuenta.groups.values_list("name", flat=True)) == [Rol.APOYO]
     finally:
@@ -447,7 +484,6 @@ def test_ac3_003_cambio_a_un_correo_en_uso(fases):
             # Enviar la edición de `apoyo@uach.cl` conservando su correo y cambiando el apellido.
             propio = client.post(url("panel_usuario", cuenta.pk),
                                  _datos("Pedro", "apoyo@uach.cl", [Rol.APOYO], apellido="Soto"))
-            cuenta.refresh_from_db()
 
         with fases.verificacion():
             # El correo en uso retorna `200 OK` con `"Ya hay una cuenta con ese correo."`.
@@ -455,6 +491,7 @@ def test_ac3_003_cambio_a_un_correo_en_uso(fases):
             assert CORREO_EN_USO in _errores_formulario(dom(en_uso))
             # Conservar el propio correo no es duplicado: redirige con `302` y guarda el apellido.
             assert propio.status_code == 302
+            cuenta.refresh_from_db()
             assert (cuenta.email, cuenta.last_name) == ("apoyo@uach.cl", "Soto")
     finally:
         with fases.teardown():
@@ -518,6 +555,10 @@ def test_ac3_005_guardado_sin_cambios(fases):
         with fases.verificacion():
             # Se muestra el aviso `"No había nada que cambiar."`.
             assert "No había nada que cambiar." in avisos(dom(respuesta))
+            # La cuenta conserva su nombre, su correo y su rol.
+            cuenta.refresh_from_db()
+            assert (cuenta.first_name, cuenta.last_name, cuenta.email) == ("Pedro", "Prueba", "apoyo@uach.cl")
+            assert list(cuenta.groups.values_list("name", flat=True)) == [Rol.APOYO]
             # No se agregó ningún registro de cambio para la cuenta.
             assert CambioUsuario.objects.filter(usuario=cuenta).count() == cambios_antes
     finally:
@@ -550,7 +591,6 @@ def test_ac4_001_desactivacion_y_reactivacion(fases):
             activa_tras_desactivar = cuenta.is_active
             # Enviar `accion=reactivar` e intentar ingresar con su clave por `/solicitante/entrar/`.
             reactivar = client.post(url("panel_usuario", cuenta.pk), {"accion": "reactivar"}, follow=True)
-            cuenta.refresh_from_db()
             ingreso = _ingresar(cliente(), "login_solicitante", "rosa@uach.cl")
 
         with fases.verificacion():
@@ -563,6 +603,7 @@ def test_ac4_001_desactivacion_y_reactivacion(fases):
             assert ("Reactivaste la cuenta de Rosa Prueba. Puede volver a entrar con su contraseña."
                     in avisos(dom(reactivar)))
             # La cuenta reactivada conserva su rol y su área, y entra con su clave (`204` con `HX-Redirect`).
+            cuenta.refresh_from_db()
             assert list(cuenta.groups.values_list("name", flat=True)) == [Rol.SOLICITANTE]
             assert list(cuenta.areas.all()) == [area]
             assert ingreso.status_code == 204 and ingreso.has_header("HX-Redirect")
@@ -583,7 +624,6 @@ def test_ac4_002_ingreso_con_cuenta_desactivada(fases):
         vera = crear_usuario("vera@uach.cl", roles=[Rol.VALIDADOR], is_active=False)
         client = cliente()
         # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
-        from configuracion.models import Parametros
         Parametros.cargar()
 
     try:
@@ -658,30 +698,35 @@ def test_ac4_004_conservacion_de_reservas_e_historial(fases):
             estado_validacion=Solicitud.EstadoValidacion.RECHAZADA, motivo_resolucion="La sala está ocupada.",
             resuelta_por=admin, resuelta_en=solicitud.creado_en,
         )
+        # Una sanción de la cuenta con el motivo `"No se presentó a su reserva."`, puesta por el administrador.
+        Sancion.objects.create(usuario=cuenta, motivo="No se presentó a su reserva.",
+                               termino=timezone.localdate(), creada_por=admin)
 
     try:
         with fases.ejecucion():
             # Desactivar la cuenta desde el panel.
             client.post(url("panel_usuario", cuenta.pk), {"accion": "desactivar"})
-            solicitud.refresh_from_db()
             # Realizar `GET` al historial de validación y a las sanciones de la cuenta.
             historial = client.get(url("historial_validacion")).content.decode("utf-8")
             sanciones = client.get(url("sanciones_de", cuenta.pk))
 
         with fases.verificacion():
             # La solicitud sigue registrada con su estado y su motivo, sin cambios.
+            solicitud.refresh_from_db()
             assert solicitud.solicitante_id == cuenta.pk
             assert solicitud.estado_validacion == Solicitud.EstadoValidacion.RECHAZADA
             assert solicitud.motivo_resolucion == "La sala está ocupada."
             # El historial de validación la sigue mostrando con el nombre de su solicitante.
             assert f"#{solicitud.pk}" in historial and "Rosa Prueba" in historial
-            # La ficha de sanciones de la cuenta sigue disponible (`200 OK`).
+            # La ficha de sanciones de la cuenta responde `200 OK` y sigue mostrando la sanción con su motivo.
             assert sanciones.status_code == 200
+            textos = [p.texto for li in dom(sanciones).buscar("li", clase="sancion") for p in li.buscar("p")]
+            assert "No se presentó a su reserva." in textos, "La ficha de sanciones no muestra la sanción"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
-            # Eliminar la solicitud, las cuentas y el área de prueba.
+            # Eliminar la solicitud, la sanción, las cuentas y el área de prueba.
             eliminar(usuarios=[admin, cuenta], areas=[area])
 
 
@@ -716,9 +761,50 @@ def test_ac4_005_imposibilidad_de_eliminar_una_cuenta(fases):
             eliminar(usuarios=[soporte, cuenta])
 
 
+def test_ac4_006_reactivacion_tras_intentos_con_la_cuenta_desactivada(fases):
+    """[AC4-006] Reactivación tras intentos de ingreso con la cuenta desactivada."""
+    with fases.setup():
+        # Administrador con sesión iniciada y área activa `"Decanatura"`.
+        admin = _admin()
+        client = cliente(admin)
+        area = crear_area("Decanatura")
+        # Solicitante desactivado `rosa@uach.cl` (`"Rosa Prueba"`) con esa área.
+        cuenta = crear_usuario("rosa@uach.cl", areas=[area], nombre="Rosa", apellido="Prueba", is_active=False)
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
+        # Cinco intentos de ingreso con su clave correcta por `/solicitante/entrar/` mientras está desactivada.
+        puerta = cliente()
+        for _ in range(5):
+            _ingresar(puerta, "login_solicitante", "rosa@uach.cl")
+
+    try:
+        with fases.ejecucion():
+            # Enviar `accion=reactivar` a `/configuracion/usuarios/<id>/` e intentar ingresar con su clave por `/solicitante/entrar/`.
+            client.post(url("panel_usuario", cuenta.pk), {"accion": "reactivar"})
+            ingreso = _ingresar(puerta, "login_solicitante", "rosa@uach.cl")
+
+        with fases.verificacion():
+            # La cuenta reactivada entra con su clave (`204` con `HX-Redirect`).
+            assert ingreso.status_code == 204 and ingreso.has_header("HX-Redirect"), (
+                "La cuenta reactivada no entra: conserva el bloqueo acumulado mientras estaba desactivada")
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies de los clientes HTTP.
+            cerrar(client, puerta)
+            # Eliminar las cuentas y el área de prueba.
+            eliminar(usuarios=[admin, cuenta], areas=[area])
+
+
 # ---------------------------------------------------------------------------
 # AC5 — Acceso a pantallas según el rol
 # ---------------------------------------------------------------------------
+
+PUERTAS = {
+    Rol.SOLICITANTE: "/solicitante/entrar/",
+    Rol.VALIDADOR: "/validacion/entrar/",
+    Rol.APOYO: "/apoyo/entrar/",
+    Rol.ADMINISTRADOR: "/configuracion/entrar/",
+}
 
 PANTALLAS = {
     Rol.SOLICITANTE: ["solicitar", "mis_solicitudes"],
@@ -743,12 +829,14 @@ def test_ac5_001_acceso_a_las_pantallas_de_cada_rol(fases):
 
     try:
         with fases.ejecucion():
-            # Realizar `GET` a las pantallas de su rol con cada cuenta.
+            # Realizar `GET` a las pantallas de su rol con cada cuenta y, con la del administrador, también al historial de validación.
             respuestas = {(rol, nombre): clientes[rol].get(url(nombre))
                           for rol, nombres in PANTALLAS.items() for nombre in nombres}
+            respuestas[(Rol.ADMINISTRADOR, "historial_validacion")] = clientes[Rol.ADMINISTRADOR].get(
+                url("historial_validacion"))
 
         with fases.verificacion():
-            # Cada pantalla de su rol responde `200 OK`.
+            # Cada pantalla de su rol, y el historial de validación para el administrador, responde `200 OK`.
             for (rol, nombre), respuesta in respuestas.items():
                 assert respuesta.status_code == 200, (rol, nombre)
     finally:
@@ -774,18 +862,17 @@ def test_ac5_002_bloqueo_de_pantallas_ajenas(fases):
 
     try:
         with fases.ejecucion():
-            # Realizar `GET` a las pantallas de los otros roles con cada cuenta.
+            # Realizar `GET` a las pantallas de los otros roles con cada cuenta, salvo el historial de validación para el administrador, que también es suyo.
             respuestas = {(rol, otro, nombre): clientes[rol].get(url(nombre))
                           for rol in cuentas for otro, nombres in PANTALLAS.items() if otro != rol
-                          for nombre in nombres}
+                          for nombre in nombres
+                          if not (rol == Rol.ADMINISTRADOR and nombre == "historial_validacion")}
 
         with fases.verificacion():
             for (rol, otro, nombre), respuesta in respuestas.items():
-                # Cada pantalla ajena redirige con `302` al ingreso de su puerta, sin mostrar datos.
-                if rol == Rol.ADMINISTRADOR and otro == Rol.VALIDADOR and nombre == "historial_validacion":
-                    continue
+                # Cada pantalla ajena redirige con `302` a la puerta del rol al que pertenece (`/solicitante/entrar/`, `/validacion/entrar/`, `/apoyo/entrar/` o `/configuracion/entrar/`), sin mostrar datos.
                 assert respuesta.status_code == 302, (rol, nombre)
-                assert "/entrar/" in respuesta["Location"], (rol, nombre)
+                assert respuesta["Location"].startswith(PUERTAS[otro]), (rol, nombre, respuesta["Location"])
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies de los clientes HTTP.
@@ -811,9 +898,11 @@ def test_ac5_003_usuario_con_varios_roles(fases):
             # Las pantallas de Validador y de Solicitante responden `200 OK`.
             for nombre in PANTALLAS[Rol.VALIDADOR] + PANTALLAS[Rol.SOLICITANTE]:
                 assert respuestas[nombre].status_code == 200, nombre
-            # Las de Personal de apoyo y Administrador redirigen con `302`.
-            for nombre in PANTALLAS[Rol.APOYO] + PANTALLAS[Rol.ADMINISTRADOR]:
-                assert respuestas[nombre].status_code == 302, nombre
+            # Las de Personal de apoyo y de Administrador redirigen con `302` a `/apoyo/entrar/` y a `/configuracion/entrar/`.
+            for rol in (Rol.APOYO, Rol.ADMINISTRADOR):
+                for nombre in PANTALLAS[rol]:
+                    assert respuestas[nombre].status_code == 302, nombre
+                    assert respuestas[nombre]["Location"].startswith(PUERTAS[rol]), nombre
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -833,6 +922,8 @@ def test_ac5_004_acciones_protegidas_por_rol(fases):
         # Cuentas de Solicitante y de Personal de apoyo con sesión iniciada.
         apoyo = crear_usuario("apoyo@uach.cl", roles=[Rol.APOYO])
         cliente_solicitante, cliente_apoyo = cliente(solicitante), cliente(apoyo)
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -843,15 +934,18 @@ def test_ac5_004_acciones_protegidas_por_rol(fases):
             reglas = cliente_apoyo.post(url("panel_reglas"), {"intentos_maximos": "3"})
             # Enviar un check-out como solicitante.
             checkout = cliente_solicitante.post(url("checkout_apoyo", "codigo-falso"), {"asistio": "si"})
-            solicitud.refresh_from_db()
 
         with fases.verificacion():
-            # Todas las acciones redirigen con `302` al ingreso de la puerta que corresponde.
-            for respuesta in (*aprobaciones, reglas, checkout):
-                assert respuesta.status_code == 302
-                assert "/entrar/" in respuesta["Location"]
+            # Las aprobaciones redirigen con `302` a `/validacion/entrar/`, el cambio de parámetros a `/configuracion/entrar/` y el check-out a `/apoyo/entrar/`.
+            for respuesta, puerta in ((aprobaciones[0], PUERTAS[Rol.VALIDADOR]), (aprobaciones[1], PUERTAS[Rol.VALIDADOR]),
+                                      (reglas, PUERTAS[Rol.ADMINISTRADOR]), (checkout, PUERTAS[Rol.APOYO])):
+                assert respuesta.status_code == 302, puerta
+                assert respuesta["Location"].startswith(puerta), respuesta["Location"]
             # La solicitud sigue pendiente.
+            solicitud.refresh_from_db()
             assert solicitud.estado_validacion == Solicitud.EstadoValidacion.PENDIENTE
+            # Los parámetros siguen con `intentos_maximos=5`.
+            assert Parametros.cargar().intentos_maximos == 5
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies de ambos clientes HTTP.
@@ -901,14 +995,15 @@ def test_ac5_006_cuenta_tecnica_sin_rol(fases):
         with fases.ejecucion():
             # Realizar `GET` a `/admin/` y a la pantalla principal de cada rol.
             administracion = client.get("/admin/")
-            pantallas = {nombre: client.get(url(nombres[0])) for nombres in PANTALLAS.values() for nombre in [nombres[0]]}
+            pantallas = {rol: client.get(url(nombres[0])) for rol, nombres in PANTALLAS.items()}
 
         with fases.verificacion():
             # La administración de Django responde `200 OK`.
             assert administracion.status_code == 200
-            # Ninguna pantalla de rol la deja pasar: todas redirigen con `302`.
-            for nombre, respuesta in pantallas.items():
-                assert respuesta.status_code == 302, nombre
+            # Ninguna pantalla de rol la deja pasar: cada una redirige con `302` a la puerta de su rol.
+            for rol, respuesta in pantallas.items():
+                assert respuesta.status_code == 302, rol
+                assert respuesta["Location"].startswith(PUERTAS[rol]), rol
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -945,13 +1040,13 @@ def test_ac6_001_desactivacion_del_ultimo_administrador(fases):
                 error_directo = None
             except ValidationError as error:
                 error_directo = error
-            admin.refresh_from_db()
 
         with fases.verificacion():
             # Ambos caminos se rechazan con `"Tiene que quedar al menos un administrador activo."`.
             assert error_servicio is not None and error_servicio.messages == [ULTIMO_ADMINISTRADOR]
             assert error_directo is not None and error_directo.messages == [ULTIMO_ADMINISTRADOR]
             # El administrador sigue activo.
+            admin.refresh_from_db()
             assert admin.is_active is True
     finally:
         with fases.teardown():
@@ -965,6 +1060,9 @@ def test_ac6_002_retiro_del_rol_al_ultimo_administrador(fases):
         # Único administrador activo `admin@uach.cl` y el grupo Administrador.
         admin = _admin()
         grupo = Group.objects.get(name=Rol.ADMINISTRADOR)
+        # Superusuario de soporte sin el rol, con sesión iniciada en la administración de Django.
+        soporte = _superusuario(roles=())
+        client = cliente(soporte)
 
     try:
         with fases.ejecucion():
@@ -978,16 +1076,29 @@ def test_ac6_002_retiro_del_rol_al_ultimo_administrador(fases):
                     errores.append(None)
                 except ValidationError as error:
                     errores.append(error.messages)
+            # Como superusuario, renombrar el grupo a `"Jefatura"` por `/admin/auth/group/<id>/change/`.
+            client.post(f"/admin/auth/group/{grupo.pk}/change/", {"name": "Jefatura", "permissions": []})
+            nombre_tras_renombrar = Group.objects.filter(pk=grupo.pk).values_list("name", flat=True).first()
+            # Borrar el grupo por `/admin/auth/group/<id>/delete/`.
+            client.post(f"/admin/auth/group/{grupo.pk}/delete/", {"post": "yes"})
 
         with fases.verificacion():
             # Los tres caminos se rechazan con `"Tiene que quedar al menos un administrador activo."`.
             assert errores == [[ULTIMO_ADMINISTRADOR]] * 3
+            # El grupo no se pudo renombrar ni borrar: sigue existiendo como `"Administrador"`.
+            assert nombre_tras_renombrar == "Administrador", "Se pudo renombrar el grupo Administrador"
+            assert Group.objects.filter(pk=grupo.pk, name="Administrador").exists(), "Se pudo borrar el grupo Administrador"
             # La cuenta conserva el rol de administrador.
             assert admin.tiene_rol(Rol.ADMINISTRADOR)
     finally:
         with fases.teardown():
-            # Eliminar la cuenta creada en base de datos.
-            eliminar(usuarios=[admin])
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            cerrar(client)
+            # Devolver al grupo su nombre `"Administrador"`, o crearlo de nuevo si se borró.
+            if not Group.objects.filter(pk=grupo.pk).update(name=Rol.ADMINISTRADOR):
+                Group.objects.create(pk=grupo.pk, name=Rol.ADMINISTRADOR)
+            # Eliminar las cuentas creadas en base de datos.
+            eliminar(usuarios=[admin, soporte])
 
 
 def test_ac6_003_desactivacion_con_otro_administrador(fases):
@@ -1002,13 +1113,13 @@ def test_ac6_003_desactivacion_con_otro_administrador(fases):
         with fases.ejecucion():
             # Enviar `accion=desactivar` para `admin2@uach.cl` desde el panel.
             respuesta = client.post(url("panel_usuario", segundo.pk), {"accion": "desactivar"}, follow=True)
-            segundo.refresh_from_db()
 
         with fases.verificacion():
             # Se muestra el aviso `"Desactivaste la cuenta de Berta Admin. Ya no puede entrar; su historial se conserva."`.
             assert ("Desactivaste la cuenta de Berta Admin. Ya no puede entrar; su historial se conserva."
                     in avisos(dom(respuesta)))
             # `admin2@uach.cl` queda desactivado y el superusuario sigue activo como administrador.
+            segundo.refresh_from_db()
             assert segundo.is_active is False
             assert Usuario.objects.get(pk=soporte.pk).es_administrador
     finally:
@@ -1037,7 +1148,6 @@ def test_ac6_004_bajas_simultaneas_de_administradores(fases):
                 error = None
             except ValidationError as e:
                 error = e
-            activos = list(Usuario.objects.filter(is_active=True, groups__name=Rol.ADMINISTRADOR))
 
         with fases.verificacion():
             # La primera baja se aplica.
@@ -1045,6 +1155,7 @@ def test_ac6_004_bajas_simultaneas_de_administradores(fases):
             # La segunda se rechaza con `"Tiene que quedar al menos un administrador activo."`.
             assert error is not None and error.messages == [ULTIMO_ADMINISTRADOR]
             # Queda exactamente un administrador activo.
+            activos = list(Usuario.objects.filter(is_active=True, groups__name=Rol.ADMINISTRADOR))
             assert activos == [uno]
     finally:
         with fases.teardown():
@@ -1067,7 +1178,6 @@ def test_ac6_005_autodesactivacion_y_retiro_del_propio_rol(fases):
             # Enviar la edición de su propia cuenta sin el rol Administrador.
             quitar_rol = client.post(url("panel_usuario", soporte.pk),
                                      _datos("Soporte", "soporte@uach.cl", [Rol.VALIDADOR], apellido="OEV"))
-            soporte.refresh_from_db()
 
         with fases.verificacion():
             # Desactivarse avisa `"No puedes desactivar tu propia cuenta."`.
@@ -1076,6 +1186,7 @@ def test_ac6_005_autodesactivacion_y_retiro_del_propio_rol(fases):
             assert quitar_rol.status_code == 200
             assert "No puedes quitarte a ti mismo el rol de administrador." in _errores_formulario(dom(quitar_rol))
             # La cuenta sigue activa y con el rol de administrador.
+            soporte.refresh_from_db()
             assert soporte.is_active and soporte.tiene_rol(Rol.ADMINISTRADOR)
     finally:
         with fases.teardown():
@@ -1103,10 +1214,15 @@ def test_ac6_006_asignacion_del_rol_de_administrador(fases):
             # Como `admin@uach.cl`, enviar la edición de la cuenta de `admin2@uach.cl`.
             ajena = cliente_admin.post(url("panel_usuario", segundo.pk),
                                        _datos("Berta", "otra@uach.cl", [Rol.VALIDADOR], apellido="Admin"))
+            # Como `admin@uach.cl`, enviar `accion=desactivar` para `admin2@uach.cl`.
+            desactivar_ajena = cliente_admin.post(url("panel_usuario", segundo.pk), {"accion": "desactivar"},
+                                                  follow=True)
             # Como superusuario, crear la cuenta `jefa@uach.cl` con el rol Administrador.
             cliente_soporte.post(url("panel_usuario_nuevo"), _datos("Jefa", "jefa@uach.cl", [Rol.ADMINISTRADOR]))
-            nueva = Usuario.objects.filter(email="jefa@uach.cl").first()
-            segundo.refresh_from_db()
+            # Como superusuario, enviar la edición de `admin2@uach.cl` con solo el rol Validador.
+            retiro = cliente_soporte.post(url("panel_usuario", segundo.pk),
+                                          _datos("Berta", "admin2@uach.cl", [Rol.VALIDADOR], apellido="Admin"),
+                                          follow=True)
 
         with fases.verificacion():
             # Al administrador que no es superusuario no se le ofrece el rol Administrador.
@@ -1114,9 +1230,16 @@ def test_ac6_006_asignacion_del_rol_de_administrador(fases):
             # La cuenta de otro administrador no cambia y el formulario lo explica con `"Solo el superusuario cambia la cuenta de otro administrador."`.
             assert ajena.status_code == 200
             assert "Solo el superusuario cambia la cuenta de otro administrador." in _errores_formulario(dom(ajena))
-            assert segundo.email == "admin2@uach.cl"
+            # Desactivar a otro administrador también se rechaza con el aviso `"Solo el superusuario cambia la cuenta de otro administrador."`.
+            assert "Solo el superusuario cambia la cuenta de otro administrador." in avisos(dom(desactivar_ajena))
             # El superusuario sí crea una cuenta con el rol Administrador.
+            nueva = Usuario.objects.filter(email="jefa@uach.cl").first()
             assert nueva is not None and nueva.tiene_rol(Rol.ADMINISTRADOR)
+            # El superusuario sí le quita el rol: avisa `"Guardaste la cuenta de Berta Admin."` y `admin2@uach.cl` sigue activo, con su correo y solo con el rol Validador.
+            assert "Guardaste la cuenta de Berta Admin." in avisos(dom(retiro))
+            segundo.refresh_from_db()
+            assert segundo.is_active and segundo.email == "admin2@uach.cl"
+            assert list(segundo.groups.values_list("name", flat=True)) == [Rol.VALIDADOR]
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies de ambos clientes HTTP.

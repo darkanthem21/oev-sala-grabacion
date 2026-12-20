@@ -6,12 +6,13 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-08
 | --- | --- |
 | Documento de casos | `docs/tests/us-08-gestion-de-roles-y-usuarios.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-01 (cuenta desactivada), ADR-G-10 (puerta frente a roles), ADR-G-12 (concurrencia) |
+| Decisiones generales que también la afectan | ADR-G-01 (cuenta desactivada), ADR-G-10 (puerta frente a roles), ADR-G-12 (concurrencia), ADR-G-17 (intentos de una cuenta desactivada) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
 | ADR-08-01 | Quién da y quita el rol de administrador | Interpretación | Aceptado |
 | ADR-08-02 | Supuestos de creación de cuentas y de historiales | Interpretación | Aceptado |
+| ADR-08-03 | Criterios citados en el código que no están en la historia | Criterio abierto | Propuesto |
 
 ---
 
@@ -63,3 +64,34 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-08
 **Propuesta de QA.** Confirmar los tres y escribirlos en el criterio que corresponde.
 
 **Decisión.** Propuesta de QA - Aceptada.
+
+---
+
+## ADR-08-03. Criterios citados en el código que no están en la historia
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Criterio abierto |
+| Criterios | US-08 AC7 a AC11 (citados en el código, ausentes del documento de casos) |
+| Casos afectados | Ninguno |
+
+**Contexto.** El código de `personas` cita criterios de US-08 que el documento de casos no tiene:
+
+| Criterio citado | Qué hace |
+| --- | --- |
+| AC7 | Ícono y color de cada rol |
+| AC8 y AC9 | Carga de cuentas en lote desde una planilla, con el correo para crear la contraseña |
+| AC10 | Registro de cambios de las cuentas (`CambioUsuario`) |
+| AC11 | Cuenta técnica de soporte (`is_staff`, sin rol) |
+
+La carga en lote solo la prueba US-05 AC5-003, por el área que asigna, y el reenvío del correo de la contraseña no tiene ningún caso. Viene de la auditoría de US-08 en `d9c19fc`.
+
+**Opciones.**
+
+1. **Forman parte de US-08.** Se agregan los criterios al backlog y al documento de casos, con sus casos.
+2. **No forman parte.** Se corrigen las citas del código para que no nombren criterios que no existen, o se llevan a la historia que corresponda.
+
+**Propuesta de QA.** Revisar el backlog: lo que pidió el cliente (la carga en lote, el registro de cambios) entra como criterio con sus casos; lo técnico (la cuenta de soporte) se queda fuera de los criterios y se corrige su cita.
+
+**Decisión.** Pendiente.
