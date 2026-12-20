@@ -146,7 +146,7 @@
     - memoria_final_mb:sum_60
 
 #### Notas:
-> Abrir la sesión de la cuenta nueva y las dos pantallas va en Ejecución porque el acceso es parte del caso y el protocolo 4.3 no permite peticiones en Verificación. Su costo, y lo que cambien `/solicitar/` y `/validador/` en otras historias, entra en la salud de este caso.
+> Abrir la sesión de la cuenta nueva y las dos pantallas va en Ejecución porque el acceso es parte del caso y las reglas del ciclo QA (qa-1, 7.2) no permiten peticiones en Verificación. Su costo, y lo que cambien `/solicitar/` y `/validador/` en otras historias, entra en la salud de este caso.
 >
 > Ajuste de salud: El caso abre pantallas de otras historias (`/solicitar/` de US-02, `/validador/` de US-07 o la jornada de bloques), porque el criterio es el acceso a ellas. De la revisión del horario en cada paso del asistente de US-02 (`d7a12ff`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +3, `consultas_lectura` +3, `memoria_peak_mb` +167 KB, `memoria_final_mb` +25 KB, que no son de US-08. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 

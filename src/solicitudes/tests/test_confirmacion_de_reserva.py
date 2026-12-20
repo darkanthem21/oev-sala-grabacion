@@ -53,7 +53,7 @@ def _base(*correos):
 
 def _recordar(url_base):
     """Corre `recordar_confirmaciones`. Se importa aquí, no en el módulo: la función
-    llegó en `da01bef` y AC3-003 se mide desde antes (protocolo 5.4)."""
+    llegó en `da01bef` y AC3-003 se mide desde antes (qa-1, 8.5)."""
     from solicitudes.services import recordar_confirmaciones
 
     return recordar_confirmaciones(url_base)

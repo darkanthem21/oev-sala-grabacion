@@ -629,7 +629,7 @@
     - ===================
 
 #### Notas:
-> El detalle del check-out es una vista de US-15: se abre en Ejecución porque el caso pide que el registro se pueda consultar y el protocolo 4.3 no permite peticiones en Verificación.
+> El detalle del check-out es una vista de US-15: se abre en Ejecución porque el caso pide que el registro se pueda consultar y las reglas del ciclo QA (qa-1, 7.2) no permiten peticiones en Verificación.
 
 ### [AC6-002]
 > **Firma Implementación:** `test_ac6_002_bloque_terminado_sin_checkout`
