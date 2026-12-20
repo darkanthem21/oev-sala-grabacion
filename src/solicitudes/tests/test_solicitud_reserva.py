@@ -30,6 +30,7 @@ from utiles_pruebas import dom as _dom
 from utiles_pruebas import elegir_area as _elegir_area
 from utiles_pruebas import eliminar as _eliminar
 from utiles_pruebas import fecha_base as _fecha_base
+from utiles_pruebas import jornada_semanal as _jornada_semanal
 from utiles_pruebas import ficha as _ficha
 from utiles_pruebas import post_confirmacion as _post_confirmacion
 from utiles_pruebas import post_datos as _post_datos
@@ -595,7 +596,7 @@ def test_ac3_006_validacion_de_los_requerimientos(fases):
             # Los requerimientos de 501 caracteres retornan `200 OK` sin avanzar
             assert largo.status_code == 200
             # con el error `"Asegúrese de que este valor tenga menos de 500 caracteres (tiene 501)."` visible.
-            assert "Asegúrese de que este valor tenga menos de 500 caracteres (tiene 501)." in _errores(_dom(largo))
+            assert "Asegúrese de que este valor tenga menos de 500 caracteres (tiene 501)." in _errores(_dom(largo)), "El error de los requerimientos no es visible: el paso 2 no dibuja el campo."
             # Los de 500 caracteres y los vacíos se aceptan con `302` a `/solicitar/?paso=3`.
             assert limite.status_code == 302 and limite["Location"] == "/solicitar/?paso=3"
             assert vacio.status_code == 302 and vacio["Location"] == "/solicitar/?paso=3"
@@ -735,11 +736,11 @@ def test_ac3_009_prioridad_de_la_solicitud(fases):
         # Validador (`validador@uach.cl`) con sesión iniciada en otro cliente HTTP.
         validador = _crear_usuario("validador@uach.cl", roles=[Rol.VALIDADOR])
         client_validador = _cliente(validador)
+        # Paso 3 enviado por el solicitante con `acepta_terminos=1`.
+        envio = _post_confirmacion(client)
 
     try:
         with fases.ejecucion():
-            # Enviar el paso 3 con `acepta_terminos=1`.
-            envio = _post_confirmacion(client)
             # Con el validador, realizar `GET` a `/validador/` y leer los datos del panel (`datos-panel`).
             panel = client_validador.get(reverse("panel_validador"))
             datos = datos_json(panel, "datos-panel")
@@ -849,6 +850,8 @@ def test_ac3_011_vigencia_del_horario_al_enviar(fases):
             # y sigue la redirección recibida.
             pagina_uno = client_uno.get(envio_uno["Location"]) if envio_uno.status_code == 302 else envio_uno
             pagina_dos = client_dos.get(envio_dos["Location"]) if envio_dos.status_code == 302 else envio_dos
+            # Cada solicitante realiza `GET` a `/solicitar/?paso=2`.
+            avances = [client.get(_url("solicitar", paso=2)) for client in (client_uno, client_dos)]
 
         with fases.verificacion():
             # Ninguno de los dos solicitantes registra una solicitud.
@@ -862,8 +865,7 @@ def test_ac3_011_vigencia_del_horario_al_enviar(fases):
             # El solicitante 2 ve el error `"La sala está bloqueada a las 09:40 (Mantención). Elige otro horario."`.
             assert "La sala está bloqueada a las 09:40 (Mantención). Elige otro horario." in _errores(_dom(pagina_dos))
             # El horario descartado ya no está en el asistente: `/solicitar/?paso=2` redirige al paso 1.
-            for client in (client_uno, client_dos):
-                avance = client.get(_url("solicitar", paso=2))
+            for avance in avances:
                 assert avance.status_code == 302 and avance["Location"] == "/solicitar/?paso=1"
     finally:
         with fases.teardown():
@@ -1345,11 +1347,11 @@ def test_ac5_003_estado_pendiente_visible_para_solicitante_y_validador(fases):
         # Validador (`validador@uach.cl`) con sesión iniciada en otro cliente HTTP.
         validador = _crear_usuario("validador@uach.cl", roles=[Rol.VALIDADOR])
         client_validador = _cliente(validador)
+        # Paso 3 enviado por el solicitante con `acepta_terminos=1`.
+        _post_confirmacion(client)
 
     try:
         with fases.ejecucion():
-            # Enviar el paso 3 con `acepta_terminos=1`.
-            _post_confirmacion(client)
             # Realizar `GET` a `/solicitar/mis-solicitudes/`.
             historial = client.get(reverse("mis_solicitudes"))
             # Con el validador, realizar `GET` a `/validador/` y leer los datos del panel.
@@ -1829,11 +1831,11 @@ def test_ac6_007_identificacion_disponible_para_el_validador(fases):
         # Validador (`validador@uach.cl`) con sesión iniciada en otro cliente HTTP.
         validador = _crear_usuario("validador@uach.cl", roles=[Rol.VALIDADOR])
         client_validador = _cliente(validador)
+        # Paso 3 enviado por el solicitante con `acepta_terminos=1`.
+        _post_confirmacion(client)
 
     try:
         with fases.ejecucion():
-            # Enviar el paso 3 con `acepta_terminos=1`.
-            _post_confirmacion(client)
             # Con el validador, realizar `GET` a `/validador/` y leer los datos del panel.
             datos = datos_json(client_validador.get(reverse("panel_validador")), "datos-panel")
 
@@ -1927,7 +1929,7 @@ def _calendario(client, fecha):
 
 def _desactivar_dia(dia):
     """Desactiva los bloques de plantilla de ese día de la semana y los devuelve."""
-    bloques = list(Bloque.objects.filter(activo=True, fecha__isnull=True, dia=dia))
+    bloques = list(Bloque.objects.filter(activo=True, dia=dia, **_jornada_semanal(Bloque)))
     Bloque.objects.filter(id__in=[b.id for b in bloques]).update(activo=False)
     return bloques
 
@@ -1999,25 +2001,26 @@ def test_ac7_002_calendario_restringido_a_dias_habiles(fases):
             # Realizar `GET` al calendario del mes de la primera fecha pedible y al del mes siguiente.
             mes_siguiente = (fecha.replace(day=1) + timedelta(days=32)).replace(day=1)
             raices = [_calendario(client, fecha), _calendario(client, mes_siguiente)]
-            # Validar con las reglas del modelo un bloque de sábado (10:00 - 11:30).
+
+        with fases.verificacion():
+            # Ninguna celda de sábado o domingo es seleccionable.
+            for raiz in raices:
+                for texto, td in _celdas(raiz).items():
+                    if date.fromisoformat(texto).weekday() >= 5:
+                        assert not _seleccionable(td), f"Se puede elegir el {texto}, que es fin de semana"
+            # Validar con las reglas del modelo un bloque de sábado (10:00 - 11:30):
             try:
                 Bloque(dia=5, inicio=time(10, 0), termino=time(11, 30)).full_clean()
                 rechazo_sabado = {}
             except ValidationError as error:
                 rechazo_sabado = error.message_dict
-
-        with fases.verificacion():
+            # el modelo lo rechaza porque el día no admite ese valor.
+            assert "dia" in rechazo_sabado, "Se puede crear un bloque de sábado"
+            # Los encabezados de columna son exactamente `"Lun"`, `"Mar"`, `"Mié"`, `"Jue"` y `"Vie"`.
             for raiz in raices:
-                # Los encabezados de columna son exactamente `"Lun"`, `"Mar"`, `"Mié"`, `"Jue"` y `"Vie"`.
                 encabezados = [th.texto for th in raiz.primero("div", clase="calendario").buscar("th")
                                if "month" not in th.clases]
-                assert encabezados == ["Lun", "Mar", "Mié", "Jue", "Vie"]
-                # Ninguna celda de sábado o domingo es seleccionable.
-                for texto, td in _celdas(raiz).items():
-                    if date.fromisoformat(texto).weekday() >= 5:
-                        assert not _seleccionable(td), texto
-            # El modelo rechaza el bloque de sábado: el día no admite ese valor.
-            assert "dia" in rechazo_sabado, "Se puede crear un bloque de sábado"
+                assert encabezados == ["Lun", "Mar", "Mié", "Jue", "Vie"], f"El calendario muestra las columnas {encabezados}"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -2069,8 +2072,9 @@ def test_ac7_004_navegacion_entre_meses_dentro_de_limites(fases):
             # Un mes posterior al máximo muestra el mes del máximo.
             assert _mes_actual(_dom(r_despues)) == f"{MESES_TITULO[maxima.month - 1]} {maxima.year}"
             # Ningún parámetro inválido provoca un error interno: todos responden `200 OK` con el calendario.
+            con_error = [nombre for nombre, response in invalidos.items() if response.status_code != 200]
+            assert not con_error, f"Responden con error interno: {', '.join(con_error)}"
             for nombre, response in invalidos.items():
-                assert response.status_code == 200, nombre
                 assert _mes_actual(_dom(response)) is not None, nombre
             # En el mes de la primera fecha pedible, `"Anterior"` está deshabilitado (`aria-disabled="true"`)
             assert r_inicio.primero("a", aria_label="Ir al mes anterior") is None
@@ -2149,10 +2153,14 @@ def test_ac7_006_semantica_y_accesibilidad_del_calendario(fases):
         with fases.verificacion():
             # El calendario es una región con `aria-label="Calendario del mes"`
             assert region is not None
-            # que contiene una tabla con encabezados de columna (`<th>`) para los días.
+            # que contiene una tabla con encabezados de columna (`<th>`) para los días,
             tabla = region.primero("table")
             assert tabla is not None
-            assert [th for th in tabla.buscar("th") if "month" not in th.clases]
+            encabezados = [th for th in tabla.buscar("th") if "month" not in th.clases]
+            assert encabezados and all(th.texto for th in encabezados)
+            # uno por cada columna de las semanas: cada fila tiene tantas celdas como encabezados.
+            semanas = [tr.buscar("td") for tr in tabla.buscar("tr") if tr.buscar("td")]
+            assert semanas and all(len(tds) == len(encabezados) for tds in semanas)
             # El mes mostrado es un encabezado (`<h2 class="mes-actual">`).
             assert _mes_actual(raiz)
             # Los controles de mes y año tienen `<label>` vinculado: `"Seleccionar mes"` y `"Seleccionar año"`.
@@ -2190,11 +2198,11 @@ def test_ac8_001_mismo_horario_en_rango_valido(fases):
 
     try:
         with fases.ejecucion():
-            # Solicitar el bloque de las 08:10 en un rango de dos semanas desde la primera fecha pedible.
+            # Solicitar el bloque de las 08:10 en un rango de lunes a viernes de la primera semana pedible.
             pytest.skip("Pendiente de implementación")
 
         with fases.verificacion():
-            # Se registra una solicitud para cada día hábil del rango con el bloque de las 08:10.
+            # Se registran 5 solicitudes, una por cada día del rango, con el bloque de las 08:10.
             pass
     finally:
         with fases.teardown():
@@ -2262,10 +2270,11 @@ def test_ac8_004_rango_con_fechas_no_disponibles(fases):
         area = _crear_area("Comunicación Audiovisual")
         usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
         client = _cliente(usuario)
+        # En el rango, una fecha con el bloque de las 08:10 aceptado para otra persona, otra con la sala bloqueada y otra sin ese bloque en su jornada.
 
     try:
         with fases.ejecucion():
-            # Solicitar el bloque de las 08:10 en un rango donde una fecha lo tiene reservado, otra bloqueado y otra fuera de jornada.
+            # Solicitar el bloque de las 08:10 en ese rango.
             pytest.skip("Pendiente de implementación")
             # Confirmar el registro de las fechas libres.
 
@@ -2608,7 +2617,8 @@ def test_ac9_006_dia_con_bloques_libres_ya_pedidos_por_el_usuario(fases):
             assert len(tarjetas) == 6
             assert all("disabled" in t["casilla"].attrs for t in tarjetas.values())
             # La celda del día no es seleccionable.
-            assert celda is not None and not _seleccionable(celda)
+            assert celda is not None, "El calendario no muestra la fecha."
+            assert not _seleccionable(celda), "El día sigue seleccionable aunque el usuario ya pidió todos sus bloques."
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -2831,36 +2841,37 @@ def test_ac10_003_envio_con_los_terminos_aceptados(fases):
 def test_ac10_004_interpretacion_estricta_de_la_aceptacion(fases):
     """[AC10-004] Interpretación estricta de la aceptación."""
     with fases.setup():
-        # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
+        # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella.
         area = _crear_area("Comunicación Audiovisual")
         usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
-        client = _cliente(usuario)
         # Valores manipulados de la casilla, cada uno con un bloque distinto de la fecha pedible: `""` (08:10), `"0"` (09:40) y `"false"` (11:10).
         fecha = _fecha_base()
         casos = {"": "08:10", "0": "09:40", "false": "11:10"}
+        # Por cada valor, un cliente HTTP con la sesión del solicitante y el asistente en el paso 3 con el bloque del caso.
+        clientes = {}
+        for valor, hora in casos.items():
+            clientes[valor] = _cliente(usuario)
+            _preparar_confirmacion(clientes[valor], fecha, [_bloque(fecha, hora)])
 
     try:
         with fases.ejecucion():
-            respuestas = {}
-            for valor, hora in casos.items():
-                # Dejar el asistente en el paso 3 con el bloque del caso
-                _preparar_confirmacion(client, fecha, [_bloque(fecha, hora)])
-                # y enviar el paso 3 con `acepta_terminos=<valor>`.
-                respuestas[valor] = _post_confirmacion(client, acepta=valor)
+            # Con el cliente de cada valor, enviar el paso 3 con `acepta_terminos=<valor>`.
+            respuestas = {valor: _post_confirmacion(c, acepta=valor) for valor, c in clientes.items()}
 
         with fases.verificacion():
             for valor, response in respuestas.items():
                 # Ningún valor redirige a la confirmación
-                assert response.status_code == 200, repr(valor)
+                assert response.status_code == 200, f"acepta_terminos={valor!r} se tomó como aceptación"
                 # y todos muestran `"Tienes que aceptar los términos y condiciones para enviar la solicitud."`.
                 assert "Tienes que aceptar los términos y condiciones para enviar la solicitud." in _errores(_dom(response)), repr(valor)
             # No se registra ninguna solicitud del usuario.
             assert not Solicitud.objects.filter(solicitante=usuario).exists()
     finally:
         with fases.teardown():
-            # Cerrar sesión y limpiar cookies del cliente HTTP.
-            client.logout()
-            client.cookies.clear()
+            # Cerrar sesión y limpiar cookies de los clientes HTTP.
+            for c in clientes.values():
+                c.logout()
+                c.cookies.clear()
             # Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
             _eliminar(usuarios=[usuario], areas=[area])
 
@@ -2878,12 +2889,12 @@ def test_ac10_005_terminos_actualizados_por_administracion(fases):
         # Términos originales guardados para restaurarlos.
         parametros = Parametros.cargar()
         originales = parametros.terminos
+        # La administración cambia los términos a `"Términos de prueba, versión 2: la sala se entrega ordenada."`.
+        parametros.terminos = "Términos de prueba, versión 2: la sala se entrega ordenada."
+        parametros.save()
 
     try:
         with fases.ejecucion():
-            # La administración cambia los términos a `"Términos de prueba, versión 2: la sala se entrega ordenada."`.
-            parametros.terminos = "Términos de prueba, versión 2: la sala se entrega ordenada."
-            parametros.save()
             # Realizar `GET` a `/solicitar/?paso=3`.
             region = _region_terminos(_dom(client.get(_url("solicitar", paso=3))))
 
@@ -2912,10 +2923,13 @@ def test_ac10_007_evidencia_de_la_aceptacion(fases):
         area = _crear_area("Comunicación Audiovisual")
         usuario = _crear_usuario("solicitante@uach.cl", areas=[area])
         client = _cliente(usuario)
+        # Asistente en el paso 3 con el bloque de las 08:10 de la fecha pedible.
+        fecha = _fecha_base()
+        _preparar_confirmacion(client, fecha, [_bloque(fecha, "08:10")])
 
     try:
         with fases.ejecucion():
-            # Enviar una solicitud aceptando los términos vigentes.
+            # Enviar el paso 3 con `acepta_terminos=1`, aceptando los términos vigentes.
             pytest.skip("Pendiente de implementación")
 
         with fases.verificacion():

@@ -15,6 +15,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-02
 | ADR-02-03 | Motivo y requerimientos: obligatoriedad y largos | Valor sin criterio | Aceptado |
 | ADR-02-04 | Personas en sala: máximo y datos de cada una | Valor sin criterio | Propuesto |
 | ADR-02-05 | Qué es un día con bloques disponibles | Interpretación | Aceptado |
+| ADR-02-06 | Calendario de lunes a viernes: lo que se ve o lo que se elige | Interpretación | Propuesto |
 
 ---
 
@@ -96,7 +97,7 @@ AC8-004 pide que el sistema "actúe de forma definida" cuando el horario no est�
 | Estado | Propuesto |
 | Tipo | Valor sin criterio |
 | Criterios | US-02 AC6 ("Identificación de las personas en sala.") |
-| Casos afectados | US-02 AC6-001 a AC6-006 |
+| Casos afectados | US-02 AC3-007, AC6-001 a AC6-006 |
 
 **Contexto.** AC6 repite su título y no da reglas. Los casos suponen:
 
@@ -131,3 +132,25 @@ AC8-004 pide que el sistema "actúe de forma definida" cuando el horario no est�
 **Propuesta de QA.** Confirmar ambas.
 
 **Decisión.** Propuesta de QA - Aceptada.
+
+---
+
+## ADR-02-06. Calendario de lunes a viernes: lo que se ve o lo que se elige
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Interpretación |
+| Criterios | US-02 AC7 ("visualizar un calendario de lunes a viernes") |
+| Casos afectados | US-02 AC7-002 (hoy falla) |
+
+**Contexto.** El calendario dibuja 7 columnas, con los encabezados `Sáb` y `Dom`. Ninguna celda de fin de semana se puede elegir y el modelo rechaza un bloque de sábado. AC7-002 falla por los encabezados (su Observación QA, Baja). AC7 dice que el cliente pidió la vista mensual como herramienta visual principal, pero no si "de lunes a viernes" se refiere a lo que se ve o a lo que se puede pedir. Viene de la auditoría de US-02 en `d9c19fc`.
+
+**Opciones.**
+
+1. **Es un requisito visual.** El calendario dibuja solo de lunes a viernes. AC7-002 se mantiene y su observación sube a Media.
+2. **Basta con que el fin de semana no se pueda elegir.** Se reescribe AC7 en ese sentido y AC7-002 retira el oráculo de los encabezados.
+
+**Propuesta de QA.** Preguntar al cliente. Si no tiene preferencia, opción 1: es la lectura literal del criterio y la corrección es solo de presentación.
+
+**Decisión.** Pendiente.
