@@ -1,73 +1,84 @@
 # Sala de grabación OEV
 
-Sistema de gestión de horarios y uso de la sala de grabación de la Oficina de
-Educación Virtual, Facultad de Ciencias de la Ingeniería, UACh.
+La Oficina de Educación Virtual (OEV) de la Facultad de Ciencias de la
+Ingeniería de la UACh puede gestionar con este sistema las reservas de su
+sala de grabación y registrar en qué condiciones queda después de cada uso.
 
-Equipo VirtuNexo — Taller de Ingeniería de Software (INFO282), 2026-2.
-
-En producción en <https://oev.inf.uach.cl>.
-
-## Stack
-
-| Pieza | Decisión |
+| Rol | Qué puede hacer |
 |---|---|
-| Lenguaje y framework | Python 3.13, Django 5.2 |
-| Base de datos | PostgreSQL 17 |
-| Interfaz | Plantillas de Django servidas por el servidor, con HTMX y Alpine.js |
-| Estáticos | Sin empaquetador ni compilador: nada que construir antes de desplegar |
-| Tareas programadas | Comando de Django en un bucle, en el contenedor `tareas`: el servidor no tiene cron |
-| Despliegue | Imagen de Docker publicada en GHCR por GitHub Actions ([`docs/despliegue.md`](docs/despliegue.md)) |
-| Dependencias | `requirements.txt` (lo que va en la imagen) y `requirements-dev.txt` (más las pruebas) |
-| Pruebas | pytest con pytest-django ([`docs/pruebas.md`](docs/pruebas.md)) |
+| Solicitante | Elegir fecha y bloques, enviar la solicitud, consultar el resultado y confirmar o cancelar la reserva. |
+| Validador | Resolver solicitudes completas, decidir entre solicitudes que coinciden en un horario y consultar el historial. |
+| Personal de apoyo | Revisar las reservas del día, registrar la asistencia y documentar el estado de la sala al cierre. |
+| Administrador | Validar solicitudes, gestionar usuarios, áreas y sanciones, definir horarios y reglas, y publicar el listado de cierre. |
+
+[Manual de uso por rol](docs/uso.md) · [Índice de documentación](docs/README.md)
+
+![Selección de fecha y dos bloques disponibles para una grabación](docs/uso/us-02/paso1-horario.png)
+
+## Instalación local
+
+Necesitas Git y Docker con Compose v2. Deja libres los puertos 8000 y 5432.
+Para desarrollo basta con los dos archivos de Compose, sin crear un `.env`.
+
+1. Clona el repositorio y entra a la carpeta.
+
+   ```sh
+   git clone https://github.com/darkanthem21/oev-sala-grabacion.git
+   cd oev-sala-grabacion
+   ```
+
+2. Construye la imagen y levanta PostgreSQL, la aplicación y los recordatorios.
+
+   ```sh
+   docker compose -f docker-compose.yml -f docker-compose.desarrollo.yml up --build
+   ```
+
+3. Espera a que Django termine las migraciones e inicie el servidor. Abre
+   [Administración](http://localhost:8000/configuracion/entrar/) con el correo
+   y la contraseña de `DJANGO_SUPERUSER_EMAIL` y `DJANGO_SUPERUSER_PASSWORD`
+   en [la configuración de desarrollo](docker-compose.desarrollo.yml).
+   En una base nueva, el arranque crea esa cuenta y le da el rol Administrador.
+
+### Primera reserva
+
+Consulta los [primeros pasos de administración](docs/uso.md#primeros-pasos-en-un-sistema-recién-instalado) para configurar las demás cuentas.
+
+1. En **Áreas**, crea un área activa. Para la OEV son Educación Continua
+   Online y Decanatura.
+2. En **Bloques**, abre **Semanal** y revisa la jornada inicial. Pulsa **+**
+   junto a un día para agregar un horario. Deja **Solo para** sin marcar
+   si todas las áreas pueden pedirlo. Comprueba que el horario aparezca
+   en el [calendario público](http://localhost:8000/solicitar/calendario/).
+3. En **Usuarios**, crea un solicitante de prueba y asígnale el área.
+   Copia de la terminal el enlace para crear su contraseña. En desarrollo
+   los correos se imprimen ahí.
+4. Cierra la sesión, entra como [solicitante](http://localhost:8000/solicitante/entrar/)
+   y [pide la sala](docs/uso.md#solicitar-una-reserva). Vuelve a Administración
+   y comprueba que la solicitud aparezca en **Validación**.
+
+Para detener los servicios, pulsa Ctrl+C en la terminal. Los datos quedan
+en los volúmenes de Docker.
 
 ## Módulos
 
-Seis módulos de negocio, una app de Django cada uno:
+Cada módulo es una aplicación de Django dentro de [`src`](src/).
 
 | Módulo | Responsabilidad |
 |---|---|
-| `personas` | Usuario, rol, área, pertenencia usuario–área y sanción. Único módulo con datos personales |
-| `agenda` | Bloques, bloqueos puntuales, disponibilidad y calendario |
-| `solicitudes` | Solicitud, ticket, impedimentos, agrupación y resolución |
-| `uso` | Confirmación, marcaje, check-out, incidentes y propuesta de sanción |
-| `configuracion` | Umbrales, plazos, topes y textos editables, con bitácora de cambios |
-| `notificaciones` | Plantillas de aviso, bandeja de salida e integracion con correo electronico|
+| [`personas`](src/personas/) | Cuentas, roles, áreas de cada usuario y sanciones. |
+| [`agenda`](src/agenda/) | Jornada semanal, excepciones por fecha y bloqueos. |
+| [`solicitudes`](src/solicitudes/) | Calendario público, reserva, resolución y confirmación de asistencia. `SolicitudBloque` vincula cada solicitud con sus bloques y `Acompanante` guarda el nombre y correo de cada acompañante. |
+| [`uso`](src/uso/) | Reservas del día, asistencia efectiva, formulario de cierre, fotos e informes en PDF. |
+| [`configuracion`](src/configuracion/) | Plazos, topes, textos y registro de cambios de los parámetros. |
+| [`notificaciones`](src/notificaciones/) | Plantillas de correo. `avisar` llama directamente a `send_mail`. |
 
-## Estructura
+## Desarrollo
 
-```
-src/
-├── oev/                      paquete del proyecto: settings, urls, wsgi
-├── <modulo>/                 una app de Django por módulo de negocio
-│   ├── migrations/
-│   ├── templates/<modulo>/   plantillas propias del módulo
-│   ├── tests/                pruebas del módulo
-│   └── management/commands/  comandos de las tareas programadas
-├── templates/                base.html y parciales compartidos
-└── static/                   css, js e img compartidos
-```
+Python 3.13, Django 5.2 y PostgreSQL 17. Las plantillas usan HTMX y Alpine.js
+sin compilar la interfaz. La imagen instala [las dependencias de la aplicación](requirements.txt).
+Para ejecutar las pruebas fuera del contenedor, [requirements-dev.txt](requirements-dev.txt)
+incluye esas dependencias y las de `pytest`.
 
-Convenciones dentro de cada módulo:
+[Cómo contribuir](CONTRIBUTING.md) · [Diagramas](docs/diagramas.md) · [Pruebas](docs/pruebas.md) · [Despliegue](docs/despliegue.md)
 
-- `models.py` guarda el estado; `services.py`, las reglas de negocio. Una vista
-  no decide: llama a un servicio.
-- Las dependencias entre módulos van en una sola dirección:
-  `uso` → `solicitudes` → `agenda` → `personas`. `configuracion` y
-  `notificaciones` las usa cualquiera y no dependen de nadie. Si necesitas una
-  dependencia que cierre un ciclo, la responsabilidad quedó en el módulo
-  equivocado.
-- Las plantillas de un módulo viven en `<modulo>/templates/<modulo>/`, no en la
-  carpeta compartida. La compartida es solo para lo que usan todos.
-
-## Dónde está cada cosa
-
-- **Tareas del sprint**: Trello.
-- **Backlog, historias y criterios de aceptación**: planilla `UserStorys - Backlog` del Drive del equipo.
-- **Documentos de entrega**: Drive del equipo.
-- **Manuales, diagramas y casos de prueba**: `docs/` de este repositorio.
-
-## Reglas del repositorio
-
-- Nada de credenciales, ni archivos `.env`, ni volcados de base de datos.
-- Nada de datos personales reales de la contraparte ni de usuarios.
-- Cómo se trabaja: `CONTRIBUTING.md`.
+Equipo `VirtuNexo` · Taller de Ingeniería de Software (INFO282), 2026-2.

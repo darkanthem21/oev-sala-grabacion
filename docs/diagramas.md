@@ -4,8 +4,8 @@
 
 Cada diagrama es un archivo PlantUML (`.puml`) en `docs/diagramas/<historia>/`,
 con su imagen (`.png`) al lado y el mismo nombre. Este documento muestra la
-imagen; el `.puml` es la fuente y se edita a mano, salvo el de relaciones de la
-base, que lo escribe un script (ver [Relaciones de la base de datos](#relaciones-de-la-base-de-datos)).
+imagen; el `.puml` es la fuente y se edita a mano, salvo el modelo completo de
+la base, que lo escribe un script (ver [Modelo completo](#modelo-completo)).
 
 ### El estilo común: `estilo.iuml`
 
@@ -405,11 +405,17 @@ suman roles y áreas (AC9).
 
 ### Editar la plantilla semanal de bloques (US-04)
 
-Un bloque es un tramo de la semana, no una fecha: el cambio vale para ese día
-todas las semanas, y por eso solo se edita en la vista semanal. Agregar,
-cambiar, quitar y reponer comparten vista porque las cuatro devuelven la misma
-rejilla. Quitar y reponer llegan con su `accion`; agregar y cambiar son el
-mismo botón, y los distingue si viene o no el `pk` del bloque. Un alta con un
+En la vista semanal, «Siguientes semanas» cambia la plantilla. Con «Solo esta
+semana», agregar crea un bloque con fecha. Quitar uno de la plantilla lo deja
+fuera de jornada con un bloqueo para esa fecha. Si cambia la hora, se crea
+un bloque con fecha que conserva las áreas del original.
+
+«Solo para» limita el bloque a las áreas que se marquen. Si no se marca
+ninguna, lo pueden pedir todas las áreas.
+
+Agregar, cambiar, quitar y reponer comparten vista porque las cuatro devuelven
+la misma rejilla. Quitar y reponer llegan con su `accion`; agregar y cambiar son
+el mismo botón, y los distingue si viene o no el `pk` del bloque. Un alta con un
 día fuera de lunes a viernes no llega al formulario: la vista contesta 400.
 
 ![Agregar o cambiar un bloque](diagramas/us-04/bloque-guardar.png)
@@ -423,24 +429,25 @@ flotante.
 
 ![Quitar y reponer un bloque](diagramas/us-04/bloque-quitar.png)
 
-Quitar no pide confirmación: desactiva y ofrece deshacer después, que es más
-rápido y no se pierde nada.
+Sin solicitudes ni reservas afectadas, Quitar no pide confirmación y ofrece
+deshacer después, que es más rápido y no se pierde nada. Si las hay, primero
+las muestra y pide confirmación porque reponer el bloque no recupera las
+solicitudes rechazadas ni las reservas canceladas.
 
 ### Ver la jornada en la vista mensual (US-04)
 
 Es la vista con que abre el panel del administrador: la mensual es la de por
-defecto, a pedido del cliente. Sirve para revisar, no para editar. Como la
-jornada es la misma todas las semanas, se resume una vez por columna: cuántos
-bloques y horas tiene ese día de la semana, y si se sale del molde. Las celdas
-muestran lo que cambia por fecha, que son los bloqueos (US-17), y al pie va el
+defecto, a pedido del cliente. Sirve para revisar, no para editar. La columna
+de cada día resume cuántos bloques y horas tiene la plantilla ese día y si se
+sale del molde. Las celdas muestran los bloqueos por fecha (US-17). Al pie va el
 registro de los últimos bloqueos y levantamientos (US-17 AC6).
 
 ![Ver la jornada en la vista mensual](diagramas/us-04/ver-mes.png)
 
 El panel de cada bloqueo dice quién lo puso, y `bloqueos_por_fecha` trae el
 bloque pero no a esa persona: la plantilla hace una consulta por cada bloqueo
-del mes. La pestaña Áreas no tiene diagrama: hoy es un marcador que solo dibuja
-la plantilla, y su contenido llega con US-05.
+del mes. La pestaña Áreas se describe en
+[Crear o editar un área (US-05)](#crear-o-editar-un-área-us-05).
 
 ### Ver mis solicitudes (US-09)
 
@@ -602,9 +609,9 @@ registro del primero.
 ### Ver una semana con sus bloqueos (US-17)
 
 La vista semanal tiene fechas porque desde ahí se bloquea un bloque en una
-fecha, pero lo que se edita sigue siendo la jornada que se repite: lo dice el
-pop-up de cada bloque. Cada columna raya los bloques que algún bloqueo deja fuera en su fecha,
-con la misma regla `cubre()` que usa el resto del sistema.
+fecha y se puede cambiar la jornada solo para esa semana. Cada columna raya los
+bloques que algún bloqueo deja fuera en su fecha, con la misma regla `cubre()`
+que usa el resto del sistema.
 
 ![Ver una semana con sus bloqueos](diagramas/us-17/ver-semana.png)
 
@@ -750,7 +757,7 @@ antes no permite guardar después del límite. Se conservan el listado original,
 las fotos no reemplazadas y un historial de correcciones. La interfaz muestra
 Editado, autor y fecha. El plazo no se reinicia al modificar.
 
-[Secuencia de asistencia y edición](diagramas/us-20/asistencia-edicion.puml).
+![Secuencia de asistencia y edición](diagramas/us-20/asistencia-edicion.png)
 
 Dentro de Configuración → Check-out, Formulario e Historial separan la edición
 del listado de la consulta de registros completados. El historial muestra dos
@@ -760,7 +767,7 @@ incumplimientos. Su PDF incluye el formulario completo y sus evidencias, y exige
 administración y pertenencia a la misma ventana de consulta. La generación es
 en memoria; no se borran registros ni se crea una copia pública del documento.
 
-[Secuencia del historial y PDF](diagramas/us-20/historial-pdf.puml).
+![Secuencia del historial y PDF](diagramas/us-20/historial-pdf.png)
 
 La preparación de preguntas y evidencias para pantalla y PDF se comparte en
 `resumen_respuestas()`. La condición de incumplimiento reside en
@@ -769,7 +776,8 @@ comunes en `puede_consultar()`. La [revisión técnica de US-20](revision-us-20.
 detalla las duplicaciones retiradas, las referencias verificadas y los elementos
 de compatibilidad que se conservan.
 
-[Diagrama de secuencia en PlantUML](diagramas/us-20/editar-checkout.puml).
+![Editar un check-out](diagramas/us-20/editar-checkout.png)
+
 Este flujo reemplaza el registro simulado de US-14 y conecta las validaciones
 de integridad del prototipo de US-15 con la persistencia del check-out.
 
@@ -794,28 +802,37 @@ saber qué reservas pierde un bloqueo le pregunta por la señal
 `personas_usuario` desde `agenda` y `configuracion` no se dibujan, porque se
 escriben como texto (`settings.AUTH_USER_MODEL`) y no importan el modelo.
 
-### Relaciones de la base de datos
+### Modelo de datos
 
-Todas las tablas del esquema `public`, agrupadas por la app que las crea, con
-sus columnas y una línea por clave foránea, rotulada con la columna que la
-guarda. Las de Django (`auth_*`, `django_*`) también van, porque `personas_usuario`
-se une a ellas por los grupos y los permisos. Este sí muestra las FK a
-`personas_usuario` que el de arquitectura no dibuja.
+Los cuatro recuadros agrupan los modelos por aplicación. Cada tabla muestra
+todas sus columnas salvo las claves de auditoría que identifican a quien
+realizó una acción. Las relaciones de muchos a muchos de `Usuario` y `Bloque`
+con `Area` se dibujan sin las tablas intermedias.
 
-![Relaciones de la base de datos](diagramas/estructura/relaciones-bd.png)
+![Modelo de datos](diagramas/estructura/modelo-datos.png)
 
-| Marca | Qué dice |
+| Marca | Significado |
 |---|---|
-| Nombre en negrita | La clave primaria |
-| `*` antes de la columna | `NOT NULL` |
-| `→ tabla` después del tipo | Clave foránea hacia esa tabla |
-| Dos rayas junto a la tabla referenciada | La FK es obligatoria. Con una raya y un círculo, puede quedar vacía |
-| Pata de gallo junto a la otra tabla | Muchas filas pueden apuntar a la misma. Con una raya y un círculo, a lo más una: la columna es única, como el check-out de cada bloque reservado |
+| `PK`, `FK` | Clave primaria y clave foránea |
+| Dos barras | Exactamente uno |
+| Círculo y barra | Cero o uno |
+| Círculo y pata de gallo | Cero o más |
+| Barra y pata de gallo | Uno o más |
+| `0..4` | Hasta cuatro acompañantes por solicitud, sin contar al solicitante |
 
-El `.puml` no se escribe a mano: lo genera
-`docs/diagramas/estructura/generar_relaciones.sh` leyendo la base de desarrollo.
-Cuando una historia agrega o cambia una migración, se corre el script con la
-base al día y se compila la imagen como las demás:
+El lazo de `Solicitud` corresponde a `asignada_a_id`. Si dos solicitudes
+compiten por un bloque, la que pierde puede apuntar a la que se lo adjudicó.
+
+El modelo completo también incluye las claves de auditoría, los registros de
+cambios, los parámetros, la tabla `FormularioCheckout` y las tablas de Django.
+
+#### Modelo completo
+
+`relaciones-bd.puml` tiene todas las tablas del esquema `public` con sus
+columnas, tipos y una línea por clave foránea. No se escribe a mano, sino que
+lo genera `docs/diagramas/estructura/generar_relaciones.sh` leyendo la base de
+desarrollo. No se publica como imagen porque con 28 tablas no se lee. Se compila
+cuando hace falta consultarlo:
 
 ```sh
 docker compose -f docker-compose.yml -f docker-compose.desarrollo.yml up -d db
@@ -824,7 +841,7 @@ docs/diagramas/estructura/generar_relaciones.sh
 plantuml -tpng docs/diagramas/estructura/relaciones-bd.puml
 ```
 
-El diagrama muestra la base y no los modelos: lo que Django valida y la base no
-(como que una sanción no empiece en el futuro) no aparece. Las reglas que sí
+El modelo completo muestra la base y no los modelos: lo que Django valida y la
+base no (como que una sanción no empiece en el futuro) no aparece. Las reglas que sí
 están en la base, como `sancion_termina_despues_de_empezar`, se ven en la
 estructura exportada (ver "Exportar la estructura" en `docs/despliegue.md`).

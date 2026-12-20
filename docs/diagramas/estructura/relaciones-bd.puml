@@ -1,5 +1,6 @@
 @startuml relaciones-bd
 !include ../estilo.iuml
+skinparam classAttributeFontName JetBrainsMono NF
 ' Generado por generar_relaciones.sh desde la base de desarrollo: no editar a mano.
 hide circle
 hide empty members
@@ -24,6 +25,16 @@ package "personas" {
     * cuando : timestamptz
     * area_id : bigint → personas_area
     quien_id : bigint → personas_usuario
+  }
+  entity "personas_cambiousuario" as personas_cambiousuario {
+    * <b>id</b> : bigint
+    --
+    * campo : varchar(50)
+    * antes : text
+    * despues : text
+    * cuando : timestamptz
+    quien_id : bigint → personas_usuario
+    * usuario_id : bigint → personas_usuario
   }
   entity "personas_sancion" as personas_sancion {
     * <b>id</b> : bigint
@@ -82,6 +93,12 @@ package "agenda" {
     * termino : time
     * activo : boolean
     fecha : date
+  }
+  entity "agenda_bloque_areas" as agenda_bloque_areas {
+    * <b>id</b> : bigint
+    --
+    * bloque_id : bigint → agenda_bloque
+    * area_id : bigint → personas_area
   }
   entity "agenda_bloqueo" as agenda_bloqueo {
     * <b>id</b> : bigint
@@ -142,11 +159,24 @@ package "uso" {
     * formulario : jsonb
     * revision : integer
     * respuestas : jsonb
-    * hora_salida : time
+    hora_salida : time
     * observaciones : text
     * registrado_en : timestamptz
     registrado_por_id : bigint → personas_usuario
     * ticket_id : bigint → solicitudes_solicitudbloque
+    * foto_final : varchar(100)
+    * recomendaciones : text
+    * asistio : boolean
+    editado_en : timestamptz
+    editado_por_id : bigint → personas_usuario
+  }
+  entity "uso_edicioncheckout" as uso_edicioncheckout {
+    * <b>id</b> : bigint
+    --
+    * antes : jsonb
+    * cuando : timestamptz
+    * checkout_id : bigint → uso_checkout
+    quien_id : bigint → personas_usuario
   }
   entity "uso_formulariocheckout" as uso_formulariocheckout {
     * <b>id</b> : bigint
@@ -161,6 +191,18 @@ package "uso" {
     --
     * pregunta : varchar(64)
     * archivo : varchar(100)
+    * checkout_id : bigint → uso_checkout
+    respuesta_id : bigint → uso_respuestacheckout
+  }
+  entity "uso_respuestacheckout" as uso_respuestacheckout {
+    * <b>id</b> : bigint
+    --
+    * pregunta : varchar(64)
+    * texto : varchar(500)
+    * seccion : varchar(160)
+    * cumple : boolean
+    * observacion : text
+    * recomendacion : text
     * checkout_id : bigint → uso_checkout
   }
 }
@@ -243,6 +285,8 @@ package "Django (auth, admin, sesiones)" {
   }
 }
 
+personas_area ||--o{ agenda_bloque_areas : area_id
+agenda_bloque ||--o{ agenda_bloque_areas : bloque_id
 agenda_bloque |o--o{ agenda_bloqueo : bloque_id
 personas_usuario |o--o{ agenda_bloqueo : bloqueado_por_id
 personas_usuario |o--o{ agenda_bloqueo : levantado_por_id
@@ -254,6 +298,8 @@ django_content_type |o--o{ django_admin_log : content_type_id
 personas_usuario ||--o{ django_admin_log : user_id
 personas_area ||--o{ personas_cambioarea : area_id
 personas_usuario |o--o{ personas_cambioarea : quien_id
+personas_usuario |o--o{ personas_cambiousuario : quien_id
+personas_usuario ||--o{ personas_cambiousuario : usuario_id
 personas_usuario |o--o{ personas_sancion : creada_por_id
 personas_usuario |o--o{ personas_sancion : levantada_por_id
 personas_usuario ||--o{ personas_sancion : usuario_id
@@ -270,10 +316,15 @@ personas_usuario |o--o{ solicitudes_solicitud : resuelta_por_id
 personas_usuario ||--o{ solicitudes_solicitud : solicitante_id
 agenda_bloque ||--o{ solicitudes_solicitudbloque : bloque_id
 solicitudes_solicitud ||--o{ solicitudes_solicitudbloque : solicitud_id
+personas_usuario |o--o{ uso_checkout : editado_por_id
 personas_usuario |o--o{ uso_checkout : registrado_por_id
 solicitudes_solicitudbloque ||--o| uso_checkout : ticket_id
+uso_checkout ||--o{ uso_edicioncheckout : checkout_id
+personas_usuario |o--o{ uso_edicioncheckout : quien_id
 personas_usuario |o--o{ uso_formulariocheckout : actualizado_por_id
 uso_checkout ||--o{ uso_fotointegridad : checkout_id
+uso_respuestacheckout |o--o| uso_fotointegridad : respuesta_id
+uso_checkout ||--o{ uso_respuestacheckout : checkout_id
 
 legend right
   <b>negrita</b>: clave primaria · <b>*</b>: NOT NULL · <b>→</b>: clave foránea

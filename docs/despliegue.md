@@ -121,6 +121,14 @@ Se sigue con el paso 2 de la sección siguiente.
 
 ### 5. Cargar las áreas
 
+En el servidor del curso, habilitar primero la cuenta de soporte con el
+correo del superusuario definido en el `.env` y entrar por
+`/configuracion/entrar/`. Reemplazar `CORREO` en el comando.
+
+```sh
+dc exec web python manage.py crear_administrador CORREO
+```
+
 Las áreas no vienen cargadas y un solicitante sin un área activa no puede pedir
 la sala. En la pestaña **Áreas**, crear **Educación Continua Online** y
 **Decanatura** (minuta del 27/10).
@@ -379,7 +387,7 @@ panel del sistema.
    contraseña. Si la cuenta ya existe, por ejemplo la técnica, le agrega el rol
    y deja la contraseña como estaba. Se puede correr más de una vez.
 2. Entrar con la cuenta de soporte por `/configuracion/entrar/`.
-3. Crear las áreas, como en [Cargar las áreas](#5-cargar-las-áreas).
+3. En **Áreas**, crear **Educación Continua Online** y **Decanatura**.
 4. Crear las cuentas en la pestaña **Usuarios**, partiendo por los
    administradores, porque ese rol solo lo da la cuenta de soporte.
 5. Cada cuenta nueva crea su contraseña con el enlace que le llega por correo.
@@ -424,8 +432,17 @@ cualquiera puede crear la contraseña de esa cuenta, y por eso no se pega en
 canales abiertos. Si venció, el botón **Reenviar el correo de la contraseña**
 de la ficha de la cuenta escribe otro en el log.
 
-Para enviar de verdad se agregan al `.env` las variables `EMAIL_*` de
-[Completar el `.env`](#2-completar-el-env) y se recrean los contenedores:
+Para enviar correos, completa las variables `EMAIL_*` y `DEFAULT_FROM_EMAIL`
+en el [archivo `.env`](#2-completar-el-env).
+
+Mientras se habilita el correo institucional de la OEV, puedes usar una cuenta
+SMTP propia. Para Gmail, usa `smtp.gmail.com`, puerto `587` y STARTTLS
+(`EMAIL_USE_TLS=1`). En `EMAIL_HOST_USER` y `DEFAULT_FROM_EMAIL` escribe la
+misma dirección de Gmail. En `EMAIL_HOST_PASSWORD` usa una contraseña de
+aplicación. Cuando se habilite la cuenta institucional, reemplaza los datos
+de la cuenta temporal por los de la OEV.
+
+Recrea los contenedores y prueba el envío.
 
 ```sh
 dc up -d

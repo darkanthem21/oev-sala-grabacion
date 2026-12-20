@@ -1,0 +1,170 @@
+@startdot modelo-datos
+digraph modelo {
+  graph [splines=ortho, newrank=true, nodesep=0.70, ranksep=0.44, pad=0.12, dpi=150,
+         fontname="Noto Sans Bold", fontsize=14, fontcolor="#123F6D",
+         color="#A2B1C1", bgcolor="white", labeljust=l, margin=0]
+  node [shape=plain, fontname="JetBrainsMono NF", fontsize=11, fontcolor="#1B2835"]
+  edge [dir=both, color="#344E69", arrowsize=0.85, arrowtail=teetee, arrowhead=crowodot]
+
+  subgraph cluster_Personas {
+    label="Personas"
+    margin=13
+    bgcolor="#FFFFFF"
+    Sancion [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#50667C" bgcolor="white">
+        <tr><td width="156" bgcolor="#294863"><font face="Noto Sans Bold" color="#FFFFFF" point-size="12">Sancion</font></td></tr>
+        <tr><td align="left">PK  id</td></tr><hr/>
+        <tr><td height="21" cellpadding="0" align="left"> FK  usuario_id</td></tr>
+        <tr><td height="21" cellpadding="0" align="left"> motivo</td></tr>
+        <tr><td height="21" cellpadding="0" align="left"> inicio</td></tr>
+        <tr><td height="21" cellpadding="0" align="left"> termino</td></tr>
+        <tr><td height="21" cellpadding="0" align="left"> creada_en</td></tr>
+        <tr><td height="21" cellpadding="0" align="left"> levantada_en</td></tr>
+        <tr><td height="21" cellpadding="0" align="left"> motivo_levantamiento</td></tr>
+      </table>>]
+    Usuario [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#50667C" bgcolor="white">
+        <tr><td width="176" bgcolor="#294863"><font face="Noto Sans Bold" color="#FFFFFF" point-size="12">Usuario</font></td></tr>
+        <tr><td align="left">PK  id</td></tr><hr/>
+        <tr><td align="left">email<br align="left"/>first_name<br align="left"/>last_name<br align="left"/>password<br align="left"/>last_login<br align="left"/>date_joined<br align="left"/>is_active<br align="left"/>is_staff<br align="left"/>is_superuser<br align="left"/>intentos_fallidos<br align="left"/>bloqueado_hasta<br align="left"/></td></tr>
+      </table>>]
+    Area [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#50667C" bgcolor="white">
+        <tr><td width="136" bgcolor="#294863"><font face="Noto Sans Bold" color="#FFFFFF" point-size="12">Area</font></td></tr>
+        <tr><td align="left">PK  id</td></tr><hr/>
+        <tr><td height="26" cellpadding="0" align="left"> nombre</td></tr>
+        <tr><td height="26" cellpadding="0" align="left"> prioridad</td></tr>
+        <tr><td height="26" cellpadding="0" align="left"> activa</td></tr>
+        <tr><td height="26" cellpadding="0" align="left"> nota</td></tr>
+      </table>>]
+  }
+
+  subgraph cluster_Agenda {
+    label="Agenda"
+    margin=13
+    bgcolor="#FFFFFF"
+    Bloque [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#50667C" bgcolor="white">
+        <tr><td width="160" bgcolor="#294863"><font face="Noto Sans Bold" color="#FFFFFF" point-size="12">Bloque</font></td></tr>
+        <tr><td align="left">PK  id</td></tr><hr/>
+        <tr><td height="20" cellpadding="0" align="left"> dia</td></tr>
+        <tr><td height="20" cellpadding="0" align="left"> inicio</td></tr>
+        <tr><td height="20" cellpadding="0" align="left"> termino</td></tr>
+        <tr><td height="20" cellpadding="0" align="left"> fecha</td></tr>
+        <tr><td height="20" cellpadding="0" align="left"> activo</td></tr>
+      </table>>]
+    Bloqueo [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#50667C" bgcolor="white">
+        <tr><td width="210" bgcolor="#294863"><font face="Noto Sans Bold" color="#FFFFFF" point-size="12">Bloqueo</font></td></tr>
+        <tr><td align="left">PK  id</td></tr><hr/>
+        <tr><td height="21" cellpadding="0" align="left"> FK  bloque_id</td></tr>
+        <tr><td height="21" cellpadding="0" align="left"> desde</td></tr>
+        <tr><td height="21" cellpadding="0" align="left"> hasta</td></tr>
+        <tr><td height="21" cellpadding="0" align="left"> motivo</td></tr>
+        <tr><td height="21" cellpadding="0" align="left"> detalle</td></tr>
+        <tr><td height="21" cellpadding="0" align="left"> bloqueado_en</td></tr>
+        <tr><td height="20" cellpadding="0" align="left"> levantado_en</td></tr>
+        <tr><td height="20" cellpadding="0" align="left"> motivo_levantamiento</td></tr>
+      </table>>]
+  }
+
+  subgraph cluster_Solicitudes {
+    { rank=same; esquina1; esquina2 }
+    esquina1 [shape=point, width=0, label="", style=invis]
+    esquina2 [shape=point, width=0, label="", style=invis]
+    esquina1 -> esquina2 [dir=none]
+    label="Solicitudes"
+    margin=13
+    bgcolor="#FFFFFF"
+    Solicitud [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#50667C" bgcolor="white">
+        <tr><td width="176" bgcolor="#294863"><font face="Noto Sans Bold" color="#FFFFFF" point-size="12">Solicitud</font></td></tr>
+        <tr><td align="left">PK  id</td></tr><hr/>
+        <tr><td align="left">FK  solicitante_id<br align="left"/>FK  area_id<br align="left"/>FK  asignada_a_id<br align="left"/>fecha<br align="left"/>motivo<br align="left"/>observaciones<br align="left"/>personas<br align="left"/>estado_validacion<br align="left"/>estado_confirmacion<br align="left"/>recordatorio_enviado_en<br align="left"/>cancelada_en<br align="left"/>motivo_resolucion<br align="left"/>resuelta_en<br align="left"/>creado_en<br align="left"/>actualizado_en<br align="left"/></td></tr>
+      </table>>]
+    Acompanante [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#50667C" bgcolor="white">
+        <tr><td width="156" bgcolor="#294863"><font face="Noto Sans Bold" color="#FFFFFF" point-size="12">Acompanante</font></td></tr>
+        <tr><td align="left">PK  id</td></tr><hr/>
+        <tr><td height="22" cellpadding="0" align="left"> FK  solicitud_id</td></tr>
+        <tr><td height="22" cellpadding="0" align="left"> nombre</td></tr>
+        <tr><td height="22" cellpadding="0" align="left"> correo</td></tr>
+      </table>>]
+    SolicitudBloque [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#50667C" bgcolor="white">
+        <tr><td width="136" bgcolor="#294863"><font face="Noto Sans Bold" color="#FFFFFF" point-size="12">SolicitudBloque</font></td></tr>
+        <tr><td align="left">PK  id</td></tr><hr/>
+        <tr><td height="22" cellpadding="0" align="left"> FK  solicitud_id</td></tr>
+        <tr><td height="22" cellpadding="0" align="left"> FK  bloque_id</td></tr>
+      </table>>]
+  }
+
+  subgraph cluster_Uso {
+    { rank=same; cierre; foto }
+    cierre [shape=point, width=0, style=invis]
+    foto [shape=point, width=0, style=invis]
+    cierre -> foto [dir=none]
+    label="Uso"
+    margin=13
+    bgcolor="#FFFFFF"
+    Checkout [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#50667C" bgcolor="white">
+        <tr><td width="160" bgcolor="#294863"><font face="Noto Sans Bold" color="#FFFFFF" point-size="12">Checkout</font></td></tr>
+        <tr><td align="left">PK  id</td></tr><hr/>
+        <tr><td height="21" cellpadding="0" align="left"> FK  ticket_id</td></tr>
+        <tr><td height="21" cellpadding="0" align="left"> revision</td></tr>
+        <tr><td height="21" cellpadding="0" align="left"> formulario</td></tr>
+        <tr><td height="21" cellpadding="0" align="left"> respuestas</td></tr>
+        <tr><td height="20" cellpadding="0" align="left"> asistio</td></tr>
+        <tr><td height="20" cellpadding="0" align="left"> hora_salida</td></tr>
+        <tr><td height="20" cellpadding="0" align="left"> observaciones</td></tr>
+        <tr><td height="20" cellpadding="0" align="left"> foto_final</td></tr>
+        <tr><td height="20" cellpadding="0" align="left"> recomendaciones</td></tr>
+        <tr><td height="20" cellpadding="0" align="left"> registrado_en</td></tr>
+        <tr><td height="20" cellpadding="0" align="left"> editado_en</td></tr>
+      </table>>]
+    RespuestaCheckout [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#50667C" bgcolor="white">
+        <tr><td width="160" bgcolor="#294863"><font face="Noto Sans Bold" color="#FFFFFF" point-size="12">RespuestaCheckout</font></td></tr>
+        <tr><td align="left">PK  id</td></tr><hr/>
+        <tr><td height="21" cellpadding="0" align="left"> FK  checkout_id</td></tr>
+        <tr><td height="21" cellpadding="0" align="left"> pregunta</td></tr>
+        <tr><td height="21" cellpadding="0" align="left"> texto</td></tr>
+        <tr><td height="21" cellpadding="0" align="left"> seccion</td></tr>
+        <tr><td height="21" cellpadding="0" align="left"> cumple</td></tr>
+        <tr><td height="21" cellpadding="0" align="left"> observacion</td></tr>
+        <tr><td height="21" cellpadding="0" align="left"> recomendacion</td></tr>
+      </table>>]
+    FotoIntegridad [label=<
+      <table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#50667C" bgcolor="white">
+        <tr><td width="148" bgcolor="#294863"><font face="Noto Sans Bold" color="#FFFFFF" point-size="12">FotoIntegridad</font></td></tr>
+        <tr><td align="left">PK  id</td></tr><hr/>
+        <tr><td height="22" cellpadding="0" align="left"> FK  checkout_id</td></tr>
+        <tr><td height="22" cellpadding="0" align="left"> FK  respuesta_id</td></tr>
+        <tr><td height="22" cellpadding="0" align="left"> pregunta</td></tr>
+        <tr><td height="22" cellpadding="0" align="left"> archivo</td></tr>
+      </table>>]
+  }
+
+  { rank=same; Sancion; Usuario; Area; Bloque; Bloqueo }
+  { rank=same; Acompanante; Solicitud; SolicitudBloque; Checkout; RespuestaCheckout; FotoIntegridad }
+  Sancion -> Acompanante [style=invis,weight=100]
+
+  Sancion -> Usuario [arrowtail=crowodot, arrowhead=teetee]
+  Usuario -> Area [arrowtail=crowodot]
+  Area -> Bloque [arrowtail=crowodot]
+  Bloque -> Bloqueo [minlen=4, arrowtail=teeodot]
+  Usuario -> Solicitud [minlen=2]
+  Area -> Solicitud
+  Bloque -> SolicitudBloque
+  Acompanante -> Solicitud [arrowtail=crowodot, arrowhead=teetee, xlabel="0..4", fontname="Noto Sans", fontsize=10]
+  Solicitud -> esquina1 [arrowtail=teeodot, arrowhead=none]
+  Solicitud -> esquina2 [arrowtail=crowodot, arrowhead=none]
+  Solicitud -> SolicitudBloque [arrowhead=crowtee]
+  SolicitudBloque -> Checkout [arrowhead=teeodot]
+  Checkout -> RespuestaCheckout [weight=50]
+  RespuestaCheckout -> FotoIntegridad [arrowtail=teeodot, arrowhead=teeodot]
+  Checkout -> cierre [arrowhead=none,weight=100]
+  FotoIntegridad -> foto [arrowtail=crowodot,arrowhead=none,weight=100]
+}
+@enddot
