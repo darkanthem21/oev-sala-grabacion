@@ -12,11 +12,10 @@ from agenda.models import Bloque, primera_fecha_pedible
 from configuracion.models import CambioParametro, Parametros
 from personas.models import Rol
 from solicitudes.models import Solicitud
-from solicitudes.services import recordar_confirmaciones
 from utiles_pruebas import (
-    avisos, bloque, celdas, cerrar, cliente, crear_area, crear_usuario, dom, eliminar, enviar_solicitud,
-    fecha_base, filas_de_tabla, horarios_ofrecidos, post_confirmacion, post_datos, post_horario, seleccionable,
-    solicitud_directa, url, calendario,
+    avisos, bloque, celdas, cerrar, cliente, crear_area, crear_usuario, dom, eliminar,
+    fecha_base, filas_de_tabla, horarios_ofrecidos, jornada_semanal, post_confirmacion, post_datos, post_horario,
+    seleccionable, solicitud_directa, url, calendario,
 )
 
 pytestmark = [pytest.mark.django_db, pytest.mark.us04]
@@ -27,6 +26,12 @@ CORREGIR = "Corrige lo marcado en rojo. No se guardó nada."
 
 def _admin(correo="admin@uach.cl", **extra):
     return crear_usuario(correo, roles=[Rol.ADMINISTRADOR], nombre="Ana", apellido="Admin", **extra)
+
+
+def _recordar(url_base):
+    """Corre la tarea de recordatorios. Se importa aquí, no en el módulo: la tarea llega con US-03."""
+    from solicitudes.services import recordar_confirmaciones
+    return recordar_confirmaciones(url_base)
 
 
 def _reglas(**cambios):
@@ -72,7 +77,6 @@ def test_ac1_001_configuracion_de_un_bloque(fases):
         with fases.ejecucion():
             # Enviar a `/configuracion/bloques/editar/` un bloque nuevo del lunes de `18:40` a `19:30`.
             respuesta = _editar_bloque(client, dia="0", inicio="18:40", termino="19:30", desde=fecha.isoformat())
-            nuevo = Bloque.objects.filter(activo=True, fecha__isnull=True, dia=0, inicio=time(18, 40)).first()
             # Consultar como solicitante los horarios que el asistente ofrece en la primera fecha pedible.
             ofrecidos = horarios_ofrecidos(cliente_solicitante, fecha)
 
@@ -81,6 +85,7 @@ def test_ac1_001_configuracion_de_un_bloque(fases):
             assert any(a.startswith("Agregaste") and "Vale para las siguientes semanas." in a
                        for a in avisos(dom(respuesta)))
             # El bloque queda en la jornada del lunes con término `19:30`.
+            nuevo = Bloque.objects.filter(activo=True, **jornada_semanal(Bloque), dia=0, inicio=time(18, 40)).first()
             assert nuevo is not None and nuevo.termino == time(19, 30)
             # El asistente ofrece `"18:40 - 19:30"`.
             assert "18:40 - 19:30" in ofrecidos
@@ -129,7 +134,7 @@ def test_ac1_002_cambio_y_retiro_de_un_bloque(fases):
             # Cerrar sesión y limpiar cookies de ambos clientes HTTP.
             cerrar(client, cliente_solicitante)
             # Restaurar los bloques originales y eliminar el bloque nuevo, los usuarios y el área de prueba.
-            Bloque.objects.filter(dia=fecha.weekday(), fecha__isnull=True, inicio=time(17, 10), termino=time(18, 30)).delete()
+            Bloque.objects.filter(dia=fecha.weekday(), **jornada_semanal(Bloque), inicio=time(17, 10), termino=time(18, 30)).delete()
             Bloque.objects.filter(pk__in=[ultimo.pk, penultimo.pk]).update(activo=True)
             eliminar(usuarios=[admin, solicitante], areas=[area])
 
@@ -153,8 +158,8 @@ def test_ac1_003_bloque_con_horario_invalido(fases):
         with fases.verificacion():
             # El horario invertido muestra el aviso `"El bloque tiene que terminar después de empezar."`.
             assert any("El bloque tiene que terminar después de empezar." in a for a in avisos(dom(invertido)))
-            # El cruce muestra un aviso de error.
-            assert dom(cruzado).primero("div", clase="aviso-flotante", role="alert") is not None
+            # El cruce muestra el aviso `"Se cruza con el bloque de 08:10 a 09:40."`.
+            assert any("Se cruza con el bloque de 08:10 a 09:40." in a for a in avisos(dom(cruzado)))
             # La jornada del lunes no cambia.
             assert Bloque.objects.filter(activo=True, dia=0).count() == bloques_antes
     finally:
@@ -181,7 +186,6 @@ def test_ac1_004_configuracion_de_la_anticipacion(fases):
         with fases.ejecucion():
             # Guardar en Reglas un desfase mínimo de `2` semanas.
             respuesta = _guardar_reglas(client, semanas_desfase=2)
-            despues = primera_fecha_pedible()
             # Leer como solicitante la celda de la antigua primera fecha en el calendario.
             celda = celdas(calendario(cliente_solicitante, antes)).get(antes.isoformat())
 
@@ -189,7 +193,7 @@ def test_ac1_004_configuracion_de_la_anticipacion(fases):
             # Se muestra el aviso `"1 cambio guardado. Rigen para las solicitudes nuevas; las ya enviadas no cambian."`.
             assert "1 cambio guardado. Rigen para las solicitudes nuevas; las ya enviadas no cambian." in avisos(dom(respuesta))
             # La primera fecha pedible se corre una semana.
-            assert despues == antes + timedelta(weeks=1)
+            assert primera_fecha_pedible() == antes + timedelta(weeks=1)
             # La antigua primera fecha deja de ser seleccionable.
             assert not seleccionable(celda)
     finally:
@@ -207,34 +211,31 @@ def test_ac1_005_configuracion_del_plazo_de_confirmacion(fases):
         admin = _admin()
         client = cliente(admin)
         area = crear_area("Decanatura")
-        # Reserva aceptada sin confirmar para la primera fecha pedible, a más de 2 días hábiles de hoy.
+        # Reserva aceptada sin confirmar para la primera fecha pedible (un lunes).
         solicitante = crear_usuario("solicitante@uach.cl", areas=[area])
         fecha = fecha_base()
-        hoy = timezone.localdate()
-        dias = sum(1 for d in range(1, (fecha - hoy).days + 1) if (hoy + timedelta(days=d)).weekday() < 5)
-        assert dias > 2
         reserva = solicitud_directa(solicitante, area, fecha, [bloque(fecha, "08:10")],
                                     estado=Solicitud.EstadoValidacion.ACEPTADA)
-        # Reloj fijado hoy a las 10:00, dentro del horario de envío de los avisos.
+        # Reloj fijado a las 10:00 del lunes anterior, dentro del horario de envío de los avisos: la reserva queda a 5 días hábiles (7 corridos).
         reloj = mock.patch("django.utils.timezone.now",
-                           return_value=timezone.make_aware(datetime.combine(hoy, time(10, 0))))
+                           return_value=timezone.make_aware(datetime.combine(fecha - timedelta(weeks=1), time(10, 0))))
 
     try:
         with fases.ejecucion():
             # Correr la tarea de recordatorios con el plazo por defecto de 2 días hábiles.
             with reloj:
-                con_dos = recordar_confirmaciones("http://testserver")
-            # Guardar en Reglas un plazo igual a los días hábiles que faltan para la reserva y volver a correr la tarea.
-            _guardar_reglas(client, plazo_confirmacion_dias=dias)
+                con_dos = _recordar("http://testserver")
+            # Guardar en Reglas un plazo de `5` días, los hábiles que faltan para la reserva, y volver a correr la tarea.
+            _guardar_reglas(client, plazo_confirmacion_dias=5)
             with reloj:
-                con_nuevo = recordar_confirmaciones("http://testserver")
-            reserva.refresh_from_db()
+                con_nuevo = _recordar("http://testserver")
 
         with fases.verificacion():
             # Con 2 días no se avisa ninguna reserva.
-            assert con_dos == 0
-            # Con el plazo nuevo se avisa la reserva y queda pendiente de confirmación.
-            assert con_nuevo == 1
+            assert con_dos == 0, f"Con el plazo de 2 días hábiles se avisaron {con_dos} reservas a 5 días hábiles"
+            # Con el plazo de 5 días se avisa la reserva y queda pendiente de confirmación.
+            assert con_nuevo == 1, "Con el plazo de 5 días hábiles no se avisó la reserva del lunes siguiente, a 5 días hábiles"
+            reserva.refresh_from_db()
             assert reserva.estado_confirmacion == Solicitud.EstadoConfirmacion.PENDIENTE
     finally:
         with fases.teardown():
@@ -281,14 +282,14 @@ def test_ac1_007_panel_restringido_al_administrador(fases):
         validador = crear_usuario("validador@uach.cl", roles=[Rol.VALIDADOR])
         clientes = {"anónimo": cliente(), "solicitante": cliente(solicitante), "validador": cliente(validador)}
         fecha = fecha_base()
-        vigentes = _reglas()
+        vigentes, cambio = _reglas(), _reglas(intentos_maximos=3)
 
     try:
         with fases.ejecucion():
             # Realizar `GET` a `/configuracion/reglas/` y a `/configuracion/bloques/` con cada cliente.
             lecturas = [c.get(url(n)) for c in clientes.values() for n in ("panel_reglas", "panel_bloques")]
             # Enviar un cambio de Reglas y un bloque nuevo con cada cliente.
-            envios = [c.post(url("panel_reglas"), _reglas(intentos_maximos=3)) for c in clientes.values()]
+            envios = [c.post(url("panel_reglas"), cambio) for c in clientes.values()]
             envios += [c.post(url("editar_bloque"), {"dia": "0", "inicio": "18:40", "termino": "19:30",
                                                      "desde": fecha.isoformat()}) for c in clientes.values()]
 
@@ -322,7 +323,7 @@ def test_ac2_001_valores_por_defecto(fases):
         with fases.ejecucion():
             # Cargar los parámetros vigentes y contar los bloques de la jornada semanal.
             p = Parametros.cargar()
-            por_dia = {d: Bloque.objects.filter(activo=True, fecha__isnull=True, dia=d).count() for d in range(5)}
+            por_dia = {d: Bloque.objects.filter(activo=True, **jornada_semanal(Bloque), dia=d).count() for d in range(5)}
 
         with fases.verificacion():
             # Recepción: hasta el viernes (`4`) a las `10:00`, con desfase de `1` semana.
@@ -358,14 +359,13 @@ def test_ac2_002_edicion_de_cada_parametro(fases):
             # Guardar Reglas cambiando un solo parámetro cada vez.
             for campo, valor in nuevos.items():
                 avisos_por_campo[campo] = avisos(dom(_guardar_reglas(client, **{campo: valor})))
-            guardados = _reglas()
 
         with fases.verificacion():
             # Cada guardado muestra el aviso `"1 cambio guardado. Rigen para las solicitudes nuevas; las ya enviadas no cambian."`.
             for campo, mensajes in avisos_por_campo.items():
                 assert "1 cambio guardado. Rigen para las solicitudes nuevas; las ya enviadas no cambian." in mensajes, campo
             # Todos los parámetros quedan con su valor nuevo.
-            assert guardados == {k: str(v) for k, v in nuevos.items()}
+            assert _reglas() == {k: str(v) for k, v in nuevos.items()}
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -457,7 +457,6 @@ def test_ac3_001_anticipacion_con_solicitudes_enviadas(fases):
             estado_tras_cambio = solicitud.estado_validacion
             # Aprobar la solicitud como validador.
             aprobar = cliente_validador.post(url("resolver_solicitud"), {"accion": "aprobar", "solicitud": solicitud.pk})
-            solicitud.refresh_from_db()
 
         with fases.verificacion():
             # La fecha de la solicitud ya no es pedible con el desfase nuevo.
@@ -466,6 +465,7 @@ def test_ac3_001_anticipacion_con_solicitudes_enviadas(fases):
             assert estado_tras_cambio == Solicitud.EstadoValidacion.PENDIENTE
             # Y se puede aprobar (`200 OK`).
             assert aprobar.status_code == 200
+            solicitud.refresh_from_db()
             assert solicitud.estado_validacion == Solicitud.EstadoValidacion.ACEPTADA
     finally:
         with fases.teardown():
@@ -482,11 +482,12 @@ def test_ac3_002_bloque_cambiado_con_solicitudes(fases, django_capture_on_commit
         admin = _admin()
         client = cliente(admin)
         area = crear_area("Decanatura")
-        # Solicitud pendiente del bloque de las 17:10 en la primera fecha pedible y bandeja de correo vacía.
+        # Solicitud pendiente del bloque de las 17:10 en la primera fecha pedible, con su código en la lista de afectadas que envía la confirmación, y bandeja de correo vacía.
         solicitante = crear_usuario("solicitante@uach.cl", areas=[area])
         fecha = fecha_base()
         pedido = bloque(fecha, "17:10")
         solicitud = solicitud_directa(solicitante, area, fecha, [pedido])
+        codigos = ",".join(p.codigo for p in agenda.afectadas_bloque(pedido))
         mail.outbox.clear()
 
     try:
@@ -496,17 +497,16 @@ def test_ac3_002_bloque_cambiado_con_solicitudes(fases, django_capture_on_commit
                                                          "desde": fecha.isoformat()})
             sin_confirmar = Bloque.objects.get(pk=pedido.pk).activo
             # Confirmar el cambio con la lista de solicitudes afectadas.
-            codigos = ",".join(p.codigo for p in agenda.afectadas_bloque(pedido))
             with django_capture_on_commit_callbacks(execute=True):
                 client.post(url("editar_bloque"), {"bloque": pedido.pk, "inicio": "17:10", "termino": "18:30",
                                                    "desde": fecha.isoformat(), "confirmadas": codigos})
-            solicitud.refresh_from_db()
-            pedido_guardado = solicitud.solicitudes_bloques.get().bloque
 
         with fases.verificacion():
             # El primer envío responde `200 OK` con la lista de afectadas y no cambia nada.
             assert primera.status_code == 200 and sin_confirmar is True
             # La solicitud conserva el horario con que se pidió (`17:10 - 18:40`).
+            solicitud.refresh_from_db()
+            pedido_guardado = solicitud.solicitudes_bloques.get().bloque
             assert (pedido_guardado.inicio, pedido_guardado.termino) == (time(17, 10), time(18, 40))
             # Queda rechazada con un motivo y al solicitante le llega un correo.
             assert solicitud.estado_validacion == Solicitud.EstadoValidacion.RECHAZADA and solicitud.motivo_resolucion
@@ -517,7 +517,7 @@ def test_ac3_002_bloque_cambiado_con_solicitudes(fases, django_capture_on_commit
             cerrar(client)
             # Restaurar el bloque original, eliminar el nuevo, la solicitud, los usuarios y el área de prueba.
             eliminar(usuarios=[admin, solicitante], areas=[area])
-            Bloque.objects.filter(dia=fecha.weekday(), fecha__isnull=True, inicio=time(17, 10), termino=time(18, 30)).delete()
+            Bloque.objects.filter(dia=fecha.weekday(), **jornada_semanal(Bloque), inicio=time(17, 10), termino=time(18, 30)).delete()
             Bloque.objects.filter(pk=pedido.pk).update(activo=True)
 
 
@@ -536,11 +536,14 @@ def test_ac3_003_cambio_del_limite_de_bloques(fases):
     try:
         with fases.ejecucion():
             # Guardar en Reglas un máximo de `1` bloque por solicitud.
-            _guardar_reglas(client, max_bloques_solicitud=1)
-            solicitud.refresh_from_db()
+            respuesta = _guardar_reglas(client, max_bloques_solicitud=1)
 
         with fases.verificacion():
+            # Se muestra el aviso `"1 cambio guardado. Rigen para las solicitudes nuevas; las ya enviadas no cambian."` y el máximo queda en `1`.
+            assert "1 cambio guardado. Rigen para las solicitudes nuevas; las ya enviadas no cambian." in avisos(dom(respuesta))
+            assert Parametros.cargar().max_bloques_solicitud == 1
             # La solicitud sigue pendiente y con sus dos bloques.
+            solicitud.refresh_from_db()
             assert solicitud.estado_validacion == Solicitud.EstadoValidacion.PENDIENTE
             assert solicitud.solicitudes_bloques.count() == 2
     finally:
@@ -573,8 +576,9 @@ def test_ac3_004_aplicacion_a_solicitudes_nuevas(fases):
             nueva = post_horario(cliente_solicitante, fecha + timedelta(weeks=1), [bloque(fecha, "08:10")])
 
         with fases.verificacion():
-            # La fecha que ya no es pedible retorna `200 OK` sin avanzar.
+            # La fecha que ya no es pedible retorna `200 OK` sin avanzar, con el error `"La fecha seleccionada no está dentro del período permitido."`.
             assert vieja.status_code == 200
+            assert "La fecha seleccionada no está dentro del período permitido." in dom(vieja).texto
             # La fecha pedible con el valor nuevo avanza con `302` a `/solicitar/?paso=2`.
             assert nueva.status_code == 302 and nueva["Location"] == "/solicitar/?paso=2"
     finally:
@@ -601,10 +605,10 @@ def test_ac4_001_registro_de_un_cambio(fases):
         with fases.ejecucion():
             # Guardar en Reglas `7` intentos antes de bloquear.
             _guardar_reglas(client, intentos_maximos=7)
-            cambios = list(CambioParametro.objects.filter(campo="intentos_maximos"))
 
         with fases.verificacion():
             # Queda un registro del cambio de `"5"` a `"7"` a nombre del administrador.
+            cambios = list(CambioParametro.objects.filter(campo="intentos_maximos"))
             assert len(cambios) == 1
             cambio = cambios[0]
             assert (cambio.antes, cambio.despues, cambio.quien) == ("5", "7", admin)
@@ -636,7 +640,7 @@ def test_ac4_002_registro_de_cambios_en_la_jornada(fases):
 
         with fases.verificacion():
             # El registro muestra el bloque agregado (`18:40`) a nombre de `admin@uach.cl`.
-            assert "18:40" in registro and "admin@uach.cl" in registro
+            assert "18:40" in registro and "admin@uach.cl" in registro, "La pestaña Bloques no registra el bloque agregado ni quién lo agregó"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -657,13 +661,12 @@ def test_ac4_003_varios_parametros_en_un_guardado(fases):
         with fases.ejecucion():
             # Guardar en Reglas `7` intentos, `30` minutos de bloqueo y los términos `"Términos nuevos."` a la vez.
             respuesta = _guardar_reglas(client, intentos_maximos=7, minutos_bloqueo=30, terminos="Términos nuevos.")
-            campos = sorted(CambioParametro.objects.values_list("campo", flat=True))
 
         with fases.verificacion():
             # Se muestra el aviso `"3 cambios guardados. Rigen para las solicitudes nuevas; las ya enviadas no cambian."`.
             assert "3 cambios guardados. Rigen para las solicitudes nuevas; las ya enviadas no cambian." in avisos(dom(respuesta))
             # Queda un registro por cada parámetro cambiado, también para los términos.
-            assert campos == ["intentos_maximos", "minutos_bloqueo", "terminos"]
+            assert sorted(CambioParametro.objects.values_list("campo", flat=True)) == ["intentos_maximos", "minutos_bloqueo", "terminos"]
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -717,13 +720,13 @@ def test_ac4_005_inmutabilidad_del_registro(fases):
             # Realizar `GET` y `POST` a `/admin/configuracion/cambioparametro/<id>/delete/`.
             ver_borrado = client.get(f"/admin/configuracion/cambioparametro/{cambio.pk}/delete/")
             borrar = client.post(f"/admin/configuracion/cambioparametro/{cambio.pk}/delete/", {"post": "yes"})
-            cambio.refresh_from_db()
 
         with fases.verificacion():
             # La edición y el borrado responden `403 Forbidden`.
             assert editar.status_code == 403
             assert ver_borrado.status_code == 403 and borrar.status_code == 403
             # El registro sigue intacto.
+            cambio.refresh_from_db()
             assert (cambio.antes, cambio.despues) == ("5", "7")
     finally:
         with fases.teardown():
@@ -852,8 +855,9 @@ def test_ac5_003_formato_y_caracteres_especiales(fases):
         with fases.verificacion():
             # El texto se guarda tal cual.
             assert Parametros.cargar().terminos == texto
-            # Cada línea queda en su propio párrafo o separada por un salto.
-            assert len(region.buscar("p")) + len(region.buscar("br")) >= 2
+            # Las dos líneas quedan separadas por un solo salto de línea (`<br>`), en su orden.
+            assert len(region.buscar("br")) == 1, "Las dos líneas no quedan separadas por un solo salto"
+            assert region.texto.index("Primera línea") < region.texto.index("Segunda línea")
             # El `<script>` se muestra como texto escapado y no como etiqueta.
             assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
             assert region.primero("script") is None
@@ -888,6 +892,12 @@ def test_ac5_004_terminos_vacios(fases):
             # Ninguno de los dos guardados muestra el aviso de cambios guardados.
             for respuesta in respuestas:
                 assert not any("guardado" in aviso for aviso in avisos(dom(respuesta))), "Se guardaron términos vacíos"
+            # Cada uno muestra el aviso `"Corrige lo marcado en rojo. No se guardó nada."` y un error en el campo de los términos.
+            for respuesta in respuestas:
+                assert CORREGIR in avisos(dom(respuesta))
+                seccion = next(s for s in dom(respuesta).buscar("section")
+                               if s.primero("h2") is not None and s.primero("h2").texto == "Términos y condiciones")
+                assert seccion.primero("p", clase="error") is not None
             # Los términos siguen siendo `"Respetar el horario y dejar la sala ordenada."`.
             assert Parametros.cargar().terminos == "Respetar el horario y dejar la sala ordenada."
             # No se agrega ningún registro de cambio.
@@ -908,36 +918,24 @@ def test_ac5_004_terminos_vacios(fases):
 def test_ac6_001_tope_de_reservas_por_usuario(fases):
     """[AC6-001] Tope de reservas por usuario."""
     with fases.setup():
-        # Administrador con sesión iniciada y área activa `"Decanatura"`.
+        # Administrador con sesión iniciada.
         admin = _admin()
         client = cliente(admin)
-        area = crear_area("Decanatura")
-        # Solicitante con sesión iniciada y una solicitud pendiente de un bloque en la primera fecha pedible.
-        solicitante = crear_usuario("solicitante@uach.cl", areas=[area])
-        cliente_solicitante = cliente(solicitante)
-        fecha = fecha_base()
-        solicitud_directa(solicitante, area, fecha, [bloque(fecha, "08:10")])
 
     try:
         with fases.ejecucion():
-            # Leer el tope por defecto y guardar en Reglas un tope de `1` bloque al mes.
-            por_defecto = Parametros.cargar().tope_mensual
-            _guardar_reglas(client, tope_mensual=1)
-            # Enviar como solicitante otra solicitud del bloque de las 09:40 del mismo mes.
-            envio = enviar_solicitud(cliente_solicitante, fecha, [bloque(fecha, "09:40")])
+            # Guardar en Reglas un tope de reservas por usuario, distinto del tope mensual de bloques.
+            pytest.skip("Pendiente de implementación")
 
         with fases.verificacion():
-            # El tope tiene un valor por defecto (`8`) y queda editable (`1`).
-            assert por_defecto == 8 and Parametros.cargar().tope_mensual == 1
-            # La solicitud que supera el tope no se registra como una más del mes.
-            assert envio.status_code == 200
-            assert Solicitud.objects.filter(solicitante=solicitante).count() == 1
+            # El tope de reservas queda guardado y se aplica a las solicitudes nuevas.
+            pass
     finally:
         with fases.teardown():
-            # Cerrar sesión y limpiar cookies de ambos clientes HTTP.
-            cerrar(client, cliente_solicitante)
-            # Eliminar las solicitudes, los usuarios y el área de prueba.
-            eliminar(usuarios=[admin, solicitante], areas=[area])
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            cerrar(client)
+            # Eliminar el administrador creado en base de datos.
+            eliminar(usuarios=[admin])
 
 
 @pytest.mark.decision_pendiente
@@ -999,10 +997,16 @@ def test_ac7_001_limite_de_bloques_por_persona(fases):
         admin = _admin()
         client = cliente(admin)
         _guardar_reglas(client, tope_mensual=1)
+        # Área activa `"Decanatura"` y solicitante con sesión iniciada, con una solicitud aceptada de un bloque en la primera fecha pedible.
+        area = crear_area("Decanatura")
+        solicitante = crear_usuario("solicitante@uach.cl", areas=[area])
+        cliente_solicitante = cliente(solicitante)
+        fecha = fecha_base()
+        solicitud_directa(solicitante, area, fecha, [bloque(fecha, "08:10")], estado=Solicitud.EstadoValidacion.ACEPTADA)
 
     try:
         with fases.ejecucion():
-            # Con una solicitud aceptada de un bloque de la persona en el mes, enviar otra en el mismo mes y revisar cómo llega al validador.
+            # Enviar como solicitante otra solicitud de un bloque del mismo mes y revisar cómo llega al validador.
             pytest.skip("Pendiente de implementación")
 
         with fases.verificacion():
@@ -1010,10 +1014,10 @@ def test_ac7_001_limite_de_bloques_por_persona(fases):
             pass
     finally:
         with fases.teardown():
-            # Cerrar sesión y limpiar cookies del cliente HTTP.
-            cerrar(client)
-            # Eliminar los registros de cambio y el administrador.
-            eliminar(usuarios=[admin])
+            # Cerrar sesión y limpiar cookies de ambos clientes HTTP.
+            cerrar(client, cliente_solicitante)
+            # Eliminar las solicitudes, los registros de cambio, los usuarios y el área de prueba.
+            eliminar(usuarios=[admin, solicitante], areas=[area])
 
 
 def test_ac7_002_limite_de_bloques_por_oficina(fases):
@@ -1023,10 +1027,14 @@ def test_ac7_002_limite_de_bloques_por_oficina(fases):
         admin = _admin()
         client = cliente(admin)
         area = crear_area("Decanatura")
+        # Dos solicitantes de `"Decanatura"` con sesión iniciada.
+        personas = [crear_usuario(c, areas=[area]) for c in ("ana@uach.cl", "bruno@uach.cl")]
+        clientes = [cliente(p) for p in personas]
+        # Límite mensual de `1` bloque configurado para `"Decanatura"`.
 
     try:
         with fases.ejecucion():
-            # Configurar un límite mensual de `1` bloque para `"Decanatura"` y enviar en el mismo mes una solicitud de un bloque de cada una de dos personas del área.
+            # Enviar en el mismo mes una solicitud de un bloque de cada solicitante y revisar cómo llega al validador.
             pytest.skip("Pendiente de implementación")
 
         with fases.verificacion():
@@ -1034,19 +1042,19 @@ def test_ac7_002_limite_de_bloques_por_oficina(fases):
             pass
     finally:
         with fases.teardown():
-            # Cerrar sesión y limpiar cookies del cliente HTTP.
-            cerrar(client)
-            # Eliminar el administrador y el área de prueba.
-            eliminar(usuarios=[admin], areas=[area])
+            # Cerrar sesión y limpiar cookies de los clientes HTTP.
+            cerrar(client, *clientes)
+            # Eliminar las solicitudes, los usuarios y el área de prueba.
+            eliminar(usuarios=[admin, *personas], areas=[area])
 
 
 def test_ac7_003_limite_de_bloques_por_solicitud(fases):
     """[AC7-003] Límite de bloques por solicitud."""
     with fases.setup():
-        # Administrador con sesión iniciada y máximo de `2` bloques por solicitud.
-        admin = _admin()
-        client = cliente(admin)
-        _guardar_reglas(client, max_bloques_solicitud=2)
+        # Máximo de `2` bloques por solicitud en la configuración vigente.
+        parametros = Parametros.cargar()
+        parametros.max_bloques_solicitud = 2
+        parametros.save()
         # Área activa `"Decanatura"` y solicitante con sesión iniciada y el asistente abierto.
         area = crear_area("Decanatura")
         solicitante = crear_usuario("solicitante@uach.cl", areas=[area])
@@ -1061,10 +1069,10 @@ def test_ac7_003_limite_de_bloques_por_solicitud(fases):
 
         with fases.verificacion():
             # El servidor rechaza el paso 1: retorna `200 OK` sin avanzar al paso 2.
-            assert respuesta.status_code == 200
+            assert respuesta.status_code == 200, f"El paso 1 aceptó 3 bloques con un máximo de 2 (respuesta {respuesta.status_code})"
     finally:
         with fases.teardown():
-            # Cerrar sesión y limpiar cookies de ambos clientes HTTP.
-            cerrar(client, cliente_solicitante)
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            cerrar(cliente_solicitante)
             # Eliminar los usuarios y el área de prueba.
-            eliminar(usuarios=[admin, solicitante], areas=[area])
+            eliminar(usuarios=[solicitante], areas=[area])
