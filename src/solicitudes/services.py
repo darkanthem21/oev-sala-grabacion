@@ -32,11 +32,12 @@ def revisar_acompanantes(formset, esperados: int, correo_solicitante: str) -> Tu
     llenos = [f for f in formset.forms if f.esta_lleno]
     errores = []
 
-    if len(llenos) != esperados:
-        errores.append(
-            f"Declaraste {esperados + 1} personas en sala, así que faltan los datos "
-            f"de {esperados} acompañante(s); tienes {len(llenos)} completo(s)."
-        )
+    diferencia = esperados - len(llenos)
+    if diferencia > 0:
+        plural = "s" if diferencia > 1 else ""
+        errores.append(f"Faltan los datos de {diferencia} acompañante{plural}.")
+    elif diferencia < 0:
+        errores.append("Sobra 1 acompañante." if diferencia == -1 else f"Sobran {-diferencia} acompañantes.")
 
     # US-02 AC6: si dos filas traen el mismo correo no hay identificación que
     # valga, y el correo es lo único que distingue a una persona de otra.
@@ -87,7 +88,7 @@ class BloqueVista:
         return self.solicitantes - 1
 
 
-def obtener_dias_con_disponibilidad(year: int, month: int, area_id=None) -> set:
+def obtener_dias_con_disponibilidad(year: int, month: int, area_id=None, usuario=None) -> set:
     """Retorna un conjunto de números de día del mes que tienen al menos un bloque disponible.
     Con `area_id`, solo cuentan los bloques que se pueden pedir para esa área."""
     _, ultimo_dia = calendar.monthrange(year, month)
@@ -111,6 +112,14 @@ def obtener_dias_con_disponibilidad(year: int, month: int, area_id=None) -> set:
             ],
         ).values_list("solicitud__fecha", "bloque_id")
     )
+
+    if usuario and usuario.is_authenticated:
+        pendientes = SolicitudBloque.objects.filter(
+            solicitud__fecha__range=(desde, hasta),
+            solicitud__solicitante=usuario,
+            solicitud__estado_validacion=Solicitud.EstadoValidacion.PENDIENTE,
+        ).exclude(solicitud__estado_confirmacion=Solicitud.EstadoConfirmacion.CANCELADA)
+        bloques_ocupados.update(pendientes.values_list("solicitud__fecha", "bloque_id"))
 
     dias_disponibles = set()
     for fecha, bloques in jornada_mes.items():

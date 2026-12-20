@@ -127,10 +127,11 @@ Si el área tiene una nota de la Oficina (por ejemplo, que no graba en horario
 laboral), aparece arriba del calendario.
 
 1. En el calendario, los días que se pueden pedir aparecen destacados y con un
-   punto. Arriba se indica desde qué fecha se puede solicitar: entre la
+   punto. Arriba se indica desde qué fecha se puede solicitar. Entre la
    solicitud y la grabación tienen que pasar las semanas de desfase que fija el
    administrador (ver [Reglas](#reglas-los-parámetros-del-sistema)). Sábados y
-   domingos no se pueden pedir.
+   domingos no aparecen. Si ya pediste todos los bloques disponibles de un día,
+   tampoco puedes seleccionarlo.
 2. Para moverte entre meses usa **Anterior** y **Siguiente**, o los selectores
    de mes y año. Solo se puede pedir con unos meses de anticipación.
 3. Haz clic en un día. Abajo aparecen sus bloques horarios.
@@ -151,10 +152,11 @@ laboral), aparece arriba del calendario.
 3. **Motivo de la solicitud** (obligatorio, hasta 300 caracteres). Para qué
    usarás la sala, por ejemplo *grabación de cápsula para el módulo de Bases de
    Datos*.
-4. **Cantidad de personas en sala.** De 1 a 5, contándote a ti. Por cada
+4. **Observaciones y requerimientos técnicos** (opcional, hasta 500 caracteres).
+5. **Cantidad de personas en sala.** De 1 a 5, contándote a ti. Por cada
    persona adicional aparece un recuadro **Acompañante** para su nombre y
    correo, hasta 4 acompañantes.
-5. Pulsa **Continuar a confirmación**. **Volver al calendario** regresa al paso
+6. Pulsa **Continuar a confirmación**. **Volver al calendario** regresa al paso
    1.
 
 ![Paso 2: datos de la actividad](uso/us-02/paso2-datos.png)
@@ -167,11 +169,13 @@ completo:
 
 **Paso 3: revisar y enviar**
 
-1. Revisa el **Resumen de la reserva**: fecha, horario, solicitante, área,
-   motivo, personas y acompañantes. **Modificar datos** vuelve al paso 2.
+1. En el **Resumen de la reserva**, revisa la fecha, el horario, el solicitante,
+   el área, el motivo, la cantidad de personas y los acompañantes. Si anotaste
+   requerimientos, también aparecen aquí. **Modificar datos** vuelve al paso 2.
 2. Lee los **Términos y condiciones** y marca **He leído y acepto los términos
    y condiciones de uso de la sala**. El botón no se activa hasta marcar la
-   casilla.
+   casilla. Si la OEV aún no publica los términos, aparece un aviso en lugar de
+   la casilla y no puedes enviar la solicitud.
 3. Pulsa **Confirmar y enviar solicitud**.
 
 ![Paso 3: revisión y confirmación](uso/us-02/paso3-confirmacion.png)
@@ -195,7 +199,7 @@ solicitud se registra recién al pulsar **Confirmar y enviar solicitud**.
 | 2 | Falta el motivo | El motivo es obligatorio. |
 | 2 | Más de 5 personas en sala | Como máximo 5 personas en sala. |
 | 2 | Menos de 1 persona en sala | Al menos tienes que entrar tú. |
-| 2 | Faltan datos de acompañantes, por ejemplo 3 personas con 1 acompañante completo | Declaraste 3 personas en sala, así que faltan los datos de 2 acompañante(s); tienes 1 completo(s). |
+| 2 | Faltan datos de acompañantes, por ejemplo 3 personas con 1 acompañante completo | Faltan los datos de 1 acompañante. |
 | 2 | Un acompañante tiene nombre pero no correo, o al revés | Falta el correo de esta persona. / Falta el nombre de esta persona. |
 | 2 | Dos acompañantes tienen el mismo correo | Hay un correo repetido entre los acompañantes. |
 | 2 | Se incluyó tu propio correo como acompañante | Tu propio correo ya está incluido: eres parte de la cuenta de personas. |
