@@ -1,30 +1,37 @@
 """US-14: Vista de bloques de horarios asignados al personal de apoyo."""
 
-from datetime import time, timedelta
+from datetime import datetime, time, timedelta
+from unittest import mock
+from urllib.parse import urlsplit
 
 import pytest
 from django.utils import timezone
 
-from agenda import services as agenda
-from agenda.models import Bloque, Bloqueo, Motivo
+from agenda.models import Bloque
 from personas.models import Rol
 from solicitudes.models import Solicitud, SolicitudBloque
-from solicitudes.services import resolver
-from uso.checkout.models import Checkout, FormularioCheckout
 from utiles_pruebas import (
-    cerrar, cliente, crear_area, crear_usuario, dom, eliminar, encabezados, fecha_base, url,
+    cerrar, cliente, crear_area, crear_usuario, dom, eliminar, encabezados, fecha_base, jornada_semanal, url,
 )
 
 pytestmark = [pytest.mark.django_db, pytest.mark.us14]
 
 EstadoV, EstadoC = Solicitud.EstadoValidacion, Solicitud.EstadoConfirmacion
 ENCABEZADOS = ["Hora", "Solicitante", "Área", "Personas", "Estado", "Check-out"]
+DIAS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+         "noviembre", "diciembre")
+
+
+def _reloj_en(fecha, hora):
+    """Fija la hora del servidor, en la hora de Santiago, en `fecha` a `hora`."""
+    return mock.patch("django.utils.timezone.now", return_value=timezone.make_aware(datetime.combine(fecha, hora)))
 
 
 def _bloques_de(fecha, *horas):
     """Bloques de la jornada del día de `fecha` (o del lunes, si cae en fin de semana)."""
     dia = fecha.weekday() if fecha.weekday() < 5 else 0
-    return [Bloque.objects.get(activo=True, fecha__isnull=True, dia=dia, inicio=time(*map(int, h.split(":"))))
+    return [Bloque.objects.get(activo=True, dia=dia, inicio=time(*map(int, h.split(":"))), **jornada_semanal(Bloque))
             for h in horas]
 
 
@@ -47,18 +54,36 @@ def _reserva(solicitante, area, fecha, horas=("08:10",), estado=EstadoV.ACEPTADA
 
 
 def _checkout(solicitud, quien):
-    """Un check-out ya registrado para el primer bloque de la solicitud."""
+    """Un check-out ya registrado para el primer bloque de la solicitud.
+
+    Los modelos de check-out se importan aquí y no al inicio del archivo, para
+    que los demás tests se puedan medir en commits sin US-15. `asistio` llegó
+    en `72ac1e6`: antes no se envía."""
+    from uso.checkout.models import Checkout, FormularioCheckout
+
     listado = FormularioCheckout.cargar()
+    extra = {"asistio": True} if any(f.name == "asistio" for f in Checkout._meta.get_fields()) else {}
     return Checkout.objects.create(ticket=solicitud.solicitudes_bloques.first(), formulario=listado.secciones,
-                                   revision=listado.revision, respuestas={}, asistio=True, registrado_por=quien)
+                                   revision=listado.revision, respuestas={}, registrado_por=quien, **extra)
+
+
+def _borrar_checkouts(**filtro):
+    from uso.checkout.models import Checkout
+
+    Checkout.objects.filter(**filtro).delete()
 
 
 def _tabla(client, fecha=None):
     """Las filas de la vista del día como diccionarios por encabezado, y el árbol de la página."""
     raiz = dom(client.get(url("panel_apoyo", **({"fecha": fecha.isoformat()} if fecha else {}))))
+    return _filas(raiz), raiz
+
+
+def _filas(raiz):
+    """Las filas de la tabla de bloques de una página ya leída."""
     tabla = raiz.primero("table", clase="bloques")
     if tabla is None:
-        return [], raiz
+        return []
     columnas = encabezados(tabla)
     filas = []
     for tr in tabla.primero("tbody").buscar("tr"):
@@ -66,7 +91,7 @@ def _tabla(client, fecha=None):
         fila = {c: td.texto for c, td in zip(columnas, celdas)}
         fila["_tr"], fila["_checkout"] = tr, celdas[-1]
         filas.append(fila)
-    return filas, raiz
+    return filas
 
 
 def _escenario(*correos, nombres=None):
@@ -85,11 +110,14 @@ def _escenario(*correos, nombres=None):
 def test_ac1_001_bloques_del_dia_en_curso(fases):
     """[AC1-001] Bloques del día en curso por defecto (Happy Path)."""
     with fases.setup():
+        # Reloj del servidor fijado hoy a las 23:30 de Santiago, cuando en UTC ya es mañana.
+        hoy = timezone.localdate()
+        reloj = _reloj_en(hoy, time(23, 30))
+        reloj.start()
         # Cuenta de apoyo con sesión iniciada, área `"Decanatura"` y solicitante `rosa@uach.cl`.
         area, apoyo, client, (rosa,) = _escenario("rosa@uach.cl")
-        # Una reserva aprobada para hoy y otra para mañana, según la hora de Santiago.
-        hoy = timezone.localdate()
-        de_hoy = _reserva(rosa, area, hoy, ("08:10",))
+        # Una reserva confirmada para hoy y otra aprobada para mañana.
+        _reserva(rosa, area, hoy, ("08:10",), confirmacion=EstadoC.CONFIRMADA)
         _reserva(rosa, area, hoy + timedelta(days=1), ("09:40",))
 
     try:
@@ -102,13 +130,14 @@ def test_ac1_001_bloques_del_dia_en_curso(fases):
             assert raiz.primero("div", clase="dia").primero("h2").texto.startswith("Hoy,")
             # Solo se lista la reserva de hoy, con el horario `08:10–09:40`.
             assert [f["Hora"] for f in filas] == ["08:10–09:40"]
-            assert de_hoy.fecha == hoy
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
             # Eliminar las reservas, los usuarios y el área de prueba.
             eliminar(usuarios=[apoyo, rosa], areas=[area])
+            # Restaurar el reloj.
+            reloj.stop()
 
 
 def test_ac1_002_orden_por_hora_de_inicio(fases):
@@ -118,9 +147,9 @@ def test_ac1_002_orden_por_hora_de_inicio(fases):
         area, apoyo, client, (rosa, luis) = _escenario("rosa@uach.cl", "luis@uach.cl")
         # Reservas de hoy registradas en este orden: 15:40 (Rosa), 08:10 (Luis) y 11:10 (Rosa).
         hoy = timezone.localdate()
-        _reserva(rosa, area, hoy, ("15:40",))
-        _reserva(luis, area, hoy, ("08:10",))
-        _reserva(rosa, area, hoy, ("11:10",))
+        _reserva(rosa, area, hoy, ("15:40",), confirmacion=EstadoC.CONFIRMADA)
+        _reserva(luis, area, hoy, ("08:10",), confirmacion=EstadoC.CONFIRMADA)
+        _reserva(rosa, area, hoy, ("11:10",), confirmacion=EstadoC.CONFIRMADA)
 
     try:
         with fases.ejecucion():
@@ -145,8 +174,8 @@ def test_ac1_003_solicitud_con_varios_bloques(fases):
         area, apoyo, client, (rosa, luis) = _escenario("rosa@uach.cl", "luis@uach.cl")
         # Una reserva de hoy de Rosa con los bloques de las 08:10 y 14:10, y otra de Luis a las 09:40.
         hoy = timezone.localdate()
-        _reserva(rosa, area, hoy, ("08:10", "14:10"))
-        _reserva(luis, area, hoy, ("09:40",))
+        _reserva(rosa, area, hoy, ("08:10", "14:10"), confirmacion=EstadoC.CONFIRMADA)
+        _reserva(luis, area, hoy, ("09:40",), confirmacion=EstadoC.CONFIRMADA)
 
     try:
         with fases.ejecucion():
@@ -228,7 +257,7 @@ def test_ac2_001_presencia_y_semantica_de_los_datos(fases):
         # Cuenta de apoyo con sesión iniciada y solicitante `"Rosa Pérez"` del área `"Decanatura"`.
         area, apoyo, client, (rosa,) = _escenario("rosa@uach.cl")
         # Reserva de hoy a las 08:10 con 3 personas declaradas.
-        _reserva(rosa, area, timezone.localdate(), ("08:10",), personas=3)
+        _reserva(rosa, area, timezone.localdate(), ("08:10",), confirmacion=EstadoC.CONFIRMADA, personas=3)
 
     try:
         with fases.ejecucion():
@@ -260,8 +289,8 @@ def test_ac2_002_coherencia_con_la_solicitud(fases):
         luis = crear_usuario("luis@uach.cl", areas=[continua], nombre="Luis", apellido="Soto")
         # Reservas de hoy: Rosa (`"Decanatura"`, 2 personas) a las 08:10 y Luis (`"Educación Continua"`, 4 personas) a las 09:40.
         hoy = timezone.localdate()
-        _reserva(rosa, area, hoy, ("08:10",), personas=2)
-        _reserva(luis, continua, hoy, ("09:40",), personas=4)
+        _reserva(rosa, area, hoy, ("08:10",), confirmacion=EstadoC.CONFIRMADA, personas=2)
+        _reserva(luis, continua, hoy, ("09:40",), confirmacion=EstadoC.CONFIRMADA, personas=4)
 
     try:
         with fases.ejecucion():
@@ -287,7 +316,7 @@ def test_ac2_003_solicitante_sin_nombre(fases):
         area, apoyo, client, _ = _escenario()
         anonima = crear_usuario("anonima@uach.cl", areas=[area])
         # Reserva de hoy a las 08:10.
-        _reserva(anonima, area, timezone.localdate(), ("08:10",))
+        _reserva(anonima, area, timezone.localdate(), ("08:10",), confirmacion=EstadoC.CONFIRMADA)
 
     try:
         with fases.ejecucion():
@@ -314,13 +343,13 @@ def test_ac2_004_robustez_ante_caracteres_maliciosos(fases):
         area = crear_area("<b>Área</b>")
         # Solicitante de nombre `"<script>alert(1)</script>"` con una reserva de hoy.
         rosa = crear_usuario("rosa@uach.cl", areas=[area], nombre="<script>alert(1)</script>")
-        _reserva(rosa, area, timezone.localdate(), ("08:10",))
+        _reserva(rosa, area, timezone.localdate(), ("08:10",), confirmacion=EstadoC.CONFIRMADA)
 
     try:
         with fases.ejecucion():
             # Realizar `GET` a `/apoyo/` y leer el HTML.
             html = client.get(url("panel_apoyo")).content.decode("utf-8")
-            filas, _ = _tabla(client)
+            filas = _filas(dom(html))
 
         with fases.verificacion():
             # El HTML no contiene el `<script>` ni el `<b>` sin escapar.
@@ -347,7 +376,7 @@ def test_ac3_001_consulta_de_un_dia_proximo(fases):
         area, apoyo, client, (rosa,) = _escenario("rosa@uach.cl")
         # Una reserva para hoy a las 08:10 y otra para la primera fecha pedible a las 09:40.
         fecha = fecha_base()
-        _reserva(rosa, area, timezone.localdate(), ("08:10",))
+        _reserva(rosa, area, timezone.localdate(), ("08:10",), confirmacion=EstadoC.CONFIRMADA)
         _reserva(rosa, area, fecha, ("09:40",))
 
     try:
@@ -357,8 +386,8 @@ def test_ac3_001_consulta_de_un_dia_proximo(fases):
             titulo = raiz.primero("div", clase="dia").primero("h2").texto
 
         with fases.verificacion():
-            # El título no dice `"Hoy"`.
-            assert not titulo.startswith("Hoy")
+            # El título es la fecha consultada, sin `"Hoy"`: el día de la semana, el número y el mes, como `"lunes 4 de enero"`.
+            assert titulo == f"{DIAS[fecha.weekday()]} {fecha.day} de {MESES[fecha.month - 1]}"
             # Solo se lista la reserva de esa fecha (`09:40–11:10`).
             assert [f["Hora"] for f in filas] == ["09:40–11:10"]
     finally:
@@ -393,7 +422,8 @@ def test_ac3_002_navegacion_entre_dias(fases):
             # Desde el `2028-03-01`, el anterior es el 29 de febrero del año bisiesto.
             assert enlaces["2028-03-01"]["Día anterior"] == "?fecha=2028-02-29"
             # El enlace `"Hoy"` vuelve a `/apoyo/` sin fecha.
-            assert enlaces["2027-01-01"]["Hoy"] == "?"
+            destino = urlsplit(enlaces["2027-01-01"]["Hoy"])
+            assert (destino.path or "/apoyo/", destino.query) == ("/apoyo/", "")
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -405,19 +435,25 @@ def test_ac3_002_navegacion_entre_dias(fases):
 def test_ac3_003_fecha_invalida(fases):
     """[AC3-003] Fecha inválida en la dirección."""
     with fases.setup():
-        # Cuenta de apoyo con sesión iniciada.
+        # Cuenta de apoyo con sesión iniciada; su cliente HTTP entrega un error interno como respuesta `500`.
         area, apoyo, client, _ = _escenario()
+        client.raise_request_exception = False
 
     try:
         with fases.ejecucion():
-            # Realizar `GET` a `/apoyo/` con `fecha=2027-13-45`, `fecha=abc` y `fecha=` vacía.
-            respuestas = [client.get(url("panel_apoyo", fecha=f)) for f in ("2027-13-45", "abc", "")]
+            # Realizar `GET` a `/apoyo/` con `fecha=2027-13-45`, `fecha=2027-02-30`, `fecha=abc` y `fecha=` vacía.
+            invalidas = {f: client.get(url("panel_apoyo", fecha=f)) for f in ("2027-13-45", "2027-02-30", "abc", "")}
+            # Realizar `GET` a `/apoyo/` con las fechas extremas `fecha=9999-12-31` y `fecha=0001-01-01`.
+            extremas = {f: client.get(url("panel_apoyo", fecha=f)) for f in ("9999-12-31", "0001-01-01")}
 
         with fases.verificacion():
-            for respuesta in respuestas:
-                # Cada una responde `200 OK` con el día actual (`"Hoy,"`).
-                assert respuesta.status_code == 200
-                assert dom(respuesta).primero("div", clase="dia").primero("h2").texto.startswith("Hoy,")
+            for fecha, respuesta in invalidas.items():
+                # Cada fecha mal formada o inexistente responde `200 OK` con el día actual (`"Hoy,"`).
+                assert respuesta.status_code == 200, fecha
+                assert dom(respuesta).primero("div", clase="dia").primero("h2").texto.startswith("Hoy,"), fecha
+            for fecha, respuesta in extremas.items():
+                # Cada fecha extrema responde sin error interno (`200 OK`).
+                assert respuesta.status_code == 200, f"La fecha {fecha} respondió {respuesta.status_code}"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -451,7 +487,7 @@ def test_ac3_004_consulta_de_un_dia_pasado(fases):
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
             # Eliminar el check-out, las reservas, los usuarios y el área de prueba.
-            Checkout.objects.filter(registrado_por=apoyo).delete()
+            _borrar_checkouts(registrado_por=apoyo)
             eliminar(usuarios=[apoyo, rosa], areas=[area])
 
 
@@ -546,6 +582,7 @@ def test_ac4_004_aparicion_al_aprobarse(fases):
         # Cuenta de apoyo con sesión iniciada, validador y solicitante del área `"Decanatura"`.
         area, apoyo, client, (rosa,) = _escenario("rosa@uach.cl")
         validador = crear_usuario("validador@uach.cl", roles=[Rol.VALIDADOR])
+        from solicitudes.services import resolver
         # Solicitud pendiente de Rosa para la primera fecha pedible a las 08:10.
         fecha = fecha_base()
         solicitud = _reserva(rosa, area, fecha, ("08:10",), estado=EstadoV.PENDIENTE)
@@ -634,12 +671,18 @@ def test_ac5_002_reserva_no_confirmada(fases):
 def test_ac5_003_reserva_cancelada_por_bloqueo(fases):
     """[AC5-003] Reserva cancelada por un bloqueo de la sala."""
     with fases.setup():
+        from agenda import services as agenda
+        from agenda.models import Bloqueo, Motivo
+
+        # Reloj del servidor fijado en la primera fecha pedible a las 07:00, antes de su primer bloque.
+        fecha = fecha_base()
+        reloj = _reloj_en(fecha, time(7, 0))
+        ahora = reloj.start()
         # Cuenta de apoyo con sesión iniciada, administrador y solicitante del área `"Decanatura"`.
         area, apoyo, client, (rosa,) = _escenario("rosa@uach.cl")
         admin = crear_usuario("admin@uach.cl", roles=[Rol.ADMINISTRADOR])
-        # Reserva aprobada de Rosa en la primera fecha pedible a las 08:10.
-        fecha = fecha_base()
-        reserva = _reserva(rosa, area, fecha, ("08:10",))
+        # Reserva confirmada de Rosa ese día a las 08:10.
+        reserva = _reserva(rosa, area, fecha, ("08:10",), confirmacion=EstadoC.CONFIRMADA)
 
     bloqueo = None
     try:
@@ -647,15 +690,20 @@ def test_ac5_003_reserva_cancelada_por_bloqueo(fases):
             # Bloquear la sala todo ese día por mantención, con las reservas afectadas confirmadas.
             bloqueo = Bloqueo(desde=fecha, hasta=fecha, motivo=Motivo.MANTENCION, detalle="Cambio de focos")
             agenda.bloquear(bloqueo, admin, agenda.afectadas(bloqueo))
-            reserva.refresh_from_db()
+            # Avanzar el reloj a las 10:00 de ese día, cuando el bloque de las 08:10 ya terminó.
+            ahora.return_value = timezone.make_aware(datetime.combine(fecha, time(10, 0)))
             # Realizar `GET` a `/apoyo/?fecha=<primera fecha pedible>`.
             filas, raiz = _tabla(client, fecha)
 
         with fases.verificacion():
             # La reserva queda cancelada.
+            reserva.refresh_from_db()
             assert reserva.estado_confirmacion == EstadoC.CANCELADA
-            # Su bloque ya no se espera: o no aparece, o aparece marcado como cancelado y sin check-out.
-            assert all("cancelada" in f["_tr"].clases and f["Check-out"] == "—" for f in filas)
+            # Su bloque aparece una sola vez, tachado (clase `cancelada`), con el estado `"Cancelada"` y la nota `"Sala bloqueada"`, sin check-out aunque ya terminó.
+            assert len(filas) == 1, "La reserva cancelada por el bloqueo no aparece en la lista"
+            assert "cancelada" in filas[0]["_tr"].clases
+            assert filas[0]["Estado"] == "Cancelada Sala bloqueada"
+            assert filas[0]["Check-out"] == "—"
             # La vista avisa `"La sala está bloqueada"`.
             assert raiz.primero("div", clase="bloqueos").primero("strong").texto == "La sala está bloqueada"
     finally:
@@ -664,6 +712,8 @@ def test_ac5_003_reserva_cancelada_por_bloqueo(fases):
             cerrar(client)
             # Eliminar el bloqueo, la reserva, los usuarios y el área de prueba.
             eliminar(usuarios=[apoyo, rosa, admin], areas=[area], otros=[bloqueo])
+            # Restaurar el reloj.
+            reloj.stop()
 
 
 def test_ac5_004_bloque_cancelado_y_vuelto_a_aprobar(fases):
@@ -683,7 +733,8 @@ def test_ac5_004_bloque_cancelado_y_vuelto_a_aprobar(fases):
             por_persona = {f["Solicitante"]: f for f in filas}
 
         with fases.verificacion():
-            # La de Rosa aparece `"Cancelada"` y la de Luis `"Aprobada"`, sin confundirse.
+            # Hay exactamente dos filas: la de Rosa aparece `"Cancelada"` y la de Luis `"Aprobada"`, sin confundirse.
+            assert len(filas) == 2
             assert por_persona["Rosa Pérez"]["Estado"] == "Cancelada"
             assert "cancelada" in por_persona["Rosa Pérez"]["_tr"].clases
             assert por_persona["Luis Pérez"]["Estado"] == "Aprobada"
@@ -728,63 +779,78 @@ def test_ac6_001_bloque_con_checkout_completado(fases):
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
             # Eliminar el check-out, la reserva, los usuarios y el área de prueba.
-            Checkout.objects.filter(pk=registro.pk).delete()
+            _borrar_checkouts(pk=registro.pk)
             eliminar(usuarios=[apoyo, rosa], areas=[area])
 
 
 def test_ac6_002_bloque_terminado_sin_checkout(fases):
     """[AC6-002] Bloque terminado sin check-out."""
     with fases.setup():
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer sin check-out.
+        # Reloj del servidor fijado hoy a las 10:00, cuando el bloque de las 08:10 ya terminó.
+        hoy = timezone.localdate()
+        reloj = _reloj_en(hoy, time(10, 0))
+        reloj.start()
+        # Cuenta de apoyo con sesión iniciada y dos reservas confirmadas a las 08:10 sin check-out: una de ayer y otra de hoy.
         area, apoyo, client, (rosa,) = _escenario("rosa@uach.cl")
-        ayer = timezone.localdate() - timedelta(days=1)
-        reserva = _reserva(rosa, area, ayer, ("08:10",), confirmacion=EstadoC.CONFIRMADA)
+        ayer = hoy - timedelta(days=1)
+        reservas = {"ayer": _reserva(rosa, area, ayer, ("08:10",), confirmacion=EstadoC.CONFIRMADA),
+                    "hoy": _reserva(rosa, area, hoy, ("08:10",), confirmacion=EstadoC.CONFIRMADA)}
 
     try:
         with fases.ejecucion():
-            # Realizar `GET` a `/apoyo/?fecha=<ayer>`.
-            filas, _ = _tabla(client, ayer)
-            accion = filas[0]["_checkout"].primero("a")
+            # Realizar `GET` a `/apoyo/?fecha=<ayer>` y a `/apoyo/` (hoy).
+            filas = {"ayer": _tabla(client, ayer)[0], "hoy": _tabla(client)[0]}
 
         with fases.verificacion():
-            # La fila ofrece `"Hacer check-out"` con el enlace a su formulario.
-            assert accion.texto == "Hacer check-out"
-            assert accion.attrs["href"] == url("checkout_apoyo", reserva.solicitudes_bloques.get().ticket)
+            for dia, reserva in reservas.items():
+                # Cada fila ofrece `"Hacer check-out"` con el enlace a su formulario, también la de hoy.
+                accion = filas[dia][0]["_checkout"].primero("a") if filas[dia] else None
+                assert accion is not None and accion.texto == "Hacer check-out", dia
+                assert accion.attrs["href"] == url("checkout_apoyo", reserva.solicitudes_bloques.get().ticket), dia
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
-            # Eliminar la reserva, los usuarios y el área de prueba.
+            # Eliminar las reservas, los usuarios y el área de prueba.
             eliminar(usuarios=[apoyo, rosa], areas=[area])
+            # Restaurar el reloj.
+            reloj.stop()
 
 
 def test_ac6_003_bloque_aun_no_terminado(fases):
     """[AC6-003] Bloque aún no terminado."""
     with fases.setup():
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada en la primera fecha pedible.
+        # Reloj del servidor fijado hoy a las 08:30, con el bloque de las 08:10 en curso.
+        hoy = timezone.localdate()
+        reloj = _reloj_en(hoy, time(8, 30))
+        reloj.start()
+        # Cuenta de apoyo con sesión iniciada y dos reservas confirmadas a las 08:10: una en la primera fecha pedible y otra de hoy.
         area, apoyo, client, (rosa,) = _escenario("rosa@uach.cl")
         fecha = fecha_base()
-        reserva = _reserva(rosa, area, fecha, ("08:10",), confirmacion=EstadoC.CONFIRMADA)
-        codigo = reserva.solicitudes_bloques.get().ticket
+        codigos = {"futura": _reserva(rosa, area, fecha, ("08:10",), confirmacion=EstadoC.CONFIRMADA).solicitudes_bloques.get().ticket,
+                   "hoy": _reserva(rosa, area, hoy, ("08:10",), confirmacion=EstadoC.CONFIRMADA).solicitudes_bloques.get().ticket}
 
     try:
         with fases.ejecucion():
-            # Realizar `GET` a `/apoyo/?fecha=<primera fecha pedible>`.
-            filas, _ = _tabla(client, fecha)
-            # Abrir directamente `/apoyo/checkout/<código>/`.
-            directo = client.get(url("checkout_apoyo", codigo))
+            # Realizar `GET` a `/apoyo/?fecha=<primera fecha pedible>` y a `/apoyo/` (hoy).
+            filas = {"futura": _tabla(client, fecha)[0], "hoy": _tabla(client)[0]}
+            # Abrir directamente `/apoyo/checkout/<código>/` de cada una.
+            directos = {dia: client.get(url("checkout_apoyo", codigo)) for dia, codigo in codigos.items()}
 
         with fases.verificacion():
-            # La fila no ofrece check-out (`"—"`).
-            assert filas[0]["Check-out"] == "—"
-            # La dirección directa responde `404 Not Found`.
-            assert directo.status_code == 404
+            for dia in codigos:
+                # Ninguna fila ofrece check-out (`"—"`), tampoco la de hoy.
+                assert [f["Check-out"] for f in filas[dia]] == ["—"], dia
+                # Las direcciones directas responden `404 Not Found`.
+                assert directos[dia].status_code == 404, dia
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
-            # Eliminar la reserva, los usuarios y el área de prueba.
+            # Eliminar las reservas, los usuarios y el área de prueba.
             eliminar(usuarios=[apoyo, rosa], areas=[area])
+            # Restaurar el reloj.
+            reloj.stop()
 
 
 def test_ac6_004_estado_compartido_entre_el_personal(fases):
@@ -796,12 +862,11 @@ def test_ac6_004_estado_compartido_entre_el_personal(fases):
         cliente_otra = cliente(otra)
         ayer = timezone.localdate() - timedelta(days=1)
         reserva = _reserva(rosa, area, ayer, ("08:10",), confirmacion=EstadoC.CONFIRMADA)
+        # La primera cuenta ya registró el check-out del bloque.
+        registro = _checkout(reserva, apoyo)
 
-    registro = None
     try:
         with fases.ejecucion():
-            # La primera cuenta registra el check-out del bloque.
-            registro = _checkout(reserva, apoyo)
             # La segunda realiza `GET` a `/apoyo/?fecha=<ayer>`.
             filas, _ = _tabla(cliente_otra, ayer)
 
@@ -813,8 +878,7 @@ def test_ac6_004_estado_compartido_entre_el_personal(fases):
             # Cerrar sesión y limpiar cookies de ambos clientes HTTP.
             cerrar(client, cliente_otra)
             # Eliminar el check-out, la reserva, los usuarios y el área de prueba.
-            if registro:
-                Checkout.objects.filter(pk=registro.pk).delete()
+            _borrar_checkouts(pk=registro.pk)
             eliminar(usuarios=[apoyo, otra, rosa], areas=[area])
 
 
@@ -831,9 +895,9 @@ def test_ac7_001_todo_el_personal_ve_todos_los_bloques(fases):
         cliente_otra = cliente(otra)
         # Tres reservas de hoy.
         hoy = timezone.localdate()
-        _reserva(rosa, area, hoy, ("08:10",))
-        _reserva(luis, area, hoy, ("09:40",))
-        _reserva(rosa, area, hoy, ("14:10",))
+        _reserva(rosa, area, hoy, ("08:10",), confirmacion=EstadoC.CONFIRMADA)
+        _reserva(luis, area, hoy, ("09:40",), confirmacion=EstadoC.CONFIRMADA)
+        _reserva(rosa, area, hoy, ("14:10",), confirmacion=EstadoC.CONFIRMADA)
 
     try:
         with fases.ejecucion():

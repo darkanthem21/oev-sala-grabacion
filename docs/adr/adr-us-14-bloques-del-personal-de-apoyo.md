@@ -6,12 +6,14 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-14
 | --- | --- |
 | Documento de casos | `docs/tests/us-14-bloques-del-personal-de-apoyo.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | Ninguna |
+| Decisiones generales que también la afectan | ADR-G-20 (pendientes para el administrador) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
 | ADR-14-01 | Asignación de los bloques al personal de apoyo | Conflicto | Aceptado |
 | ADR-14-02 | Días que se pueden consultar y estados que se muestran | Interpretación | Aceptado |
+| ADR-14-03 | Fechas extremas y formatos compactos en la consulta de días | Criterio abierto | Propuesto |
+| ADR-14-04 | Reserva no confirmada durante su propio día | Interpretación | Propuesto |
 
 ---
 
@@ -44,7 +46,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-14
 | Estado | Aceptado |
 | Tipo | Interpretación |
 | Criterios | US-14 AC3 ("al menos los próximos"), AC4, AC5 ("desaparecer de la lista o marcarse como cancelado") |
-| Casos afectados | US-14 AC3-001 a AC3-004, AC4-001, AC5-001 |
+| Casos afectados | US-14 AC3-001 a AC3-004, AC4-001, AC5-001, AC5-003 (cancelada por un bloqueo) |
 
 **Contexto.** Tres interpretaciones de los casos:
 
@@ -59,3 +61,49 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-14
 **Propuesta de QA.** Confirmar las tres; si se quiere un límite, que sea el mismo período pedible de las solicitudes.
 
 **Decisión.** Propuesta de QA - Aceptada.
+
+---
+
+## ADR-14-03. Fechas extremas y formatos compactos en la consulta de días
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Criterio abierto |
+| Criterios | US-14 AC3 ("Se pueden consultar días futuros y pasados sin límite") |
+| Casos afectados | US-14 AC3-003 (hoy falla) |
+
+**Contexto.** ADR-14-02 dejó la consulta de días sin límite. Con `fecha=9999-12-31` y `fecha=0001-01-01` la vista responde `500`, porque el enlace al día siguiente o al anterior se sale del calendario (Observación QA de AC3-003, Media). Además, la vista acepta formatos ISO compactos como fechas válidas: `20270104` y `2027-W01-1` se muestran como el 4 de enero de 2027. Hoy AC3-003 solo exige que no haya error interno. Viene de la auditoría de US-14 en `d9c19fc`.
+
+**Opciones para las fechas extremas.**
+
+1. **Mostrar ese día**, sin el enlace que se sale del calendario.
+2. **Tratarlas como una fecha inválida**: mostrar el día actual, como con `fecha=abc`.
+
+**Opciones para los formatos compactos.** (a) Aceptarlos; (b) aceptar solo `AAAA-MM-DD` y tratar lo demás como una fecha inválida.
+
+**Propuesta de QA.** Opción 1, que es coherente con "sin límite", y formato (b), porque la interfaz solo genera `AAAA-MM-DD`. AC3-003 agrega el oráculo de lo que se muestra en cada caso.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-14-04. Reserva no confirmada durante su propio día
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Interpretación |
+| Criterios | US-14 AC5 (marca de las reservas que no se usan); el plazo de confirmación es de US-03 |
+| Casos afectados | US-14 AC5-002 |
+
+**Contexto.** La vista marca como «No confirmada» (tachada y sin check-out) una reserva aprobada que nadie confirmó desde las 00:00 de su propio día (`fecha <= hoy`), antes de que empiece o termine el bloque. AC5-002 prueba solo una reserva de ayer. Viene de la auditoría de US-14 en `d9c19fc`.
+
+**Opciones.**
+
+1. **Desde las 00:00, como hoy.** El plazo de confirmación (US-03, ADR-G-09) ya venció antes del día de la reserva. AC5-002 agrega la variante del día en curso con el reloj fijado.
+2. **Solo cuando termina el bloque.** Durante el día se muestra como aprobada y se ofrece el check-out. Lo de hoy pasa a ser un defecto de la vista.
+
+**Propuesta de QA.** Opción 1: ADR-G-05 ya cuenta la reserva no confirmada a tiempo como inasistencia, y el personal de apoyo debe saber desde temprano que no hay que esperarla.
+
+**Decisión.** Pendiente.
