@@ -21,7 +21,7 @@ Cómo cerrar un ADR:
 
 1. Escribir la opción elegida en **Decisión**, con la fecha y quién decidió, y pasar el estado a **Aceptado**.
 2. Ajustar el criterio en el backlog y en el `.md` de la historia; ajustar los casos con el mismo texto en el `.md` y en el `.py` (protocolo QA, 5.2).
-3. Volver a medir los casos tocados (`--test <nombre> --reemplazar`) y pasar el estado a **Aplicado**.
+3. Pasar el estado a **Aplicado** cuando el criterio, los casos y el código estén ajustados. Los casos tocados se miden en el ciclo QA siguiente (protocolo QA, 9.4).
 
 > **Nota para quien mantenga estos archivos.** La herramienta QA recorre todos los `.md` del proyecto. Estos archivos no usan los encabezados de historia, criterios o casos de prueba, ni encabezados de caso con corchetes, ni la negrita de la firma de implementación, para que no los tome como documentos de historia. Los casos se nombran como `US-01 AC4-007`.
 
@@ -41,6 +41,11 @@ Cómo cerrar un ADR:
 | ADR-G-13 | Pruebas de comportamiento en el navegador | US-01, US-07, US-15 | Alcance de las pruebas |
 | ADR-G-14 | Textos de funcionalidades no implementadas | US-01, US-02 | Alcance de las pruebas |
 | ADR-G-16 | Duración y configuración del bloqueo temporal | US-01, US-04 | Valor sin criterio |
+| ADR-G-17 | Intentos de ingreso de una cuenta desactivada | US-01, US-08 | Interpretación |
+| ADR-G-18 | Cambios de la jornada frente a solicitudes ya enviadas | US-04, US-17 | Conflicto |
+| ADR-G-19 | Qué vista es el registro de las resoluciones | US-07, US-11 | Interpretación |
+| ADR-G-20 | Dónde ve el administrador los bloques sin check-out | US-15, US-14 | Criterio abierto |
+| ADR-G-21 | Cómo muestra el historial del solicitante una inasistencia | US-15, US-09 | Criterio abierto |
 
 ADR-G-02 y ADR-G-15 afectaban solo a US-15 y pasaron a `adr-us-15-checkout-de-constancia.md` como ADR-15-03 y ADR-15-04. Sus números no se reutilizan.
 
@@ -53,7 +58,7 @@ ADR-G-02 y ADR-G-15 afectaban solo a US-15 y pasaron a `adr-us-15-checkout-de-co
 | Estado | Aceptado |
 | Tipo | Conflicto |
 | Criterios | US-01 AC4, US-08 AC4 |
-| Casos afectados | US-01 AC4-007, US-08 AC4-002 (marcado `decision_pendiente`) |
+| Casos afectados | US-01 AC4-007, US-08 AC4-002 |
 
 **Contexto.** US-01 AC4 pide un mensaje de error genérico para cualquier fallo de ingreso, para no revelar qué correos tienen cuenta. US-08 AC4 pide que quien está desactivado "ve un mensaje de cuenta desactivada". Hoy la puerta responde el mensaje genérico y US-01 AC4-007 lo exige.
 
@@ -98,7 +103,7 @@ ADR-G-02 y ADR-G-15 afectaban solo a US-15 y pasaron a `adr-us-15-checkout-de-co
 | Estado | Aceptado |
 | Tipo | Conflicto |
 | Criterios | US-04 AC6 y AC7; repercute en US-02 (asistente) y US-07 (panel del validador) |
-| Casos afectados | US-04 AC6-001 y AC7-003 (`decision_pendiente`), US-04 AC7-001 (pendiente de implementación) |
+| Casos afectados | US-04 AC6-001 (`decision_pendiente`), US-04 AC7-003 (hoy falla), US-04 AC7-001 (pendiente de implementación) |
 
 **Contexto.** El panel de Reglas dice que una solicitud que supera el tope mensual o el máximo de bloques "llega marcada al validador". US-04 AC7-003 pide rechazarla en el servidor. Hoy el asistente acepta más bloques que el máximo y la marca no existe.
 
@@ -121,9 +126,9 @@ ADR-G-02 y ADR-G-15 afectaban solo a US-15 y pasaron a `adr-us-15-checkout-de-co
 | Estado | Aceptado |
 | Tipo | Conflicto |
 | Criterios | US-15 AC6; repercute en US-03 (no confirmar a tiempo) y en las sanciones (US-10/US-12, sin documento de casos) |
-| Casos afectados | US-15 AC6-001 a AC6-004 (hoy fallan) |
+| Casos afectados | US-15 AC6-001, AC6-003 y AC6-004 (hoy fallan), AC6-002 (asistencia sin inasistencia, pasa) |
 
-**Contexto.** US-15 AC6 dice que la ausencia marcada en el check-out queda como inasistencia. Hoy el sistema solo cuenta como inasistencia la reserva no confirmada a tiempo y la cancelada en su semana (`Solicitud.objects.inasistencias()`), así que la ausencia del check-out no suma y no llega a las sanciones. Ningún criterio dice si se cuenta por reserva o por bloque.
+**Contexto.** US-15 AC6 dice que la ausencia marcada en el check-out queda como inasistencia. Hoy el sistema solo cuenta como inasistencia la reserva no confirmada a tiempo y la cancelada en su semana (`Solicitud.objects.inasistencias()`), así que la ausencia del check-out no suma y no llega a las sanciones. Ningún criterio dice si se cuenta por reserva o por bloque. Al aplicar la decisión hay que ajustar también `docs/uso.md` (sección del check-out): dice "Registrar inasistencia no aplica sanciones automáticas en este flujo", y se puede leer como que la ausencia no cuenta para las sanciones. Tiene que decir que sí cuenta como inasistencia, aunque la sanción no sea automática.
 
 **Opciones.**
 
@@ -171,7 +176,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 | Estado | Aceptado |
 | Tipo | Criterio abierto |
 | Criterios | US-04 AC7; repercute en US-02 (al solicitar) y US-05 (si "oficina" es el área académica) |
-| Casos afectados | US-04 AC7-001 y AC7-002 (pendientes de implementación), AC7-003 (`decision_pendiente`) |
+| Casos afectados | US-04 AC7-001 y AC7-002 (pendientes de implementación), AC7-003 (hoy falla) |
 
 **Contexto.** US-04 AC7 dice solo "limite de bloques por oficina y persona". Los casos interpretaron "oficina" como área académica y escribieron tres límites: por persona al mes (AC7-001), por área (AC7-002) y por solicitud (AC7-003). El criterio no da el período ni qué pasa al superarlo (ADR-G-04).
 
@@ -194,7 +199,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 | Estado | Aceptado |
 | Tipo | Criterio abierto |
 | Criterios | US-02 AC10, US-04 AC5 |
-| Casos afectados | US-02 AC10-006 (hoy falla), US-02 AC10-007 (pendiente de implementación), US-04 AC5-001 a AC5-003 |
+| Casos afectados | US-02 AC10-007 (pendiente de implementación), US-04 AC5-001 a AC5-004. US-02 AC10-006, que nombran el contexto y las opciones, se retiró en `5027214`; hoy los términos vacíos los prueba US-04 AC5-004 |
 
 **Contexto.** US-02 AC10 dice que la solicitud solo se ingresa si se aceptaron los términos. Si el administrador deja vacío el texto (US-04 AC5), hoy el asistente ofrece la casilla y registra la solicitud. US-02 AC10-006 pide "un comportamiento definido" y, mientras no se decida, espera que no se ofrezca la casilla ni se registre la solicitud; por eso falla. Tampoco está decidido si se guarda constancia de la aceptación y de la versión aceptada.
 
@@ -285,16 +290,16 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 | Estado | Aceptado |
 | Tipo | Alcance de las pruebas |
 | Criterios | US-02 AC5, US-03 AC4, US-07 AC3, US-08 AC2 y AC6 |
-| Casos afectados | US-03 AC4-005, US-07 AC3-003, US-08 AC2-004, US-08 AC6-004; falta un caso en US-02 AC5 |
+| Casos afectados | US-02 AC5-007 (con hilos), US-03 AC4-005, US-07 AC3-003, US-08 AC2-004, US-08 AC6-004, US-15 AC4-002 |
 
-**Contexto.** Los casos de "dos acciones a la vez" las reproducen en secuencia: el segundo actor usa la pantalla de antes. El código bloquea filas en la base (`SELECT … FOR UPDATE`), pero las pruebas no fuerzan el choque real. Además, el doble envío simultáneo del paso 3 de US-02 no está cubierto: US-02 AC5-005 solo prueba el reenvío en secuencia y podría registrar dos solicitudes iguales.
+**Contexto.** Los casos de "dos acciones a la vez" las reproducen en secuencia: el segundo actor usa la pantalla de antes. El código bloquea filas en la base (`SELECT … FOR UPDATE`), pero las pruebas no fuerzan el choque real. El doble envío simultáneo del paso 3 de US-02 lo cubre AC5-007 con hilos. De `8d11c4c` a `50acfac` fallaba de forma intermitente: dos envíos simultáneos registraban dos solicitudes. Desde `63c714a` (PR #60, auditoría de US-10) pasa siempre, porque `guardar_solicitud_completa` bloquea la cuenta (`Usuario.objects.select_for_update()`) para que una sanción y un envío no se crucen, y ese bloqueo también serializa dos envíos de la misma cuenta. La protección depende de esa línea: si se quita, la carrera vuelve y solo AC5-007 la detecta (en PostgreSQL; en SQLite se salta). Conviene un comentario en el código que diga que el bloqueo también protege US-02 AC5. Con concurrencia real en US-08 AC6-004, cada transacción bloquea a un administrador y espera al otro: PostgreSQL podría cortarlo como *deadlock*, con un error 500 en vez del mensaje; probarlo requiere la opción 2.
 
 **Opciones.**
 
 1. **Aceptar la simulación en secuencia** y dejarlo escrito en las notas de cada caso (ya lo está).
 2. **Agregar pruebas con hilos** (`TransactionTestCase`) para los casos de concurrencia y un caso nuevo en US-02 AC5. Son más lentas y no se miden con la herramienta igual que las demás (no usan la transacción de cada test).
 
-**Propuesta de QA.** Opción 1 para los casos actuales y un caso nuevo con hilos solo para el doble envío de US-02, que es el único sin protección en el código.
+**Propuesta de QA.** Opción 1 para los casos actuales y un caso con hilos solo para el doble envío de US-02 (AC5-007), cuya protección depende de un bloqueo escrito para otra historia.
 
 **Decisión.** Propuesta de QA - Aceptada.
 
@@ -307,7 +312,7 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 | Estado | Aceptado |
 | Tipo | Alcance de las pruebas |
 | Criterios | US-01 AC2, US-07 AC1 y AC2, US-15 AC8 |
-| Casos afectados | US-01 AC2-002; US-07 AC1-001, AC2-001, AC2-004; US-15 AC8-001 a AC8-004 |
+| Casos afectados | US-01 AC2-002; US-07 AC1-001, AC2-001 a AC2-005; US-14 AC5-001 (comprueba la clase `cancelada`, no el tachado); US-15 AC8-001 a AC8-004 |
 
 **Contexto.** Parte del comportamiento lo dibuja el navegador (Alpine): el agrupamiento y el orden del panel del validador, el control de mostrar contraseña y, cuando exista, el respaldo del check-out sin conexión. pytest verifica los datos que entrega el servidor, no lo que ve el usuario.
 
@@ -363,3 +368,115 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 **Propuesta de QA.** Opción 1.
 
 **Decisión.** Propuesta de QA - Aceptada.
+
+---
+
+## ADR-G-17. Intentos de ingreso de una cuenta desactivada
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Interpretación |
+| Criterios | US-01 AC5 (bloqueo tras 5 intentos fallidos), US-08 AC4 (cuenta desactivada) |
+| Casos afectados | US-01 AC4-007; US-08 AC4-006 (hoy falla) |
+
+**Contexto.** Hoy cada intento de ingreso de una cuenta desactivada cuenta como fallido, aunque la contraseña sea correcta: suma `intentos_fallidos` y, al quinto, fija `bloqueado_hasta`. Ningún criterio dice si debe ser así. La consecuencia está en US-08: reactivar la cuenta no limpia ese bloqueo, y el aviso del panel ("Puede volver a entrar con su contraseña.") es falso hasta que el bloqueo vence (Observación QA de US-08 AC4-006, Baja). US-01 AC4-007 no comprueba hoy qué pasa con el contador de una cuenta desactivada. Viene de la auditoría de US-01 y US-08 en `d9c19fc`.
+
+**Opciones.**
+
+1. **No acumula.** La puerta no cuenta los intentos de una cuenta desactivada. US-01 AC4-007 agrega esa aserción. La puerta hace distinto trabajo según el estado de la cuenta, que es la misma clase de diferencia de ADR-01-06.
+2. **Acumula, y reactivar la limpia.** Al reactivar se ponen en 0 `intentos_fallidos` y `bloqueado_hasta`. US-01 AC4-007 afirma que acumula.
+
+Con cualquiera de las dos se agrega a US-08 AC4 el caso de D-2: la cuenta recibe 5 intentos con su clave mientras está desactivada y, después de reactivarla, entra con su clave.
+
+**Propuesta de QA.** Opción 2: la puerta trata igual a todas las cuentas, como pide ADR-G-01, y el aviso de US-08 queda cierto.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-18. Cambios de la jornada frente a solicitudes ya enviadas
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Conflicto |
+| Criterios | US-04 AC3 ("no deben invalidar las ya enviadas"), US-17 AC4 (pedidos que quedan sin sala) |
+| Casos afectados | US-04 AC3-002 |
+
+**Contexto.** US-04 AC3 dice que los cambios del panel "deben aplicarse a las solicitudes nuevas y no deben invalidar las ya enviadas". Al quitar o cambiar un bloque con pedidos encima, el sistema hace lo mismo que un bloqueo de US-17 AC4: primero muestra la lista de afectadas sin guardar nada y, al confirmar, rechaza las pendientes, cancela las aprobadas y avisa por correo (`agenda/views.py`, `editar_bloque`). Lo hace a propósito. El caso de uso CU-08 (curso 3a) solo dice que las solicitudes conservan su horario. Hoy US-04 AC3-002 certifica el rechazo de la pendiente: el test pasa, pero contra la letra de US-04 AC3. US-17 no tiene documento de casos. Viene de la auditoría de US-04 en `d9c19fc`.
+
+**Opciones.**
+
+1. **Manda US-04 AC3.** Las solicitudes ya enviadas conservan su horario y siguen su curso; el bloque queda vivo para esas fechas. Cambia el código de `agenda` y US-04 AC3-002 exige que la pendiente siga en revisión.
+2. **Manda US-17 AC4.** Se reescribe US-04 AC3: los cambios se aplican a las solicitudes nuevas y, si dejan sin sala a solicitudes enviadas, el administrador las ve antes de confirmar; al confirmar, las pendientes se rechazan y las aprobadas se cancelan, con aviso. US-04 AC3-002 queda como está y se reescribe CU-08 (curso 3a).
+
+**Propuesta de QA.** Opción 2: es lo implementado, el administrador ve a quién afecta antes de confirmar y los solicitantes reciben aviso. Con la opción 1 quedarían reservas en un horario que la sala ya no ofrece.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-19. Qué vista es el registro de las resoluciones
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Interpretación |
+| Criterios | US-07 AC5 ("Cada resolución debe quedar registrada con el validador, la hora y el motivo."); el historial de validación es de US-11 |
+| Casos afectados | US-07 AC5-006 |
+
+**Contexto.** US-07 AC5-006 lee la resolución en el historial de validación (`/validacion/historial/`), que es la vista de US-11. El panel de US-07 también muestra las resueltas, pero solo las del día. Si "el registro" de AC5 es el panel, el caso prueba otra historia y un cambio del historial bajaría la salud de US-07. US-11 no tiene documento de casos. Viene de la auditoría de US-07 en `d9c19fc`.
+
+**Opciones.**
+
+1. **El registro es el historial de US-11.** Se escribe en US-07 AC5. AC5-006 queda como está, y la prueba de la vista misma (filtros, orden, permisos) queda para US-11.
+2. **El registro es el panel de US-07.** AC5-006 afirma las resueltas del panel y deja el historial a US-11.
+
+**Propuesta de QA.** Opción 1: el panel solo muestra lo resuelto en el día, y el historial es el único lugar donde la resolución queda a la vista después.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-20. Dónde ve el administrador los bloques sin check-out
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Criterio abierto |
+| Criterios | US-15 AC7 ("para el personal técnico y el administrador"); US-14 AC1 y AC7 (el panel de bloques es del personal de apoyo) |
+| Casos afectados | US-15 AC7-002 (hoy falla), AC7-003 |
+
+**Contexto.** US-15 AC7 pide que un bloque sin check-out quede señalado como pendiente también para el administrador. El panel de bloques `/apoyo/` exige el rol de apoyo y lleva al administrador a `/apoyo/entrar/`; el historial de check-out solo lista los registrados, y ninguna otra vista del administrador muestra los pendientes (Nota de US-15 AC7-002, que queda como `posible_falso_positivo` hasta esta decisión). Hoy AC7-002 acepta cualquier "Pendiente" de dos páginas, y AC7-003 verifica la parte del administrador por la presencia del bloque en el historial. Viene de la auditoría de US-15 en `d9c19fc`.
+
+**Opciones.**
+
+1. **El administrador entra al panel de bloques de US-14.** Se escribe en US-14 (ADR-14-01 habla solo del personal de apoyo) y se prueba ahí su acceso. US-15 AC7-002 y AC7-003 se reescriben sobre la fila del bloque y su marca literal.
+2. **Una vista del administrador muestra los pendientes**, por ejemplo el historial de check-out con los bloques terminados sin registro. US-14 no cambia; hay que definir la vista y la marca.
+
+**Propuesta de QA.** Opción 1: reutiliza una vista que ya muestra la marca "Pendiente" y que US-14 ya prueba. US-15 AC7-002 queda como `posible_falso_positivo`: si la decisión confirma una de las vistas que revisa el caso, es un defecto real (Alta) y pasa a la Observación QA; si elige otra, cambia su oráculo.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-21. Cómo muestra el historial del solicitante una inasistencia
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Criterio abierto |
+| Criterios | US-15 AC6 ("la reserva debe quedar registrada como inasistencia en el historial del solicitante"); el historial es Mis solicitudes (US-09) |
+| Casos afectados | US-15 AC6-001 (hoy falla) |
+
+**Contexto.** El historial del solicitante (`?vista=anteriores` de Mis solicitudes, US-09) dice "Confirmada" para una reserva a la que no asistió. US-15 AC6-001 verifica la inasistencia en la API del modelo (`Solicitud.objects.inasistencias()`), y hoy falla porque la ausencia del check-out no cuenta (ADR-G-05). Falta el oráculo visible que nombra el criterio, y para escribirlo hace falta el texto. US-09 no tiene documento de casos. Viene de la auditoría de US-15 en `d9c19fc`.
+
+**Opciones.**
+
+1. **Una sola etiqueta**, por ejemplo "Inasistencia", para las tres causas de ADR-G-05.
+2. **Una etiqueta por causa**: la ausencia en el check-out, la reserva no confirmada a tiempo y la cancelada en su semana. El solicitante sabe además por qué cuenta.
+
+**Propuesta de QA.** Opción 2, con el texto que escriba quien corrija AC6-001 y revise QA, como en ADR-G-14. US-15 AC6-001 suma el oráculo de la ausencia y las otras dos causas quedan para US-09 cuando tenga casos.
+
+**Decisión.** Pendiente.
