@@ -2,7 +2,9 @@
 
 import io
 import os
-from datetime import time, timedelta
+import struct
+import zlib
+from datetime import datetime, time, timedelta
 from unittest import mock
 
 import pytest
@@ -13,9 +15,10 @@ from PIL import Image
 from agenda.models import Bloque
 from personas.models import Rol
 from solicitudes.models import Solicitud, SolicitudBloque
-from uso import services as uso
-from uso.checkout.models import Checkout, FormularioCheckout
-from utiles_pruebas import avisos, cerrar, cliente, crear_area, crear_usuario, dom, eliminar, fecha_base, url
+from uso.checkout.models import Checkout, FormularioCheckout, FotoIntegridad
+from utiles_pruebas import (
+    avisos, cerrar, cliente, crear_area, crear_usuario, dom, eliminar, fecha_base, filas_de_tabla, jornada_semanal, url,
+)
 
 pytestmark = [pytest.mark.django_db, pytest.mark.us15]
 
@@ -23,31 +26,66 @@ EstadoV, EstadoC = Solicitud.EstadoValidacion, Solicitud.EstadoConfirmacion
 REGISTRADO = "Check-out registrado con sus respuestas y evidencias."
 REVISAR = "Revisa los campos indicados. Si adjuntaste fotos, vuelve a seleccionarlas antes de enviar."
 OBSERVACION = "La sala quedó ordenada, limpia y con los equipos apagados."
+OBLIGATORIO = "Este campo es obligatorio."
+MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+         "noviembre", "diciembre")
 
 
-def _imagen(nombre="foto.png", formato="PNG", lado=16, ruido=False):
+def _reloj_en(fecha, hora):
+    """Fija la hora del servidor, en la hora de Santiago, en `fecha` a `hora`."""
+    return mock.patch("django.utils.timezone.now", return_value=timezone.make_aware(datetime.combine(fecha, hora)))
+
+
+def _dia_habil_anterior():
+    """El último día hábil antes de hoy: una reserva de sábado o domingo no existe en el sistema."""
+    fecha = timezone.localdate() - timedelta(days=1)
+    while fecha.weekday() >= 5:
+        fecha -= timedelta(days=1)
+    return fecha
+
+
+def _imagen(nombre="foto.png", formato="PNG"):
     """Un archivo de imagen en memoria, listo para enviarse en un formulario."""
-    if ruido:
-        imagen = Image.frombytes("RGB", (lado, lado), os.urandom(lado * lado * 3))
-    else:
-        imagen = Image.new("RGB", (lado, lado), (200, 120, 40))
+    imagen = Image.new("RGB", (16, 16), (200, 120, 40))
     datos = io.BytesIO()
     imagen.save(datos, format=formato)
     return SimpleUploadedFile(nombre, datos.getvalue(), content_type=f"image/{formato.lower()}")
 
 
+def _imagen_de(tamano, nombre="final.png"):
+    """Una imagen PNG válida de exactamente `tamano` bytes, rellenada con un bloque de texto."""
+    datos = io.BytesIO()
+    Image.new("RGB", (16, 16), (200, 120, 40)).save(datos, format="PNG")
+    png = datos.getvalue()
+    fin = png.rfind(b"IEND") - 4
+    relleno = b"Comment\x00" + b"x" * (tamano - len(png) - 12 - 8)
+    bloque = struct.pack(">I", len(relleno)) + b"tEXt" + relleno + struct.pack(">I", zlib.crc32(b"tEXt" + relleno))
+    return SimpleUploadedFile(nombre, png[:fin] + bloque + png[fin:], content_type="image/png")
+
+
+def _errores(nodo):
+    """Los textos de los errores de formulario dentro de `nodo`."""
+    return [li.texto for lista in nodo.buscar("ul", clase="errorlist") for li in lista.buscar("li")]
+
+
+def _errores_de(raiz, campo):
+    """Los errores que la página muestra junto al campo `campo`, en el elemento que lo contiene."""
+    nodo = next((n for n in raiz.buscar() if n.attrs.get("name") == campo and n.tag in ("input", "textarea")), None)
+    return _errores(nodo.padre) if nodo is not None else None
+
+
 def _reserva(solicitante, area, fecha=None, horas=("08:10",), estado=EstadoV.ACEPTADA,
              confirmacion=EstadoC.CONFIRMADA):
-    """Una reserva (por defecto confirmada y de ayer, así que su bloque ya terminó).
+    """Una reserva (por defecto confirmada y del día hábil anterior, así que su bloque ya terminó).
 
     Los bloques se agregan con `bulk_create`, sin las reglas del modelo, para
     poder fijar reservas en fechas pasadas."""
-    fecha = fecha or timezone.localdate() - timedelta(days=1)
+    fecha = fecha or _dia_habil_anterior()
     dia = fecha.weekday() if fecha.weekday() < 5 else 0
     solicitud = Solicitud.objects.create(solicitante=solicitante, area=area, fecha=fecha, motivo="Grabación")
     SolicitudBloque.objects.bulk_create([
         SolicitudBloque(solicitud=solicitud, bloque=Bloque.objects.get(
-            activo=True, fecha__isnull=True, dia=dia, inicio=time(*map(int, h.split(":")))))
+            activo=True, dia=dia, inicio=time(*map(int, h.split(":"))), **jornada_semanal(Bloque)))
         for h in horas])
     Solicitud.objects.filter(pk=solicitud.pk).update(estado_validacion=estado, estado_confirmacion=confirmacion)
     solicitud.refresh_from_db()
@@ -93,14 +131,19 @@ def _limpiar(usuarios, areas):
 def test_ac1_001_checklist_al_terminar_el_bloque(fases):
     """[AC1-001] Checklist disponible al terminar el bloque (Happy Path)."""
     with fases.setup():
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer de `"Rosa Pérez"`.
+        # Reloj del servidor fijado el día hábil anterior a las 09:40, el término exacto del bloque de las 08:10.
+        anterior = _dia_habil_anterior()
+        reloj = _reloj_en(anterior, time(9, 40))
+        reloj.start()
+        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ese día a las 08:10 de `"Rosa Pérez"`.
         area, rosa, apoyo, client = _escenario()
-        reserva = _reserva(rosa, area)
+        reserva = _reserva(rosa, area, fecha=anterior)
+        codigo = _codigo(reserva)
 
     try:
         with fases.ejecucion():
             # Realizar `GET` a `/apoyo/checkout/<código>/`.
-            respuesta = client.get(url("checkout_apoyo", _codigo(reserva)))
+            respuesta = client.get(url("checkout_apoyo", codigo))
             raiz = dom(respuesta)
 
         with fases.verificacion():
@@ -117,12 +160,14 @@ def test_ac1_001_checklist_al_terminar_el_bloque(fases):
             cerrar(client)
             # Eliminar la reserva, los usuarios y el área de prueba.
             _limpiar([apoyo, rosa], [area])
+            # Restaurar el reloj.
+            reloj.stop()
 
 
 def test_ac1_002_items_exigidos_en_el_checklist(fases):
     """[AC1-002] Ítems exigidos en el checklist."""
     with fases.setup():
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+        # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
         area, rosa, apoyo, client = _escenario()
         reserva = _reserva(rosa, area)
         codigo = _codigo(reserva)
@@ -161,16 +206,21 @@ def test_ac1_003_bloque_aun_no_terminado(fases, settings, tmp_path):
     with fases.setup():
         # Archivos subidos en una carpeta temporal.
         settings.MEDIA_ROOT = str(tmp_path)
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada en la primera fecha pedible.
+        # Reloj del servidor fijado el día hábil anterior a las 09:39:59, un segundo antes del término del bloque de las 08:10.
+        anterior = _dia_habil_anterior()
+        reloj = _reloj_en(anterior, time(9, 39, 59))
+        reloj.start()
+        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ese día a las 08:10.
         area, rosa, apoyo, client = _escenario()
-        reserva = _reserva(rosa, area, fecha=fecha_base())
+        reserva = _reserva(rosa, area, fecha=anterior)
         codigo = _codigo(reserva)
+        datos = _envio()
 
     try:
         with fases.ejecucion():
             # Abrir y enviar el check-out del bloque antes de su término.
             abrir = client.get(url("checkout_apoyo", codigo))
-            enviar = client.post(url("checkout_apoyo", codigo), _envio())
+            enviar = client.post(url("checkout_apoyo", codigo), datos)
 
         with fases.verificacion():
             # Ambas peticiones responden `404 Not Found`.
@@ -183,6 +233,8 @@ def test_ac1_003_bloque_aun_no_terminado(fases, settings, tmp_path):
             cerrar(client)
             # Eliminar la reserva, los usuarios, el área de prueba y los archivos temporales.
             _limpiar([apoyo, rosa], [area])
+            # Restaurar el reloj.
+            reloj.stop()
 
 
 def test_ac1_004_bloque_que_no_corresponde_revisar(fases):
@@ -190,7 +242,7 @@ def test_ac1_004_bloque_que_no_corresponde_revisar(fases):
     with fases.setup():
         # Cuenta de apoyo con sesión iniciada.
         area, rosa, apoyo, client = _escenario()
-        # Reservas de ayer: cancelada (08:10), no confirmada (09:40) y solicitud pendiente (11:10).
+        # Reservas del día hábil anterior: cancelada (08:10), no confirmada (09:40) y solicitud pendiente (11:10).
         cancelada = _reserva(rosa, area, horas=("08:10",), confirmacion=EstadoC.CANCELADA)
         no_confirmada = _reserva(rosa, area, horas=("09:40",), confirmacion=EstadoC.PENDIENTE)
         pendiente = _reserva(rosa, area, horas=("11:10",), estado=EstadoV.PENDIENTE,
@@ -218,17 +270,19 @@ def test_ac1_005_checkout_restringido_al_personal_de_apoyo(fases, settings, tmp_
     with fases.setup():
         # Archivos subidos en una carpeta temporal.
         settings.MEDIA_ROOT = str(tmp_path)
-        # Una reserva confirmada de ayer y clientes sin sesión, de solicitante y de validador.
+        # Una reserva confirmada del día hábil anterior y clientes sin sesión, de solicitante y de validador.
         area, rosa, apoyo, client = _escenario()
         reserva = _reserva(rosa, area)
         validador = crear_usuario("validador@uach.cl", roles=[Rol.VALIDADOR])
         clientes = [cliente(), cliente(rosa), cliente(validador)]
+        codigo = _codigo(reserva)
+        envios = [_envio() for _ in clientes]
 
     try:
         with fases.ejecucion():
             # Abrir y enviar el check-out con cada cliente.
-            respuestas = [c.get(url("checkout_apoyo", _codigo(reserva))) for c in clientes]
-            respuestas += [c.post(url("checkout_apoyo", _codigo(reserva)), _envio()) for c in clientes]
+            respuestas = [c.get(url("checkout_apoyo", codigo)) for c in clientes]
+            respuestas += [c.post(url("checkout_apoyo", codigo), datos) for c, datos in zip(clientes, envios)]
 
         with fases.verificacion():
             # Todas redirigen con `302` a `/apoyo/entrar/`.
@@ -253,22 +307,24 @@ def test_ac2_001_envio_con_todos_los_items(fases, settings, tmp_path):
     with fases.setup():
         # Archivos subidos en una carpeta temporal.
         settings.MEDIA_ROOT = str(tmp_path)
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+        # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
         area, rosa, apoyo, client = _escenario()
         reserva = _reserva(rosa, area)
+        codigo, datos = _codigo(reserva), _envio()
 
     try:
         with fases.ejecucion():
             # Enviar el check-out con todas las respuestas en `"si"`, la hora de salida, las observaciones y la foto final.
-            respuesta = client.post(url("checkout_apoyo", _codigo(reserva)), _envio(), follow=True)
-            registro = Checkout.objects.filter(ticket__solicitud=reserva).first()
+            respuesta = client.post(url("checkout_apoyo", codigo), datos, follow=True)
 
         with fases.verificacion():
             # Vuelve a los bloques con el aviso `"Check-out registrado con sus respuestas y evidencias."`.
             assert REGISTRADO in avisos(dom(respuesta))
-            # Queda un check-out con asistencia y una respuesta por cada pregunta del listado.
+            # Queda un check-out con asistencia y una respuesta `"Sí"` (cumple) por cada pregunta del listado.
+            registro = Checkout.objects.filter(ticket__solicitud=reserva).first()
             assert registro is not None and registro.asistio
             assert sorted(registro.respuestas) == sorted(_preguntas())
+            assert all(r["cumple"] is True for r in registro.respuestas.values())
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -282,25 +338,33 @@ def test_ac2_002_items_sin_marcar(fases, settings, tmp_path):
     with fases.setup():
         # Archivos subidos en una carpeta temporal.
         settings.MEDIA_ROOT = str(tmp_path)
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+        # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
         area, rosa, apoyo, client = _escenario()
         reserva = _reserva(rosa, area)
+        codigo = _codigo(reserva)
         datos = _envio()
         del datos["respuesta_basura"]
+        ninguna = {k: v for k, v in _envio().items() if not k.startswith("respuesta_")}
 
     try:
         with fases.ejecucion():
             # Enviar el check-out sin responder `"¿La sala está sin basura ni objetos personales?"`.
-            respuesta = client.post(url("checkout_apoyo", _codigo(reserva)), datos)
-            raiz = dom(respuesta)
-            pregunta = next(fs for fs in raiz.buscar("fieldset", clase="checkout-pregunta")
-                            if fs.primero("legend").texto == "¿La sala está sin basura ni objetos personales?")
+            respuesta = client.post(url("checkout_apoyo", codigo), datos)
+            # Enviarlo de nuevo sin responder ninguna pregunta del listado.
+            sin_respuestas = client.post(url("checkout_apoyo", codigo), ninguna)
 
         with fases.verificacion():
             # Responde `200 OK` con el aviso `"Revisa los campos indicados. Si adjuntaste fotos, vuelve a seleccionarlas antes de enviar."`.
+            raiz = dom(respuesta)
             assert respuesta.status_code == 200 and REVISAR in avisos(raiz)
-            # La pregunta sin responder muestra su error.
-            assert pregunta.primero("ul", clase="errorlist") is not None
+            # La pregunta sin responder muestra el error `"Este campo es obligatorio."`, y las demás no.
+            errores = {fs.primero("legend").texto: _errores(fs) for fs in raiz.buscar("fieldset", clase="checkout-pregunta")}
+            assert errores.pop("¿La sala está sin basura ni objetos personales?") == [OBLIGATORIO]
+            assert not any(errores.values())
+            # Sin ninguna respuesta, cada pregunta del listado muestra `"Este campo es obligatorio."`.
+            preguntas = dom(sin_respuestas).buscar("fieldset", clase="checkout-pregunta")
+            assert len(preguntas) == len(_preguntas())
+            assert all(_errores(fs) == [OBLIGATORIO] for fs in preguntas)
             # No se registra el check-out.
             assert not Checkout.objects.filter(ticket__solicitud=reserva).exists()
     finally:
@@ -316,22 +380,23 @@ def test_ac2_003_asistencia_sin_indicar(fases, settings, tmp_path):
     with fases.setup():
         # Archivos subidos en una carpeta temporal.
         settings.MEDIA_ROOT = str(tmp_path)
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+        # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
         area, rosa, apoyo, client = _escenario()
         reserva = _reserva(rosa, area)
+        codigo = _codigo(reserva)
         datos = _envio()
         del datos["asistencia"]
 
     try:
         with fases.ejecucion():
             # Enviar el check-out completo pero sin el campo `asistencia`.
-            respuesta = client.post(url("checkout_apoyo", _codigo(reserva)), datos)
+            respuesta = client.post(url("checkout_apoyo", codigo), datos)
 
         with fases.verificacion():
-            # Responde `200 OK` con el formulario de asistencia y su error.
+            # Responde `200 OK` con el formulario de asistencia y el error `"Este campo es obligatorio."`.
             assert respuesta.status_code == 200
             asistencia = dom(respuesta).primero("form", id="asistencia-form")
-            assert asistencia is not None and asistencia.primero("ul", clase="errorlist") is not None
+            assert asistencia is not None and _errores(asistencia) == [OBLIGATORIO]
             # No se registra el check-out.
             assert not Checkout.objects.filter(ticket__solicitud=reserva).exists()
     finally:
@@ -347,7 +412,7 @@ def test_ac2_004_respuestas_manipuladas(fases, settings, tmp_path):
     with fases.setup():
         # Archivos subidos en una carpeta temporal.
         settings.MEDIA_ROOT = str(tmp_path)
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+        # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
         area, rosa, apoyo, client = _escenario()
         reserva = _reserva(rosa, area)
         codigo = _codigo(reserva)
@@ -356,18 +421,18 @@ def test_ac2_004_respuestas_manipuladas(fases, settings, tmp_path):
         listado = FormularioCheckout.cargar()
         listado.revision += 1
         listado.save()
+        invalido_datos, extra_datos = _envio(respuesta_paredes="quizas"), _envio(respuesta_inventada="no")
 
     try:
         with fases.ejecucion():
             # Enviar el check-out con `respuesta_paredes=quizas`.
-            invalido = client.post(url("checkout_apoyo", codigo), _envio(respuesta_paredes="quizas"))
+            invalido = client.post(url("checkout_apoyo", codigo), invalido_datos)
             sin_registro = not Checkout.objects.filter(ticket__solicitud=reserva).exists()
             # Enviar el check-out armado con la revisión anterior del listado.
             anterior = client.post(url("checkout_apoyo", codigo), desactualizado)
             sin_registro_anterior = not Checkout.objects.filter(ticket__solicitud=reserva).exists()
             # Enviar el check-out válido con una respuesta extra `respuesta_inventada=no`.
-            client.post(url("checkout_apoyo", codigo), _envio(respuesta_inventada="no"))
-            registro = Checkout.objects.get(ticket__solicitud=reserva)
+            extra = client.post(url("checkout_apoyo", codigo), extra_datos)
 
         with fases.verificacion():
             # El valor no válido responde `200 OK` con el aviso de revisión y no registra nada.
@@ -378,7 +443,9 @@ def test_ac2_004_respuestas_manipuladas(fases, settings, tmp_path):
             assert ("El listado cambió mientras respondías. Recarga la página para revisar la versión vigente."
                     in anterior.content.decode("utf-8")), "Se aceptó un envío armado sobre un listado anterior"
             assert sin_registro_anterior
-            # La respuesta para un ítem inexistente no queda en el registro.
+            # El envío con la respuesta extra se acepta (`302`) y esa respuesta no queda en el registro.
+            assert extra.status_code == 302
+            registro = Checkout.objects.get(ticket__solicitud=reserva)
             assert "inventada" not in registro.respuestas
             assert sorted(registro.respuestas) == sorted(_preguntas())
     finally:
@@ -396,18 +463,23 @@ def test_ac2_005_item_incumplido_sin_antecedentes(fases, settings, tmp_path):
     with fases.setup():
         # Archivos subidos en una carpeta temporal.
         settings.MEDIA_ROOT = str(tmp_path)
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+        # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
         area, rosa, apoyo, client = _escenario()
         reserva = _reserva(rosa, area)
+        codigo = _codigo(reserva)
+        sin_nada = _envio(respuesta_basura="no")
+        corta_datos = _envio(respuesta_basura="no", observacion_basura="daño", foto_basura=_imagen("basura.png"))
+        sin_foto_datos = _envio(respuesta_basura="no", observacion_basura="Quedó basura en el piso")
 
     try:
         with fases.ejecucion():
             # Enviar el check-out con `"No"` en `"¿La sala está sin basura ni objetos personales?"`, sin observación ni foto.
-            respuesta = client.post(url("checkout_apoyo", _codigo(reserva)), _envio(respuesta_basura="no"))
+            respuesta = client.post(url("checkout_apoyo", codigo), sin_nada)
             html = respuesta.content.decode("utf-8")
             # Enviarlo de nuevo con foto y con la observación `"daño"`, de menos de 10 caracteres.
-            corta = client.post(url("checkout_apoyo", _codigo(reserva)), _envio(
-                respuesta_basura="no", observacion_basura="daño", foto_basura=_imagen("basura.png")))
+            corta = client.post(url("checkout_apoyo", codigo), corta_datos)
+            # Enviarlo una tercera vez con la observación `"Quedó basura en el piso"` y sin foto.
+            sin_foto = client.post(url("checkout_apoyo", codigo), sin_foto_datos)
 
         with fases.verificacion():
             # Responde `200 OK` con `"Describe el incumplimiento con al menos 10 caracteres."`.
@@ -418,6 +490,10 @@ def test_ac2_005_item_incumplido_sin_antecedentes(fases, settings, tmp_path):
             # El segundo envío también responde `"Describe el incumplimiento con al menos 10 caracteres."`.
             assert corta.status_code == 200
             assert "Describe el incumplimiento con al menos 10 caracteres." in corta.content.decode("utf-8")
+            # El tercero responde solo `"Adjunta una foto de integridad para esta respuesta No."`.
+            tercero = sin_foto.content.decode("utf-8")
+            assert sin_foto.status_code == 200 and "Adjunta una foto de integridad para esta respuesta No." in tercero
+            assert "Describe el incumplimiento con al menos 10 caracteres." not in tercero
             # No se registra el check-out.
             assert not Checkout.objects.filter(ticket__solicitud=reserva).exists()
     finally:
@@ -437,18 +513,27 @@ def test_ac3_001_observaciones_y_fotografia(fases, settings, tmp_path):
     with fases.setup():
         # Archivos subidos en una carpeta temporal.
         settings.MEDIA_ROOT = str(tmp_path)
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+        # Cuenta de apoyo con sesión iniciada y tres reservas confirmadas del día hábil anterior: a las 08:10, 09:40 y 11:10.
         area, rosa, apoyo, client = _escenario()
         reserva = _reserva(rosa, area)
         codigo = _codigo(reserva)
+        jpeg, webp = _reserva(rosa, area, horas=("09:40",)), _reserva(rosa, area, horas=("11:10",))
+        sin_foto_datos = {k: v for k, v in _envio().items() if k != "foto_final"}
+        corta_datos, datos = _envio(observaciones="ok"), _envio()
+        jpeg_datos, webp_datos = _envio(foto_final=_imagen("final.jpg", "JPEG")), _envio(foto_final=_imagen("final.webp", "WEBP"))
 
     try:
         with fases.ejecucion():
             # Leer los campos del listado tras indicar la asistencia.
             listado = dom(client.post(url("checkout_apoyo", codigo), {"asistencia": "si", "accion": "asistencia"}))
-            # Enviar el check-out con observaciones y la foto final `final.png`.
-            client.post(url("checkout_apoyo", codigo), _envio())
-            registro = Checkout.objects.get(ticket__solicitud=reserva)
+            # Enviar el check-out de las 08:10 sin foto final, y con las observaciones `"ok"`, de menos de 10 caracteres.
+            sin_foto = client.post(url("checkout_apoyo", codigo), sin_foto_datos)
+            corta = client.post(url("checkout_apoyo", codigo), corta_datos)
+            # Enviar el check-out de las 08:10 con observaciones y la foto final `final.png`.
+            client.post(url("checkout_apoyo", codigo), datos)
+            # Enviar el de las 09:40 con una foto final JPEG y el de las 11:10 con una WebP.
+            con_jpeg = client.post(url("checkout_apoyo", _codigo(jpeg)), jpeg_datos)
+            con_webp = client.post(url("checkout_apoyo", _codigo(webp)), webp_datos)
 
         with fases.verificacion():
             # El formulario incluye el campo `observaciones` y un campo de archivo `foto_final` que acepta imágenes.
@@ -456,14 +541,24 @@ def test_ac3_001_observaciones_y_fotografia(fases, settings, tmp_path):
             foto = listado.primero("input", name="foto_final")
             assert foto is not None and foto.attrs.get("type") == "file"
             assert foto.attrs.get("accept") == "image/jpeg,image/png,image/webp"
+            # Sin foto final, el envío responde el aviso de revisión y `"Este campo es obligatorio."` junto a la foto.
+            assert sin_foto.status_code == 200 and REVISAR in avisos(dom(sin_foto))
+            assert _errores_de(dom(sin_foto), "foto_final") == [OBLIGATORIO]
+            # Con observaciones cortas, responde `"Asegúrese de que este valor tenga al menos 10 carácter(es) (tiene2)."` junto a ellas.
+            assert _errores_de(dom(corta), "observaciones") == [
+                "Asegúrese de que este valor tenga al menos 10 carácter(es) (tiene2)."]
             # El registro guarda las observaciones y la fotografía.
+            registro = Checkout.objects.get(ticket__solicitud=reserva)
             assert registro.observaciones == OBSERVACION
             assert registro.foto_final and os.path.exists(registro.foto_final.path)
+            # Las fotos JPEG y WebP también se aceptan y quedan registradas.
+            assert con_jpeg.status_code == 302 and con_webp.status_code == 302
+            assert Checkout.objects.filter(ticket__solicitud__in=[jpeg, webp]).exclude(foto_final="").count() == 2
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
-            # Eliminar el check-out, la reserva, los usuarios, el área de prueba y los archivos temporales.
+            # Eliminar los check-outs, las reservas, los usuarios, el área de prueba y los archivos temporales.
             _limpiar([apoyo, rosa], [area])
 
 
@@ -472,7 +567,7 @@ def test_ac3_002_archivo_que_no_es_imagen_valida(fases, settings, tmp_path):
     with fases.setup():
         # Archivos subidos en una carpeta temporal.
         settings.MEDIA_ROOT = str(tmp_path)
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+        # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
         area, rosa, apoyo, client = _escenario()
         reserva = _reserva(rosa, area)
         codigo = _codigo(reserva)
@@ -505,29 +600,33 @@ def test_ac3_003_imagen_que_excede_el_tamano(fases, settings, tmp_path):
     with fases.setup():
         # Archivos subidos en una carpeta temporal.
         settings.MEDIA_ROOT = str(tmp_path)
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+        # Cuenta de apoyo con sesión iniciada y dos reservas confirmadas del día hábil anterior: a las 08:10 y 09:40.
         area, rosa, apoyo, client = _escenario()
         reserva = _reserva(rosa, area)
-        # Imagen PNG de más de 5 MB.
-        grande = _imagen("final.png", lado=1400, ruido=True)
-        assert grande.size > 5 * 1024 * 1024
+        justa = _reserva(rosa, area, horas=("09:40",))
+        # Imágenes PNG de 5 MB y 1 byte, y de 5 MB exactos.
+        grande = _envio(foto_final=_imagen_de(5 * 1024 * 1024 + 1))
+        exacta = _envio(foto_final=_imagen_de(5 * 1024 * 1024))
 
     try:
         with fases.ejecucion():
-            # Enviar el check-out con esa imagen como foto final.
-            respuesta = client.post(url("checkout_apoyo", _codigo(reserva)), _envio(foto_final=grande))
+            # Enviar el check-out de las 08:10 con la imagen de 5 MB y 1 byte, y el de las 09:40 con la de 5 MB exactos.
+            respuesta = client.post(url("checkout_apoyo", _codigo(reserva)), grande)
+            justo = client.post(url("checkout_apoyo", _codigo(justa)), exacta)
 
         with fases.verificacion():
             # Responde `200 OK` con `"Usa una imagen JPEG, PNG o WebP de hasta 5 MB."`.
             assert respuesta.status_code == 200
             assert "Usa una imagen JPEG, PNG o WebP de hasta 5 MB." in respuesta.content.decode("utf-8")
-            # No se registra el check-out.
+            # No se registra ese check-out.
             assert not Checkout.objects.filter(ticket__solicitud=reserva).exists()
+            # La imagen de 5 MB exactos se acepta (`302`) y su check-out queda registrado.
+            assert justo.status_code == 302 and Checkout.objects.filter(ticket__solicitud=justa).exists()
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
-            # Eliminar la reserva, los usuarios, el área de prueba y los archivos temporales.
+            # Eliminar el check-out, las reservas, los usuarios, el área de prueba y los archivos temporales.
             _limpiar([apoyo, rosa], [area])
 
 
@@ -541,6 +640,11 @@ def test_ac3_004_acceso_restringido_a_la_evidencia(fases, settings, tmp_path):
         reserva = _reserva(rosa, area)
         client.post(url("checkout_apoyo", _codigo(reserva)), _envio())
         registro = Checkout.objects.get(ticket__solicitud=reserva)
+        # Otro check-out registrado con un `"No"` y su foto de integridad.
+        con_no = _reserva(rosa, area, horas=("09:40",))
+        client.post(url("checkout_apoyo", _codigo(con_no)), _envio(
+            respuesta_basura="no", observacion_basura="Quedó basura en el piso", foto_basura=_imagen("basura.png")))
+        integridad = FotoIntegridad.objects.get(checkout__ticket__solicitud=con_no)
         # Clientes sin sesión, de solicitante y de administrador.
         admin = crear_usuario("admin@uach.cl", roles=[Rol.ADMINISTRADOR])
         otros = {"anónimo": cliente(), "solicitante": cliente(rosa), "admin": cliente(admin)}
@@ -550,18 +654,23 @@ def test_ac3_004_acceso_restringido_a_la_evidencia(fases, settings, tmp_path):
             # Pedir `/apoyo/cierre/<id>/foto/` con la cuenta de apoyo y con cada otro cliente.
             destino = url("foto_cierre", registro.pk)
             respuestas = {"apoyo": client.get(destino), **{k: c.get(destino) for k, c in otros.items()}}
+            # Pedir `/apoyo/evidencia/<id>/` (la foto de integridad) con los mismos clientes.
+            evidencia = url("foto_integridad", integridad.pk)
+            de_integridad = {"apoyo": client.get(evidencia), **{k: c.get(evidencia) for k, c in otros.items()}}
 
         with fases.verificacion():
-            # El personal de apoyo y el administrador la descargan (`200 OK`).
-            assert respuestas["apoyo"].status_code == 200 and respuestas["admin"].status_code == 200
-            # Sin sesión o como solicitante redirige con `302` al ingreso.
-            for nombre in ("anónimo", "solicitante"):
-                assert respuestas[nombre].status_code == 302, nombre
+            for fotos in (respuestas, de_integridad):
+                # El personal de apoyo y el administrador descargan las dos fotos (`200 OK`).
+                assert fotos["apoyo"].status_code == 200 and fotos["admin"].status_code == 200
+                # Sin sesión o como solicitante redirige con `302` al ingreso `/apoyo/entrar/`.
+                for nombre in ("anónimo", "solicitante"):
+                    assert fotos[nombre].status_code == 302, nombre
+                    assert fotos[nombre]["Location"].startswith("/apoyo/entrar/"), nombre
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies de los clientes HTTP.
             cerrar(client, *otros.values())
-            # Eliminar el check-out, la reserva, los usuarios, el área de prueba y los archivos temporales.
+            # Eliminar los check-outs, las reservas, los usuarios, el área de prueba y los archivos temporales.
             _limpiar([apoyo, rosa, admin], [area])
 
 
@@ -570,15 +679,15 @@ def test_ac3_005_robustez_ante_caracteres_maliciosos(fases, settings, tmp_path):
     with fases.setup():
         # Archivos subidos en una carpeta temporal.
         settings.MEDIA_ROOT = str(tmp_path)
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+        # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
         area, rosa, apoyo, client = _escenario()
         reserva = _reserva(rosa, area)
         codigo = _codigo(reserva)
+        # Un check-out registrado con observaciones `"<script>alert(1)</script> y sala ordenada"`.
+        client.post(url("checkout_apoyo", codigo), _envio(observaciones="<script>alert(1)</script> y sala ordenada"))
 
     try:
         with fases.ejecucion():
-            # Enviar el check-out con observaciones `"<script>alert(1)</script> y sala ordenada"`.
-            client.post(url("checkout_apoyo", codigo), _envio(observaciones="<script>alert(1)</script> y sala ordenada"))
             # Abrir el registro completado.
             html = client.get(url("checkout_apoyo", codigo)).content.decode("utf-8")
 
@@ -603,22 +712,25 @@ def test_ac4_001_registro_asociado_al_bloque(fases, settings, tmp_path):
     with fases.setup():
         # Archivos subidos en una carpeta temporal.
         settings.MEDIA_ROOT = str(tmp_path)
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer con los bloques de las 08:10 y 09:40.
+        # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior con los bloques de las 08:10 y 09:40.
         area, rosa, apoyo, client = _escenario()
         reserva = _reserva(rosa, area, horas=("08:10", "09:40"))
-        primero, segundo = _codigo(reserva, 0), _codigo(reserva, 1)
+        primero = _codigo(reserva, 0)
+        datos = _envio()
 
     try:
         with fases.ejecucion():
             # Enviar el check-out del bloque de las 08:10.
-            client.post(url("checkout_apoyo", primero), _envio())
-            registro = Checkout.objects.get()
+            client.post(url("checkout_apoyo", primero), datos)
             # Abrir el registro desde ese bloque y la lista del día.
             detalle = dom(client.get(url("checkout_apoyo", primero)))
             dia = dom(client.get(url("panel_apoyo", fecha=reserva.fecha.isoformat())))
 
         with fases.verificacion():
-            # El registro queda ligado al bloque de las 08:10 de esa reserva y fecha.
+            # El registro queda ligado al bloque de las 08:10 de esa reserva y fecha, y el de las 09:40 no tiene check-out.
+            registros = list(Checkout.objects.filter(ticket__solicitud=reserva))
+            assert len(registros) == 1
+            registro = registros[0]
             assert registro.ticket.solicitud_id == reserva.pk and registro.ticket.ticket == primero
             assert registro.ticket.fecha == reserva.fecha
             # Al abrirlo desde el bloque se ve `"Check-out completado"`.
@@ -626,7 +738,6 @@ def test_ac4_001_registro_asociado_al_bloque(fases, settings, tmp_path):
             # En la lista del día, el bloque de las 08:10 dice `"Completado"` y el de las 09:40 sigue pendiente.
             filas = [tr.texto for tr in dia.primero("tbody").buscar("tr")]
             assert "Completado" in filas[0] and "Hacer check-out" in filas[1]
-            assert segundo != primero
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -640,27 +751,28 @@ def test_ac4_002_segundo_envio_para_el_mismo_bloque(fases, settings, tmp_path):
     with fases.setup():
         # Archivos subidos en una carpeta temporal.
         settings.MEDIA_ROOT = str(tmp_path)
-        # Dos cuentas de apoyo con sesión iniciada y una reserva confirmada de ayer.
+        # Dos cuentas de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
         area, rosa, apoyo, client = _escenario()
         otra = crear_usuario("apoyo2@uach.cl", roles=[Rol.APOYO])
         cliente_otra = cliente(otra)
         reserva = _reserva(rosa, area)
         codigo = _codigo(reserva)
+        primero_datos, repetido_datos = _envio(), _envio()
 
     try:
         with fases.ejecucion():
             # La primera cuenta envía el check-out.
-            client.post(url("checkout_apoyo", codigo), _envio())
+            client.post(url("checkout_apoyo", codigo), primero_datos)
             # Las dos cuentas lo vuelven a enviar: una con asistencia y otra con inasistencia.
-            repetido = client.post(url("checkout_apoyo", codigo), _envio())
+            repetido = client.post(url("checkout_apoyo", codigo), repetido_datos)
             otro = cliente_otra.post(url("checkout_apoyo", codigo), {"asistencia": "no"})
-            registros = list(Checkout.objects.filter(ticket__solicitud=reserva))
 
         with fases.verificacion():
             # Ambos reenvíos redirigen con `302` a la lista del día, sin cambios.
             for respuesta in (repetido, otro):
                 assert respuesta.status_code == 302 and respuesta["Location"].startswith("/apoyo/?fecha=")
             # Queda un solo registro, el primero, con asistencia.
+            registros = list(Checkout.objects.filter(ticket__solicitud=reserva))
             assert len(registros) == 1 and registros[0].registrado_por == apoyo and registros[0].asistio
     finally:
         with fases.teardown():
@@ -682,6 +794,8 @@ def test_ac4_003_edicion_de_un_checkout_enviado(fases, settings, tmp_path):
         reserva = _reserva(rosa, area)
         codigo = _codigo(reserva)
         client.post(url("checkout_apoyo", codigo), _envio())
+        registrado_en = Checkout.objects.get(ticket__solicitud=reserva).registrado_en
+        tardio_datos = _envio()
 
     try:
         with fases.ejecucion():
@@ -689,23 +803,24 @@ def test_ac4_003_edicion_de_un_checkout_enviado(fases, settings, tmp_path):
             ajena = cliente_otra.get(url("editar_checkout", codigo))
             cambio_ajeno = cliente_otra.post(url("editar_checkout", codigo), {"asistencia": "no"})
             sin_cambio = Checkout.objects.get(ticket__solicitud=reserva).asistio
-            # Abrir la edición como su autor y enviar un cambio a inasistencia dentro de los 10 minutos.
+            # Abrir la edición como su autor y, con el reloj a los 9 minutos del registro, enviar un cambio a inasistencia.
             autor = client.get(url("editar_checkout", codigo))
-            cambio = client.post(url("editar_checkout", codigo), {"asistencia": "no"})
-            registro = Checkout.objects.get(ticket__solicitud=reserva)
+            with mock.patch("django.utils.timezone.now", return_value=registrado_en + timedelta(minutes=9)):
+                cambio = client.post(url("editar_checkout", codigo), {"asistencia": "no"})
             # Con el reloj adelantado 10 minutos y 1 segundo desde el registro, enviar como su autor el check-out completo con asistencia.
-            with mock.patch("django.utils.timezone.now", return_value=registro.limite_edicion + timedelta(seconds=1)):
-                tardio = client.post(url("editar_checkout", codigo), _envio())
-            final = Checkout.objects.get(ticket__solicitud=reserva)
+            with mock.patch("django.utils.timezone.now", return_value=registrado_en + timedelta(minutes=10, seconds=1)):
+                tardio = client.post(url("editar_checkout", codigo), tardio_datos)
 
         with fases.verificacion():
-            # La otra cuenta no puede abrir ni enviar la edición (`403` o `404`) y el registro no cambia.
-            assert ajena.status_code in (403, 404) and cambio_ajeno.status_code in (403, 404) and sin_cambio
+            # La otra cuenta no puede abrir ni enviar la edición (`403 Forbidden`) y el registro no cambia.
+            assert ajena.status_code == 403 and cambio_ajeno.status_code == 403 and sin_cambio
             # El autor abre la edición (`200 OK`) y su cambio se acepta: el registro pasa a inasistencia y guarda quién y cuándo lo editó.
             assert autor.status_code == 200 and cambio.status_code == 302
-            assert not registro.asistio and registro.editado_por == apoyo and registro.editado_en is not None
-            # Pasados 10 minutos del registro, el envío del autor se rechaza (`403`) y el registro sigue como inasistencia.
-            assert tardio.status_code == 403 and not final.asistio
+            final = Checkout.objects.get(ticket__solicitud=reserva)
+            assert final.editado_por == apoyo and final.editado_en == registrado_en + timedelta(minutes=9)
+            # Pasados 10 minutos del registro, el envío del autor se rechaza (`403`) aunque lo editó a los 9 minutos, y el registro sigue como inasistencia.
+            assert tardio.status_code == 403, "Editar reinició el plazo de 10 minutos"
+            assert not final.asistio
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies de ambos clientes HTTP.
@@ -726,20 +841,20 @@ def test_ac4_004_conservacion_del_checklist_respondido(fases, settings, tmp_path
         client.post(url("checkout_apoyo", codigo), _envio())
         listado = FormularioCheckout.cargar()
         original = listado.secciones
+        # Un listado nuevo publicado después, con la pregunta `"¿Se apagó el aire acondicionado?"`.
+        listado.secciones = original + [{"id": "clima", "titulo": "Clima", "preguntas": [
+            {"id": "aire", "texto": "¿Se apagó el aire acondicionado?"}]}]
+        listado.revision += 1
+        listado.save()
 
     try:
         with fases.ejecucion():
-            # Publicar un listado nuevo con la pregunta `"¿Se apagó el aire acondicionado?"`.
-            listado.secciones = original + [{"id": "clima", "titulo": "Clima", "preguntas": [
-                {"id": "aire", "texto": "¿Se apagó el aire acondicionado?"}]}]
-            listado.revision += 1
-            listado.save()
             # Abrir el registro completado.
             html = client.get(url("checkout_apoyo", codigo)).content.decode("utf-8")
-            registro = Checkout.objects.get(ticket__solicitud=reserva)
 
         with fases.verificacion():
             # El registro conserva el listado con que se respondió, sin la pregunta nueva.
+            registro = Checkout.objects.get(ticket__solicitud=reserva)
             assert registro.formulario == original
             assert "¿Se apagó el aire acondicionado?" not in html
             # Muestra las preguntas originales, como `"¿La sala está sin basura ni objetos personales?"`.
@@ -750,6 +865,7 @@ def test_ac4_004_conservacion_del_checklist_respondido(fases, settings, tmp_path
             cerrar(client)
             # Restaurar el listado original y eliminar el check-out, la reserva, los usuarios, el área y los archivos temporales.
             listado.secciones = original
+            listado.revision -= 1
             listado.save()
             _limpiar([apoyo, rosa], [area])
 
@@ -763,19 +879,20 @@ def test_ac5_001_autor_y_fecha_del_envio(fases, settings, tmp_path):
     with fases.setup():
         # Archivos subidos en una carpeta temporal.
         settings.MEDIA_ROOT = str(tmp_path)
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+        # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
         area, rosa, apoyo, client = _escenario()
         reserva = _reserva(rosa, area)
+        codigo, datos = _codigo(reserva), _envio()
         antes = timezone.now()
 
     try:
         with fases.ejecucion():
             # Enviar el check-out del bloque.
-            client.post(url("checkout_apoyo", _codigo(reserva)), _envio())
-            registro = Checkout.objects.get(ticket__solicitud=reserva)
+            client.post(url("checkout_apoyo", codigo), datos)
 
         with fases.verificacion():
             # El registro queda a nombre de la cuenta de apoyo.
+            registro = Checkout.objects.get(ticket__solicitud=reserva)
             assert registro.registrado_por == apoyo
             # Con la fecha y hora del envío.
             assert antes <= registro.registrado_en <= timezone.now()
@@ -792,21 +909,21 @@ def test_ac5_002_autor_y_hora_no_falsificables(fases, settings, tmp_path):
     with fases.setup():
         # Archivos subidos en una carpeta temporal.
         settings.MEDIA_ROOT = str(tmp_path)
-        # Cuenta de apoyo con sesión iniciada, otra cuenta de apoyo y una reserva confirmada de ayer.
+        # Cuenta de apoyo con sesión iniciada, otra cuenta de apoyo y una reserva confirmada del día hábil anterior.
         area, rosa, apoyo, client = _escenario()
         otra = crear_usuario("apoyo2@uach.cl", roles=[Rol.APOYO])
         reserva = _reserva(rosa, area)
+        codigo, datos = _codigo(reserva), _envio(registrado_por=str(otra.pk), registrado_en="2020-01-01T00:00")
         antes = timezone.now()
 
     try:
         with fases.ejecucion():
             # Enviar el check-out con `registrado_por=<otra cuenta>` y `registrado_en=2020-01-01T00:00`.
-            client.post(url("checkout_apoyo", _codigo(reserva)),
-                        _envio(registrado_por=str(otra.pk), registrado_en="2020-01-01T00:00"))
-            registro = Checkout.objects.get(ticket__solicitud=reserva)
+            client.post(url("checkout_apoyo", codigo), datos)
 
         with fases.verificacion():
             # El registro queda a nombre de la cuenta de la sesión.
+            registro = Checkout.objects.get(ticket__solicitud=reserva)
             assert registro.registrado_por == apoyo
             # Con la hora del servidor, no la enviada.
             assert antes <= registro.registrado_en <= timezone.now()
@@ -836,12 +953,12 @@ def test_ac5_003_autor_y_hora_visibles(fases, settings, tmp_path):
         with fases.ejecucion():
             # Abrir el registro como la otra cuenta de apoyo.
             raiz = dom(cliente_otra.get(url("checkout_apoyo", codigo)))
-            linea = next(p.texto for p in raiz.buscar("p") if p.texto.startswith("Lo registró"))
 
         with fases.verificacion():
             # Dice `"Lo registró apoyo@uach.cl el <día> de <mes> a las <hh:mm>."`.
-            assert linea.startswith("Lo registró apoyo@uach.cl el ")
-            assert linea.endswith(f"a las {timezone.localtime(registro.registrado_en):%H:%M}.")
+            local = timezone.localtime(registro.registrado_en)
+            esperada = f"Lo registró apoyo@uach.cl el {local.day} de {MESES[local.month - 1]} a las {local:%H:%M}."
+            assert esperada in [p.texto for p in raiz.buscar("p")]
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies de ambos clientes HTTP.
@@ -857,14 +974,15 @@ def test_ac5_003_autor_y_hora_visibles(fases, settings, tmp_path):
 def test_ac6_001_ausencia_registrada_como_inasistencia(fases):
     """[AC6-001] Ausencia registrada como inasistencia (Happy Path)."""
     with fases.setup():
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer de `"Rosa Pérez"`.
+        # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior de `"Rosa Pérez"`.
         area, rosa, apoyo, client = _escenario()
         reserva = _reserva(rosa, area)
+        codigo = _codigo(reserva)
 
     try:
         with fases.ejecucion():
             # Enviar el check-out con `asistencia=no`.
-            respuesta = client.post(url("checkout_apoyo", _codigo(reserva)), {"asistencia": "no"}, follow=True)
+            respuesta = client.post(url("checkout_apoyo", codigo), {"asistencia": "no"}, follow=True)
             # Leer las inasistencias de Rosa.
             inasistencias = Solicitud.objects.inasistencias().filter(solicitante=rosa)
 
@@ -886,17 +1004,20 @@ def test_ac6_002_asistencia_sin_inasistencia(fases, settings, tmp_path):
     with fases.setup():
         # Archivos subidos en una carpeta temporal.
         settings.MEDIA_ROOT = str(tmp_path)
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+        # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
         area, rosa, apoyo, client = _escenario()
         reserva = _reserva(rosa, area)
+        codigo, datos = _codigo(reserva), _envio()
 
     try:
         with fases.ejecucion():
             # Enviar el check-out con asistencia y todo en orden.
-            client.post(url("checkout_apoyo", _codigo(reserva)), _envio())
+            client.post(url("checkout_apoyo", codigo), datos)
             inasistencias = Solicitud.objects.inasistencias().filter(solicitante=rosa)
 
         with fases.verificacion():
+            # El check-out queda con asistencia.
+            assert Checkout.objects.get(ticket__solicitud=reserva).asistio is True
             # Rosa no tiene inasistencias.
             assert not inasistencias.exists()
     finally:
@@ -910,40 +1031,46 @@ def test_ac6_002_asistencia_sin_inasistencia(fases, settings, tmp_path):
 def test_ac6_003_inasistencia_considerada_para_sancionar(fases):
     """[AC6-003] Inasistencia considerada para sancionar."""
     with fases.setup():
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer de `"Rosa Pérez"`.
+        # Cuenta de apoyo y administrador con sesión iniciada, y una reserva confirmada del día hábil anterior de `"Rosa Pérez"`.
         area, rosa, apoyo, client = _escenario()
+        admin = crear_usuario("admin@uach.cl", roles=[Rol.ADMINISTRADOR])
+        cliente_admin = cliente(admin)
         reserva = _reserva(rosa, area)
+        codigo = _codigo(reserva)
 
     try:
         with fases.ejecucion():
             # Enviar el check-out con `asistencia=no`.
-            client.post(url("checkout_apoyo", _codigo(reserva)), {"asistencia": "no"})
-            # Leer el total de inasistencias de Rosa que usa la pestaña Sanciones.
-            persona = uso.historial_personas().get(pk=rosa.pk)
+            client.post(url("checkout_apoyo", codigo), {"asistencia": "no"})
+            # Abrir la pestaña Sanciones `/configuracion/sanciones/` como administrador.
+            sanciones = dom(cliente_admin.get(url("panel_sanciones")))
 
         with fases.verificacion():
-            # Rosa suma `1` inasistencia para sancionar.
-            assert persona.inasistencias == 1
+            # En la fila de Rosa, la columna `"Inasistencias"` dice `1`.
+            fila = next((tr for tr in sanciones.buscar("tr") if "rosa@uach.cl" in tr.texto), None)
+            assert fila is not None, "Rosa no aparece en la pestaña Sanciones"
+            assert fila.primero("td", data_titulo="Inasistencias").texto.split()[0] == "1"
     finally:
         with fases.teardown():
-            # Cerrar sesión y limpiar cookies del cliente HTTP.
-            cerrar(client)
+            # Cerrar sesión y limpiar cookies de ambos clientes HTTP.
+            cerrar(client, cliente_admin)
             # Eliminar el check-out, la reserva, los usuarios y el área de prueba.
-            _limpiar([apoyo, rosa], [area])
+            _limpiar([apoyo, rosa, admin], [area])
 
 
 def test_ac6_004_reserva_de_varios_bloques_con_ausencia(fases):
     """[AC6-004] Reserva de varios bloques con ausencia."""
     with fases.setup():
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer con los bloques de las 08:10 y 09:40.
+        # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior con los bloques de las 08:10 y 09:40.
         area, rosa, apoyo, client = _escenario()
         reserva = _reserva(rosa, area, horas=("08:10", "09:40"))
+        codigos = [_codigo(reserva, 0), _codigo(reserva, 1)]
 
     try:
         with fases.ejecucion():
             # Registrar la ausencia en el check-out de ambos bloques.
-            for indice in (0, 1):
-                client.post(url("checkout_apoyo", _codigo(reserva, indice)), {"asistencia": "no"})
+            for codigo in codigos:
+                client.post(url("checkout_apoyo", codigo), {"asistencia": "no"})
             inasistencias = Solicitud.objects.inasistencias().filter(solicitante=rosa)
 
         with fases.verificacion():
@@ -966,19 +1093,21 @@ def test_ac6_004_reserva_de_varios_bloques_con_ausencia(fases):
 def test_ac7_001_pendiente_para_el_personal_de_apoyo(fases):
     """[AC7-001] Bloque pendiente para el personal de apoyo (Happy Path)."""
     with fases.setup():
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer sin check-out.
+        # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior sin check-out.
         area, rosa, apoyo, client = _escenario()
         reserva = _reserva(rosa, area)
 
     try:
         with fases.ejecucion():
-            # Realizar `GET` a `/apoyo/?fecha=<ayer>`.
+            # Realizar `GET` a `/apoyo/?fecha=<día hábil anterior>`.
             raiz = dom(client.get(url("panel_apoyo", fecha=reserva.fecha.isoformat())))
-            accion = raiz.primero("tbody").primero("a", clase="btn")
 
         with fases.verificacion():
-            # El bloque aparece señalado con `"Hacer check-out"`.
+            # El bloque aparece señalado con `"Hacer check-out"`, con el enlace a su check-out.
+            cuerpo = raiz.primero("tbody")
+            accion = cuerpo.primero("a", clase="btn") if cuerpo is not None else None
             assert accion is not None and accion.texto == "Hacer check-out"
+            assert accion.attrs["href"] == url("checkout_apoyo", _codigo(reserva))
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -990,7 +1119,7 @@ def test_ac7_001_pendiente_para_el_personal_de_apoyo(fases):
 def test_ac7_002_pendiente_para_el_administrador(fases):
     """[AC7-002] Bloque pendiente para el administrador."""
     with fases.setup():
-        # Administrador con sesión iniciada y una reserva confirmada de ayer sin check-out.
+        # Administrador con sesión iniciada y una reserva confirmada del día hábil anterior sin check-out.
         area, rosa, apoyo, _ = _escenario()
         admin = crear_usuario("admin@uach.cl", roles=[Rol.ADMINISTRADOR])
         client = cliente(admin)
@@ -998,7 +1127,7 @@ def test_ac7_002_pendiente_para_el_administrador(fases):
 
     try:
         with fases.ejecucion():
-            # Realizar `GET` a la vista de bloques del día de ayer y al historial de check-out.
+            # Realizar `GET` a la vista de bloques del día hábil anterior y al historial de check-out.
             dia = client.get(url("panel_apoyo", fecha=reserva.fecha.isoformat()))
             historial = client.get(url("historial_checkout"))
             visto = dia.content.decode("utf-8") + historial.content.decode("utf-8")
@@ -1020,16 +1149,17 @@ def test_ac7_003_fin_del_senalamiento_al_completar(fases, settings, tmp_path):
     with fases.setup():
         # Archivos subidos en una carpeta temporal.
         settings.MEDIA_ROOT = str(tmp_path)
-        # Cuenta de apoyo y administrador con sesión iniciada, y una reserva confirmada de ayer sin check-out.
+        # Cuenta de apoyo y administrador con sesión iniciada, y una reserva confirmada del día hábil anterior sin check-out.
         area, rosa, apoyo, client = _escenario()
         admin = crear_usuario("admin@uach.cl", roles=[Rol.ADMINISTRADOR])
         cliente_admin = cliente(admin)
         reserva = _reserva(rosa, area)
+        codigo, datos = _codigo(reserva), _envio()
 
     try:
         with fases.ejecucion():
             # Enviar el check-out del bloque.
-            client.post(url("checkout_apoyo", _codigo(reserva)), _envio())
+            client.post(url("checkout_apoyo", codigo), datos)
             # Leer la vista del día como apoyo y el historial de check-out como administrador.
             dia = dom(client.get(url("panel_apoyo", fecha=reserva.fecha.isoformat()))).primero("tbody").texto
             historial = cliente_admin.get(url("historial_checkout")).content.decode("utf-8")
@@ -1052,22 +1182,23 @@ def test_ac7_004_bloques_que_no_requieren_checkout(fases):
     with fases.setup():
         # Cuenta de apoyo con sesión iniciada.
         area, rosa, apoyo, client = _escenario()
-        # Ayer, una reserva cancelada (08:10) y otra no confirmada (09:40); y una confirmada en la primera fecha pedible.
-        ayer = timezone.localdate() - timedelta(days=1)
-        _reserva(rosa, area, ayer, ("08:10",), confirmacion=EstadoC.CANCELADA)
-        _reserva(rosa, area, ayer, ("09:40",), confirmacion=EstadoC.PENDIENTE)
+        # El día hábil anterior, una reserva cancelada (08:10) y otra no confirmada (09:40); y una confirmada en la primera fecha pedible.
+        anterior = _dia_habil_anterior()
+        _reserva(rosa, area, anterior, ("08:10",), confirmacion=EstadoC.CANCELADA)
+        _reserva(rosa, area, anterior, ("09:40",), confirmacion=EstadoC.PENDIENTE)
         futura = _reserva(rosa, area, fecha_base(), ("08:10",))
 
     try:
         with fases.ejecucion():
-            # Leer la vista de ayer y la de la primera fecha pedible.
-            de_ayer = dom(client.get(url("panel_apoyo", fecha=ayer.isoformat()))).primero("tbody")
-            de_futura = dom(client.get(url("panel_apoyo", fecha=futura.fecha.isoformat()))).primero("tbody")
+            # Leer la vista del día hábil anterior y la de la primera fecha pedible.
+            de_anterior = dom(client.get(url("panel_apoyo", fecha=anterior.isoformat())))
+            de_futura = dom(client.get(url("panel_apoyo", fecha=futura.fecha.isoformat())))
 
         with fases.verificacion():
-            # Ninguna de esas filas se señala con `"Hacer check-out"`.
-            assert "Hacer check-out" not in de_ayer.texto
-            assert "Hacer check-out" not in de_futura.texto
+            # Las tres filas aparecen y ninguna se señala con `"Hacer check-out"`: su check-out dice `"—"`.
+            checkouts = [[fila[-1] for fila in filas_de_tabla(raiz.primero("table", clase="bloques"))]
+                         for raiz in (de_anterior, de_futura)]
+            assert checkouts == [["—", "—"], ["—"]]
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -1083,7 +1214,7 @@ def test_ac7_004_bloques_que_no_requieren_checkout(fases):
 def test_ac8_001_respuestas_conservadas_sin_conexion(fases):
     """[AC8-001] Respuestas conservadas ante un corte de conexión."""
     with fases.setup():
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+        # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
         area, rosa, apoyo, client = _escenario()
         _reserva(rosa, area)
 
@@ -1106,7 +1237,7 @@ def test_ac8_001_respuestas_conservadas_sin_conexion(fases):
 def test_ac8_002_envio_al_recuperar_la_conexion(fases):
     """[AC8-002] Envío al recuperar la conexión."""
     with fases.setup():
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+        # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
         area, rosa, apoyo, client = _escenario()
         _reserva(rosa, area)
 
@@ -1116,7 +1247,7 @@ def test_ac8_002_envio_al_recuperar_la_conexion(fases):
             pytest.skip("Pendiente de implementación")
 
         with fases.verificacion():
-            # El check-out queda registrado una sola vez.
+            # El check-out queda registrado con las respuestas y observaciones guardadas sin conexión.
             pass
     finally:
         with fases.teardown():
@@ -1129,13 +1260,14 @@ def test_ac8_002_envio_al_recuperar_la_conexion(fases):
 def test_ac8_003_limpieza_de_la_copia_local(fases):
     """[AC8-003] Limpieza de la copia local tras el envío."""
     with fases.setup():
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+        # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
         area, rosa, apoyo, client = _escenario()
         _reserva(rosa, area)
+        # Una copia del checklist de ese bloque guardada en el navegador.
 
     try:
         with fases.ejecucion():
-            # Enviar un check-out que tenía copia guardada en el navegador.
+            # Enviar el check-out de ese bloque.
             pytest.skip("Pendiente de implementación")
 
         with fases.verificacion():
@@ -1152,17 +1284,18 @@ def test_ac8_003_limpieza_de_la_copia_local(fases):
 def test_ac8_004_envio_diferido_de_un_bloque_registrado(fases):
     """[AC8-004] Envío diferido de un bloque ya registrado."""
     with fases.setup():
-        # Cuenta de apoyo con sesión iniciada y una reserva confirmada de ayer.
+        # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
         area, rosa, apoyo, client = _escenario()
         _reserva(rosa, area)
+        # Un check-out de ese bloque guardado en el navegador sin conexión, y otra cuenta de apoyo que registró el check-out del mismo bloque.
 
     try:
         with fases.ejecucion():
-            # Enviar un check-out guardado sin conexión para un bloque que otra persona ya registró.
+            # Enviar el check-out guardado al volver la conexión.
             pytest.skip("Pendiente de implementación")
 
         with fases.verificacion():
-            # El envío diferido se rechaza sin duplicar el registro.
+            # El navegador informa que el envío diferido se rechazó.
             pass
     finally:
         with fases.teardown():
