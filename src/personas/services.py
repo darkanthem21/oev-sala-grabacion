@@ -127,7 +127,7 @@ def guardar_usuario(form, quien):
         raise ValidationError("No puedes quitarte a ti mismo el rol de administrador.")
     solicitante = Rol.SOLICITANTE in roles
     if solicitante and not any(area.activa for area in form.cleaned_data["areas"]):
-        raise ValidationError({"areas": "Un solicitante necesita al menos un área activa para pedir la sala."})
+        raise ValidationError({"areas": "Un solicitante necesita al menos una unidad activa para pedir la sala."})
     antes = foto_de_cuenta(usuario.pk)
     if usuario.pk is None:
         # AC3: nadie la conoce. Va una al azar porque Django no manda el enlace

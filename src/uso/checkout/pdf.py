@@ -84,7 +84,7 @@ def generar_pdf(registro):
     texto(f"Formulario de check-out · {registro.ticket.ticket}", titulo)
     datos = [
         ("Solicitante", solicitado.solicitante.get_full_name() or solicitado.solicitante.email),
-        ("Área", solicitado.area.nombre),
+        ("Unidad", solicitado.area.nombre),
         ("Fecha de reserva", registro.ticket.fecha.strftime("%d/%m/%Y")),
         ("Bloque", f"{registro.ticket.inicio:%H:%M}–{registro.ticket.termino:%H:%M}"),
         ("Fecha de registro", timezone.localtime(registro.registrado_en).strftime("%d/%m/%Y %H:%M:%S")),

@@ -24,7 +24,7 @@ break no es válido
 end
 N -> V ++ : guardar_usuario(formulario, request.user)
 group @transaction.atomic
-  V -> V : $comentario("Administrador solo lo da el superusuario; un solicitante necesita un área activa")\nValidationError si no se cumple
+  V -> V : $comentario("Administrador solo lo da el superusuario; un solicitante necesita una unidad activa")\nValidationError si no se cumple
   V -> V : $comentario("AC3: nadie la conoce; el enlace del correo la reemplaza")\nusuario.set_password(secrets.token_urlsafe(32))
   V -> F ++ : form.save()
   F -> D ++ : INSERT personas_usuario, personas_usuario_areas

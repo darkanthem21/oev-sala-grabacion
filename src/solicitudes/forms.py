@@ -120,9 +120,9 @@ class SeleccionAreaForm(forms.Form):
 
     area = forms.ModelChoiceField(
         queryset=Area.objects.none(),
-        label="Área académica",
-        empty_label="Selecciona un área académica",
-        error_messages={"required": "Por favor, selecciona un área académica para continuar."},
+        label="Unidad académica",
+        empty_label="Selecciona una unidad académica",
+        error_messages={"required": "Por favor, selecciona una unidad académica para continuar."},
         widget=forms.Select(attrs={"class": "select-personalizado"}),
     )
 
@@ -239,7 +239,7 @@ class HistorialValidacionForm(forms.Form):
         widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
     )
     # Las inactivas también: su historial sigue ahí (US-05 AC3).
-    area = forms.ModelChoiceField(queryset=Area.objects.all(), label="Área", required=False, empty_label="Todas")
+    area = forms.ModelChoiceField(queryset=Area.objects.all(), label="Unidad", required=False, empty_label="Todas")
     decision = forms.ChoiceField(
         label="Decisión", required=False,
         choices=[("", "Todas"), ("aprobada", "Aprobada"), ("rechazada", "Rechazada")],

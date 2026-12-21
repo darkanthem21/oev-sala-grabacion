@@ -2,14 +2,14 @@
 !include ../estilo.iuml
 hide footbox
 autonumber
-title Desactivar o reactivar un área (US-05)
+title Desactivar o reactivar una unidad (US-05)
 
 actor "Administrador" as A
 participant "<b>personas.views</b>\n<size:11>personas/views.py</size>" as N <<presentación>>
 participant "<b>personas.services</b>\n<size:11>personas/services.py</size>" as V <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
-A -> N ++ : $comentario("«Desactivar» o «Reactivar» en la fila del área")\nPOST /configuracion/areas/ (accion=desactivar | reactivar, area) → areas(request)
+A -> N ++ : $comentario("«Desactivar» o «Reactivar» en la fila de la unidad")\nPOST /configuracion/areas/ (accion=desactivar | reactivar, area) → areas(request)
 N -> D ++ : $comentario("get_object_or_404(Area, pk=request.POST['area'])")\nSELECT personas_area
 return fila
 break inexistente
@@ -40,7 +40,7 @@ end
 N --> A : 302 · /configuracion/areas/
 deactivate N
 note over A, D
-  Al pedir, el solicitante solo ve sus áreas activas: request.user.areas.filter(activa=True).
-  Las solicitudes que ya usan el área la siguen mostrando, y el validador las resuelve como siempre.
+  Al pedir, el solicitante solo ve sus unidades activas: request.user.areas.filter(activa=True).
+  Las solicitudes que ya usan la unidad la siguen mostrando, y el validador las resuelve como siempre.
 end note
 @enduml

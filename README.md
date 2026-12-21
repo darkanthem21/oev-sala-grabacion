@@ -9,7 +9,7 @@ sala de grabación y registrar en qué condiciones queda después de cada uso.
 | Solicitante | Elegir fecha y bloques, enviar la solicitud, consultar el resultado y confirmar o cancelar la reserva. |
 | Validador | Resolver solicitudes completas, decidir entre solicitudes que coinciden en un horario y consultar el historial. |
 | Personal de apoyo | Revisar las reservas del día, registrar la asistencia y documentar el estado de la sala al cierre. |
-| Administrador | Validar solicitudes, gestionar usuarios, áreas y sanciones, definir horarios y reglas, y publicar el listado de cierre. |
+| Administrador | Validar solicitudes, gestionar usuarios, unidades académicas y sanciones, definir horarios y reglas, y publicar el listado de cierre. |
 
 [Manual de uso por rol](docs/uso.md) · [Índice de documentación](docs/README.md)
 
@@ -43,13 +43,13 @@ Para desarrollo basta con los dos archivos de Compose, sin crear un `.env`.
 
 Consulta los [primeros pasos de administración](docs/uso.md#primeros-pasos-en-un-sistema-recién-instalado) para configurar las demás cuentas.
 
-1. En **Áreas**, crea un área activa. Para la OEV son Educación Continua
+1. En **Unidades**, crea una unidad activa. Para la OEV son Educación Continua
    Online y Decanatura.
 2. En **Bloques**, abre **Semanal** y revisa la jornada inicial. Pulsa **+**
    junto a un día para agregar un horario. Deja **Solo para** sin marcar
-   si todas las áreas pueden pedirlo. Comprueba que el horario aparezca
+   si todas las unidades pueden pedirlo. Comprueba que el horario aparezca
    en el [calendario público](http://localhost:8000/solicitar/calendario/).
-3. En **Usuarios**, crea un solicitante de prueba y asígnale el área.
+3. En **Usuarios**, crea un solicitante de prueba y asígnale la unidad.
    Copia de la terminal el enlace para crear su contraseña. En desarrollo
    los correos se imprimen ahí.
 4. Cierra la sesión, entra como [solicitante](http://localhost:8000/solicitante/entrar/)
@@ -65,7 +65,7 @@ Cada módulo es una aplicación de Django dentro de [`src`](src/).
 
 | Módulo | Responsabilidad |
 |---|---|
-| [`personas`](src/personas/) | Cuentas, roles, áreas de cada usuario y sanciones. |
+| [`personas`](src/personas/) | Cuentas, roles, unidades académicas de cada usuario y sanciones. |
 | [`agenda`](src/agenda/) | Jornada semanal, excepciones por fecha y bloqueos. |
 | [`solicitudes`](src/solicitudes/) | Calendario público, reserva, resolución y confirmación de asistencia. `SolicitudBloque` vincula cada solicitud con sus bloques y `Acompanante` guarda el nombre y correo de cada acompañante. |
 | [`uso`](src/uso/) | Reservas del día, asistencia efectiva, formulario de cierre, fotos e informes en PDF. |

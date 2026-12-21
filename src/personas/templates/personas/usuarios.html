@@ -30,7 +30,7 @@
         {% endfor %}
       </select>
     </label>
-    <label>Área
+    <label>Unidad
       <select name="area">
         <option value="">Todas</option>
         {% for area in areas %}
@@ -55,7 +55,7 @@
   {% if pagina.object_list %}
     <table>
       <thead>
-        <tr><th>Persona</th><th>Roles</th><th>Áreas</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr>
+        <tr><th>Persona</th><th>Roles</th><th>Unidades</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr>
       </thead>
       <tbody>
         {% for cuenta in pagina %}

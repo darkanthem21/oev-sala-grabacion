@@ -3,7 +3,7 @@
 {% comment %}
   Cascarón del panel de administración. Cada pestaña la sirve su propio módulo:
   Bloques es de agenda, Reglas de configuracion, Validación de solicitudes,
-  Sanciones de uso (US-12, porque cuenta check-outs), y Áreas y Usuarios de
+  Sanciones de uso (US-12, porque cuenta check-outs), y Unidades y Usuarios de
   personas (US-05, US-08). Por eso el cascarón vive acá y no dentro de ninguno.
 {% endcomment %}
 {% block titulo %}Configuración{% endblock %}
@@ -27,7 +27,7 @@
         <a class="pestana {% if pestana == 'usuarios' %}activa{% endif %}" href="{% url 'panel_usuarios' %}"
            {% if pestana == "usuarios" %}aria-current="page"{% endif %}>Usuarios</a>
         <a class="pestana {% if pestana == 'areas' %}activa{% endif %}" href="{% url 'panel_areas' %}"
-           {% if pestana == "areas" %}aria-current="page"{% endif %}>Áreas</a>
+           {% if pestana == "areas" %}aria-current="page"{% endif %}>Unidades</a>
         <a class="pestana {% if pestana == 'reglas' %}activa{% endif %}" href="{% url 'panel_reglas' %}"
            {% if pestana == "reglas" %}aria-current="page"{% endif %}>Reglas</a>
         <a class="pestana {% if pestana == 'checkout' %}activa{% endif %}" href="{% url 'panel_checkout' %}"

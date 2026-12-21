@@ -41,7 +41,7 @@ a.marca { text-decoration: none; color: var(--tinta); }
   .bloques td::before { color: var(--tinta-suave); font-size: var(--txt-xs); }
   .bloques td:nth-child(1)::before { content: "Hora"; }
   .bloques td:nth-child(2)::before { content: "Solicitante"; }
-  .bloques td:nth-child(3)::before { content: "Área"; }
+  .bloques td:nth-child(3)::before { content: "Unidad"; }
   .bloques td:nth-child(4)::before { content: "Personas"; }
   .bloques td:nth-child(5)::before { content: "Estado"; }
   .bloques td:nth-child(6)::before { content: "Check-out"; }

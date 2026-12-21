@@ -480,7 +480,7 @@
             {% for area in areas %}
               <label><input type="checkbox" name="areas" value="{{ area.pk }}" x-model.number="areas"> {{ area.nombre }}</label>
             {% endfor %}
-            <span class="pista" x-show="!areas.length">Sin marcar, lo puede pedir cualquier área.</span>
+            <span class="pista" x-show="!areas.length">Sin marcar, lo puede pedir cualquier unidad.</span>
           </fieldset>
         {% endif %}
 

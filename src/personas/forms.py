@@ -34,14 +34,14 @@ class AreaForm(forms.ModelForm):
     class Meta:
         model = Area
         fields = ["nombre", "nota"]
-        error_messages = {"nombre": {"required": "Escribe el nombre del área."}}
+        error_messages = {"nombre": {"required": "Escribe el nombre de la unidad."}}
 
     def clean_nombre(self):
         """El índice único distingue mayúsculas, y «instituto de informática» al
         lado de «Instituto de Informática» serían dos áreas para la misma gente."""
         nombre = self.cleaned_data["nombre"]
         if Area.objects.filter(nombre__iexact=nombre).exclude(pk=self.instance.pk).exists():
-            raise forms.ValidationError("Ya existe un área con ese nombre.")
+            raise forms.ValidationError("Ya existe una unidad con ese nombre.")
         return nombre
 
 

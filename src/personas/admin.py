@@ -10,7 +10,7 @@ from .models import Area, CambioArea, CambioUsuario, Sancion, Usuario
 
 @admin.register(Area)
 class AreaAdmin(admin.ModelAdmin):
-    """US-05: la operación diaria va por la pestaña Áreas. Acá queda para
+    """US-05: la operación diaria va por la pestaña Unidades. Acá queda para
     arreglar una fila, sin borrar (AC3) y con el mismo registro (AC6)."""
 
     list_display = ["nombre", "prioridad", "activa"]

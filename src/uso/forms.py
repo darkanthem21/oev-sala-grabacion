@@ -15,7 +15,7 @@ class FiltroSancionesForm(forms.Form):
     texto = forms.CharField(label="Persona", required=False, max_length=100,
                             widget=forms.TextInput(attrs={"placeholder": "Nombre o correo", "type": "search"}))
     # Las inactivas también: quien está en una sigue teniendo su historial.
-    area = forms.ModelChoiceField(queryset=Area.objects.all(), label="Área", required=False, empty_label="Todas")
+    area = forms.ModelChoiceField(queryset=Area.objects.all(), label="Unidad", required=False, empty_label="Todas")
     estado = forms.ChoiceField(label="Estado de la sanción", required=False,
                                choices=[("", "Todos"), *ESTADOS_SANCION.items()])
 

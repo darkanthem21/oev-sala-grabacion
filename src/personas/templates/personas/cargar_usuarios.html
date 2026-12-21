@@ -15,7 +15,7 @@
   <p class="detalle">
     Descarga la plantilla, completa una fila por persona y súbela como CSV (en Excel:
     Guardar como → CSV). Antes de guardar verás qué pasa con cada fila. A una cuenta
-    que ya existe solo se le suman roles y áreas; nunca se le quitan. Las cuentas
+    que ya existe solo se le suman roles y unidades; nunca se le quitan. Las cuentas
     nuevas reciben el correo para crear su contraseña.
   </p>
 
@@ -25,8 +25,8 @@
       <tr><td><code>correo</code></td><td>Obligatorio. Identifica la cuenta.</td></tr>
       <tr><td><code>nombre</code>, <code>apellido</code></td><td>El nombre es obligatorio en las cuentas nuevas.</td></tr>
       <tr><td><code>roles</code></td><td>Uno o más, separados por coma: {% for valor, etiqueta in roles %}{{ etiqueta|capfirst }}{% if not forloop.last %}, {% endif %}{% endfor %}.</td></tr>
-      <tr><td><code>areas</code></td><td>Solo para solicitantes, separadas por coma:
-        {% for area in areas %}{{ area.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}no hay áreas activas{% endfor %}.</td></tr>
+      <tr><td><code>unidades</code></td><td>Solo para solicitantes, separadas por coma:
+        {% for area in areas %}{{ area.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}no hay unidades activas{% endfor %}.</td></tr>
     </tbody>
   </table>
 
@@ -58,7 +58,7 @@
     </p>
   {% endif %}
   <table>
-    <thead><tr><th>Fila</th><th>Persona</th><th>Roles</th><th>Áreas</th><th>Resultado</th></tr></thead>
+    <thead><tr><th>Fila</th><th>Persona</th><th>Roles</th><th>Unidades</th><th>Resultado</th></tr></thead>
     <tbody>
       {% for fila in filas %}
         <tr{% if fila.errores %} class="con-error"{% endif %}>
