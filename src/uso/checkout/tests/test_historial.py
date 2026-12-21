@@ -65,6 +65,21 @@ class HistorialCheckoutTests(TestCase):
         with patch("uso.checkout.historial.timezone.now", return_value=self.ahora):
             return self.client.get(url or self.url, parametros)
 
+    def test_historial_incidencias_apoyo_muestra_solo_incumplimientos(self):
+        con_incidencia = self.registro(cumple=False)
+        sin_incidencia = self.registro(cumple=True)
+        url = reverse("historial_incidencias_apoyo")
+        self.client.force_login(self.apoyo)
+        self.assertContains(self.client.get(reverse("panel_apoyo")), "Historial de incidencias")
+        respuesta = self.client.get(url)
+        self.assertContains(respuesta, con_incidencia.ticket.ticket)
+        self.assertNotContains(respuesta, sin_incidencia.ticket.ticket)
+        detalle = reverse("reporte_integridad", args=[con_incidencia.ticket.ticket])
+        self.assertContains(respuesta, detalle)
+        self.assertContains(self.client.get(detalle), "Panel con daño")
+        self.client.force_login(self.persona)
+        self.assertEqual(self.client.get(url).status_code, 302)
+
     def leer_pdf(self, registro):
         respuesta = self.get(reverse("pdf_checkout", args=[registro.pk]))
         self.assertEqual(respuesta.status_code, 200)
@@ -77,6 +92,37 @@ class HistorialCheckoutTests(TestCase):
     def test_pestanas_editor_e_historial(self):
         self.assertContains(self.get(reverse("panel_checkout")), "Historial")
         self.assertContains(self.get(), "Formulario")
+        self.assertContains(self.get(), reverse("incidencias_checkout_admin"))
+
+    def test_incidencias_admin_filtra_y_permite_consultar_pdf(self):
+        incidencia = self.registro(cumple=False)
+        normal = self.registro(cumple=True)
+        incidencia.editado_en = self.ahora
+        incidencia.editado_por = self.apoyo
+        incidencia.save()
+        listado = self.client.get(reverse("incidencias_checkout_admin"))
+        self.assertContains(listado, incidencia.ticket.ticket)
+        self.assertNotContains(listado, normal.ticket.ticket)
+        detalle_url = reverse("detalle_incidencias_admin", args=[incidencia.pk])
+        detalle = self.client.get(detalle_url)
+        self.assertContains(detalle, "Panel con daño")
+        self.assertNotContains(detalle, "Editado por")
+        self.assertEqual(self.client.get(reverse("detalle_incidencias_admin", args=[normal.pk])).status_code, 404)
+        pdf_url = reverse("pdf_incidencias_admin", args=[incidencia.pk])
+        respuesta = self.client.get(pdf_url)
+        self.assertEqual(respuesta.status_code, 200)
+        pdf = PdfReader(BytesIO(b"".join(respuesta.streaming_content)))
+        texto = "\n".join(p.extract_text() for p in pdf.pages)
+        self.assertIn("Panel con daño", texto)
+        self.assertNotIn("Editado por", texto)
+        self.client.force_login(self.apoyo)
+        for url in (reverse("incidencias_checkout_admin"), detalle_url, pdf_url):
+            self.assertEqual(self.client.get(url).status_code, 302)
+
+    def test_pdf_incidencias_no_disponible_durante_correccion(self):
+        incidencia = self.registro(cumple=False)
+        with patch("uso.checkout.models.timezone.now", return_value=incidencia.limite_edicion):
+            self.assertEqual(self.client.get(reverse("pdf_incidencias_admin", args=[incidencia.pk])).status_code, 403)
 
     def test_dos_meses_calendario_y_cambio_de_anio(self):
         self.assertEqual(inicio_historial(date(2026, 4, 30)), date(2026, 2, 28))

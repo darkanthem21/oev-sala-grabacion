@@ -199,6 +199,28 @@ class CheckoutTests(TestCase):
         self.assertIn("foto_final", respuesta.context["form"].errors)
         self.assertFalse(Checkout.objects.exists())
 
+    def test_foto_general_se_optimiza_y_sigue_disponible(self):
+        salida = BytesIO()
+        Image.new("RGB", (2400, 1200), "white").save(salida, "PNG")
+        archivo = SimpleUploadedFile("general.png", salida.getvalue(), content_type="image/png")
+        self.assertEqual(self.client.post(self.url, self.datos(foto_final=archivo)).status_code, 302)
+        registro = Checkout.objects.get()
+        with registro.foto_final.open("rb") as guardada, Image.open(guardada) as imagen:
+            self.assertLessEqual(max(imagen.size), 1920)
+            self.assertEqual(imagen.format, "JPEG")
+
+    def test_pdf_definitivo_requiere_fin_del_periodo_de_correccion(self):
+        self.client.post(self.url, self.datos())
+        registro = Checkout.objects.get()
+        self.client.force_login(self.admin)
+        url = reverse("pdf_checkout", args=[registro.pk])
+        with patch("uso.checkout.models.timezone.now", return_value=registro.limite_edicion):
+            self.assertEqual(self.client.get(url).status_code, 403)
+        with patch("uso.checkout.models.timezone.now", return_value=registro.limite_edicion + timedelta(microseconds=1)):
+            respuesta = self.client.get(url)
+            self.assertEqual(respuesta.status_code, 200)
+            b"".join(respuesta.streaming_content)
+
     def test_foto_final_no_admite_gif(self):
         salida = BytesIO()
         Image.new("RGB", (4, 4)).save(salida, "GIF")
@@ -255,6 +277,22 @@ class CheckoutTests(TestCase):
         respuesta = self.client.get(reverse("reporte_integridad", args=[self.ticket.ticket]))
         self.assertContains(respuesta, "No se registraron faltas de integridad")
         self.assertNotContains(respuesta, "¿La pared está sin daños?")
+
+    def test_seleccion_de_incidencia_pertenece_al_checkout(self):
+        self.listado.secciones[0]["preguntas"].append({"id": "puerta", "texto": "¿La puerta está sin daños?"})
+        self.listado.save()
+        self.client.post(self.url, self.datos(
+            respuesta_pared="no", observacion_pared="Hay un daño visible en la pared.", foto_pared=self.foto(),
+            respuesta_puerta="no", observacion_puerta="Hay un daño visible en la puerta.", foto_puerta=self.foto(),
+        ))
+        registro = Checkout.objects.get()
+        pared = registro.respuestas_detalladas.get(pregunta="pared")
+        url = reverse("reporte_integridad", args=[self.ticket.ticket])
+        respuesta = self.client.get(url, {"incidencia": pared.pk})
+        self.assertContains(respuesta, "Hay un daño visible en la pared.")
+        self.assertNotContains(respuesta, "Hay un daño visible en la puerta.")
+        self.assertContains(respuesta, "Todas las incidencias")
+        self.assertEqual(self.client.get(url, {"incidencia": "999999"}).status_code, 404)
 
     def test_nuevos_accesos_protegidos(self):
         self.client.post(self.url, self.datos())

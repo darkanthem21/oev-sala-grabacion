@@ -118,6 +118,8 @@ STORAGES = {
     },
 }
 MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", str(BASE_DIR / "media")))
+CHECKOUT_FOTO_GENERAL_MAX_LADO = int(os.environ.get("CHECKOUT_FOTO_GENERAL_MAX_LADO", "1920"))
+CHECKOUT_FOTO_GENERAL_CALIDAD = int(os.environ.get("CHECKOUT_FOTO_GENERAL_CALIDAD", "85"))
 # Estáticos compartidos por todos los módulos; los propios van en <modulo>/static/.
 STATICFILES_DIRS = [BASE_DIR / "static"]
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

@@ -36,7 +36,7 @@ def _marca():
     return {nombre: colors.HexColor(hexadecimal(nombre)) for nombre in valores}
 
 
-def generar_pdf(registro):
+def generar_pdf(registro, *, incluir_edicion=True):
     paleta = _marca()
     salida = BytesIO()
     doc = SimpleDocTemplate(
@@ -98,7 +98,7 @@ def generar_pdf(registro):
         ("LEFTPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
     ]))
     contenido.append(tabla)
-    if registro.editado_en:
+    if incluir_edicion and registro.editado_en:
         texto(f"Editado por {registro.editado_por or 'Usuario eliminado'} el {timezone.localtime(registro.editado_en):%d/%m/%Y %H:%M:%S}.", seccion)
     if not registro.asistio:
         texto("Inasistencia registrada. No se realizó el formulario de revisión de integridad de la sala.", seccion)
