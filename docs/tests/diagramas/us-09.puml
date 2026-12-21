@@ -4,10 +4,12 @@
 actor "Solicitante" as S
 
 rectangle "US-09 Historial de solicitudes" {
-  usecase "Ver mis solicitudes\n<size:10><color:#616E7C>Sin documento de casos</color></size>" as VER
-  usecase "Retirar una solicitud\npropia\n<size:10><color:#616E7C>Sin documento de casos</color></size>" as RET
+  usecase "Ver mis solicitudes\ncon su estado\n<size:10><color:#616E7C>AC1 y AC2</color></size>" as VER
+  usecase "Retirar una solicitud\nen revisión\n<size:10><color:#616E7C>AC3</color></size>" as RET
+  usecase "Consultar mis\nsolicitudes pasadas\n<size:10><color:#616E7C>AC5</color></size>" as PAS
 }
 
 S --> VER
 VER <.. RET : <<extend>>
+VER <.. PAS : <<extend>>
 @enduml
