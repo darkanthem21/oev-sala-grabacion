@@ -16,18 +16,21 @@
     Cada solicitud queda ligada a una unidad. La nota la ve quien pide con esa unidad,
     antes de elegir bloques, y el validador junto a cada solicitud. Una unidad
     desactivada deja de ofrecerse al pedir; las solicitudes que ya la usan no
-    cambian.
+    cambian. Cuando dos solicitudes piden el mismo bloque, el validador las ve
+    ordenadas por la prioridad de su unidad: 1 es la más alta y dos unidades
+    pueden tener la misma.
   </p>
 
   {% if areas %}
     <table>
       <thead>
-        <tr><th>Unidad</th><th>Nota</th><th>Personas</th><th>Estado</th><th>Acciones</th></tr>
+        <tr><th>Unidad</th><th>Prioridad</th><th>Nota</th><th>Personas</th><th>Estado</th><th>Acciones</th></tr>
       </thead>
       <tbody>
         {% for area in areas %}
           <tr{% if not area.activa %} class="inactiva"{% endif %}>
             <td class="nombre">{{ area.nombre }}</td>
+            <td class="cifra">{{ area.prioridad }}</td>
             <td class="nota">{{ area.nota|default:"—"|linebreaksbr }}</td>
             <td class="cifra">{{ area.cuantos }}</td>
             <td>{% if area.activa %}Activa{% else %}Inactiva{% endif %}</td>
@@ -63,6 +66,7 @@
     {% csrf_token %}
     <input type="hidden" name="accion" value="crear">
     <label>Nombre<input type="text" name="nombre" maxlength="120" required></label>
+    <label>Prioridad (1 es la más alta)<input type="number" name="prioridad" min="1" max="99" step="1" required value="3"></label>
     <label>Nota de la unidad (la ven quien pide y el validador)<textarea name="nota" rows="3"
       placeholder="Por ejemplo: no graba en horario laboral."></textarea></label>
     <div class="dialogo-acciones">
@@ -80,6 +84,7 @@
       <input type="hidden" name="accion" value="editar">
       <input type="hidden" name="area" value="{{ area.pk }}">
       <label>Nombre<input type="text" name="nombre" maxlength="120" required value="{{ area.nombre }}"></label>
+      <label>Prioridad (1 es la más alta)<input type="number" name="prioridad" min="1" max="99" step="1" required value="{{ area.prioridad }}"></label>
       <label>Nota de la unidad (la ven quien pide y el validador)<textarea name="nota" rows="3">{{ area.nota }}</textarea></label>
       <div class="dialogo-acciones">
         <button class="btn" type="submit" formmethod="dialog" formnovalidate>Cancelar</button>

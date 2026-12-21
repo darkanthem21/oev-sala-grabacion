@@ -29,11 +29,20 @@ class AplicarSancionForm(forms.Form):
 
 
 class AreaForm(forms.ModelForm):
-    """US-05 AC2: crear un área o cambiarle el nombre y la nota."""
+    """US-05 AC2: crear un área o cambiarle el nombre y la nota.
+    US-06 AC1: y su prioridad, donde 1 es la más alta y se puede repetir."""
+
+    prioridad = forms.IntegerField(
+        min_value=1, max_value=99, initial=3,
+        error_messages={"required": "Escribe la prioridad de la unidad.",
+                        "min_value": "La prioridad más alta es 1.",
+                        "max_value": "La prioridad va de 1 a 99.",
+                        "invalid": "La prioridad es un número entero."},
+    )
 
     class Meta:
         model = Area
-        fields = ["nombre", "nota"]
+        fields = ["nombre", "prioridad", "nota"]
         error_messages = {"nombre": {"required": "Escribe el nombre de la unidad."}}
 
     def clean_nombre(self):

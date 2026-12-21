@@ -137,7 +137,8 @@ def panel(request):
 
 @solo_administradores
 def areas(request):
-    """US-05: las áreas con su nota y cuánta gente tiene cada una.
+    """US-05: las áreas con su nota y cuánta gente tiene cada una. US-06 AC1: y
+    su prioridad, en el orden en que el validador las compara.
 
     Crear, editar, desactivar y reactivar van por POST y vuelven con una
     redirección, como Sanciones; lo que pasó llega como aviso flotante. Las
@@ -172,7 +173,7 @@ def areas(request):
 
     return render(request, "personas/areas.html", {
         "pestana": "areas",
-        "areas": Area.objects.annotate(cuantos=Count("usuarios")).order_by("-activa", "nombre"),
+        "areas": Area.objects.annotate(cuantos=Count("usuarios")).order_by("-activa", "prioridad", "nombre"),
         "historial": CambioArea.objects.select_related("area", "quien")[:ULTIMOS_CAMBIOS],
     })
 
