@@ -15,6 +15,7 @@ El detalle de los casos de prueba, sus precondiciones y su trazabilidad paso a p
 | US-08 Gestión de roles y usuarios | [us-08-gestion-de-roles-y-usuarios.md](tests/us-08-gestion-de-roles-y-usuarios.md) | `src/personas/tests/test_gestion_de_usuarios.py` | `us08` |
 | US-09 Historial de solicitudes | [us-09-historial-de-solicitudes-para-el-solicitante.md](tests/us-09-historial-de-solicitudes-para-el-solicitante.md) | `src/solicitudes/tests/test_historial_de_solicitudes.py` | `us09` |
 | US-10 Historial de sanciones | [us-10-historial-de-sanciones-para-el-solicitante.md](tests/us-10-historial-de-sanciones-para-el-solicitante.md) | `src/solicitudes/tests/test_historial_de_sanciones.py` | `us10` |
+| US-11 Historial de solicitudes (Validador) | [us-11-historial-de-solicitudes-validador.md](tests/us-11-historial-de-solicitudes-validador.md) | `src/solicitudes/tests/test_historial_de_resoluciones.py` | `us11` |
 | US-12 Historial de sanciones (Administrador) | [us-12-historial-de-sanciones-administrador.md](tests/us-12-historial-de-sanciones-administrador.md) | `src/uso/tests/test_historial_de_sanciones_administrador.py` | `us12` |
 | US-14 Bloques del personal de apoyo | [us-14-bloques-del-personal-de-apoyo.md](tests/us-14-bloques-del-personal-de-apoyo.md) | `src/uso/tests/test_bloques_personal_apoyo.py` | `us14` |
 | US-15 Checkout de constancia | [us-15-checkout-de-constancia.md](tests/us-15-checkout-de-constancia.md) | `src/uso/checkout/tests/test_checkout_de_constancia.py` | `us15` |
