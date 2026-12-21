@@ -1,0 +1,25 @@
+@startuml us-04
+!include estilo.iuml
+
+actor "Administrador" as A
+
+rectangle "US-04 Panel de administrador" {
+  usecase "Configurar la jornada\nde bloques\n<size:10><color:#616E7C>AC1 a AC3</color></size>" as JOR
+  usecase "Configurar los parámetros\nde reserva\n<size:10><color:#616E7C>AC1 a AC3, AC6 y AC7</color></size>" as PAR
+  usecase "Editar los términos\ny condiciones\n<size:10><color:#616E7C>AC5</color></size>" as TER
+  usecase "Consultar el registro\nde cambios\n<size:10><color:#616E7C>AC4</color></size>" as REG
+}
+
+actor "Solicitante" as S
+actor "Servidor de correo" as C
+
+A --> JOR
+A --> PAR
+A --> TER
+A --> REG
+JOR --> S
+JOR --> C
+' Baja los actores de la derecha: el correo queda a la altura de los parámetros
+S -[hidden]> C
+PAR -[hidden]-> C
+@enduml

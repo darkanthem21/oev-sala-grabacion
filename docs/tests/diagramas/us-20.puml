@@ -1,0 +1,26 @@
+@startuml us-20
+!include estilo.iuml
+
+actor "Administrador" as A
+
+rectangle "US-20 Modificar el formulario de check-out" {
+  usecase "Crear o modificar\nel formulario\n<size:10><color:#616E7C>AC1</color></size>" as FOR
+  usecase "Confirmar los cambios\nantes de guardar\n<size:10><color:#616E7C>AC2</color></size>" as CNF
+  usecase "Agregar, editar o eliminar\nítems de revisión\n<size:10><color:#616E7C>AC1</color></size>" as ITE
+  note as NOTA
+    El check-out de US-15 usa la versión vigente.
+    AC3 a AC5: el check-out muestra esa versión,
+    exige los campos obligatorios, no deja quitar
+    las observaciones ni la imagen de integridad,
+    y registra siempre la asistencia.
+  end note
+}
+
+A --> FOR
+FOR ..> CNF : <<include>>
+FOR ..> ITE : <<include>>
+FOR .. NOTA
+' Orden de la columna derecha, de arriba abajo
+CNF -[hidden]> ITE
+ITE -[hidden]> NOTA
+@enduml

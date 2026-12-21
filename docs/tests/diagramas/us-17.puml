@@ -1,0 +1,23 @@
+@startuml us-17
+!include estilo.iuml
+
+actor "Administrador" as A
+
+rectangle "US-17 Bloquear fechas de la sala" {
+  usecase "Bloquear la sala\nen unas fechas\n<size:10><color:#616E7C>Sin documento de casos</color></size>" as BLQ
+  usecase "Levantar un bloqueo\n<size:10><color:#616E7C>Sin documento de casos</color></size>" as LEV
+  usecase "Ver una semana\ncon sus bloqueos\n<size:10><color:#616E7C>Sin documento de casos</color></size>" as SEM
+}
+
+actor "Solicitante" as S
+actor "Servidor de correo" as C
+
+A --> BLQ
+A --> LEV
+A --> SEM
+BLQ --> S
+BLQ --> C
+' Baja los actores de la derecha: el correo queda a la altura de levantar un bloqueo
+S -[hidden]> C
+LEV -[hidden]-> C
+@enduml

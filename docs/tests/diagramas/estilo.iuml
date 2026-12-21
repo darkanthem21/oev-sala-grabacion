@@ -1,0 +1,43 @@
+' Estilo de los diagramas de casos de uso de docs/tests/diagramas/.
+' Mismas fuentes y colores que docs/diagramas/estilo.iuml (que es de secuencia).
+skinparam dpi 200
+skinparam shadowing false
+hide stereotype
+left to right direction
+skinparam defaultFontName "Noto Sans"
+skinparam defaultFontColor #1F2933
+skinparam defaultFontSize 13
+skinparam ArrowColor #52606D
+skinparam ArrowThickness 1
+skinparam ArrowFontName "JetBrainsMono NF"
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #123F6D
+skinparam actorBorderColor #52606D
+skinparam actorBackgroundColor #FFFFFF
+skinparam actorFontSize 13
+skinparam usecaseBorderColor #123F6D
+skinparam usecaseBackgroundColor #E6EEF7
+skinparam usecaseBorderThickness 1
+skinparam usecaseBackgroundColor<<externo>> #FFFFFF
+skinparam usecaseBorderColor<<externo>> #9AA5B1
+skinparam usecaseFontColor<<externo>> #52606D
+skinparam rectangleBorderColor #9AA5B1
+skinparam rectangleBackgroundColor #FFFFFF
+skinparam rectangleFontColor #123F6D
+skinparam rectangleFontSize 15
+skinparam rectangleFontStyle bold
+skinparam noteBackgroundColor #FDF8E7
+skinparam noteBorderColor #CDBB7A
+skinparam noteFontSize 11
+
+skinparam nodesep 35
+skinparam ranksep 70
+skinparam padding 2
+
+' <<oculto>>: separador invisible para ubicar elementos en filas y columnas.
+skinparam usecaseBackgroundColor<<oculto>> transparent
+skinparam usecaseBorderColor<<oculto>> transparent
+skinparam usecaseFontColor<<oculto>> transparent
+skinparam actorBackgroundColor<<oculto>> transparent
+skinparam actorBorderColor<<oculto>> transparent
+skinparam actorFontColor<<oculto>> transparent

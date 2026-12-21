@@ -1,0 +1,13 @@
+@startuml us-14
+!include estilo.iuml
+
+actor "Personal de apoyo" as P
+
+rectangle "US-14 Vista de bloques del personal de apoyo" {
+  usecase "Ver los bloques del día\n<size:10><color:#616E7C>AC1, AC2 y AC4 a AC7</color></size>" as DIA
+  usecase "Consultar otro día\n<size:10><color:#616E7C>AC3</color></size>" as OTR
+}
+
+P --> DIA
+DIA <.. OTR : <<extend>>
+@enduml

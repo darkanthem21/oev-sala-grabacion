@@ -1,0 +1,20 @@
+@startuml us-12
+!include estilo.iuml
+
+actor "Administrador" as A
+
+rectangle "US-12 Historial de sanciones (administrador)" {
+  usecase "Consultar el historial de\nsanciones e incidentes\n<size:10><color:#616E7C>Sin documento de casos</color></size>" as HIS
+  usecase "Aplicar una sanción\n<size:10><color:#616E7C>Sin documento de casos</color></size>" as APL
+  usecase "Levantar una sanción\n<size:10><color:#616E7C>Sin documento de casos</color></size>" as LEV
+}
+
+actor "Solicitante" as S
+actor "Servidor de correo" as C
+
+A --> HIS
+A --> APL
+A --> LEV
+APL --> C
+APL --> S
+@enduml

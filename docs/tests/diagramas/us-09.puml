@@ -1,0 +1,13 @@
+@startuml us-09
+!include estilo.iuml
+
+actor "Solicitante" as S
+
+rectangle "US-09 Historial de solicitudes" {
+  usecase "Ver mis solicitudes\n<size:10><color:#616E7C>Sin documento de casos</color></size>" as VER
+  usecase "Retirar una solicitud\npropia\n<size:10><color:#616E7C>Sin documento de casos</color></size>" as RET
+}
+
+S --> VER
+VER <.. RET : <<extend>>
+@enduml

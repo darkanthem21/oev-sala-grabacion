@@ -1,0 +1,32 @@
+@startuml us-07
+!include estilo.iuml
+
+actor "Validador" as V
+actor "Administrador" as A
+
+rectangle "US-07 Panel de validación de solicitudes" {
+  usecase "Revisar las solicitudes\npendientes\n<size:10><color:#616E7C>AC1 y AC2</color></size>" as PAN
+  usecase "Aprobar una solicitud\n<size:10><color:#616E7C>AC3 y AC5</color></size>" as APR
+  usecase "Rechazar una solicitud\ncon motivo\n<size:10><color:#616E7C>AC4 y AC5</color></size>" as REC
+  usecase "Rechazar las solicitudes\nen competencia\n<size:10><color:#616E7C>AC3</color></size>" as COM
+}
+
+actor "Solicitante" as S
+actor "Servidor de correo" as C
+
+V --> PAN
+V --> APR
+V --> REC
+APR .> COM : <<include>>
+A --> APR
+A --> REC
+APR --> S
+REC --> S
+APR --> C
+REC --> C
+note right of PAN
+  AC6 (ADR-07-03, sin implementar): una
+  solicitud que nadie resolvió vence sola
+  al llegar su fecha y se avisa al solicitante.
+end note
+@enduml

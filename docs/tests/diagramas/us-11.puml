@@ -1,0 +1,20 @@
+@startuml us-11
+!include estilo.iuml
+
+actor "Validador" as V
+actor "Administrador" as A
+
+rectangle "US-11 Historial de resoluciones" {
+  usecase " " as SP1 <<oculto>>
+  usecase " " as SP2 <<oculto>>
+  usecase "Consultar el historial\nde resoluciones\n<size:10><color:#616E7C>Sin documento de casos</color></size>" as HIS
+  usecase "Filtrar y paginar\nel historial\n<size:10><color:#616E7C>Sin documento de casos</color></size>" as FIL
+}
+
+' Separadores alineados con cada actor: la caja cubre a los dos y su título queda arriba
+V -[hidden]-> SP1
+A -[hidden]-> SP2
+V --> HIS
+A --> HIS
+HIS <.. FIL : <<extend>>
+@enduml
