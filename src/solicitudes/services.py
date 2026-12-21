@@ -2,7 +2,6 @@ import calendar
 import logging
 from collections import defaultdict
 from dataclasses import dataclass, field
-from functools import partial
 from datetime import date, datetime, time, timedelta
 from typing import Any, Dict, List, Tuple
 
@@ -14,7 +13,7 @@ from django.utils.formats import date_format
 from agenda.models import Bloque, disponibilidad, impedimento
 from agenda.signals import Pedido
 from configuracion.models import Parametros
-from notificaciones.services import avisar
+from notificaciones.services import avisar, avisar_al_confirmar
 from personas.models import Area, Usuario
 from django.urls import reverse
 
@@ -391,15 +390,11 @@ def liberar(sender, afectadas, razon, quien, **kwargs):
             canceladas[s.solicitante].append(s)
     # Uno por persona, con todas sus reservas; si uno falla, los demás igual salen.
     for persona, solicitudes in canceladas.items():
-        transaction.on_commit(
-            partial(
-                avisar,
-                persona.email,
-                "Tu reserva de la sala de grabación se canceló",
-                "notificaciones/bloqueo.txt",
-                {"nombre": persona.get_full_name() or persona.email, "razon": razon, "solicitudes": solicitudes},
-            ),
-            robust=True,
+        avisar_al_confirmar(
+            persona.email,
+            "Tu reserva de la sala de grabación se canceló",
+            "notificaciones/bloqueo.txt",
+            {"nombre": persona.get_full_name() or persona.email, "razon": razon, "solicitudes": solicitudes},
         )
 
 
@@ -424,24 +419,20 @@ def _avisar_resolucion(solicitud, asignada=None, url_base=""):
     url_confirmar = ""
     if url_base and solicitud.estado_validacion == Solicitud.EstadoValidacion.ACEPTADA:
         url_confirmar = url_base + reverse("confirmar_solicitud", args=[solicitud.pk])
-    transaction.on_commit(
-        partial(
-            avisar,
-            persona.email,
-            f"Tu solicitud de la sala de grabación fue {solicitud.get_estado_validacion_display().lower()}",
-            "notificaciones/resolucion.txt",
-            {
-                "nombre": persona.get_full_name() or persona.email,
-                "solicitud": solicitud,
-                "bloques": [
-                    sb.bloque for sb in
-                    solicitud.solicitudes_bloques.select_related("bloque").order_by("bloque__inicio")
-                ],
-                "asignada": asignada,
-                "url_confirmar": url_confirmar,
-            },
-        ),
-        robust=True,
+    avisar_al_confirmar(
+        persona.email,
+        f"Tu solicitud de la sala de grabación fue {solicitud.get_estado_validacion_display().lower()}",
+        "notificaciones/resolucion.txt",
+        {
+            "nombre": persona.get_full_name() or persona.email,
+            "solicitud": solicitud,
+            "bloques": [
+                sb.bloque for sb in
+                solicitud.solicitudes_bloques.select_related("bloque").order_by("bloque__inicio")
+            ],
+            "asignada": asignada,
+            "url_confirmar": url_confirmar,
+        },
     )
 
 
@@ -576,23 +567,19 @@ def _avisar_cancelacion(solicitud):
     if validador is None:
         return
     solicitante = solicitud.solicitante
-    transaction.on_commit(
-        partial(
-            avisar,
-            validador.email,
-            f"Se canceló la reserva #{solicitud.pk} de la sala de grabación",
-            "notificaciones/cancelacion.txt",
-            {
-                "nombre": validador.get_full_name() or validador.email,
-                "solicitante": solicitante.get_full_name() or solicitante.email,
-                "solicitud": solicitud,
-                "bloques": [
-                    sb.bloque for sb in
-                    solicitud.solicitudes_bloques.select_related("bloque").order_by("bloque__inicio")
-                ],
-            },
-        ),
-        robust=True,
+    avisar_al_confirmar(
+        validador.email,
+        f"Se canceló la reserva #{solicitud.pk} de la sala de grabación",
+        "notificaciones/cancelacion.txt",
+        {
+            "nombre": validador.get_full_name() or validador.email,
+            "solicitante": solicitante.get_full_name() or solicitante.email,
+            "solicitud": solicitud,
+            "bloques": [
+                sb.bloque for sb in
+                solicitud.solicitudes_bloques.select_related("bloque").order_by("bloque__inicio")
+            ],
+        },
     )
 
 
