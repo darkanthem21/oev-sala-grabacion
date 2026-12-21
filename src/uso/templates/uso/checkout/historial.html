@@ -28,7 +28,7 @@
             <td>{{ registro.registrado_en|date:"d/m/Y H:i" }}{% if registro.editado_en %}<br><span class="checkout-editado">Editado · {{ registro.editado_en|date:"d/m H:i" }}</span>{% endif %}</td>
             <td>{{ registro.ticket.fecha|date:"d/m/Y" }}<br>{{ registro.ticket.inicio|time:"H:i" }}–{{ registro.ticket.termino|time:"H:i" }}</td>
             <td>{{ registro.registrado_por|default:"Usuario eliminado" }}</td>
-            <td>{% if not registro.asistio %}<span class="checkout-etiqueta">No · Inasistencia</span>{% elif registro.tiene_reporte %}<span class="checkout-etiqueta checkout-con-reporte">Sí · Con reporte</span>{% else %}<span class="checkout-etiqueta">No · Sin incumplimientos</span>{% endif %}</td>
+            <td>{% if not registro.asistio %}<span class="checkout-etiqueta">No · Inasistencia</span>{% elif registro.tiene_reporte %}<span class="checkout-etiqueta checkout-con-reporte">Sí · Con reporte</span><br><a href="{% url 'detalle_incidencias_admin' registro.pk %}">Ver incidencias</a>{% else %}<span class="checkout-etiqueta">No · Sin incumplimientos</span>{% endif %}</td>
             <td>{% if registro.cerrado %}<a class="btn checkout-pdf" href="{% url 'pdf_checkout' registro.pk %}" target="_blank" rel="noopener" aria-label="Abrir PDF del check-out {{ registro.ticket.ticket }} (otra pestaña)"><svg viewBox="0 0 24 24" width="20" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h8"/></svg><span>PDF</span></a>{% else %}<span>En período de corrección</span>{% endif %}</td>
           </tr>
         {% endfor %}
@@ -37,7 +37,7 @@
     </div>
   </section>
 {% empty %}
-  <p class="checkout-regla">No hay check-outs registrados en esta semana.</p>
+  <p class="vacio" role="status">No hay check-outs registrados en esta semana.</p>
 {% endfor %}
 {% if pagina.has_other_pages %}
   <nav class="checkout-acciones" aria-label="Páginas de esta semana">

@@ -425,7 +425,7 @@
     Cada cambio vale para las siguientes semanas o solo para la que se mira; uno que ya
     es de una sola semana no tiene esa elección. Si el cambio le quita la sala a
     alguien, el servidor vuelve con la lista y se confirma acá mismo.{% endcomment %}
-    <form class="flotante" popover="manual" aria-label="Bloque de la jornada"
+    <form class="flotante jornada" popover="manual" aria-label="Bloque de la jornada"
           x-effect="ini; fin; mostrar($el, abierto && !bloqueando, 'bloque')"
           {% if error or confirmando %}x-init="$nextTick(() => sacudir($el))"{% endif %}
           method="post" action="{% url 'editar_bloque' %}"

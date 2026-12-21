@@ -65,7 +65,7 @@
 .opcion { display: grid; grid-template-columns: auto 1fr; gap: .1rem var(--esp-2); padding: var(--esp-3) var(--esp-4); border-top: 1px solid var(--borde); font-size: var(--txt-sm); cursor: pointer; }
 .opcion:has(input:checked) { box-shadow: inset 3px 0 0 var(--accion); }
 .opcion input { grid-row: 1 / span 4; align-self: start; margin: var(--esp-1) 0 0; accent-color: var(--accion); }
-.opcion b { font-weight: 500; }
+.opcion b { font-weight: 500; font-size: var(--txt-base); }
 .opcion span { grid-column: 2; }
 
 .campo { display: grid; gap: var(--esp-1); padding: var(--esp-3) var(--esp-4); border-top: 1px solid var(--borde); font-size: var(--txt-sm); }
@@ -77,6 +77,8 @@
 .campo textarea.falta { border: 2px solid var(--alerta); }
 .ayuda { margin: 0; font-size: var(--txt-xs); color: var(--tinta-suave); }
 .lado .acciones { margin: 0; padding: var(--esp-3) var(--esp-4); border-top: 1px solid var(--borde); justify-content: flex-end; flex-wrap: wrap; }
+/* En un tope los botones llevan el nombre y miden distinto: a todo el ancho no quedan escalonados. */
+.lado [role=radiogroup] + .acciones .btn { width: 100%; }
 
 /* --- Por resolver --- */
 .cola { margin: 0; padding: 0 0 var(--esp-2); list-style: none; }

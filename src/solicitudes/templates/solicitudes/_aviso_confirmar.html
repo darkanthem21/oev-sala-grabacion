@@ -6,9 +6,15 @@
 {% with por_confirmar=user.solicitudes.por_confirmar %}{% if por_confirmar %}
 <div class="franja-confirmar" role="status">
   <p>
-    <strong>Tienes {{ por_confirmar|length }} reserva{{ por_confirmar|length|pluralize }} por confirmar.</strong>
-    Confírmala{{ por_confirmar|length|pluralize }} a más tardar el día anterior, o cancéla{{ por_confirmar|length|pluralize:"la,las" }} si no vas a usar la sala.
+    {% if por_confirmar|length == 1 %}{% with solicitud=por_confirmar.0 %}
+    <strong>Tienes 1 reserva por confirmar, el {{ solicitud.fecha|date:"l d/m" }}.</strong>
+    Confírmala a más tardar el {{ solicitud.confirmar_hasta|date:"l d/m" }}, o cancélala si no vas a usar la sala.
+    <a href="{% url 'confirmar_solicitud' solicitud.id %}">Confirmar asistencia</a>
+    {% endwith %}{% else %}
+    <strong>Tienes {{ por_confirmar|length }} reservas por confirmar.</strong>
+    Confírmalas a más tardar el día anterior, o cancélalas si no vas a usar la sala.
     <a href="{% url 'mis_solicitudes' %}?vista=proximas">Ver mis solicitudes</a>
+    {% endif %}
   </p>
 </div>
 {% endif %}{% endwith %}

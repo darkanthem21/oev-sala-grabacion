@@ -134,7 +134,7 @@ function panelValidador(datos, validador, urlResolver) {
       const [a, b] = lista, cuantas = lista.length === 2 ? "Dos solicitudes" : lista.length + " solicitudes";
       return this.area(a).prioridad === this.area(b).prioridad
         ? cuantas + " piden este bloque y empatan en prioridad: decides tú."
-        : cuantas + " piden este bloque. " + this.area(a).nombre + " tiene la prioridad más alta.";
+        : cuantas + " piden este bloque. " + this.area(a).nombre + " tiene la prioridad más alta; la decisión es tuya.";
     },
 
     // --- Selección ---
@@ -165,7 +165,8 @@ function panelValidador(datos, validador, urlResolver) {
     elegir(sel) {
       this.sel = sel; this.confirmando = null; this.rechazando = null; this.error = "";
       // En pantalla angosta el panel es una hoja: el foco va a su título.
-      if (matchMedia("(max-width: 60rem)").matches) this.$nextTick(() => this.$root.querySelector(".lado-titulo")?.focus());
+      const raiz = this.$root;
+      if (matchMedia("(max-width: 60rem)").matches) this.$nextTick(() => raiz.querySelector(".lado-titulo")?.focus());
     },
     cerrar() { this.sel = null; this.confirmando = null; this.rechazando = null; this.error = ""; },
     cerrarConEsc() { if (!document.querySelector("dialog[open]")) this.cerrar(); },
@@ -181,7 +182,10 @@ function panelValidador(datos, validador, urlResolver) {
                                 : "La solicitud de " + nombres[0] + " queda rechazada.";
     },
     confirmar(accion) { this.confirmando = accion; this.error = ""; this.enfocarMotivo(); },
-    enfocarMotivo() { this.$nextTick(() => this.$root.querySelector(".lado textarea")?.focus()); },
+    enfocarMotivo() { const raiz = this.$root; this.$nextTick(() => raiz.querySelector(".lado textarea")?.focus()); },
+    // El motivo de un tope es de una decisión: a quién se le da y qué se hace.
+    // Con otra candidata o la otra acción, el texto escrito ya no aplica.
+    get claveTope() { return "t:" + this.tope.clave + ":" + this.tope.foco.id + ":" + this.confirmando; },
 
     // --- Resolver ---
     // Devuelve null si se guardó, o el texto del error.
@@ -214,11 +218,19 @@ function panelValidador(datos, validador, urlResolver) {
     },
     get resueltas() { return Object.values(this.resoluciones).sort((a, b) => a.orden - b.orden); },
     falla(texto) { this.error = texto; this.enfocarMotivo(); },
+    // Cuánto falta del motivo, mientras se escribe: confirmar se habilita al llegar al mínimo.
+    // Por caracteres, como len() en el servidor: .length cuenta un emoji como dos.
+    largo(clave) { return [...(this.motivos[clave] || "").trim()].length; },
+    corto(clave) { return this.largo(clave) < MINIMO_MOTIVO; },
+    cuenta(clave) {
+      const n = this.largo(clave);
+      return n >= MINIMO_MOTIVO ? "Largo suficiente." : n + " de " + MINIMO_MOTIVO + " caracteres como mínimo.";
+    },
     // AC3 y AC6: se aprueba la solicitud entera; las que chocan pierden enteras.
     async aprobar(s, claveMotivo) {
       this.error = "";
       const rivales = this.rivales(s), motivo = (this.motivos[claveMotivo] || "").trim();
-      if (rivales.length && motivo.length < MINIMO_MOTIVO) return this.falla("Escribe el motivo del rechazo (mínimo " + MINIMO_MOTIVO + " caracteres).");
+      if (rivales.length && this.corto(claveMotivo)) return this.falla("Escribe el motivo del rechazo (mínimo " + MINIMO_MOTIVO + " caracteres).");
       const error = await this.enviar(s, "aprobar", motivo);
       if (error) return this.falla(error);
       // El motivo es del rechazo: la aprobada queda sin él.
@@ -233,7 +245,7 @@ function panelValidador(datos, validador, urlResolver) {
     async rechazar(s, claveMotivo) {
       this.error = "";
       const motivo = (this.motivos[claveMotivo] || "").trim();
-      if (motivo.length < MINIMO_MOTIVO) return this.falla("Escribe el motivo del rechazo (mínimo " + MINIMO_MOTIVO + " caracteres).");
+      if (this.corto(claveMotivo)) return this.falla("Escribe el motivo del rechazo (mínimo " + MINIMO_MOTIVO + " caracteres).");
       const error = await this.enviar(s, "rechazar", motivo);
       if (error) return this.falla(error);
       this.registrar(s, "rechazada", motivo, "");
@@ -258,13 +270,13 @@ function panelValidador(datos, validador, urlResolver) {
 <div class="barra">
   <h2 class="periodo" x-text="periodo"></h2>
   <div class="mandos">
-    <button type="button" class="btn" data-abre="resueltas" x-text="'Resueltas (' + resueltas.length + ')'"></button>
+    <button type="button" class="btn" data-abre="resueltas" x-text="'Resueltas hoy (' + resueltas.length + ')'"></button>
     {# US-11: lo resuelto de todos los días. Una sola vista para el validador y el administrador. #}
     <a class="btn va-en-pestana" href="{% url 'historial_validacion' %}">Historial</a>
     <div class="grupo">
-      <button type="button" class="btn ico" :disabled="semana === 0" @click="semana--" aria-label="Semana anterior"><span class="chevron izq" aria-hidden="true"></span></button>
-      <button type="button" class="btn" @click="semana = 0">Hoy</button>
-      <button type="button" class="btn ico" :disabled="semana === datos.semanas.length - 1" @click="semana++" aria-label="Semana siguiente"><span class="chevron der" aria-hidden="true"></span></button>
+      <button type="button" class="btn ico" :disabled="semana === 0" @click="semana--; cerrar()" aria-label="Semana anterior"><span class="chevron izq" aria-hidden="true"></span></button>
+      <button type="button" class="btn" @click="semana = 0; cerrar()">Hoy</button>
+      <button type="button" class="btn ico" :disabled="semana === datos.semanas.length - 1" @click="semana++; cerrar()" aria-label="Semana siguiente"><span class="chevron der" aria-hidden="true"></span></button>
     </div>
   </div>
 </div>
@@ -368,6 +380,7 @@ function panelValidador(datos, validador, urlResolver) {
               <div class="campo">
                 <label for="motivo-validacion">Motivo del rechazo</label>
                 <textarea id="motivo-validacion" rows="2" :class="{ falta: error }" x-model="motivos['s:' + solicitud.id]"></textarea>
+                <p class="ayuda" aria-live="polite" x-text="cuenta('s:' + solicitud.id)"></p>
                 <p class="ayuda" x-text="'Se le envía por correo a ' + solicitud.encargado.nombre + '.'"></p>
               </div>
             </template>
@@ -380,7 +393,7 @@ function panelValidador(datos, validador, urlResolver) {
             </div>
             <div class="acciones" x-show="rechazando === solicitud.id">
               <button type="button" class="btn" @click="rechazando = null; error = ''">Cancelar</button>
-              <button type="button" class="btn peligro" :disabled="enviando" @click="rechazar(solicitud, 's:' + solicitud.id)">Confirmar rechazo</button>
+              <button type="button" class="btn peligro" :disabled="enviando || corto('s:' + solicitud.id)" @click="rechazar(solicitud, 's:' + solicitud.id)">Confirmar rechazo</button>
             </div>
           </div>
         </template>
@@ -427,14 +440,15 @@ function panelValidador(datos, validador, urlResolver) {
         <p class="trozo"><template x-if="confirmando === 'aprobar'"><span><b x-text="tope.foco.encargado.nombre"></b> obtiene el bloque. </span></template><span x-text="frasePierden()"></span></p>
         <div class="campo">
           <label for="motivo-validacion">Motivo del rechazo</label>
-          <textarea id="motivo-validacion" rows="2" :class="{ falta: error }" x-model="motivos['t:' + tope.clave]"></textarea>
+          <textarea id="motivo-validacion" rows="2" :class="{ falta: error }" x-model="motivos[claveTope]"></textarea>
+          <p class="ayuda" aria-live="polite" x-text="cuenta(claveTope)"></p>
           <p class="ayuda" x-text="'Se le envía por correo a ' + pierden().map(s => s.encargado.nombre).join(' y a ') + '.'"></p>
         </div>
         <p class="trozo error" role="alert" x-show="error" x-text="error"></p>
         <div class="acciones">
           <button type="button" class="btn" @click="confirmando = null; error = ''">Volver</button>
-          <button type="button" class="btn" :class="confirmando === 'aprobar' ? 'activa' : 'peligro'" :disabled="enviando"
-                  @click="confirmando === 'aprobar' ? aprobar(tope.foco, 't:' + tope.clave) : rechazar(tope.foco, 't:' + tope.clave)"
+          <button type="button" class="btn" :class="confirmando === 'aprobar' ? 'activa' : 'peligro'" :disabled="enviando || corto(claveTope)"
+                  @click="confirmando === 'aprobar' ? aprobar(tope.foco, claveTope) : rechazar(tope.foco, claveTope)"
                   x-text="confirmando === 'aprobar' ? 'Confirmar' : 'Confirmar rechazo'"></button>
         </div>
       </div>
@@ -454,8 +468,8 @@ function panelValidador(datos, validador, urlResolver) {
           <tr>
             <td><span x-text="r.s.encargado.nombre"></span><br>
               <span class="suave" x-text="cuando(r.s.fecha, r.s.bloques[0].bloque) + (r.s.bloques.length > 1 ? ' y ' + (r.s.bloques.length - 1) + ' más' : '')"></span></td>
-            <td><span class="estado" :class="r.estado"
-                      x-text="r.estado === 'aprobada' ? 'Aprobada' : r.asignada ? 'Asignada a ' + r.asignada : 'Rechazada'"></span></td>
+            <td><span class="estado" :class="r.estado" x-text="r.estado === 'aprobada' ? 'Aprobada' : 'Rechazada'"></span>
+              <template x-if="r.asignada"><span><br><span class="suave" x-text="'asignada a ' + r.asignada"></span></span></template></td>
             <td x-text="r.motivo || '—'"></td>
             <td x-text="r.validador"></td>
             <td x-text="r.hora"></td>

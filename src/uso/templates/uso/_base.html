@@ -12,6 +12,14 @@
   {% include "_banda.html" with puerta="apoyo" %}
   <div class="riel">
     <div class="dentro">
+      {% with ruta=request.resolver_match.url_name %}
+      <nav class="pestanas" aria-label="Secciones del personal de apoyo">
+        <a class="pestana {% if ruta != 'historial_incidencias_apoyo' %}activa{% endif %}" href="{% url 'panel_apoyo' %}"
+           {% if ruta != "historial_incidencias_apoyo" %}aria-current="page"{% endif %}>Bloques del día</a>
+        <a class="pestana {% if ruta == 'historial_incidencias_apoyo' %}activa{% endif %}" href="{% url 'historial_incidencias_apoyo' %}"
+           {% if ruta == "historial_incidencias_apoyo" %}aria-current="page"{% endif %}>Historial de incidencias</a>
+      </nav>
+      {% endwith %}
       {% include "_rol.html" with rol="apoyo" nombre="Personal de apoyo" %}
     </div>
   </div>

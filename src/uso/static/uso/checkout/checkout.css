@@ -36,14 +36,16 @@
 .checkout-seccion-cabecera h3 { margin: 0; }
 .checkout-orden { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
 .checkout-orden .btn { font-size: .8rem; }
-.checkout-btn-orden { color: var(--tinta-suave); border-color: var(--borde); }
+/* Subir y Bajar sin color propio: .btn y .btn:disabled distinguen el que no se puede usar. */
 .checkout-btn-eliminar { color: var(--tinta); border-color: var(--borde); }
 .checkout-btn-eliminar:hover { background: var(--alerta-suave); border-color: var(--alerta); }
-.checkout-editor-pregunta { border: 1px solid var(--borde); padding: 1rem; margin: 1rem 0; background: var(--fondo); }
-.checkout-orden-pregunta { justify-content: flex-end; margin-top: .75rem; }
+/* Una fila por pregunta: el texto y sus botones al lado, separadas por un filete. */
+.checkout-editor-pregunta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--esp-3); margin: 0; padding: var(--esp-2) 0; border: 0; border-bottom: 1px solid var(--borde); }
+.checkout-orden-pregunta { justify-content: flex-end; padding-bottom: .4rem; }
+@media (max-width: 40rem) { .checkout-editor-pregunta { grid-template-columns: minmax(0, 1fr); } }
 .checkout-pie-seccion { margin-top: 1rem; }
 .checkout-pie-seccion .checkout-btn-pregunta { color: var(--accion); border-color: var(--accion); font-size: .9rem; }
-.checkout-agregar-seccion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin: 2rem 0; padding: 1.5rem; border: 2px dashed var(--acento); background: var(--fondo); }
+.checkout-agregar-seccion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin: 2rem 0; padding: 1.5rem; border: 1px dashed var(--borde-campo); background: var(--fondo); }
 .checkout-agregar-seccion h3 { margin: 0 0 .5rem; }
 .checkout-agregar-seccion p { margin: 0; color: var(--tinta-suave); }
 .checkout-agregar-seccion .btn { font-size: 1rem; padding: .5rem 1rem; }
@@ -75,13 +77,23 @@
 .checkout-editado { display: inline-block; color: var(--tinta); border-left: 3px solid var(--acento); background: var(--superficie); padding: .5rem .75rem; }
 .checkout-listado-asistencia { border: 0; padding: 0; margin: 0; min-width: 0; }
 .checkout-solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.checkout-subpestanas { display: flex; gap: 1.5rem; border-bottom: 1px solid var(--borde); margin-bottom: 1.5rem; }
-.checkout-subpestanas a { color: var(--tinta-suave); padding: .75rem .25rem; text-decoration: none; font-family: var(--fuente-titulo); border-bottom: 3px solid transparent; }
-.checkout-subpestanas a.activa { color: var(--accion); border-bottom-color: var(--acento); }
+/* Las mismas medidas que .pestana de panel.css, para no gritar más que la navegación principal. */
+.checkout-subpestanas { display: flex; gap: var(--esp-5); border-bottom: 1px solid var(--borde); margin-bottom: var(--esp-5); }
+.checkout-subpestanas a { color: var(--tinta-suave); padding: var(--esp-3) 2px 9px; margin-bottom: -1px; text-decoration: none; font-family: var(--fuente-titulo); font-weight: 700; font-size: var(--txt-sm); border-bottom: 3px solid transparent; }
+.checkout-subpestanas a:hover { color: var(--tinta); }
+.checkout-subpestanas a.activa { color: var(--tinta); border-bottom-color: var(--acento); }
 .checkout-semanas { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .75rem; margin: 1.5rem 0; }
 .checkout-semanas a { flex: 0 0 auto; padding: .6rem .9rem; background: var(--superficie); border: 1px solid var(--borde); color: var(--accion); text-decoration: none; }
 .checkout-semanas a.activa { border-color: var(--acento); border-bottom: 3px solid var(--acento); color: var(--tinta); }
-.checkout-semanas span { display: block; color: var(--tinta-suave); font-size: .75rem; margin-top: .25rem; }
+.checkout-semanas span { display: block; color: var(--tinta-suave); font-size: var(--txt-xs); margin-top: .25rem; }
+/* En escritorio, en grilla: en una fila la séptima semana quedaba cortada. */
+@media (min-width: 48rem) {
+  .checkout-semanas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--esp-2); overflow: visible; }
+}
+/* Igual que .ficha de apoyo.css: el panel de configuración no carga esa hoja. */
+.ficha { display: grid; grid-template-columns: max-content 1fr; gap: var(--esp-1) var(--esp-5); margin: var(--esp-4) 0 var(--esp-5); font-size: var(--txt-sm); }
+.ficha dt { color: var(--tinta-suave); }
+.ficha dd { margin: 0; }
 .checkout-dia { margin: 1.5rem 0; }
 .checkout-dia h3 { font-size: 1rem; }
 .checkout-tabla-contenedor { overflow-x: auto; border: 1px solid var(--borde); background: var(--superficie); }

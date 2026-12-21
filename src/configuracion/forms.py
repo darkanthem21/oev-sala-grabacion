@@ -58,6 +58,20 @@ UNIDADES = {
 }
 
 
+class TextoLargo(forms.CharField):
+    """El navegador manda los saltos de línea del textarea como CRLF. Sin pasarlos
+    a LF, el texto guardado nunca es igual al enviado y cada guardado anota en la
+    bitácora un cambio de términos que nadie hizo."""
+
+    def to_python(self, value):
+        value = super().to_python(value)
+        return value.replace("\r\n", "\n") if value else value
+
+    def has_changed(self, initial, data):
+        # Lo guardado antes de este arreglo puede tener CRLF.
+        return super().has_changed(self.to_python(initial), data)
+
+
 class ParametrosForm(forms.ModelForm):
     """Un campo por parámetro. Los `min`/`max` del HTML salen de los validadores
     del modelo, así que el rango se escribe una vez y manda el del servidor."""
@@ -65,6 +79,7 @@ class ParametrosForm(forms.ModelForm):
     class Meta:
         model = Parametros
         fields = "__all__"
+        field_classes = {"terminos": TextoLargo}
         widgets = {
             # `aria-label` porque comparte fila con el día y el <label> visible
             # es de ese. Sin `format` el value sale con segundos y hay
@@ -75,6 +90,16 @@ class ParametrosForm(forms.ModelForm):
             ),
             "terminos": forms.Textarea(attrs={"rows": 8}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Lo guardado, tal como lo dibuja el campo: la pestaña marca lo que
+        # cambió y lo deshace también cuando vuelve con un error.
+        for nombre, campo in self.fields.items():
+            valor = campo.widget.format_value(self[nombre].initial)
+            if isinstance(valor, list):
+                valor = valor[0] if valor else None
+            campo.widget.attrs["data-guardado"] = valor or ""
 
     def secciones(self):
         """Las filas listas para dibujar. `terminos` no está acá porque es un

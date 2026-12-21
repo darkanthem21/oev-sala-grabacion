@@ -456,8 +456,12 @@ def _manejar_paso_horario(request, wizard: SolicitudWizard, puede_cambiar_area: 
             return redirect(f"{reverse('solicitar')}?paso={PasoSolicitud.DATOS.value}")
         error_bloques = primer_error(form)
 
+    # Al volver desde el paso 2, el calendario abre en el mes del día ya elegido.
+    guardada = FechaReservaForm.fecha_de(wizard.fecha_str) if wizard.fecha_str and "month" not in request.GET else None
     contexto = construir_calendario_contexto(
         request,
+        year=guardada.year if guardada else None,
+        month=guardada.month if guardada else None,
         fecha_str=wizard.fecha_str,
         bloques_seleccionados_ids=wizard.bloques_ids,
         paso=PasoSolicitud.HORARIO.value,
@@ -518,6 +522,12 @@ def _manejar_paso_datos(request, wizard: SolicitudWizard, puede_cambiar_area: bo
     personas_inicial = wizard.personas
     if form.is_bound and "personas" in form.cleaned_data:
         personas_inicial = form.cleaned_data["personas"]
+    elif form.is_bound:
+        # Un número fuera de rango vuelve tal cual, junto a su error, y no como el anterior.
+        try:
+            personas_inicial = int(form.data.get("personas", ""))
+        except ValueError:
+            pass
 
     contexto = {
         "paso": PasoSolicitud.DATOS.value,

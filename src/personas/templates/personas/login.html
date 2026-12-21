@@ -25,5 +25,31 @@
            alt="Universidad Austral de Chile · Facultad de Ciencias de la Ingeniería">
     </div>
   </main>
+
+  {% comment %}
+    Cambiar de puerta sin saber la dirección de la otra: un botón redondo abajo a
+    la derecha que despliega las cuatro, cada una con el ícono y el color de su rol.
+    Cada puerta igual exige su rol, así que enlazarlas no abre nada. La de soporte
+    técnico queda fuera.
+  {% endcomment %}
+  <div class="cambiar-puerta" x-data="{ abierto: false }"
+       @click.outside="abierto = false" @keydown.escape="abierto = false; $refs.boton.focus()"
+       @focusout="if (!$el.contains($event.relatedTarget)) abierto = false">
+    <button type="button" class="boton-puertas" x-ref="boton" aria-controls="menu-puertas"
+            :aria-expanded="abierto" aria-expanded="false" aria-label="Cambiar de puerta de ingreso"
+            title="Cambiar de puerta de ingreso" @click="abierto = !abierto">
+      <svg class="icono-rol" aria-hidden="true" focusable="false"><use href="{% static 'img/roles/'|add:puerta|add:'.svg' %}#icono"></use></svg>
+    </button>
+    <ul class="menu-puertas" id="menu-puertas" aria-label="Puertas de ingreso" x-show="abierto" x-cloak>
+      {% for destino, etiqueta, rol in puertas %}
+        <li data-rol="{{ rol }}">
+          <a href="{% url destino %}"{% if destino == ruta %} aria-current="page"{% endif %}>
+            <svg class="icono-rol" aria-hidden="true" focusable="false"><use href="{% static 'img/roles/'|add:rol|add:'.svg' %}#icono"></use></svg>
+            {{ etiqueta }}
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
 </div>
 {% endblock %}

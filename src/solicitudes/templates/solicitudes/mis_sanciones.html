@@ -16,14 +16,14 @@
   {% if vigentes %}
     {% include "solicitudes/_tabla_sanciones.html" with sanciones=vigentes %}
   {% else %}
-    <div class="aviso" role="status">No tienes sanciones vigentes: puedes solicitar la sala.</div>
+    <p class="vacio" role="status">No tienes sanciones vigentes: puedes solicitar la sala.</p>
   {% endif %}
 
   <h2>Anteriores</h2>
   {% if pasadas %}
     {% include "solicitudes/_tabla_sanciones.html" with sanciones=pasadas %}
   {% else %}
-    <div class="aviso" role="status">No tienes sanciones anteriores.</div>
+    <p class="vacio" role="status">No tienes sanciones anteriores.</p>
   {% endif %}
 </main>
 {% endblock %}

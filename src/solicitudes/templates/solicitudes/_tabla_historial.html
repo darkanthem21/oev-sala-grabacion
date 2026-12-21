@@ -28,7 +28,7 @@
 
   {% comment %}Con reservas por confirmar ya está la franja de arriba (US-03 AC4);
   repetirlo empuja la lista hacia abajo, sobre todo en el celular.{% endcomment %}
-  {% if vista == "proximas" and not user.solicitudes.por_confirmar %}
+  {% if vista == "proximas" and pagina.object_list and not user.solicitudes.por_confirmar %}
     <p class="nota-confirmacion">
       <strong>Confirma tu asistencia.</strong>
       Cuando la Oficina acepte tu reserva te llegará un correo con el enlace para
@@ -137,7 +137,7 @@
       </nav>
     {% endif %}
   {% else %}
-    <div class="aviso" role="status">
+    <p class="vacio" role="status">
       {% if not total_proximas and not total_anteriores %}
         Aún no has realizado solicitudes de reserva.
       {% elif vista == "proximas" %}
@@ -145,6 +145,6 @@
       {% else %}
         Aún no tienes solicitudes con fechas pasadas.
       {% endif %}
-    </div>
+    </p>
   {% endif %}
 </div>

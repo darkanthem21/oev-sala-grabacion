@@ -38,6 +38,8 @@
   /* --- Acción --- */
   --accion:       #2a4451;  /* botones y links de texto chico: ningún naranjo da 4.5:1 */
   --acento:       var(--marca);  /* pestaña activa, hoy, selección: sin texto encima */
+  /* El naranjo con un poco de tinta: blanco encima 4.6:1, admite texto chico. */
+  --marca-boton:  color-mix(in srgb, var(--marca) 85%, var(--tinta));
   --foco:         #2a4451;
 
   /* --- Estado. Filetes junto a un texto que dice el estado --- */
