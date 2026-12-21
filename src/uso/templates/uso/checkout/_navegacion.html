@@ -1,4 +1,5 @@
 <nav class="checkout-subpestanas" aria-label="Opciones de Check-out">
-  <a href="{% url 'panel_checkout' %}" {% if checkout_pestana != 'historial' %}class="activa" aria-current="page"{% endif %}>Formulario</a>
+  <a href="{% url 'panel_checkout' %}" {% if checkout_pestana != 'historial' and checkout_pestana != 'incidencias' %}class="activa" aria-current="page"{% endif %}>Formulario</a>
   <a href="{% url 'historial_checkout' %}" {% if checkout_pestana == 'historial' %}class="activa" aria-current="page"{% endif %}>Historial</a>
+  <a href="{% url 'incidencias_checkout_admin' %}" {% if checkout_pestana == 'incidencias' %}class="activa" aria-current="page"{% endif %}>Incidencias</a>
 </nav>

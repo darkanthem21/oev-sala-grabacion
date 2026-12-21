@@ -10,6 +10,18 @@
 {% if registro.editado_en %}<p class="checkout-editado">Editado por {{ registro.editado_por|default:"Usuario eliminado" }} el {{ registro.editado_en|date:"j \d\e F \a \l\a\s H:i:s" }}.</p>{% endif %}
 <p>{{ bloque.fecha|date:"j \d\e F \d\e Y" }} · {{ bloque.inicio|time:"H:i" }}–{{ bloque.termino|time:"H:i" }} · {{ bloque.solicitante }}</p>
 <p>Este reporte incluye únicamente las preguntas respondidas «No» y sus antecedentes.</p>
+{% if incidencias %}
+  <form method="get" class="checkout-seccion">
+    <label for="incidencia">Seleccionar incidencia</label>
+    <select name="incidencia" id="incidencia">
+      <option value="">Todas las incidencias</option>
+      {% for incidencia in incidencias %}
+        <option value="{{ incidencia.pk }}" {% if seleccion == incidencia.pk|stringformat:'s' %}selected{% endif %}>{{ incidencia.seccion }} · {{ incidencia.texto }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn" type="submit">Mostrar</button>
+  </form>
+{% endif %}
 {% for caso in casos %}
   <section class="checkout-seccion checkout-incidencia">
     <p class="checkout-ayuda">{{ caso.seccion }}</p>

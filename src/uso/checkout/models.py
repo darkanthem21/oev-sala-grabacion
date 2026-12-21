@@ -62,6 +62,11 @@ class Checkout(models.Model):
     def limite_edicion(self):
         return self.registrado_en + timedelta(minutes=10)
 
+    @property
+    def cerrado(self):
+        """El cierre depende del envío original, no de generar un documento."""
+        return timezone.now() > self.limite_edicion
+
     def puede_editar(self, usuario, ahora=None):
         return bool(
             usuario.is_authenticated and self.registrado_por_id == usuario.pk

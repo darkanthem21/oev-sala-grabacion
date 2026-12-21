@@ -5,6 +5,7 @@ from django.core.exceptions import PermissionDenied
 from django.utils import timezone
 
 from .models import Checkout, EdicionCheckout, FotoIntegridad, RespuestaCheckout
+from .evidencias import optimizar_foto_general
 
 
 @transaction.atomic
@@ -46,7 +47,7 @@ def guardar_reporte(ticket, listado, datos, usuario, *, asistio=True, registro=N
     registro.respuestas = respuestas
     registro.hora_salida = datos["hora_salida"] if asistio else None
     registro.observaciones = datos["observaciones"] if asistio else ""
-    registro.foto_final = datos["foto_final"] if asistio else ""
+    registro.foto_final = optimizar_foto_general(datos["foto_final"]) if asistio else ""
     registro.recomendaciones = datos.get("recomendaciones", "") if asistio else ""
     registro.save()
     for seccion in listado.secciones if asistio else []:

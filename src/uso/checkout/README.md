@@ -83,6 +83,10 @@ como tales y no se cuentan como reportes de integridad.
 `pdf.py` genera el formulario completo en memoria mediante ReportLab. La ruta
 `/configuracion/checkout/historial/<pk>/pdf/` exige administración y la misma
 ventana de dos meses. No se guarda otra copia en disco ni se publica el archivo.
+El PDF definitivo solo está disponible una vez transcurridos los diez minutos
+desde el registro original; el servidor comprueba el plazo también ante accesos
+directos. El estado de cierre se calcula a partir de esa fecha, sin depender de
+que la página permanezca abierta ni de generar un PDF.
 El documento contiene datos de reserva, asistencia, autor, fecha, marca de edición,
 preguntas originales, respuestas, observaciones y fotos por incumplimiento, además
 del cierre. En inasistencias se indica que no hubo revisión. El PDF es distinto
@@ -109,12 +113,37 @@ de imagen se guardan en `MEDIA_ROOT/checkout/` (las fotos finales, en
 Las fotografías no se guardan como base64 dentro del JSON ni se publican como
 archivos estáticos. Las descargas exigen rol de apoyo o administración.
 
+Las fotografías generales nuevas se optimizan en `evidencias.py` con Pillow:
+se corrige la orientación EXIF, se limita el lado mayor a 1920 píxeles y se
+prueba JPEG de calidad 85. Solo se guarda la versión transformada si ocupa menos
+espacio; se conserva el original para imágenes con transparencia o cuando no se
+ahorra espacio. Estas cifras se pueden configurar mediante las variables de
+entorno `CHECKOUT_FOTO_GENERAL_MAX_LADO` y `CHECKOUT_FOTO_GENERAL_CALIDAD`.
+Las evidencias específicas y los archivos históricos no se transforman.
+
+Todavía no hay un proceso automático de retención y limpieza, ni modelos
+independientes para el estado de cada incidencia o las asociaciones de evidencia.
+Por tanto, ninguna fotografía se elimina automáticamente con esta implementación.
+
 `casos_falta_integridad(checkout)` devuelve un QuerySet de respuestas con
 `cumple=False`, incluyendo su fotografía y los datos del check-out. Sin argumento
 permite consultar todos los incumplimientos para futuros reportes. La pantalla
 de incidencias usa esta consulta y excluye las preguntas respondidas Sí. La
 observación y foto de cierre son antecedentes del reporte completo, y no se
 crean como una falta adicional.
+
+La pantalla de incidencias ofrece una lista para mostrar todas las faltas o una
+sola. La selección se consulta por GET y el servidor comprueba que pertenezca al
+check-out; no modifica los datos guardados y funciona sin JavaScript.
+El panel de apoyo enlaza a `/apoyo/incidencias/`, un historial paginado de
+check-outs con incumplimientos. La consulta incluye registros en período de
+corrección, indicándolo en pantalla, porque sus respuestas pueden cambiar.
+La consulta no concede acceso al historial administrativo ni a sus PDF.
+En Configuración → Check-out → Incidencias, administración dispone de una lista
+paginada con esos mismos incumplimientos y un detalle con sus evidencias. Desde
+el detalle puede generar el PDF bajo demanda después del plazo de corrección;
+la vista de incidencias y su PDF no muestran datos de edición. Las incidencias
+siguen siendo respuestas negativas, sin estados independientes todavía.
 
 La condición de incumplimiento se define en
 `RespuestaCheckoutQuerySet.faltas_integridad()` e incluye asistencia. El historial

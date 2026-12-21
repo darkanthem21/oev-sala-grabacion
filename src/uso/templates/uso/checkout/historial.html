@@ -28,7 +28,7 @@
             <td>{{ registro.ticket.fecha|date:"d/m/Y" }}<br>{{ registro.ticket.inicio|time:"H:i" }}–{{ registro.ticket.termino|time:"H:i" }}</td>
             <td>{{ registro.registrado_por|default:"Usuario eliminado" }}</td>
             <td>{% if not registro.asistio %}<span class="checkout-etiqueta">No · Inasistencia</span>{% elif registro.tiene_reporte %}<span class="checkout-etiqueta checkout-con-reporte">Sí · Con reporte</span>{% else %}<span class="checkout-etiqueta">No · Sin incumplimientos</span>{% endif %}</td>
-            <td><a class="btn checkout-pdf" href="{% url 'pdf_checkout' registro.pk %}" target="_blank" rel="noopener" aria-label="Abrir PDF del check-out {{ registro.ticket.ticket }} (otra pestaña)"><svg viewBox="0 0 24 24" width="20" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h8"/></svg><span>PDF</span></a></td>
+            <td>{% if registro.cerrado %}<a class="btn checkout-pdf" href="{% url 'pdf_checkout' registro.pk %}" target="_blank" rel="noopener" aria-label="Abrir PDF del check-out {{ registro.ticket.ticket }} (otra pestaña)"><svg viewBox="0 0 24 24" width="20" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h8"/></svg><span>PDF</span></a>{% else %}<span>En período de corrección</span>{% endif %}</td>
           </tr>
         {% endfor %}
         </tbody>

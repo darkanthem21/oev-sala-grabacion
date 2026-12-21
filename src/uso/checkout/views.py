@@ -6,7 +6,9 @@ from types import SimpleNamespace
 from django.contrib import messages
 from django.contrib.auth.decorators import user_passes_test
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Exists, OuterRef
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -14,7 +16,7 @@ from django.urls import reverse
 from solicitudes.models import SolicitudBloque
 from .. import services as bloques_services
 from .forms import AsistenciaForm, CheckoutForm, EditorCheckoutForm
-from .models import Checkout, FotoIntegridad, FormularioCheckout
+from .models import Checkout, FotoIntegridad, FormularioCheckout, RespuestaCheckout
 from .historial import historial_semanal, registros_recientes
 from .permissions import es_administrador, es_apoyo, puede_consultar
 from .services import casos_falta_integridad, guardar_reporte, resumen_respuestas
@@ -133,11 +135,55 @@ def historial_checkout(request):
     })
 
 
+def _checkouts_con_incidencias():
+    faltas = RespuestaCheckout.objects.faltas_integridad().filter(checkout_id=OuterRef("pk"))
+    return Checkout.objects.annotate(tiene_incidencias=Exists(faltas)).filter(
+        tiene_incidencias=True,
+    ).select_related("ticket__solicitud__solicitante", "ticket__bloque", "registrado_por").order_by("-registrado_en", "-pk")
+
+
+@user_passes_test(es_apoyo, login_url="login_apoyo")
+def historial_incidencias_apoyo(request):
+    """Consulta de checkouts con al menos una respuesta incumplida."""
+    return render(request, "uso/checkout/historial_incidencias_apoyo.html", {
+        "pagina": Paginator(_checkouts_con_incidencias(), 30).get_page(request.GET.get("pagina")),
+    })
+
+
+@user_passes_test(es_administrador, login_url="login_gestion")
+def incidencias_checkout_admin(request):
+    return render(request, "uso/checkout/incidencias_admin.html", {
+        "pestana": "checkout", "checkout_pestana": "incidencias",
+        "pagina": Paginator(_checkouts_con_incidencias(), 30).get_page(request.GET.get("pagina")),
+    })
+
+
+@user_passes_test(es_administrador, login_url="login_gestion")
+def detalle_incidencias_admin(request, pk):
+    registro = get_object_or_404(_checkouts_con_incidencias(), pk=pk)
+    return render(request, "uso/checkout/detalle_incidencias_admin.html", {
+        "pestana": "checkout", "checkout_pestana": "incidencias",
+        "registro": registro, "casos": casos_falta_integridad(registro),
+    })
+
+
+@user_passes_test(es_administrador, login_url="login_gestion")
+def pdf_incidencias_admin(request, pk):
+    from .pdf import generar_pdf
+
+    registro = get_object_or_404(_checkouts_con_incidencias().prefetch_related("fotos"), pk=pk)
+    if not registro.cerrado:
+        raise PermissionDenied("El documento definitivo está disponible cuando termina el período de corrección.")
+    return FileResponse(generar_pdf(registro, incluir_edicion=False), content_type="application/pdf", filename=f"checkout-{registro.ticket.ticket}.pdf")
+
+
 @user_passes_test(es_administrador, login_url="login_gestion")
 def pdf_checkout(request, pk):
     from .pdf import generar_pdf
 
     registro = get_object_or_404(registros_recientes().prefetch_related("fotos"), pk=pk)
+    if not registro.cerrado:
+        raise PermissionDenied("El documento definitivo está disponible cuando termina el período de corrección.")
     return FileResponse(generar_pdf(registro), content_type="application/pdf", filename=f"checkout-{registro.ticket.ticket}.pdf")
 
 
@@ -187,6 +233,12 @@ def reporte_integridad(request, codigo):
     if bloque is None or bloque["checkout"] != "completado":
         raise Http404
     registro = get_object_or_404(Checkout, ticket_id=int(codigo[2:]))
+    incidencias = list(casos_falta_integridad(registro))
+    seleccion = request.GET.get("incidencia", "")
+    if seleccion and not any(str(caso.pk) == seleccion for caso in incidencias):
+        raise Http404
+    casos = [caso for caso in incidencias if not seleccion or str(caso.pk) == seleccion]
     return render(request, "uso/checkout/incidencias.html", {
-        "bloque": bloque, "registro": registro, "casos": casos_falta_integridad(registro),
+        "bloque": bloque, "registro": registro, "casos": casos,
+        "incidencias": incidencias, "seleccion": seleccion,
     })
