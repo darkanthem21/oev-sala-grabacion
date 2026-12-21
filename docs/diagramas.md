@@ -408,10 +408,10 @@ suman roles y unidades (AC9).
 En la vista semanal, «Siguientes semanas» cambia la plantilla. Con «Solo esta
 semana», agregar crea un bloque con fecha. Quitar uno de la plantilla lo deja
 fuera de jornada con un bloqueo para esa fecha. Si cambia la hora, se crea
-un bloque con fecha que conserva las áreas del original.
+un bloque con fecha que conserva las unidades del original.
 
-«Solo para» limita el bloque a las áreas que se marquen. Si no se marca
-ninguna, lo pueden pedir todas las áreas.
+«Solo para» limita el bloque a las unidades que se marquen. Si no se marca
+ninguna, lo pueden pedir todas las unidades.
 
 Agregar, cambiar, quitar y reponer comparten vista porque las cuatro devuelven
 la misma rejilla. Quitar y reponer llegan con su `accion`; agregar y cambiar son

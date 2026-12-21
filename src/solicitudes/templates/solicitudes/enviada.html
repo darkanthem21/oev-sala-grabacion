@@ -12,7 +12,7 @@
   {% endcomment %}
   <div class="aviso" role="status">
     {% if solicitud.estado_clave == "revision" %}
-      Tu solicitud <strong>#{{ solicitud.id }}</strong> ha sido registrada con éxito y se encuentra <b>en revisión</b>.
+      Tu solicitud <strong>#{{ solicitud.id }}</strong> ha sido registrada con éxito y se encuentra <b>en revisión.</b>
     {% else %}
       Tu solicitud <strong>#{{ solicitud.id }}</strong> está {{ solicitud.estado_general|lower }}.
     {% endif %}

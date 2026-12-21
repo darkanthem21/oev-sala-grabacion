@@ -558,7 +558,7 @@ def editar_bloque(request):
     donde = "" if bloque.fecha else (", solo esa semana" if fecha else ", en las siguientes semanas")
     solo = ""
     if otras_areas:
-        solo = f" Es solo para {nuevo.solo_para}." if nuevo.solo_para else " Lo puede pedir cualquier área."
+        solo = f" Es solo para {nuevo.solo_para}." if nuevo.solo_para else " Lo puede pedir cualquier unidad."
     messages.success(request, f"Cambiaste {services.nombre(bloque, fecha)}: ahora es de {inicio:%H:%M} a "
                               f"{termino:%H:%M}{donde}.{solo}{_quienes(afectadas)}")
     return _responder(request)
@@ -567,7 +567,7 @@ def editar_bloque(request):
 def _quien_lo_pide(bloque):
     if bloque.solo_para:
         return f"Ahora {services.nombre(bloque, bloque.fecha)} es solo para {bloque.solo_para}."
-    return f"Ahora cualquier área puede pedir {services.nombre(bloque, bloque.fecha)}."
+    return f"Ahora cualquier unidad puede pedir {services.nombre(bloque, bloque.fecha)}."
 
 
 def _responder_mes(request, listo=False, **extra):

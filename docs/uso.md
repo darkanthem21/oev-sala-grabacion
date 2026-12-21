@@ -532,15 +532,15 @@ desde ahí también se bloquea un bloque en una fecha. Para cambiar de semana us
 2. En el recuadro, ajusta **Inicio** y **Término**, o la **Duración**, que se
    calcula sola.
 3. En **Vale para**, elige **Solo esta semana** o **Siguientes semanas**.
-4. Si el bloque es solo para algunas áreas, márcalas en **Solo para**. Sin
-   marcar, lo puede pedir cualquier área.
+4. Si el bloque es solo para algunas unidades, márcalas en **Solo para**. Sin
+   marcar, lo puede pedir cualquier unidad.
 5. Pulsa **Agregar el bloque**.
 
 **Cambiar o quitar un bloque**
 
 1. Haz clic sobre el bloque. Se abre un recuadro junto a él.
 2. Si el bloque se repite, elige **Solo esta semana** o **Siguientes semanas**.
-3. Para cambiarlo, ajusta las horas o las áreas y pulsa **Guardar el bloque**.
+3. Para cambiarlo, ajusta las horas o las unidades y pulsa **Guardar el bloque**.
    Para quitarlo, pulsa **Quitar esta semana** o **Quitar de la jornada**.
 4. Si el cambio de horario o la eliminación afecta solicitudes, revisa la lista
    antes de pulsar **Cambiar y avisar** o **Quitar y avisar**. Al confirmar,
@@ -554,18 +554,18 @@ Si quitaste un bloque de la jornada solo por una semana, puedes seleccionarlo
 y pulsar **Reponer esta semana**. Reponer el horario no recupera las solicitudes
 rechazadas ni las reservas canceladas.
 
-**Bloques solo para algunas áreas**
+**Bloques solo para algunas unidades**
 
 | Quién | Qué ve |
 |---|---|
 | Administrador | **Solo …** bajo el horario del bloque, por ejemplo *Solo Decanatura* |
-| Solicitante que pide con otra área | No ve el bloque al elegir el horario. Si la solicitud llega igual, el sistema la rechaza |
+| Solicitante que pide con otra unidad | No ve el bloque al elegir el horario. Si la solicitud llega igual, el sistema la rechaza |
 | Calendario público | El bloque con **Solo para …** |
 
-Las áreas valen para todas las semanas del bloque. Por eso un cambio de **solo
-esta semana** en un bloque de la jornada no las ofrece. Cambiar solo las áreas
+Las unidades valen para todas las semanas del bloque. Por eso un cambio de **solo
+esta semana** en un bloque de la jornada no las ofrece. Cambiar solo las unidades
 no cambia el horario. Las reservas aprobadas siguen igual, y las solicitudes
-pendientes que ya lo pedían desde otra área las resuelve el validador. Un área
+pendientes que ya lo pedían desde otra unidad las resuelve el validador. Una unidad
 desactivada deja de restringir.
 
 **Vista mensual**
