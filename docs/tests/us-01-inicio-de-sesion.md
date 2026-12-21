@@ -115,6 +115,8 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 >
@@ -170,6 +172,8 @@
     - Limpiar cookies del cliente HTTP con validación CSRF estricta (`cliente_csrf.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Eleva el contrato de envío a prueba activa de seguridad, verificando en tiempo de ejecución el rechazo por `CsrfViewMiddleware` ante tokens ausentes o manipulados.
@@ -225,6 +229,8 @@
     - Causa: en `oev/urls.py`, la ruta `login/` usa `RedirectView.as_view(pattern_name="login_solicitante", permanent=True)` sin `query_string=True`.
     - Corrección: agregar `query_string=True`, como ya hace la ruta `admin/login/` del mismo archivo (`/admin/login/?next=/admin/` conserva el destino).
     - Impacto: afecta a los enlaces y marcadores antiguos que apuntan a `/login/`. Si el equipo decide que la ruta heredada no es parte de US-01 (ADR-01-03), el caso se retira o pasa a otra historia.
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Fiscaliza que la redirección heredada desde `/login/` no descarte la query string `?next=` al transferir hacia `/solicitante/entrar/`.
@@ -299,6 +305,8 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Happy Path del criterio AC2: garantiza el enmascaramiento nativo del navegador desde el renderizado inicial del servidor.
@@ -336,6 +344,8 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Verifica que la opción de mostrar contraseña sea estrictamente del lado del cliente (Alpine.js) y no forme parte del payload HTTP.
@@ -416,6 +426,8 @@
     - Causa: `personas/templates/personas/_formulario_ingreso.html` declara `hx-post`, `hx-target` y `hx-swap`, pero no `method` ni `action`.
     - Corrección: agregar `method="post"` y `action` con la misma ruta de `hx-post`, para que el envío sin htmx también vaya por `POST`.
     - Impacto: el servidor no autentica por `GET`, así que no se abre ninguna sesión; el riesgo es la exposición de la contraseña. Que sea un defecto de AC2 depende de si el ingreso debe funcionar sin JavaScript, decisión pendiente del equipo (ADR-01-04).
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Garantiza que las credenciales no puedan autenticarse ni exponerse a través de parámetros GET en la URL.
@@ -1451,6 +1463,8 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Happy Path de descubribilidad del flujo de recuperación desde la pantalla de inicio de sesión.
@@ -1492,6 +1506,8 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Comprueba la estructura completa y navegabilidad de `personas/clave_pedir.html`. El botón no declara `type`, así que su valor por defecto es `submit`. Su texto no se fija: el de hoy ("Enviar enlace") corresponde al enlace que ADR-01-01 reemplaza por el código de 6 dígitos.
@@ -1589,6 +1605,8 @@
     - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Verifica validación de formulario en el servidor al omitir controles HTML5 del navegador. Entradas: `""`, `"   "`, `"no-es-correo"`, `"usuario@"` y `"@uach.cl"`.

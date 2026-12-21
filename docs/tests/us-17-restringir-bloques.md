@@ -327,6 +327,8 @@
     - Restaurar el reloj.
     - Eliminar cualquier bloqueo registrado y el usuario de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > El cliente de pruebas de Django no revisa el token salvo que se le pida: por eso el Setup lo exige.

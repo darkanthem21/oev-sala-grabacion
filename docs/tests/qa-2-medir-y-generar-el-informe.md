@@ -39,7 +39,7 @@ La pestaña Consola Pytest ejecuta `features/runner/pytest_history_oev.sh`, que:
 
 - toma las pruebas, `conftest.py` y las ayudas **de la rama local** (el árbol de trabajo, valor `fuente: worktree` de `features/runner/config.json`). Las rutas fijas son `pytest.ini`, `src/utiles_pruebas.py` (variable `ARCHIVOS_FIJOS` del script, porque no es un archivo de pruebas y el descubrimiento no lo toma) y todo lo que el descubrimiento reconoce como prueba (`test_*.py`, `conftest.py`, carpetas `tests`);
 - las aplica sobre cada commit de la primera línea de `main` (la rama de `features/runner/config.json`), sin tocar `main` ni la rama local;
-- repite cada test 7 veces por commit (valor `ejecuciones` del mismo archivo) y escribe las filas en `docs/tests/1-us-XX.csv` en orden cronológico. La memoria se mide solo en la primera repetición (`QA_MEMORIA`).
+- repite cada test 5 veces por commit (control Ejecuciones de la consola, 3.1) y escribe las filas en `docs/tests/1-us-XX.csv` en orden cronológico. La memoria se mide solo en la primera repetición (`QA_MEMORIA`).
 
 Así se puede trabajar en una rama propia y medir el código de `main` sin afectar el desarrollo.
 
@@ -135,7 +135,7 @@ El flujo es fijo: se usan solo los controles de la consola, siempre con estos va
 
 | Control de la consola | Valor | Por qué |
 | --- | --- | --- |
-| Ejecuciones | 7 (el que trae `config.json`) | Otro número cambia la mediana y el ruido; los ciclos dejarían de ser comparables |
+| Ejecuciones | 5 | Otro número cambia la mediana y el ruido; los ciclos dejarían de ser comparables |
 | 1 · ¿Qué historias ejecutar? | Todas las historias con casos | Todas se miden contra el mismo último commit de `main` |
 | 2 · Commits de la historia | Todos | Mide la primera línea de `main` completa y reemplaza el CSV: cada ciclo parte de métricas nuevas |
 | 3 · Tests de la historia | Todos | Con todos los tests, la corrida reemplaza el CSV de la historia |
@@ -340,7 +340,7 @@ Antes de medir:
 - [ ] El script de 2.2 da «Total: 0»: no quedan etiquetas ni ajustes del ciclo anterior, salvo `omitido`.
 - [ ] La rama local está rebasada sobre `main` actualizado y todo lo que se quiere medir está commiteado.
 - [ ] El aislador está instalado y `docker0` está activa.
-- [ ] La consola tiene Ejecuciones = 7, todas las historias, Todos los commits, Todos los tests y «Actualizar datos al terminar» marcado.
+- [ ] La consola tiene Ejecuciones = 5, todas las historias, Todos los commits, Todos los tests y «Actualizar datos al terminar» marcado.
 
 Antes de descargar cada informe:
 

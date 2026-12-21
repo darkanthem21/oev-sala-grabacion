@@ -5,7 +5,7 @@
 <br>
 > **Quiero** poder establecer y modificar el formulario de examinación de sala en check-out del personal de apoyo
 <br>
-> **Para que:** se garantice que el personal de apoyo comprenda los requisitos (checklist) a revisar cuando finalice una sesión de grabación; y para que este checklist pueda actualizarse según se vaya adquiriendo nuevo material o nuevos equipos de grabación para la sala.
+> **Para** que:** se garantice que el personal de apoyo comprenda los requisitos (checklist) a revisar cuando finalice una sesión de grabación; y para que este checklist pueda actualizarse según se vaya adquiriendo nuevo material o nuevos equipos de grabación para la sala.
 
 ---
 
@@ -237,6 +237,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Restaurar el formulario original y eliminar el usuario de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > El cliente de pruebas de Django no revisa el token salvo que se le pida: por eso el Setup lo exige.
