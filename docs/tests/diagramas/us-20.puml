@@ -7,20 +7,31 @@ rectangle "US-20 Modificar el formulario de check-out" {
   usecase "Crear o modificar\nel formulario\n<size:10><color:#616E7C>AC1</color></size>" as FOR
   usecase "Confirmar los cambios\nantes de guardar\n<size:10><color:#616E7C>AC2</color></size>" as CNF
   usecase "Agregar, editar o eliminar\nítems de revisión\n<size:10><color:#616E7C>AC1</color></size>" as ITE
-  note as NOTA
-    El check-out de US-15 usa la versión vigente.
-    AC3 a AC5: el check-out muestra esa versión,
-    exige los campos obligatorios, no deja quitar
-    las observaciones ni la imagen de integridad,
-    y registra siempre la asistencia.
-  end note
+  usecase "Conservar las observaciones,\nla imagen y la asistencia\n<size:10><color:#616E7C>AC4 y AC5</color></size>" as FIJ
+  usecase "Usar la versión vigente\nen el check-out\n<size:10><color:#616E7C>AC3</color></size>" as VIG
+  usecase " \n " as SP1 <<oculto>>
 }
+
+actor "Personal de apoyo" as P
+
+note as NOTA
+  Dependencia: el check-out de US-15
+  muestra la versión vigente y exige
+  sus campos obligatorios.
+end note
 
 A --> FOR
 FOR ..> CNF : <<include>>
 FOR ..> ITE : <<include>>
-FOR .. NOTA
-' Orden de la columna derecha, de arriba abajo
+FOR ..> FIJ : <<include>>
+FOR ..> VIG : <<include>>
+VIG --> P
+VIG .. NOTA
+' Orden de la columna derecha, de abajo arriba: el separador baja al personal de apoyo bajo el título
 CNF -[hidden]> ITE
-ITE -[hidden]> NOTA
+ITE -[hidden]> FIJ
+FIJ -[hidden]> VIG
+VIG -[hidden]> SP1
+' La nota queda bajo el personal de apoyo
+P -[hidden]> NOTA
 @enduml

@@ -3,12 +3,14 @@
 
 actor "Validador" as V
 actor "Administrador" as A
+actor "Planificador de tareas" as T
 
 rectangle "US-07 Panel de validación de solicitudes" {
   usecase "Revisar las solicitudes\npendientes\n<size:10><color:#616E7C>AC1 y AC2</color></size>" as PAN
-  usecase "Aprobar una solicitud\n<size:10><color:#616E7C>AC3 y AC5</color></size>" as APR
+  usecase "Aprobar una solicitud\n<size:10><color:#616E7C>AC3, AC5 y AC6</color></size>" as APR
   usecase "Rechazar una solicitud\ncon motivo\n<size:10><color:#616E7C>AC4 y AC5</color></size>" as REC
   usecase "Rechazar las solicitudes\nen competencia\n<size:10><color:#616E7C>AC3</color></size>" as COM
+  usecase "Vencer las solicitudes\nsin resolver\n<size:10><color:#616E7C>AC6, sin implementar</color></size>" as VEN
 }
 
 actor "Solicitante" as S
@@ -20,13 +22,16 @@ V --> REC
 APR .> COM : <<include>>
 A --> APR
 A --> REC
+T --> VEN
 APR --> S
 REC --> S
+VEN --> S
 APR --> C
 REC --> C
-note right of PAN
-  AC6 (ADR-07-03, sin implementar): una
-  solicitud que nadie resolvió vence sola
-  al llegar su fecha y se avisa al solicitante.
+VEN --> C
+note right of VEN
+  ADR-07-03. El caso AC6-003 supone
+  que el vencimiento corre en la tarea
+  programada de los recordatorios (US-03a).
 end note
 @enduml
