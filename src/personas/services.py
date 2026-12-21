@@ -4,7 +4,6 @@ US-08: crear, editar y desactivar cuentas, con su registro de cambios."""
 import logging
 import secrets
 from datetime import timedelta
-from functools import partial
 
 from django.conf import settings
 from django.contrib.auth.models import Group
@@ -17,7 +16,7 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
 from configuracion.models import Parametros
-from notificaciones.services import avisar
+from notificaciones.services import avisar, avisar_al_confirmar
 
 from .models import PUERTA_DEL_ROL, Area, CambioArea, CambioUsuario, Rol, Sancion, Usuario
 
@@ -260,13 +259,13 @@ def aplicar(usuario, motivo, quien, inicio=None, termino=None):
         sancion = Sancion(usuario=usuario, motivo=(motivo or "").strip(), inicio=inicio, termino=termino,
                           creada_por=quien)
         guardar_sancion(sancion)
-        transaction.on_commit(partial(_avisar_sancion, sancion), robust=True)
+        _avisar_sancion(sancion)
     return sancion
 
 
 def _avisar_sancion(sancion):
     persona = sancion.usuario
-    avisar(
+    avisar_al_confirmar(
         persona.email,
         "Tienes una sanción en la sala de grabación",
         "notificaciones/sancion.txt",
