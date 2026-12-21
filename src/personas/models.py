@@ -3,6 +3,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser, Group, UserManager
 from django.core.exceptions import FieldDoesNotExist, ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.db.models import F, Q
 from django.db.models.signals import m2m_changed
@@ -19,7 +20,9 @@ class Area(models.Model):
     """
 
     nombre = models.CharField(max_length=120, unique=True)
-    prioridad = models.PositiveSmallIntegerField(default=3)
+    # US-06 AC1: 1 es la más alta. El tope vale también en /admin/, donde un 0
+    # le ganaría a todas sin que la pestaña Unidades pudiera mostrarlo.
+    prioridad = models.PositiveSmallIntegerField(default=3, validators=[MinValueValidator(1), MaxValueValidator(99)])
     # US-05 AC3: desactivar la saca del formulario sin borrar su historial.
     activa = models.BooleanField(default=True)
     # US-05 AC4: lo que el validador tiene que tener en cuenta, como que

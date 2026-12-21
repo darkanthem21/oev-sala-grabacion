@@ -642,14 +642,14 @@ bloqueos y levantamientos, con fecha, qué se bloqueó, motivo y responsable.
 
 Cada solicitud queda ligada a una unidad académica, y un solicitante solo
 puede pedir la sala con una unidad activa. La pestaña **Unidades** lista cada una con
-su nota, cuántas personas tiene y si está activa.
+su prioridad, su nota, cuántas personas tiene y si está activa.
 
 ![Unidades](uso/us-05/areas.png)
 
 | Acción | Qué pasa |
 |---|---|
-| **Nueva unidad** | Pide el nombre y, si hace falta, una nota. No puede haber dos unidades con el mismo nombre, aunque cambien las mayúsculas |
-| **Editar** | Cambia el nombre o la nota. Las solicitudes que ya usan la unidad muestran el nombre nuevo |
+| **Nueva unidad** | Pide el nombre, la prioridad y, si hace falta, una nota. No puede haber dos unidades con el mismo nombre, aunque cambien las mayúsculas |
+| **Editar** | Cambia el nombre, la prioridad o la nota. Las solicitudes que ya usan la unidad muestran el nombre nuevo |
 | **Desactivar** | La unidad deja de ofrecerse al pedir. Las solicitudes que ya la usan no cambian, y las pendientes se resuelven como siempre |
 | **Reactivar** | Vuelve a ofrecerse al pedir |
 
@@ -659,6 +659,11 @@ Las unidades no se borran: una desactivada sigue en la lista, atenuada. La **not
 es lo que hay que tener en cuenta de esa unidad, por ejemplo que Educación Continua
 no graba en horario laboral. La ve quien pide con esa unidad, arriba del calendario,
 y el validador en la ficha de cada solicitud, como **Nota de la unidad**.
+
+La **prioridad** ordena, en el panel del validador, las solicitudes que piden el
+mismo bloque: 1 es la más alta y dos unidades pueden tener la misma. Un cambio
+reordena las solicitudes pendientes apenas se recarga el panel. El orden es una
+referencia; decide el validador.
 
 ![Nota de la unidad en el panel del validador](uso/us-05/nota-validador.png)
 

@@ -41,7 +41,11 @@ def _legible(valor):
 def cambios_de_area(form):
     """Lo que el formulario cambia, campo por campo, antes de guardarlo.
     `changed_data` deja fuera lo que no cambió, así que guardar sin tocar nada
-    no ensucia el registro."""
+    no ensucia el registro. Una unidad nueva parte de vacío en todo lo que trae,
+    también la prioridad aunque quede en el valor por defecto."""
+    if form.instance._state.adding:
+        return [(campo, "", _legible(form.cleaned_data[campo]))
+                for campo in form.fields if _legible(form.cleaned_data.get(campo))]
     return [(campo, _legible(form.initial.get(campo)), _legible(form.cleaned_data[campo])) for campo in form.changed_data]
 
 
