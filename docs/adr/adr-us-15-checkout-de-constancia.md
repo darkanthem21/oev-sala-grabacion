@@ -6,15 +6,16 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-15
 | --- | --- |
 | Documento de casos | `docs/tests/us-15-checkout-de-constancia.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-05 (inasistencia), ADR-G-13 (navegador), ADR-G-20 (pendientes para el administrador), ADR-G-21 (inasistencia en el historial) |
+| Decisiones generales que también la afectan | ADR-G-05 (inasistencia), ADR-G-13 (navegador), ADR-G-15 (ítems mínimos del listado), ADR-G-20 (pendientes para el administrador), ADR-G-21 (inasistencia en el historial) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
 | ADR-15-01 | Respaldo del check-out en el navegador | Criterio abierto | Aceptado |
 | ADR-15-02 | Evidencia: observaciones y fotografías | Valor sin criterio | Aceptado |
 | ADR-15-03 | Edición del check-out ya enviado | Conflicto | Aceptado |
-| ADR-15-04 | Ítems mínimos del listado de check-out | Alcance de las pruebas | Aceptado |
 | ADR-15-05 | Envío diferido: la foto obligatoria y el aviso de rechazo | Conflicto | Propuesto |
+
+ADR-15-04 (ítems mínimos del listado de check-out) volvió a `adr-general.md` como ADR-G-15, su número original, porque involucra a US-15 y a US-20. El número ADR-15-04 no se reutiliza.
 
 ---
 
@@ -90,28 +91,6 @@ La foto final obligatoria llegó con el listado configurable, pero solo cambia l
 2. **Manda el sistema.** Se reescribe US-15 AC4 como "no editable por otras personas ni pasados 10 minutos del registro". US-15 AC4-003 verifica la edición del autor dentro del plazo y el rechazo fuera de él y por otra persona. No hay cambios de código.
 
 **Propuesta de QA.** Opción 2: el sistema ya funciona así y la regla es verificable.
-
-**Decisión.** Propuesta de QA - Aceptada.
-
----
-
-## ADR-15-04. Ítems mínimos del listado de check-out
-
-| Campo | Valor |
-| --- | --- |
-| Estado | Aceptado |
-| Tipo | Alcance de las pruebas |
-| Criterios | US-15 AC1 (ítems: asistencia, limpieza, sin daños, sin faltantes y puntualidad) |
-| Casos afectados | US-15 AC1-002 |
-
-**Contexto.** US-15 AC1 fija los ítems del checklist. El sistema deja que el administrador configure el listado, y US-15 AC1-002 prueba solo el listado por defecto. Hoy nada impide publicar un listado sin esos ítems.
-
-**Opciones.**
-
-1. **El sistema exige los ítems mínimos** al publicar un listado. Se agrega un caso en US-15 AC1.
-2. **Basta con el listado por defecto.** Se reescribe US-15 AC1: los ítems son los del listado inicial y el administrador puede cambiarlos.
-
-**Propuesta de QA.** Opción 2, si el cliente acepta que el listado es responsabilidad del administrador; si no, opción 1.
 
 **Decisión.** Propuesta de QA - Aceptada.
 
