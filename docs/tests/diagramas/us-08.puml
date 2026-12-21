@@ -1,0 +1,32 @@
+@startuml us-08
+!include estilo.iuml
+
+actor "Administrador" as A
+actor "Superusuario" as SU
+
+rectangle "US-08 Gestión de roles y usuarios" {
+  usecase "Crear una cuenta\ncon sus roles\n<size:10><color:#616E7C>AC1 y AC2</color></size>" as CRE
+  usecase "Enviar el enlace para\ncrear la contraseña\n<size:10><color:#616E7C>AC1</color></size>" as BIE
+  usecase "Cargar cuentas\ndesde una planilla\n<size:10><color:#616E7C>ADR-08-03, sin criterio</color></size>" as PLA
+  usecase "Editar una cuenta\ny sus roles\n<size:10><color:#616E7C>AC3</color></size>" as EDI
+  usecase "Desactivar o reactivar\nuna cuenta\n<size:10><color:#616E7C>AC4 y AC6</color></size>" as DES
+  usecase "Dar o quitar el rol\nde administrador\n<size:10><color:#616E7C>AC6</color></size>" as ADM
+}
+
+actor "Usuario registrado" as U
+actor "Servidor de correo" as C
+
+A --> CRE
+A --> PLA
+A --> EDI
+A --> DES
+SU --> ADM
+BIE <. CRE : <<include>>
+PLA .> BIE : <<include>>
+BIE --> C
+BIE --> U
+note right of BIE
+  Enlace firmado de Django. Si vence, la persona
+  pide el cambio de contraseña de US-01 AC6.
+end note
+@enduml

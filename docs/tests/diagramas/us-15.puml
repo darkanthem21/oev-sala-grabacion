@@ -1,0 +1,48 @@
+@startuml us-15
+!include estilo.iuml
+
+actor "Personal de apoyo" as P
+actor "Administrador" as A
+
+rectangle "US-15 Checkout de constancia" {
+  usecase "Completar el check-out\nde un bloque\n<size:10><color:#616E7C>AC1, AC2, AC4 y AC5</color></size>" as CHK
+  usecase "Ver los bloques del día\n<size:10><color:#616E7C>US-14</color></size>" as DIA <<externo>>
+  usecase "Registrar la asistencia\n<size:10><color:#616E7C>AC1 y AC6</color></size>" as ASI
+  usecase "Adjuntar observaciones\ny evidencia\n<size:10><color:#616E7C>AC3</color></size>" as EVI
+  usecase "Corregir el check-out\ndentro de 10 minutos\n<size:10><color:#616E7C>AC4</color></size>" as COR
+  usecase "Guardar el check-out\nsin conexión\n<size:10><color:#616E7C>AC8</color></size>" as RES
+  usecase " " as SP1 <<oculto>>
+  note as NFOR
+    Usa la versión vigente del formulario
+    de US-20: el listado inicial (AC1)
+    mientras el administrador no lo cambie.
+  end note
+  note as NCOR
+    Precondición: el check-out
+    del bloque ya está registrado.
+  end note
+  usecase "Ver los bloques pendientes\nde check-out\n<size:10><color:#616E7C>AC7</color></size>" as PEN
+}
+
+P --> DIA
+P --> PEN
+P --> COR
+A --> PEN
+CHK ..> ASI : <<include>>
+CHK ..> EVI : <<include>>
+CHK <.. RES : <<extend>>
+DIA <. CHK : <<extend>>
+' Columna de la izquierda, de arriba abajo
+DIA -[hidden]> COR
+COR -[hidden]> PEN
+' Orden de la columna derecha, de arriba abajo
+NFOR -[hidden]> RES
+RES -[hidden]> EVI
+EVI -[hidden]> ASI
+ASI -[hidden]> NCOR
+CHK .. NFOR
+' Alarga la caja hasta el administrador
+A -[hidden]-> SP1
+PEN -[hidden]> SP1
+COR .. NCOR
+@enduml

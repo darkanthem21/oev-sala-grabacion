@@ -1,0 +1,17 @@
+@startuml us-10
+!include estilo.iuml
+
+actor "Solicitante" as S
+
+rectangle "US-10 Historial de sanciones (solicitante)" {
+  usecase "Ver el formulario de\nsolicitud bloqueado\n<size:10><color:#616E7C>AC2</color></size>" as BLQ
+  usecase "Solicitar una reserva\n<size:10><color:#616E7C>US-02</color></size>" as SOL <<externo>>
+  usecase "Ver mi sanción vigente\n<size:10><color:#616E7C>AC1</color></size>" as VER
+}
+
+S --> SOL
+S --> VER
+SOL <. BLQ : <<extend>>
+' Orden de la columna, de arriba abajo
+SOL -[hidden]> VER
+@enduml
