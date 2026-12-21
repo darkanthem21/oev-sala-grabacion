@@ -40,14 +40,16 @@ Cómo cerrar un ADR:
 | ADR-G-12 | Concurrencia en las pruebas | US-02, US-03, US-07, US-08 | Alcance de las pruebas |
 | ADR-G-13 | Pruebas de comportamiento en el navegador | US-01, US-07, US-15 | Alcance de las pruebas |
 | ADR-G-14 | Textos de funcionalidades no implementadas | US-01, US-02 | Alcance de las pruebas |
+| ADR-G-15 | Ítems mínimos del listado de check-out | US-15, US-20 | Alcance de las pruebas |
 | ADR-G-16 | Duración y configuración del bloqueo temporal | US-01, US-04 | Valor sin criterio |
 | ADR-G-17 | Intentos de ingreso de una cuenta desactivada | US-01, US-08 | Interpretación |
 | ADR-G-18 | Cambios de la jornada frente a solicitudes ya enviadas | US-04, US-17 | Conflicto |
 | ADR-G-19 | Qué vista es el registro de las resoluciones | US-07, US-11 | Interpretación |
 | ADR-G-20 | Dónde ve el administrador los bloques sin check-out | US-15, US-14 | Criterio abierto |
 | ADR-G-21 | Cómo muestra el historial del solicitante una inasistencia | US-15, US-09 | Criterio abierto |
+| ADR-G-22 | Una historia, un caso de uso: división de US-03 | Todas; divide US-03 | Interpretación |
 
-ADR-G-02 y ADR-G-15 afectaban solo a US-15 y pasaron a `adr-us-15-checkout-de-constancia.md` como ADR-15-03 y ADR-15-04. Sus números no se reutilizan.
+ADR-G-02 afecta solo a US-15 y pasó a `adr-us-15-checkout-de-constancia.md` como ADR-15-03. ADR-G-15 estuvo allí como ADR-15-04 y volvió a este registro con su número original al contar US-20 otra vez como historia (ADR-G-22): involucra a US-15 y a US-20. Los números ADR-G-02 y ADR-15-04 no se reutilizan.
 
 ---
 
@@ -349,6 +351,28 @@ Un candidato que no entre se retira de AC6 junto con su caso.
 
 ---
 
+## ADR-G-15. Ítems mínimos del listado de check-out
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Aceptado |
+| Tipo | Alcance de las pruebas |
+| Criterios | US-15 AC1 (ítems: asistencia, limpieza, sin daños, sin faltantes y puntualidad); US-20 AC1 (el administrador crea el formulario y agrega, edita o elimina sus ítems) |
+| Casos afectados | US-15 AC1-002 |
+
+**Contexto.** US-15 AC1 fija los ítems del checklist. US-20 AC1 deja que el administrador cambie el listado, y US-15 AC1-002 prueba solo el listado por defecto. Hoy nada impide publicar un listado sin esos ítems. US-20 AC4 y AC5 sí fijan lo que el administrador no puede quitar: las observaciones, la imagen de integridad de la sala y la asistencia de los solicitantes.
+
+**Opciones.**
+
+1. **El sistema exige los ítems mínimos** al publicar un listado. Se agrega un caso (en US-20 o en US-15 AC1).
+2. **Basta con el listado por defecto.** Se reescribe US-15 AC1: los ítems son los del listado inicial y el administrador puede cambiarlos.
+
+**Propuesta de QA.** Opción 2, si el cliente acepta que el listado es responsabilidad del administrador; si no, opción 1.
+
+**Decisión.** Propuesta de QA - Aceptada.
+
+---
+
 ## ADR-G-16. Duración y configuración del bloqueo temporal
 
 | Campo | Valor |
@@ -480,3 +504,36 @@ Con cualquiera de las dos se agrega a US-08 AC4 el caso de D-2: la cuenta recibe
 **Propuesta de QA.** Opción 2, con el texto que escriba quien corrija AC6-001 y revise QA, como en ADR-G-14. US-15 AC6-001 suma el oráculo de la ausencia y las otras dos causas quedan para US-09 cuando tenga casos.
 
 **Decisión.** Pendiente.
+
+---
+
+## ADR-G-22. Una historia, un caso de uso: división de US-03
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Aplicado |
+| Tipo | Interpretación |
+| Criterios | US-03 AC1 a AC4; vale para todas las historias de `docs/tests/casos-de-uso.md` |
+| Casos afectados | Ninguno: el documento de casos de US-03, sus pruebas, su marcador y su CSV no cambian |
+
+**Contexto.** El documento de casos de uso trataba los casos de uso como una capa aparte (CU-01 a CU-13), derivada de las historias después del diseño. Sus fichas repetían los criterios y los casos de prueba, y quedaron atrasadas respecto de ellos. Se decidió que cada historia sea un caso de uso y que el documento conserve solo lo que no está en otro lado: los actores, quién inicia cada historia y cómo se relacionan las historias. La especificación de cada caso de uso son los criterios y los casos de prueba de su historia.
+
+Un caso de uso tiene un solo actor iniciador, que persigue un objetivo. US-03 tiene dos. La tarea programada inicia el recordatorio (AC1 y AC2) y el solicitante inicia la confirmación o la cancelación (AC4). AC3 tiene una parte de cada uno: el mensaje lo envía el recordatorio, y sus botones los usa el solicitante.
+
+**Opciones.**
+
+1. **Un caso de uso con dos iniciadores.** US-03 queda entera, con el Planificador de tareas y el Solicitante como iniciadores. Sería el único caso de uso con dos objetivos.
+2. **Dividir US-03 en el documento de casos de uso**, con el número de la historia y una letra:
+   - **US-03a. Recordar la confirmación de las reservas.** La inicia el Planificador de tareas. Abarca AC1, AC2 y la parte de AC3 sobre el mensaje: AC3-001, AC3-002 y AC3-005.
+   - **US-03b. Confirmar o cancelar una reserva.** La inicia el Solicitante. Abarca la parte de AC3 sobre los botones (AC3-003 y AC3-004) y AC4.
+   - AC3-005 protege el mensaje y también las páginas de la acción: lo citan las dos.
+
+   La historia del backlog, su documento de casos y sus pruebas no se dividen.
+
+**Propuesta de QA.** Opción 2, como regla para todas las historias:
+
+- Cada historia es un caso de uso con un solo actor iniciador. Si tiene dos, se divide en el documento de casos de uso con el número de la historia y una letra (a, b…). Se conserva el número para que la trazabilidad con el documento de casos, las pruebas y el CSV de la historia no cambie.
+- Dos historias de actores distintos que dependen una de otra no se fusionan: la dependencia se anota como precondición. Es el caso de US-20, donde el administrador define el formulario, y US-15, donde el personal de apoyo lo completa.
+- Un rol al que el sistema le deja hacer parte de lo que hace otro no es un segundo iniciador: se anota como participación en la ficha de su actor. Es el caso del Administrador, que resuelve solicitudes y consulta su historial (US-07 y US-11) aunque el panel del validador es solo del rol Validador.
+
+**Decisión.** Propuesta de QA - Aceptada (2026-12-20).

@@ -2,8 +2,9 @@
 
 ## Historia de Usuario
 > **Como** usuario solicitante,
-<br>
 > **Necesito** ver si tengo una sanción activa, desde cuándo, hasta cuándo y por qué motivo,
+<br>
+> **Quiero** Pendiente de definir.
 <br>
 > **Para** entender por qué no puedo reservar y saber cuándo se me habilita de nuevo.
 
@@ -530,6 +531,8 @@
     - Restaurar el reloj.
     - Eliminar la sanción, el usuario y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > El criterio habla del usuario: la consulta exige su sesión. La redirección a la puerta del solicitante es la de las demás páginas del solicitante (docs/uso.md, Puertas de acceso).
