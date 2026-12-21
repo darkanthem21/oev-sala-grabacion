@@ -112,7 +112,6 @@ class HistorialCheckoutTests(TestCase):
         respuesta = self.client.get(pdf_url)
         self.assertEqual(respuesta.status_code, 200)
         pdf = PdfReader(BytesIO(b"".join(respuesta.streaming_content)))
-        respuesta.close()
         texto = "\n".join(p.extract_text() for p in pdf.pages)
         self.assertIn("Panel con daño", texto)
         self.assertNotIn("Editado por", texto)

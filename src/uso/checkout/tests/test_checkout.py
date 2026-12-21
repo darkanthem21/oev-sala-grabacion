@@ -215,7 +215,7 @@ class CheckoutTests(TestCase):
         with patch("uso.checkout.models.timezone.now", return_value=registro.limite_edicion + timedelta(microseconds=1)):
             respuesta = self.client.get(url)
             self.assertEqual(respuesta.status_code, 200)
-            respuesta.close()
+            b"".join(respuesta.streaming_content)
 
     def test_foto_final_no_admite_gif(self):
         salida = BytesIO()
