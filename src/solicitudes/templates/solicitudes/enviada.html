@@ -25,15 +25,19 @@
     <dd><strong>{% for sb in solicitud.solicitudes_bloques.all %}{{ sb.inicio|time:"H:i" }} – {{ sb.termino|time:"H:i" }}{% if not forloop.last %}, {% endif %}{% endfor %}</strong></dd>
     <dt>Unidad académica</dt><dd>{{ solicitud.area }}</dd>
     <dt>Motivo</dt><dd>{{ solicitud.motivo }}</dd>
-    <dt>Personas en sala</dt><dd>{{ solicitud.personas }}</dd>
+    {% if solicitud.observaciones %}
+      <dt>Requerimientos</dt><dd>{{ solicitud.observaciones }}</dd>
+    {% endif %}
+    <dt>Personas en sala</dt><dd>{{ solicitud.personas }} persona{{ solicitud.personas|pluralize }}</dd>
   </dl>
 
+  {# Igual que el resumen del paso 3. #}
   {% with acompanantes=solicitud.acompanantes.all %}
     {% if acompanantes %}
-      <h2>Acompañantes</h2>
+      <h2 class="subtitulo-resumen">Acompañantes</h2>
       <ul class="lista">
         {% for persona in acompanantes %}
-          <li>{{ persona.nombre }} · {{ persona.correo }}</li>
+          <li><strong>{{ persona.nombre }}</strong> &middot; {{ persona.correo }}</li>
         {% endfor %}
       </ul>
     {% endif %}

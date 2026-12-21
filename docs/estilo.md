@@ -42,7 +42,8 @@ que el propio PDF define como `#e15200`. El `#dd5829` de la grilla es otro color
 
 | Papel | Color | Contraste |
 |---|---|---|
-| Marca: banda del encabezado, botón principal, pestaña activa, subrayado de links | `#e15200` (021 C) | Blanco encima 3.88:1: solo texto de 20 px en negrita o más |
+| Marca: banda del encabezado, pestaña activa, subrayado de links | `#e15200` (021 C) | Blanco encima 3.88:1: solo texto de 20 px en negrita o más |
+| Botón principal | `#e15200` con 15 % de `#2a4451` (`--marca-boton`) | Blanco encima 4.6:1: mismo tamaño que los demás botones |
 | Texto, botones y links de texto chico | `#2a4451` | 10.3:1 sobre blanco |
 | Texto secundario y borde de campos | `#516e80` | 5.4:1 |
 | Fondo | Blanco, con filetes `#dbd5d0` | |
@@ -66,7 +67,6 @@ Los íconos son de [Lucide](https://lucide.dev) (licencia ISC), en `src/static/i
   mayúsculas sostenidas se leen peor y no eran parejas entre pantallas.
 - **Deshabilitado:** borde claro y texto secundario, sin opacidad: tiene que
   poder leerse qué es lo que todavía no se puede hacer.
-- **Celular:** las pestañas van en una fila que se desliza; el botón principal
-  parte su rótulo en dos líneas antes que ensanchar la página.
+- **Celular:** las pestañas van en una fila que se desliza.
 - **Título de la pestaña del navegador:** el de la pantalla, no el del panel
   (`Usuarios · Configuración`), para distinguir pestañas e historial.

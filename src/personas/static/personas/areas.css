@@ -4,7 +4,7 @@
 
 .areas { padding: var(--esp-4) var(--esp-4) var(--esp-4); }
 .areas h2 { margin: 0 0 var(--esp-1); font-size: var(--txt-lg); }
-.areas .detalle { margin: 0 0 var(--esp-3); font-size: var(--txt-sm); line-height: 1.45; color: var(--tinta-suave); max-width: 60ch; }
+.areas .detalle { margin: 0 0 var(--esp-3); font-size: var(--txt-sm); line-height: 1.45; color: var(--tinta-suave); max-width: 90ch; }
 
 .areas table, .historial table { width: 100%; border-collapse: collapse; font-size: var(--txt-sm); }
 .areas th, .historial th {

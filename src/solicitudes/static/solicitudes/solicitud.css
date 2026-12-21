@@ -7,6 +7,11 @@
 .hoja { box-sizing: border-box; max-width: 74rem; margin: 0 auto; padding: var(--esp-6) var(--esp-5) var(--esp-7); }
 .hoja > * { max-width: 42rem; }
 .hoja.hoja-calendario > * { max-width: 58rem; }
+/* El indicador ocupa el ancho de la página en los tres pasos; el paso 1 lo usa
+ * para el calendario junto a los bloques y el paso 3 para el resumen junto a los
+ * términos: lo que se elige y el botón para seguir quedan a la vista sin bajar. */
+.hoja > .indicador-pasos, .hoja > .paso-confirmacion { max-width: none; }
+.hoja:has(> .indicador-pasos) { padding-top: var(--esp-4); }
 .hoja.hoja-historial > * { max-width: none; }
 @media (max-width: 40rem) {
   .hoja { padding: var(--esp-5) var(--esp-4) var(--esp-6); }
@@ -16,7 +21,7 @@
   font-size: var(--txt-lg); margin: 0 0 var(--esp-4);
   padding-bottom: var(--esp-2); border-bottom: 1px solid var(--borde);
 }
-.sub { color: var(--tinta-suave); margin: 0 0 var(--esp-6); }
+.sub { color: var(--tinta-suave); margin: 0 0 var(--esp-5); }
 .pista { display: block; color: var(--tinta-suave); font-size: var(--txt-sm); margin: var(--esp-1) 0 0; }
 /* US-09 AC2: el motivo que dejó el validador, bajo el estado. */
 .motivo-rechazo { margin: var(--esp-1) 0 0; font-size: var(--txt-sm); color: var(--tinta-suave); max-width: 28rem; }
@@ -34,14 +39,22 @@
 
 /* La cantidad de personas es un número de un dígito: un campo ancho invita a
  * escribir cosas que el tope no admite. */
-.cuenta { display: flex; align-items: baseline; gap: var(--esp-3); }
+.cuenta { display: flex; align-items: center; gap: var(--esp-3); }
 .cuenta input[type=number] { width: 5rem; margin-bottom: 0; }
+/* − y + a los lados del número, pegados como un .grupo: las flechas del campo sobran. */
+.contador input[type=number] {
+  width: 3.5rem; min-height: var(--alto-control); margin-left: -1px; border-radius: 0;
+  text-align: center; appearance: textfield;
+}
+.contador input[type=number]::-webkit-inner-spin-button,
+.contador input[type=number]::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .cuenta .pista { margin: 0; }
 
 /* --- Ficha de datos que no se editan --- */
-.ficha { margin: 0; display: grid; grid-template-columns: 8rem 1fr; gap: var(--esp-2) var(--esp-4); }
+.ficha { margin: 0; display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: var(--esp-2) var(--esp-4); }
 .ficha dt { color: var(--tinta-suave); }
-.ficha dd { margin: 0; }
+.ficha dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 36rem) { .ficha { grid-template-columns: 8rem minmax(0, 1fr); } }
 
 /* --- Acompañantes --- */
 .acompanante {
@@ -54,6 +67,8 @@
 }
 .par { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--esp-4); }
 @media (max-width: 34rem) { .par { grid-template-columns: 1fr; } }
+.columnas-paso { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-6); align-items: start; }
+@media (max-width: 52rem) { .columnas-paso { grid-template-columns: 1fr; gap: 0; } }
 
 /* --- Términos (AC10) --- */
 .terminos {
@@ -62,7 +77,8 @@
   font-size: var(--txt-sm);
 }
 .terminos p { margin: 0 0 var(--esp-3); }
-.acepto { display: flex; align-items: flex-start; gap: var(--esp-2); font-weight: 400; cursor: pointer; }
+/* `.hoja` delante: `.hoja label` lo dejaba en bloque y en negrita. */
+.hoja .acepto { display: flex; align-items: flex-start; gap: var(--esp-2); margin-bottom: 0; font-weight: 400; cursor: pointer; }
 .acepto input { width: 1.125rem; height: 1.125rem; margin: var(--esp-1) 0 0; flex: none; }
 
 /* --- Avisos --- */
@@ -76,7 +92,8 @@
 .error p, .aviso p { margin: 0 0 var(--esp-1); }
 .error p:last-child, .aviso p:last-child { margin-bottom: 0; }
 .campo-error { margin: calc(-1 * var(--esp-3)) 0 var(--esp-4); font-size: var(--txt-sm); color: var(--alerta); }
-.lista { margin: 0 0 var(--esp-5); padding-left: var(--esp-4); }
+.cuenta + .campo-error, .seccion-area .campo-error { margin-top: var(--esp-1); }
+.lista { margin: 0 0 var(--esp-5); padding-left: var(--esp-4); overflow-wrap: anywhere; }
 
 /* US-17 AC7. El mismo color que marca un bloqueo para el administrador y el validador. */
 .bloqueos { border-left-color: var(--alerta); margin-bottom: var(--esp-6); }
@@ -98,8 +115,44 @@
   .hoja .controles-calendario select.select-personalizado { flex: 1; min-width: 0; max-width: none; }
 }
 
+/* --- Paso 1 en escritorio: calendario y bloques lado a lado --- */
+/* Los dos encabezados miden lo mismo y llevan el mismo filete, así la tabla del
+ * mes y la primera tarjeta empiezan a la misma altura: el aviso de anticipación
+ * baja junto a la leyenda. */
+@media (min-width: 68rem) {
+  .hoja > .horario {
+    max-width: none; display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+    gap: var(--esp-5); align-items: start;
+  }
+  .hoja-calendario > .sub { margin-bottom: var(--esp-3); }
+  .horario .panel-bloques { margin-top: 0; }
+  .horario .calendario-seccion { display: flex; flex-direction: column; }
+  .horario .aviso-anticipacion { order: 1; margin: var(--esp-2) 0 0; }
+  .horario .calendario-wrapper { margin-bottom: 0; }
+  /* Las flechas del mes sin rótulo visible: el texto queda para el lector de pantalla. */
+  .horario .navegacion-meses .btn { min-width: var(--alto-control); padding: 0; }
+  .horario .navegacion-meses .btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .horario .mes-actual { min-width: 0; }
+  .horario .leyenda-calendario { gap: var(--esp-2) var(--esp-3); margin-top: var(--esp-2); }
+  .horario .encabezado-bloques, .horario .controles-calendario {
+    box-sizing: content-box; height: var(--alto-control); margin-bottom: var(--esp-3); padding-bottom: var(--esp-2);
+    flex-wrap: nowrap; border-bottom: 1px solid var(--borde);
+  }
+  .horario .grilla-bloques { gap: var(--esp-2); }
+  .horario .tarjeta-bloque { padding: var(--esp-2) var(--esp-3); }
+  .horario .acciones-paso { margin-top: var(--esp-3); padding-top: var(--esp-3); }
+}
+/* Proyector a 1280x720: la tarjeta del bloque en dos líneas y celdas del mes más bajas. */
+@media (min-width: 68rem) and (max-height: 48rem) {
+  .horario .calendario td { height: var(--alto-control); }
+  .horario .bloque-hora { font-size: var(--txt-sm); }
+  .horario .bloque-info { flex-direction: row; flex-wrap: wrap; justify-content: space-between; gap: var(--esp-1); }
+  .horario .bloque-demanda { flex-basis: 100%; }
+  .horario .icono-reloj { display: none; }
+}
+
 /* --- Pasos del asistente --- */
-.indicador-pasos { margin-bottom: var(--esp-6); padding-bottom: var(--esp-5); border-bottom: 1px solid var(--borde); }
+.indicador-pasos { margin-bottom: var(--esp-5); padding-bottom: var(--esp-3); border-bottom: 1px solid var(--borde); }
 .pasos-lista { display: flex; justify-content: space-between; gap: var(--esp-4); margin: 0; padding: 0; list-style: none; }
 .paso-item { display: flex; align-items: center; gap: var(--esp-2); font-size: var(--txt-sm); color: var(--tinta-suave); }
 .paso-num {
@@ -147,25 +200,30 @@
   .acciones-paso { flex-direction: column-reverse; align-items: stretch; }
 }
 
-.subtitulo-resumen {
-  margin: var(--esp-5) 0 var(--esp-2); color: var(--tinta-suave);
+/* `.hoja` delante: en la página de enviada es un h2 y gana sobre `.hoja h2`. */
+.hoja .subtitulo-resumen {
+  margin: var(--esp-5) 0 var(--esp-2); padding: 0; border: 0; color: var(--tinta-suave);
   font-family: var(--fuente-titulo); font-size: var(--txt-sm);
 }
 
 /* --- Elegir el área (paso 0) --- */
-.seccion-area { margin-top: var(--esp-5); max-width: 32rem; }
+.seccion-area { margin-top: var(--esp-5); }
 .seccion-area label { font-family: var(--fuente-titulo); font-weight: 700; margin-bottom: var(--esp-2); }
-.seccion-area select { margin-bottom: var(--esp-5); cursor: pointer; }
+.seccion-area select { margin-bottom: 0; cursor: pointer; }
 
 /* --- Mis solicitudes (US-09) --- */
-.historial { width: 100%; border-collapse: collapse; margin-bottom: var(--esp-5); font-size: var(--txt-sm); }
+.historial { width: 100%; border-collapse: collapse; margin-bottom: var(--esp-4); font-size: var(--txt-sm); }
 .historial th {
   text-align: left; padding: var(--esp-3); border-bottom: 1px solid var(--borde);
   font-size: var(--txt-xs); font-weight: 500; color: var(--tinta-suave);
 }
 .historial td { padding: var(--esp-3); border-bottom: 1px solid var(--borde); vertical-align: top; }
 .historial td .btn { margin: var(--esp-2) var(--esp-2) 0 0; }
-.form-retirar { display: inline; margin: 0; }
+.form-retirar { display: block; margin: 0; }
+.hoja-historial .acciones-fin { margin-top: var(--esp-4); padding-top: 0; border-top: 0; }
+.hoja .vacio { margin-bottom: var(--esp-5); font-size: var(--txt-base); }
+/* Vigentes y anteriores son dos tablas: con el motivo fijo, el periodo cae en la misma columna. */
+@media (min-width: 36.01rem) { .historial td[data-titulo="Motivo"] { width: 40%; } }
 
 .bloques-solicitados { margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
 .bloques-solicitados li + li { margin-top: var(--esp-1); }

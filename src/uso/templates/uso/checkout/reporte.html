@@ -10,27 +10,34 @@
 <p><a href="{{ volver }}"><span class="chevron izq" aria-hidden="true"></span>Volver a los bloques</a></p>
 
 <h2>Check-out · {{ bloque.fecha|date:"l j \d\e F" }}, <span class="num">{{ bloque.inicio|time:"H:i" }}–{{ bloque.termino|time:"H:i" }}</span></h2>
+{# Hecho el check-out, todo lo que se sabe del bloque va en la misma ficha y las acciones juntas debajo. #}
 <dl class="ficha">
   <dt>Solicitante</dt><dd>{{ bloque.solicitante }}</dd>
   <dt>Unidad</dt><dd>{{ bloque.area }}</dd>
   <dt>Personas declaradas</dt><dd class="num">{{ bloque.personas }}</dd>
+  {% if bloque.checkout == "completado" %}
+    <dt>Estado</dt><dd><span class="marca completado">Check-out completado</span></dd>
+    {% if registro %}
+      <dt>Registrado</dt><dd>Por {{ registro.registrado_por|default:"Usuario eliminado" }} el {{ registro.registrado_en|date:"j \d\e F \a \l\a\s H:i" }}</dd>
+      {% if registro.editado_en %}<dt>Última edición</dt><dd>Editado por {{ registro.editado_por|default:"Usuario eliminado" }} el {{ registro.editado_en|date:"j \d\e F \a \l\a\s H:i:s" }}</dd>{% endif %}
+      <dt>Asistencia</dt><dd>{% if registro.asistio %}Asistió{% else %}No asistió{% endif %}</dd>
+      {% if registro.asistio %}<dt>Hora de salida</dt><dd class="num">{{ registro.hora_salida|time:"H:i" }}</dd>{% endif %}
+    {% endif %}
+  {% endif %}
 </dl>
 
 {% if bloque.checkout == "completado" %}
-  <p class="marca completado">Check-out completado</p>
-  {% if registro.editado_en %}<p class="checkout-editado">Editado por {{ registro.editado_por|default:"Usuario eliminado" }} el {{ registro.editado_en|date:"j \d\e F \a \l\a\s H:i:s" }}.</p>{% endif %}
+  <div class="checkout-acciones">
+    {% if puede_editar %}<a class="btn" href="{% url 'editar_checkout' bloque.ticket %}">Modificar check-out</a>{% endif %}
+    <a class="btn lleno" href="{% url 'reporte_integridad' bloque.ticket %}">Ver reporte de faltas de integridad</a>
+  </div>
   {% if puede_editar %}
-    <p><a class="btn" href="{% url 'editar_checkout' bloque.ticket %}">Modificar check-out</a></p>
     <p class="checkout-ayuda">Puedes editar hasta las {{ registro.limite_edicion|date:"H:i:s" }}. El plazo es de 10 minutos desde el registro original.</p>
   {% elif registro.registrado_por_id == user.pk %}
     <p class="checkout-ayuda">El plazo de 10 minutos para modificar este check-out ha finalizado.</p>
   {% endif %}
-  <p><a class="btn lleno" href="{% url 'reporte_integridad' bloque.ticket %}">Ver reporte de faltas de integridad</a></p>
   {% if registro %}
-    <p>Lo registró {{ registro.registrado_por|default:"Usuario eliminado" }} el {{ registro.registrado_en|date:"j \d\e F \a \l\a\s H:i" }}.</p>
     {% if registro.asistio %}
-    <p>Asistencia: asistió.</p>
-    <p>Hora efectiva de salida: {{ registro.hora_salida|time:"H:i" }}</p>
     {% for seccion in resumen %}
       <section class="checkout-seccion">
         <h3>{{ seccion.titulo }}</h3>

@@ -8,7 +8,7 @@
 {% block estilos_seccion %}<link rel="stylesheet" href="{% static 'personas/usuarios.css' %}">{% endblock %}
 
 {% block seccion %}
-<p class="volver"><a href="{% url 'panel_usuarios' %}">&larr; Usuarios</a></p>
+<p class="volver"><a href="{% url 'panel_usuarios' %}"><span class="chevron izq" aria-hidden="true"></span>Usuarios</a></p>
 
 <form method="post" class="marco cuenta" novalidate x-data="{ solicitante: {{ solicitante|yesno:'true,false' }} }">
   {% csrf_token %}

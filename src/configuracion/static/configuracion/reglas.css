@@ -53,6 +53,16 @@
   background: var(--fondo); border-top: 1px solid var(--borde);
 }
 .barra .btn.principal { margin-left: auto; }
+.barra .sin-guardar { margin-left: auto; font-size: var(--txt-sm); color: var(--tinta-suave); }
+.barra .sin-guardar:empty { display: none; }
+.barra .sin-guardar:not(:empty) ~ .btn.principal { margin-left: 0; }
+
+/* La fila que cambió y no se ha guardado: un filete en el margen, sin mover nada. */
+.regla, .reglas .ancha { position: relative; }
+.regla.cambiada::before, .reglas .ancha.cambiada::before {
+  content: ""; position: absolute; left: calc(-1 * var(--esp-3)); top: var(--esp-3); bottom: var(--esp-3);
+  width: 3px; background: var(--precaucion);
+}
 
 /* Últimos cambios, en un diálogo desde la barra. */
 .historial { max-height: 60vh; overflow: auto; margin-bottom: var(--esp-4); }

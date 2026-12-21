@@ -95,8 +95,11 @@ button.numero:hover { color: var(--accion); text-decoration: underline; }
 /* --- vista semanal, proporcional al minuto --- */
 /* `--horas` lo pone la vista y es cuántas horas mide la jornada dibujada. Todo
  * lo demás cuelga de ahí, así que la rejilla crece con un bloque nocturno. */
-.semana { display: grid; grid-template-columns: 3.4rem repeat(5, minmax(6.5rem, 1fr)); min-width: 44rem; }
-.regla, .rejilla { position: relative; height: calc(var(--horas) * 3rem); }
+.semana { --alto-hora: 3rem; display: grid; grid-template-columns: 3.4rem repeat(5, minmax(6.5rem, 1fr)); min-width: 44rem; }
+/* En una pantalla baja de escritorio (un proyector a 1280x720) la jornada entera
+ * cabe sin bajar. Las horas y los bloques van en porcentaje: solo cambia esto. */
+@media (min-width: 48rem) and (max-height: 48rem) { .semana { --alto-hora: 2.5rem; } }
+.regla, .rejilla { position: relative; height: calc(var(--horas) * var(--alto-hora)); }
 .regla { margin-top: var(--esp-6); }
 .hora {
   position: absolute; right: .5rem; transform: translateY(-.5em);
@@ -124,7 +127,7 @@ button.numero:hover { color: var(--accion); text-decoration: underline; }
 
 /* Una línea por hora, que es lo que deja ver la colación como un hueco. */
 .rejilla {
-  background-image: repeating-linear-gradient(to bottom, var(--borde) 0 1px, transparent 1px 3rem);
+  background-image: repeating-linear-gradient(to bottom, var(--borde) 0 1px, transparent 1px var(--alto-hora));
   cursor: cell;
 }
 
@@ -183,7 +186,10 @@ button.numero:hover { color: var(--accion); text-decoration: underline; }
 .flotante .que strong { color: var(--tinta); font-weight: 500; }
 .titulo-f { display: block; margin-bottom: .15rem; font-family: var(--fuente-titulo); font-weight: 700; font-size: var(--txt-base); color: var(--tinta); }
 .flotante .acciones { flex-wrap: wrap; justify-content: flex-end; margin: var(--esp-4) 0 0; }
-.flotante .acciones .separa { flex: 1; }
+/* Quitar y bloquear en una fila, cancelar y guardar en la de abajo. */
+.flotante .acciones .separa { flex-basis: 100%; }
+/* El de la jornada lleva inicio, término y duración en una fila. */
+@media (min-width: 40.01rem) { .flotante.jornada { width: min(26rem, calc(100vw - 2rem)); } }
 .flotante .campos + .campos, .flotante .campos + .opciones, .flotante .opciones + .campos { margin-top: var(--esp-3); }
 .flotante .campos .ancho { flex-basis: 100%; }
 
@@ -199,7 +205,7 @@ button.numero:hover { color: var(--accion); text-decoration: underline; }
   font-family: var(--fuente-titulo); font-weight: 700; font-size: var(--txt-xs); color: var(--tinta-suave);
 }
 .campos input {
-  padding: var(--esp-1) var(--esp-2);
+  min-height: var(--alto-control); padding: var(--esp-1) var(--esp-2);
   font-family: var(--fuente-texto); font-size: var(--txt-sm); font-variant-numeric: tabular-nums;
 }
 .campos input[type="number"] { width: 4.5rem; text-align: right; }
@@ -212,7 +218,7 @@ button.numero:hover { color: var(--accion); text-decoration: underline; }
 /* --- editor de bloqueos (US-17) --- */
 .opciones { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-4); margin: 0 0 var(--esp-3); padding: 0; border: 0; }
 .opciones legend {
-  float: left; margin-right: var(--esp-2); padding: 0;
+  margin-bottom: var(--esp-1); padding: 0;
   font-family: var(--fuente-titulo); font-weight: 700; font-size: var(--txt-xs); color: var(--tinta-suave);
   line-height: 1.6;
 }
@@ -261,13 +267,14 @@ button.numero:hover { color: var(--accion); text-decoration: underline; }
 .mini td { padding: 1px; text-align: center; }
 /* La semana que muestra la rejilla, de lunes a domingo. */
 .mini td.elegida { background: var(--borde); }
-.mini a {
+/* `td a`: las flechas del mes son .btn.ico y no van redondas. */
+.mini td a {
   display: block; padding: var(--esp-1) 0; border-radius: 50%;
   font-size: var(--txt-xs); color: var(--tinta); text-decoration: none; font-variant-numeric: tabular-nums;
 }
-.mini a:hover { box-shadow: inset 0 0 0 1px var(--borde-campo); }
-.mini a.fuera { color: var(--tinta-suave); }
-.mini a.hoy { background: var(--accion); color: var(--superficie); font-weight: 700; }
+.mini td a:hover { box-shadow: inset 0 0 0 1px var(--borde-campo); }
+.mini td a.fuera { color: var(--tinta-suave); }
+.mini td a.hoy { background: var(--accion); color: var(--superficie); font-weight: 700; }
 
 .dnum { font-variant-numeric: tabular-nums; }
 .columna.hoy .dnum { padding: 0 var(--esp-2); border-radius: 999px; background: var(--accion); color: var(--superficie); font-weight: 700; }

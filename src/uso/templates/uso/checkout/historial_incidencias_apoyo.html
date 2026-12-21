@@ -5,9 +5,9 @@
   <link rel="stylesheet" href="{% static 'uso/checkout/checkout.css' %}">
 {% endblock %}
 {% block seccion %}
-<p><a href="{% url 'panel_apoyo' %}">‹ Volver a los bloques</a></p>
 <h2>Historial de incidencias</h2>
 <p>Check-outs con respuestas que registraron incumplimientos, del más reciente al más antiguo.</p>
+{% if pagina.object_list %}
 <div class="checkout-tabla-contenedor">
   <table class="checkout-tabla">
     <thead><tr><th scope="col">Reserva</th><th scope="col">Solicitante</th><th scope="col">Registro</th><th scope="col">Registrado por</th><th scope="col">Reporte</th></tr></thead>
@@ -20,12 +20,13 @@
         <td>{{ registro.registrado_por|default:"Usuario eliminado" }}</td>
         <td><a href="{% url 'reporte_integridad' registro.ticket.ticket %}">Ver incidencias</a></td>
       </tr>
-    {% empty %}
-      <tr><td colspan="5">No hay incidencias registradas.</td></tr>
     {% endfor %}
     </tbody>
   </table>
 </div>
+{% else %}
+<p class="vacio" role="status">No hay incidencias registradas.</p>
+{% endif %}
 {% if pagina.has_other_pages %}
 <nav class="checkout-acciones" aria-label="Páginas del historial">
   {% if pagina.has_previous %}<a class="btn" href="?pagina={{ pagina.previous_page_number }}">Anterior</a>{% endif %}

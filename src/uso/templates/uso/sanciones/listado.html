@@ -9,14 +9,16 @@
 
 {% block seccion %}
 <div class="cabeza-sanciones">
-  <h2>Historial de sanciones e incidentes</h2>
-  <p class="suave">
-    Un incidente es una pregunta del check-out respondida «No». Una inasistencia
-    es una reserva aceptada que llegó a su día sin confirmar, o que se canceló
-    desde el lunes de su semana. Abre a una persona para ver el detalle y
-    sancionarla. Mientras una sanción está vigente la persona no puede enviar
-    solicitudes nuevas; sus reservas ya aceptadas no cambian.
-  </p>
+  <div>
+    <h2>Historial de sanciones e incidentes</h2>
+    <p class="suave">
+      Un incidente es una pregunta del check-out respondida «No». Una inasistencia
+      es una reserva aceptada que llegó a su día sin confirmar, o que se canceló
+      desde el lunes de su semana. Abre a una persona para ver el detalle y
+      sancionarla. Mientras una sanción está vigente la persona no puede enviar
+      solicitudes nuevas; sus reservas ya aceptadas no cambian.
+    </p>
+  </div>
 </div>
 
 {% include "uso/sanciones/_tabla.html" %}

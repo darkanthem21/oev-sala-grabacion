@@ -22,6 +22,32 @@
 }
 .lado-form { display: grid; place-items: center; padding: var(--esp-6) var(--esp-4); }
 
+/* Cambiar de puerta: botón redondo en el color del rol y un menú como los
+ * pop-ups de Bloques (filete de acción arriba, misma sombra). */
+.cambiar-puerta { position: fixed; right: var(--esp-5); bottom: var(--esp-5); z-index: 10; }
+.boton-puertas {
+  display: grid; place-items: center; width: 3.5rem; height: 3.5rem; padding: 0;
+  border: 2px solid var(--superficie); border-radius: 50%; cursor: pointer;
+  background: var(--rol); color: var(--superficie);
+  box-shadow: 0 0 0 1px var(--borde);
+}
+.boton-puertas:hover { background: color-mix(in srgb, var(--rol) 88%, var(--tinta)); }
+.boton-puertas[aria-expanded="true"] { box-shadow: 0 0 0 3px var(--rol); }
+.boton-puertas .icono-rol { width: 1.5rem; height: 1.5rem; color: var(--superficie); }
+.menu-puertas {
+  position: absolute; right: 0; bottom: calc(100% + var(--esp-2)); min-width: 15rem;
+  margin: 0; padding: var(--esp-1) 0; list-style: none;
+  background: var(--superficie); border: 1px solid var(--borde); border-top: 3px solid var(--accion); border-radius: 4px;
+  box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--tinta) 55%, transparent);
+}
+.menu-puertas a {
+  display: flex; align-items: center; gap: var(--esp-3); padding: var(--esp-2) var(--esp-4);
+  color: var(--tinta); text-decoration: none;
+}
+.menu-puertas a:hover { background: color-mix(in srgb, var(--accion) 7%, var(--superficie)); }
+.menu-puertas a[aria-current="page"] { font-weight: 700; box-shadow: inset 3px 0 0 var(--rol); }
+.menu-puertas .icono-rol { flex: none; width: 1.25rem; height: 1.25rem; color: var(--rol); }
+
 /* Sin marco: la página es blanca y el panel del rol ya ordena la pantalla. */
 .tarjeta {
   width: 100%; max-width: 23rem; box-sizing: border-box;

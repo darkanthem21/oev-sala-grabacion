@@ -8,7 +8,7 @@
 {% block estilos_seccion %}<link rel="stylesheet" href="{% static 'personas/usuarios.css' %}">{% endblock %}
 
 {% block seccion %}
-<p class="volver"><a href="{% url 'panel_usuarios' %}">&larr; Usuarios</a></p>
+<p class="volver"><a href="{% url 'panel_usuarios' %}"><span class="chevron izq" aria-hidden="true"></span>Usuarios</a></p>
 
 <section class="marco usuarios carga">
   <h2>Cargar cuentas desde una planilla</h2>

@@ -77,6 +77,15 @@ def _registrar_fallo(usuario):
     usuario.save(update_fields=["intentos_fallidos", "bloqueado_hasta"])
 
 
+# El selector de la página de ingreso: nombre de la URL, rótulo y rol (color e ícono).
+PUERTAS = [
+    ("login_solicitante", "Solicitantes", "solicitante"),
+    ("login_validacion", "Validación", "validacion"),
+    ("login_apoyo", "Personal de apoyo", "apoyo"),
+    ("login_gestion", "Administración", "gestion"),
+]
+
+
 def _puede_pasar(usuario, rol):
     """Quién cruza esta puerta. La de soporte (`rol=None`) deja pasar a `is_staff` (AC11)."""
     if rol is None:
@@ -90,7 +99,7 @@ def entrar(request, rol, destino, ruta, titulo, puerta, nombre):
     y `nombre`). La plantilla, la autenticación, el bloqueo por intentos y la
     recuperación de clave son las mismas para todas."""
     contexto = {"form": AuthenticationForm(), "ruta": ruta, "titulo": titulo, "next": request.GET.get("next", ""),
-                "puerta": puerta, "nombre": nombre}
+                "puerta": puerta, "nombre": nombre, "puertas": PUERTAS}
     if request.method != "POST":
         return render(request, "personas/login.html", contexto)
 

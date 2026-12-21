@@ -8,7 +8,8 @@
 {% block estilos_seccion %}<link rel="stylesheet" href="{% static 'configuracion/reglas.css' %}">{% endblock %}
 
 {% block seccion %}
-<form method="post" novalidate>
+<form method="post" novalidate x-data="{ cambios: 0 }" x-init="cambios = contarCambios($el)"
+      @input="cambios = contarCambios($el)" @change="cambios = contarCambios($el)">
   {% csrf_token %}
 
   <div class="reglas">
@@ -42,9 +43,26 @@
 
   <div class="barra">
     <button class="btn" type="button" data-abre="ultimos-cambios">Últimos cambios{% if historial %} ({{ historial|length }}){% endif %}</button>
+    <span class="sin-guardar" aria-live="polite" x-text="cambios === 1 ? '1 cambio sin guardar' : cambios ? cambios + ' cambios sin guardar' : ''"></span>
+    <button class="btn" type="button" x-cloak x-show="cambios"
+            @click="deshacerCambios($el.form); cambios = contarCambios($el.form)">Deshacer</button>
     <button class="btn principal" type="submit">Guardar cambios</button>
   </div>
 </form>
+<script>
+  // Las filas que difieren de lo guardado (data-guardado) quedan marcadas; devuelve cuántas son.
+  function contarCambios(form) {
+    const filas = new Set();
+    for (const e of form.querySelectorAll("[data-guardado]")) {
+      if (e.value !== e.dataset.guardado) filas.add(e.closest(".regla, .marco"));
+    }
+    form.querySelectorAll(".regla, .marco").forEach((f) => f.classList.toggle("cambiada", filas.has(f)));
+    return filas.size;
+  }
+  function deshacerCambios(form) {
+    form.querySelectorAll("[data-guardado]").forEach((e) => { e.value = e.dataset.guardado; });
+  }
+</script>
 
 <dialog id="ultimos-cambios" class="dialogo ancho" aria-labelledby="ultimos-cambios-titulo">
   <h2 id="ultimos-cambios-titulo" class="dialogo-titulo">Últimos cambios</h2>

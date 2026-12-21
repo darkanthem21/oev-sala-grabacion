@@ -25,7 +25,7 @@
 /* --- Meses y selector rápido --- */
 .controles-calendario {
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--esp-4);
-  margin-bottom: var(--esp-4); padding-bottom: var(--esp-4); border-bottom: 1px solid var(--borde);
+  margin-bottom: var(--esp-2); padding-bottom: var(--esp-3); border-bottom: 1px solid var(--borde);
 }
 .navegacion-meses { display: flex; align-items: center; gap: var(--esp-3); }
 .mes-actual { margin: 0; min-width: 11.5rem; text-align: center; font-size: var(--txt-base); }
@@ -42,7 +42,7 @@
 }
 .calendario table th.month { display: none; }
 .calendario th {
-  padding: var(--esp-3) var(--esp-1); text-align: center; border-bottom: 1px solid var(--borde);
+  padding: var(--esp-2) var(--esp-1); text-align: center; border-bottom: 1px solid var(--borde);
   font-size: var(--txt-xs); font-weight: 500; color: var(--tinta-suave);
 }
 /* Hoy la sala no abre sábado ni domingo (agenda.Dia va de lunes a viernes) y
@@ -54,7 +54,7 @@
 .calendario table:not(:has(td.sat.available, td.sun.available)) tr > :nth-child(n+6) { display: none; }
 .calendario table:not(:has(td.sat.available, td.sun.available)) tr:has(td):not(:has(td:nth-child(-n+5):not(.noday))) { display: none; }
 .calendario td {
-  position: relative; height: 3.5rem; padding: 0; border: 1px solid var(--borde);
+  position: relative; height: 2.75rem; padding: 0; border: 1px solid var(--borde);
   text-align: center; vertical-align: middle; font-variant-numeric: tabular-nums;
 }
 /* Los días que no se pueden pedir son controles inactivos: van apagados. */
@@ -110,6 +110,9 @@
 .mensaje-sin-seleccion p,
 .sin-bloques p { margin: 0; max-width: 26rem; }
 .icono-estado-vacio { color: var(--tinta-suave); }
+/* Antes de elegir el día basta una línea: así el pie del paso queda a la vista. */
+.mensaje-sin-seleccion { flex-direction: row; justify-content: center; padding: var(--esp-3); }
+.mensaje-sin-seleccion p { max-width: none; }
 
 .grilla-bloques { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--esp-3); }
 

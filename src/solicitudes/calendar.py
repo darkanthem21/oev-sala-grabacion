@@ -113,7 +113,12 @@ def construir_calendario_contexto(
         fecha_str = request.POST.get("fecha") if request.method == "POST" else request.GET.get("fecha")
 
     # El calendario público también navega con ?paso= cuando lo usa el asistente.
-    en_asistente = bool(paso or request.GET.get("paso"))
+    # Va de vuelta en el contexto: sin él, la segunda recarga HTMX del mes ya no
+    # filtra por la unidad y ofrece bloques de otra.
+    # Solo el paso 1 del asistente tiene calendario.
+    if paso is None and request.GET.get("paso") == "1":
+        paso = 1
+    en_asistente = bool(paso)
 
     area_unidad = area_del_asistente(request) if en_asistente else None
 
