@@ -17,6 +17,7 @@ El detalle de los casos de prueba, sus precondiciones y su trazabilidad paso a p
 | US-10 Historial de sanciones | [us-10-historial-de-sanciones-para-el-solicitante.md](tests/us-10-historial-de-sanciones-para-el-solicitante.md) | `src/solicitudes/tests/test_historial_de_sanciones.py` | `us10` |
 | US-14 Bloques del personal de apoyo | [us-14-bloques-del-personal-de-apoyo.md](tests/us-14-bloques-del-personal-de-apoyo.md) | `src/uso/tests/test_bloques_personal_apoyo.py` | `us14` |
 | US-15 Checkout de constancia | [us-15-checkout-de-constancia.md](tests/us-15-checkout-de-constancia.md) | `src/uso/checkout/tests/test_checkout_de_constancia.py` | `us15` |
+| US-17 Restringir bloques | [us-17-restringir-bloques.md](tests/us-17-restringir-bloques.md) | `src/agenda/tests/test_restringir_bloques.py` | `us17` |
 
 > **Ayudas compartidas:** las pruebas de todas las historias importan de `src/utiles_pruebas.py` la lectura del HTML, la creación de datos de prueba y la limpieza. No es un archivo de pruebas.
 
