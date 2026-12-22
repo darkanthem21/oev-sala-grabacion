@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth import views as auth
 from django.urls import include, path
@@ -10,6 +11,8 @@ from personas.models import Rol
 from solicitudes import views as solicitudes
 from uso import views as uso
 from uso.checkout import views as checkout
+
+DIAS_DEL_ENLACE = settings.PASSWORD_RESET_TIMEOUT // 86400
 
 urlpatterns = [
     path("", views.panel, name="panel"),
@@ -28,9 +31,12 @@ urlpatterns = [
     path("clave/", auth.PasswordResetView.as_view(
         template_name="personas/clave_pedir.html",
         email_template_name="personas/clave_correo.txt",
+        subject_template_name="personas/clave_asunto.txt",
+        extra_email_context={"dias": DIAS_DEL_ENLACE},
         success_url="/clave/enviada/"), name="password_reset"),
     path("clave/enviada/", auth.PasswordResetDoneView.as_view(
-        template_name="personas/clave_enviada.html"), name="password_reset_done"),
+        template_name="personas/clave_enviada.html",
+        extra_context={"dias": DIAS_DEL_ENLACE}), name="password_reset_done"),
     path("clave/<uidb64>/<token>/", auth.PasswordResetConfirmView.as_view(
         template_name="personas/clave_nueva.html",
         success_url="/clave/lista/"), name="password_reset_confirm"),

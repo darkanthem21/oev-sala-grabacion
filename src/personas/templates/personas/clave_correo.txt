@@ -1,8 +1,11 @@
-Alguien pidió cambiar la contraseña de esta cuenta en el sistema de la sala de
-grabación de la OEV.
+{% autoescape off %}Hola, {{ user.get_full_name|default:user.email }}:
 
-Si fuiste tú, entra aquí para crear una nueva:
+Recibimos una solicitud para cambiar tu contraseña del sistema de la sala de grabación. Crea una nueva aquí:
 
 {{ protocol }}://{{ domain }}{% url 'password_reset_confirm' uidb64=uid token=token %}
 
-Si no fuiste tú, ignora este correo: la contraseña actual sigue funcionando.
+El enlace vale {{ dias }} días y sirve una sola vez. Si no fuiste tú, ignora este correo: tu contraseña actual sigue funcionando.
+
+Oficina de Educación Virtual
+Facultad de Ciencias de la Ingeniería, Universidad Austral de Chile
+{% endautoescape %}
