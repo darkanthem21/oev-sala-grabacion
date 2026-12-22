@@ -10,16 +10,13 @@ rectangle "US-04 Panel de administrador" {
   usecase "Consultar el registro\nde cambios\n<size:10><color:#616E7C>AC4</color></size>" as REG
 }
 
-actor "Solicitante" as S
-actor "Servidor de correo" as C
+actor "Solicitante\nServidor de correo" as S
 
 A --> JOR
 A --> PAR
 A --> TER
 A --> REG
 JOR --> S
-JOR --> C
-' Baja los actores de la derecha: el correo queda a la altura de los parámetros
-S -[hidden]> C
-PAR -[hidden]-> C
+' Baja el actor de la derecha bajo el título, a la altura de los parámetros
+PAR -[hidden]-> S
 @enduml
