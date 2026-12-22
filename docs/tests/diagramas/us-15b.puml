@@ -1,0 +1,19 @@
+@startuml us-15b
+!include estilo.iuml
+
+actor "Administrador" as A
+
+rectangle "US-15b Revisar los check-outs pendientes" {
+  usecase "Ver los bloques pendientes\nde check-out\n<size:10><color:#616E7C>AC7</color></size>" as PEN
+}
+
+note as NPEN
+  Dónde los ve el administrador está
+  pendiente (ADR-G-20). Dejan de figurar
+  en cuanto el personal de apoyo
+  registra el check-out (US-15a).
+end note
+
+A --> PEN
+PEN .. NPEN
+@enduml

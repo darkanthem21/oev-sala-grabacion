@@ -1,0 +1,20 @@
+@startuml us-12b
+!include estilo.iuml
+
+actor "Personal de apoyo" as P
+
+rectangle "US-12b Sancionar al llegar al umbral de incidentes" {
+  usecase "Sancionar al llegar al\numbral de incidentes\n<size:10><color:#616E7C>AC8, pendiente de definir</color></size>" as AUT
+  usecase "Completar el check-out\nde un bloque\n<size:10><color:#616E7C>US-15a</color></size>" as CHK <<externo>>
+}
+
+note as NAUT
+  Según el caso AC8-001: el check-out
+  que lleva al solicitante al umbral
+  lo sanciona sin el administrador.
+end note
+
+P --> CHK
+CHK <. AUT : <<extend>>
+AUT .. NAUT
+@enduml

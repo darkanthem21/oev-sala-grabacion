@@ -48,6 +48,7 @@ Cómo cerrar un ADR:
 | ADR-G-20 | Dónde ve el administrador los bloques sin check-out | US-15, US-14 | Criterio abierto |
 | ADR-G-21 | Cómo muestra el historial del solicitante una inasistencia | US-15, US-09 | Criterio abierto |
 | ADR-G-22 | Una historia, un caso de uso: división de US-03 | Todas; divide US-03 | Interpretación |
+| ADR-G-23 | Un actor iniciador por caso de uso: división de las historias | Todas; divide US-07, US-08, US-11, US-12 y US-15 | Interpretación |
 
 ADR-G-02 afecta solo a US-15 y pasó a `adr-us-15-checkout-de-constancia.md` como ADR-15-03. ADR-G-15 estuvo allí como ADR-15-04 y volvió a este registro con su número original al contar US-20 otra vez como historia (ADR-G-22): involucra a US-15 y a US-20. Los números ADR-G-02 y ADR-15-04 no se reutilizan.
 
@@ -537,3 +538,50 @@ Un caso de uso tiene un solo actor iniciador, que persigue un objetivo. US-03 ti
 - Un rol al que el sistema le deja hacer parte de lo que hace otro no es un segundo iniciador: se anota como participación en la ficha de su actor. Es el caso del Administrador, que resuelve solicitudes y consulta su historial (US-07 y US-11) aunque el panel del validador es solo del rol Validador.
 
 **Decisión.** Propuesta de QA - Aceptada (2026-12-20).
+
+> El tercer punto de la propuesta (un rol que hace parte de lo que hace otro no es un segundo iniciador) lo reemplaza ADR-G-23.
+
+---
+
+## ADR-G-23. Un actor iniciador por caso de uso: división de las historias
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Aplicado |
+| Tipo | Interpretación |
+| Criterios | US-07, US-08, US-11, US-12 y US-15; vale para todas las historias de `docs/tests/casos-de-uso.md` |
+| Casos afectados | Ninguno: los documentos de casos, las pruebas, los marcadores y los CSV de las historias no cambian |
+
+**Contexto.** ADR-G-22 dividió US-03 porque tenía dos actores iniciadores. Pero dejó como participante, sin división, al rol que hace parte de lo que hace otro: el Administrador que resuelve solicitudes (US-07) y consulta su historial (US-11). Al cubrir todos los criterios en los diagramas aparecieron más historias con dos o tres actores que inician casos de uso:
+
+- US-07: el Validador, el Administrador (desde su pestaña Validación) y el Planificador de tareas (el vencimiento de AC6).
+- US-08: el Administrador y el Superusuario (el rol de administrador, AC6).
+- US-11: el Validador y el Administrador.
+- US-12: el Administrador y el Personal de apoyo (el check-out que gatilla la sanción automática, AC8).
+- US-15: el Personal de apoyo y el Administrador (los bloques pendientes, AC7).
+
+Un diagrama con varios iniciadores no dice qué hace cada uno: el lector tiene que seguir las flechas para saber qué casos de uso son de quién.
+
+**Opciones.**
+
+1. **Mantener ADR-G-22 tal cual.** Se divide solo la historia con dos objetivos distintos (US-03); los demás iniciadores se dibujan juntos y se anotan como participación.
+2. **Un actor iniciador por caso de uso.** Toda historia con más de un actor iniciador se divide con una letra por actor (a, b, c…), como US-03.
+
+**Decisión.** Opción 2 - Aceptada (2026-12-21), a pedido del equipo, porque es más clara:
+
+- Cada caso de uso (`US-XX` o `US-XXa`) y su diagrama tienen un solo actor iniciador. Una historia con más de uno se divide con una letra por actor. La letra a es del actor del «Como»; en US-03 es del Planificador de tareas, porque su recordatorio es precondición de US-03b (ADR-G-22).
+- Los actores que solo reciben algo (un correo, un aviso, un acceso) no cuentan: siguen a la derecha del diagrama de la parte que se lo entrega.
+- Cada parte repite los casos de uso que comparte con otra: US-07a y US-07b tienen los mismos casos, cada uno con su actor. Entre todas las partes de una historia se cubren todos sus criterios.
+- Un `<<extend>>` sobre el caso de uso de otra historia cuenta como iniciador al actor del caso base. Así, la sanción automática de US-12 (AC8) es US-12b, del Personal de apoyo.
+- La división vale solo en `docs/tests/casos-de-uso.md` y en sus diagramas, igual que en ADR-G-22: el documento de casos, las pruebas, el marcador y el CSV siguen siendo de la historia entera.
+
+Divisiones:
+
+| Historia | Partes |
+| --- | --- |
+| US-03 | US-03a Planificador de tareas; US-03b Solicitante (ADR-G-22) |
+| US-07 | US-07a Validador; US-07b Administrador; US-07c Planificador de tareas |
+| US-08 | US-08a Administrador; US-08b Superusuario |
+| US-11 | US-11a Validador; US-11b Administrador |
+| US-12 | US-12a Administrador; US-12b Personal de apoyo |
+| US-15 | US-15a Personal de apoyo; US-15b Administrador |
