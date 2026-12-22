@@ -239,6 +239,11 @@ dentro del rectángulo porque esta historia los extiende.
   está en US-07b, el planificador que vence las solicitudes en US-07c y el superusuario que da
   el rol en US-08b. Los que solo reciben algo (un correo, un aviso, una alerta, el acceso o una versión
   del formulario) están a la derecha, con la flecha desde el caso de uso.
+- **Actores apilados.** Dos o más actores secundarios que reciben de los mismos casos de uso
+  se dibujan como un solo actor, con un nombre por línea debajo, para que las flechas no se
+  crucen: Solicitante y Servidor de correo en US-04, US-07a, US-07b, US-07c y US-12a;
+  Validador y Servidor de correo en US-03b; Validador y Personal de apoyo en US-17. Si uno
+  recibe de un caso de uso más que el otro, van por separado.
 - **Extensiones.** Un caso de uso que extiende a otro (`<<extend>>`) no tiene actor propio:
   el actor se asocia con el caso base, aunque sea de otra historia (US-10, US-12b y US-15a).
 - **Relaciones entre historias.** Un `<<extend>>` aparece en el diagrama de la historia que

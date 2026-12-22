@@ -7,12 +7,9 @@ rectangle "US-03b Confirmar o cancelar una reserva" {
   usecase "Confirmar la asistencia\n<size:10><color:#616E7C>AC4</color></size>" as CON
   usecase "Abrir la reserva desde\nel recordatorio o la alerta\n<size:10><color:#616E7C>AC3-003 a AC3-005</color></size>" as ABR
   usecase "Cancelar la reserva\n<size:10><color:#616E7C>AC4</color></size>" as CAN
-  usecase " " as SP1 <<oculto>>
-  usecase " " as SP2 <<oculto>>
 }
 
-actor "Validador" as V
-actor "Servidor de correo" as C
+actor "Validador\nServidor de correo" as V
 
 note as PRE
   Precondiciones:
@@ -27,7 +24,6 @@ S --> CAN
 ABR <. CON : <<include>>
 CAN .> ABR : <<include>>
 CAN --> V
-CAN --> C
 ABR .. PRE
 note top of V
   El aviso va a quien aprobó la reserva
@@ -35,9 +31,6 @@ note top of V
   tiene criterio para él.
 end note
 ' Orden de las columnas, de arriba abajo
-SP1 -[hidden]> CAN
-SP2 -[hidden]> SP1
 CON -[hidden]-> PRE
 PRE -[hidden]> V
-V -[hidden]> C
 @enduml

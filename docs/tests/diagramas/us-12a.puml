@@ -11,8 +11,7 @@ rectangle "US-12a Consultar los antecedentes y sancionar" {
   usecase "Levantar una sanción\n<size:10><color:#616E7C>AC5 y AC6</color></size>" as LEV
 }
 
-actor "Solicitante" as S
-actor "Servidor de correo" as C
+actor "Solicitante\nServidor de correo" as S
 
 A --> LIS
 A --> DET
@@ -20,5 +19,4 @@ A --> APL
 A --> LEV
 LIS <.. FIL : <<extend>>
 APL ---> S
-APL ---> C
 @enduml
