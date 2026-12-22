@@ -1,21 +1,14 @@
-@startuml us-11
+@startuml us-11b
 !include estilo.iuml
 
-actor "Validador" as V
 actor "Administrador" as A
 
-rectangle "US-11 Historial de resoluciones" {
-  usecase " " as SP1 <<oculto>>
-  usecase " " as SP2 <<oculto>>
+rectangle "US-11b Historial de resoluciones (administrador)" {
   usecase "Consultar el historial\nde resoluciones\n<size:10><color:#616E7C>AC1, AC2 y AC4</color></size>" as HIS
   usecase "Filtrar el historial\n<size:10><color:#616E7C>AC3</color></size>" as FIL
   usecase "Abrir la solicitud\noriginal\n<size:10><color:#616E7C>AC5</color></size>" as ORI
 }
 
-' Separadores alineados con cada actor: la caja cubre a los dos y su título queda arriba
-V -[hidden]-> SP1
-A -[hidden]-> SP2
-V --> HIS
 A --> HIS
 HIS <.. FIL : <<extend>>
 HIS <.. ORI : <<extend>>
