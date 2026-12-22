@@ -1,17 +1,15 @@
-@startuml us-08
+@startuml us-08a
 !include estilo.iuml
 
 actor "Administrador" as A
-actor "Superusuario" as SU
 
-rectangle "US-08 Gestión de roles y usuarios" {
+rectangle "US-08a Gestionar las cuentas y sus roles" {
   usecase "Crear una cuenta\ncon sus roles\n<size:10><color:#616E7C>AC1 y AC2</color></size>" as CRE
   usecase "Enviar el enlace para\ncrear la contraseña\n<size:10><color:#616E7C>AC1</color></size>" as BIE
   usecase "Cargar cuentas\ndesde una planilla\n<size:10><color:#616E7C>ADR-08-03, sin criterio</color></size>" as PLA
   usecase "Editar una cuenta\ny sus roles\n<size:10><color:#616E7C>AC3</color></size>" as EDI
   usecase "Dar acceso a las\npantallas de sus roles\n<size:10><color:#616E7C>AC5</color></size>" as ACC
   usecase "Desactivar o reactivar\nuna cuenta\n<size:10><color:#616E7C>AC4 y AC6</color></size>" as DES
-  usecase "Dar o quitar el rol\nde administrador\n<size:10><color:#616E7C>AC6</color></size>" as ADM
 }
 
 actor "Usuario registrado" as U
@@ -21,12 +19,10 @@ A --> CRE
 A --> PLA
 A --> EDI
 A --> DES
-SU --> ADM
 CRE ..> BIE : <<include>>
 PLA ..> BIE : <<include>>
 CRE ..> ACC : <<include>>
 EDI ..> ACC : <<include>>
-ADM ..> ACC : <<include>>
 BIE --> C
 BIE --> U
 ACC --> U

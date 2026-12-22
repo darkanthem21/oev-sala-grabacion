@@ -1,0 +1,24 @@
+@startuml us-07a
+!include estilo.iuml
+
+actor "Validador" as V
+
+rectangle "US-07a Validar las solicitudes en el panel del validador" {
+  usecase "Revisar las solicitudes\npendientes\n<size:10><color:#616E7C>AC1 y AC2</color></size>" as PAN
+  usecase "Aprobar una solicitud\n<size:10><color:#616E7C>AC3, AC5 y AC6</color></size>" as APR
+  usecase "Rechazar una solicitud\ncon motivo\n<size:10><color:#616E7C>AC4 y AC5</color></size>" as REC
+  usecase "Rechazar las solicitudes\nen competencia\n<size:10><color:#616E7C>AC3</color></size>" as COM
+}
+
+actor "Solicitante" as S
+actor "Servidor de correo" as C
+
+V --> PAN
+V --> APR
+V --> REC
+APR .> COM : <<include>>
+APR --> S
+REC --> S
+APR --> C
+REC --> C
+@enduml
