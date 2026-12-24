@@ -13,6 +13,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-08
 | ADR-08-01 | Quién da y quita el rol de administrador | Interpretación | Aceptado |
 | ADR-08-02 | Supuestos de creación de cuentas y de historiales | Interpretación | Aceptado |
 | ADR-08-03 | Criterios citados en el código que no están en la historia | Criterio abierto | Propuesto |
+| ADR-08-04 | Carga de cuentas en lote desde una planilla | Criterio abierto | Aceptado |
 
 ---
 
@@ -95,3 +96,25 @@ La carga en lote solo la prueba US-05 AC5-003, por el área que asigna, y el ree
 **Propuesta de QA.** Revisar el backlog: lo que pidió el cliente (la carga en lote, el registro de cambios) entra como criterio con sus casos; lo técnico (la cuenta de soporte) se queda fuera de los criterios y se corrige su cita.
 
 **Decisión.** Pendiente.
+
+> La carga en lote (AC8 y AC9) pasó a ADR-08-04, ya decidida. Este ADR sigue abierto para AC7, AC10 y AC11.
+
+---
+
+## ADR-08-04. Carga de cuentas en lote desde una planilla
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Aceptado |
+| Tipo | Criterio abierto |
+| Criterios | US-08 AC8 y AC9 (citados en el código, ausentes del documento de casos; venían en ADR-08-03) |
+| Casos afectados | Ninguno: la carga en lote solo la prueba US-05 AC5-003, por el área que asigna |
+
+**Contexto.** El código de `personas` carga cuentas en lote desde una planilla y envía a cada persona el correo para crear su contraseña, y cita los criterios AC8 y AC9 de US-08. La historia no tiene esos criterios. ADR-08-03 los dejó abiertos junto con los demás criterios citados en el código (AC7, AC10 y AC11).
+
+**Opciones.**
+
+1. **Forma parte de US-08.** Se agregan los criterios al backlog y al documento de casos, con sus casos.
+2. **No forma parte.** Se corrigen las citas del código para que no nombren criterios que no existen.
+
+**Decisión.** Opción 1 - Aceptada (registrada el 2026-12-22). Es una decisión posterior al kickoff, que se añadió tras conversaciones con el cliente: por eso ningún criterio de US-08 la nombra. Queda pendiente escribir los criterios en el backlog y en el documento de casos de US-08, con sus casos. Hasta entonces, el diagrama de casos de uso de US-08a cita este ADR en el caso de uso «Cargar cuentas desde una planilla» (ADR-G-24).

@@ -1,0 +1,28 @@
+@startuml casos-de-uso-a
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Validador" as V
+
+rectangle "US-07a Validar las solicitudes en el panel del validador" {
+  usecase "Revisar las solicitudes\npendientes\n<size:10><color:#616E7C>AC1 y AC2</color></size>" as PAN
+  usecase "Aprobar una solicitud\n<size:10><color:#616E7C>AC3, AC5 y AC6</color></size>" as APR
+  usecase "Rechazar una solicitud\ncon motivo\n<size:10><color:#616E7C>AC4 y AC5</color></size>" as REC
+  usecase "Rechazar las solicitudes\nen competencia\n<size:10><color:#616E7C>AC3 a AC5</color></size>" as COM
+}
+
+label "<$varios>\nSolicitante\nServidor de correo" as S
+
+note as NAPR
+  ADR-07-04: el aviso al solicitante de
+  la solicitud aprobada no tiene criterio.
+end note
+
+V --> PAN
+V --> APR
+V --> REC
+APR .> COM : <<include>>
+COM --> S
+REC --> S
+APR .. NAPR
+@enduml

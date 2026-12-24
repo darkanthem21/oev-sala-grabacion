@@ -1,0 +1,34 @@
+@startuml casos-de-uso
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Solicitante" as S
+
+rectangle "US-10 Historial de sanciones (solicitante)" {
+  usecase "Ver el formulario de\nsolicitud bloqueado\n<size:10><color:#616E7C>AC2 y AC5</color></size>" as BLQ
+  usecase "Solicitar una reserva\n<size:10><color:#616E7C>US-02</color></size>" as SOL <<externo>>
+  usecase "Ver el aviso de la\nsanción al ingresar\n<size:10><color:#616E7C>AC3 y AC5</color></size>" as AVI
+  usecase "Consultar mis sanciones\nvigente y pasadas\n<size:10><color:#616E7C>AC1 y AC4</color></size>" as VER
+}
+
+note right of AVI
+  AC5: la sanción rige hasta el fin
+  de su día de término, en hora de
+  Chile. Al día siguiente el bloqueo
+  y el aviso desaparecen solos.
+end note
+note right of VER
+  ADR-10-02: si las reservas aprobadas
+  antes de la sanción se mantienen o se
+  cancelan (AC6) está pendiente con el
+  cliente.
+end note
+
+S --> SOL
+S --> AVI
+S --> VER
+SOL <. BLQ : <<extend>>
+' Orden de la columna, de arriba abajo
+SOL -[hidden]> AVI
+AVI -[hidden]> VER
+@enduml

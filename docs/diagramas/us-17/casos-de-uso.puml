@@ -1,0 +1,38 @@
+@startuml casos-de-uso
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Administrador" as A
+
+rectangle "US-17 Bloquear fechas de la sala" {
+  usecase " " as SP1 <<oculto>>
+  usecase "Ver la semana\ncon sus bloqueos\n<size:10><color:#616E7C>AC2</color></size>" as SEM
+  usecase "Bloquear un bloque, un día\no un rango de fechas\n<size:10><color:#616E7C>AC1 y AC6</color></size>" as BLQ
+  usecase "Levantar un bloqueo\n<size:10><color:#616E7C>AC5 y AC6</color></size>" as LEV
+  usecase "Mostrar el bloqueo y su motivo\ne impedir pedirlo o aprobarlo\n<size:10><color:#616E7C>AC2, AC3 y AC7</color></size>" as MOS
+  usecase "Advertir, cancelar y avisar a\nlas reservas aprobadas afectadas\n<size:10><color:#616E7C>AC4 y ADR-G-18</color></size>" as ADV
+  usecase " " as SP3 <<oculto>>
+}
+
+label "<$varios>\nValidador\nPersonal de apoyo" as V
+actor "Solicitante" as S
+actor "Servidor de correo" as C
+
+A --> SEM
+A --> BLQ
+A --> LEV
+BLQ ..> MOS : <<include>>
+BLQ <.. ADV : <<extend>>
+MOS --> V
+MOS --> S
+ADV --> S
+ADV --> C
+' Columna de la derecha, de arriba abajo: los separadores bajan el bloqueo bajo el título
+' y alargan la caja hasta los actores
+SP1 -[hidden]> MOS
+MOS -[hidden]> ADV
+ADV -[hidden]> SP3
+' Columna de los actores, de arriba abajo
+V -[hidden]> S
+S -[hidden]> C
+@enduml

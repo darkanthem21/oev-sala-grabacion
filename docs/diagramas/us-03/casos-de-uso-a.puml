@@ -1,0 +1,36 @@
+@startuml casos-de-uso-a
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Planificador de tareas" as T
+
+rectangle "US-03a Recordar la confirmación de las reservas" {
+  usecase "Identificar las reservas\npor confirmar\n<size:10><color:#616E7C>AC1</color></size>" as REC
+  usecase "Enviar el recordatorio\npor correo\n<size:10><color:#616E7C>AC2, AC3-001,</color></size>\n<size:10><color:#616E7C>AC3-002 y AC3-005</color></size>" as COR
+  usecase "Mostrar la alerta\nen la plataforma\n<size:10><color:#616E7C>AC2</color></size>" as ALE
+  usecase " \n \n \n " as SP1 <<oculto>>
+}
+
+actor "Solicitante" as S
+actor "Servidor de correo" as C
+
+note as HAB
+  Es precondición de US-03b: con el recordatorio,
+  el solicitante puede confirmar o cancelar la
+  reserva desde el correo o la alerta.
+end note
+
+T --> REC
+REC ..> COR : <<include>>
+REC ..> ALE : <<include>>
+COR --> C
+COR --> S
+ALE --> S
+COR .. HAB
+' Orden de las columnas, de arriba abajo
+ALE -[hidden]> COR
+COR -[hidden]> SP1
+SP1 -[hidden]-> C
+S -[hidden]> HAB
+HAB -[hidden]> C
+@enduml

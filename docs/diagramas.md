@@ -7,6 +7,13 @@ con su imagen (`.png`) al lado y el mismo nombre. Este documento muestra la
 imagen; el `.puml` es la fuente y se edita a mano, salvo el modelo completo de
 la base, que lo escribe un script (ver [Modelo completo](#modelo-completo)).
 
+En la carpeta de cada historia hay dos tipos de diagrama:
+
+| Tipo | Nombre del archivo | Dónde se muestra |
+|---|---|---|
+| Secuencia | Lo que hace el escenario: `enviar-solicitud` | Este documento, en [Comportamiento](#comportamiento) |
+| Casos de uso | `casos-de-uso`, o `casos-de-uso-a`, `-b` y `-c` si la historia se divide por actor (US-03a, US-03b) | [Casos de uso](tests/casos-de-uso.md#diagramas-de-casos-de-uso) |
+
 ### El estilo común: `estilo.iuml`
 
 Todos empiezan con `!include ../estilo.iuml`, así se ven iguales y nadie repite
@@ -18,6 +25,7 @@ el estilo en cada archivo. `docs/diagramas/estilo.iuml` define:
 | Fuentes | **Noto Sans** para todo y **JetBrainsMono NF** para el código de las flechas y los encabezados de `alt`, `opt` y `loop` |
 | Color por capa | Los estereotipos `<<presentación>>` (azul), `<<dominio>>` (morado) y `<<persistencia>>` (verde) colorean al participante. `hide stereotype` los oculta: se ve el color, no la palabra |
 | Comentarios | `$comentario("texto")` antepone `# texto` en gris a una línea de código larga, separado con `\n` |
+| Casos de uso | `$casos_de_uso()` agrega la dirección de izquierda a derecha, los colores de actores y casos, los estereotipos `<<externo>>` y `<<oculto>>` y el icono `<$varios>`. Solo lo llaman los diagramas de casos de uso |
 | Lo demás | Sin sombras, mensajes alineados a la izquierda, retornos bajo la flecha y notas en amarillo claro |
 
 Un diagrama de secuencia nuevo parte así:
@@ -44,6 +52,26 @@ deactivate N
 
 El nombre después de `@startuml` es el del archivo, sin extensión: PlantUML lo
 usa para nombrar la imagen.
+
+Uno de casos de uso llama a `$casos_de_uso()` después del `!include`:
+
+```plantuml
+@startuml casos-de-uso
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Solicitante" as S
+
+rectangle "US-XX Título de la historia" {
+  usecase "Lo que hace el actor\n<size:10><color:#616E7C>AC1</color></size>" as CU
+}
+
+S --> CU
+@enduml
+```
+
+Qué va en ellos y cómo se leen está en
+[Casos de uso](tests/casos-de-uso.md#diagramas-de-casos-de-uso).
 
 ### Compilar las imágenes
 

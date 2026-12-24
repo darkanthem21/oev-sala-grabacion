@@ -49,6 +49,7 @@ Cómo cerrar un ADR:
 | ADR-G-21 | Cómo muestra el historial del solicitante una inasistencia | US-15, US-09 | Criterio abierto |
 | ADR-G-22 | Una historia, un caso de uso: división de US-03 | Todas; divide US-03 | Interpretación |
 | ADR-G-23 | Un actor iniciador por caso de uso: división de las historias | Todas; divide US-07, US-08, US-11, US-12 y US-15 | Interpretación |
+| ADR-G-24 | Lo que un criterio deja abierto no va en los diagramas de casos de uso | Todas; retira US-12b | Interpretación |
 
 ADR-G-02 afecta solo a US-15 y pasó a `adr-us-15-checkout-de-constancia.md` como ADR-15-03. ADR-G-15 estuvo allí como ADR-15-04 y volvió a este registro con su número original al contar US-20 otra vez como historia (ADR-G-22): involucra a US-15 y a US-20. Los números ADR-G-02 y ADR-15-04 no se reutilizan.
 
@@ -424,7 +425,7 @@ Con cualquiera de las dos se agrega a US-08 AC4 el caso de D-2: la cuenta recibe
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Conflicto |
 | Criterios | US-04 AC3 ("no deben invalidar las ya enviadas"), US-17 AC4 (pedidos que quedan sin sala) |
 | Casos afectados | US-04 AC3-002 |
@@ -438,7 +439,12 @@ Con cualquiera de las dos se agrega a US-08 AC4 el caso de D-2: la cuenta recibe
 
 **Propuesta de QA.** Opción 2: es lo implementado, el administrador ve a quién afecta antes de confirmar y los solicitantes reciben aviso. Con la opción 1 quedarían reservas en un horario que la sala ya no ofrece.
 
-**Decisión.** Pendiente.
+**Decisión.** Opción 2 - Aceptada (registrada el 2026-12-22). Es una decisión posterior al kickoff, que se añadió tras conversaciones con el cliente: por eso ningún criterio de US-04 ni de US-17 dice que se cancele una reserva. Vale para las dos historias:
+
+- **US-04.** Cambiar el horario de un bloque o quitarlo de la jornada, con solicitudes encima, se hace en dos tiempos: el administrador ve primero las solicitudes afectadas y, al confirmar, las pendientes se rechazan, las aprobadas se cancelan y cada solicitante recibe un aviso por correo.
+- **US-17.** Un bloqueo que afecta reservas aprobadas se advierte antes de confirmar (AC4) y, al confirmar, las reservas afectadas se cancelan y cada solicitante recibe un aviso por correo.
+
+Queda pendiente reescribir US-04 AC3 y US-17 AC4 en el backlog y en sus documentos de casos. Los diagramas de casos de uso citan este ADR donde muestran la cancelación (ADR-G-24).
 
 ---
 
@@ -585,3 +591,44 @@ Divisiones:
 | US-11 | US-11a Validador; US-11b Administrador |
 | US-12 | US-12a Administrador; US-12b Personal de apoyo |
 | US-15 | US-15a Personal de apoyo; US-15b Administrador |
+
+> ADR-G-24 retira US-12b: la sanción automática sale de US-12 AC8, que es una pregunta abierta (ADR-12-01). US-12 queda con un solo actor iniciador y no se divide.
+
+---
+
+## ADR-G-24. Lo que un criterio deja abierto no va en los diagramas de casos de uso
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Aplicado |
+| Tipo | Interpretación |
+| Criterios | Vale para todas las historias de `docs/tests/casos-de-uso.md`; retira US-12b (US-12 AC8) |
+| Casos afectados | Ninguno: los documentos de casos, las pruebas, los marcadores y los CSV de las historias no cambian |
+
+**Contexto.** La auditoría de los diagramas de casos de uso del 2026-12-22 encontró casos de uso y actores que ningún criterio respalda, o que eligen una opción de un criterio abierto:
+
+- US-03b: el aviso al validador que aprobó una reserva que se cancela. Solo lo pide el caso US-03 AC4-002.
+- US-04 y US-17: la cancelación de las reservas que un cambio de la jornada o un bloqueo deja sin sala (ADR-G-18).
+- US-04: AC6 (otros parámetros) bajo «Configurar los parámetros», con AC6 como pregunta abierta (ADR-G-06).
+- US-07a y US-07b: el aviso al solicitante cuya solicitud se aprueba. Solo lo pide el caso US-07 AC4-005.
+- US-08a: la carga de cuentas desde una planilla, sin criterio (ADR-08-03).
+- US-10: «Confirmar una reserva aprobada antes de la sanción», que elige la lectura del 20/10 de AC6, pendiente con el cliente.
+- US-12b: la sanción automática al llegar al umbral de incidentes. AC8 es una pregunta, y que la sanción sea automática sale del supuesto del caso AC8-001.
+
+**Decisión.** Aceptada (2026-12-22), a pedido del equipo:
+
+- El diagrama dice solo lo que dicen los criterios. Lo que un criterio deja abierto (una pregunta, un pendiente con el cliente, dos lecturas posibles) no es un caso de uso ni un actor: el diagrama lo nombra en una nota que apunta al ADR con la ambigüedad.
+- Lo mismo con las incompletitudes: un comportamiento que ningún criterio pide, aunque lo pida un caso de prueba o esté en el código, va en una nota que apunta a su ADR.
+- Si el ADR no existe, se crea.
+- Un ADR aceptado que agrega o cambia un comportamiento antes de que se reescriba el criterio, como una decisión posterior al kickoff acordada con el cliente, sí respalda un caso de uso: el caso cita en gris el ADR en lugar del criterio.
+- US-12b se retira: su único criterio era AC8. US-12 vuelve a ser un solo caso de uso, del Administrador (ADR-G-23).
+
+| Diagrama | Qué cambia | ADR |
+| --- | --- | --- |
+| US-03b | Salen el Validador y el Servidor de correo (aviso de la cancelación) | ADR-03-03 (nuevo, propuesto) |
+| US-04 | La cancelación por un cambio de la jornada cita el ADR. AC6 y el registro de la jornada pasan a notas | ADR-G-18 (aceptado), ADR-G-06, ADR-04-01 |
+| US-07a, US-07b | Sale la flecha del aviso desde «Aprobar una solicitud» | ADR-07-04 (nuevo, propuesto) |
+| US-08a | La carga desde una planilla cita el ADR | ADR-08-04 (nuevo, aceptado) |
+| US-10 | Sale «Confirmar una reserva aprobada antes de la sanción» | ADR-10-02 (nuevo, propuesto) |
+| US-12 | Sale US-12b; AC8 pasa a una nota | ADR-12-01 (nuevo, propuesto) |
+| US-17 | La cancelación de las reservas afectadas cita el ADR | ADR-G-18 (aceptado) |
