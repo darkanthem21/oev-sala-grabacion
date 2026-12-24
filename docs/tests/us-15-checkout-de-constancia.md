@@ -111,7 +111,7 @@
     - ===================
 
 #### Notas:
-> El checklist es configurable: estas preguntas son las del listado por defecto (`listado_inicial`). La asistencia se pregunta antes del listado, en su propio paso. Si el administrador cambia el listado, los ítems quedan bajo su responsabilidad (ADR-15-04).
+> El checklist es configurable: estas preguntas son las del listado por defecto (`listado_inicial`). La asistencia se pregunta antes del listado, en su propio paso. Si el administrador cambia el listado, los ítems quedan bajo su responsabilidad (ADR-G-15).
 
 ### [AC1-003]
 > **Firma Implementación:** `test_ac1_003_bloque_aun_no_terminado`
@@ -217,10 +217,10 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Costo evitable desde `72ac1e6` hasta hoy: cada envío completo del check-out pasa de 19 a 31 sentencias. Escribe una fila por pregunta (9 `INSERT` con el listado inicial, más si el administrador agrega preguntas), anida una transacción y repite lecturas.
-    - Causa: `guardar_reporte` (`uso/checkout/services.py`) hace un `RespuestaCheckout.objects.create` por pregunta (línea 56) y está decorada con `@transaction.atomic` (línea 10) dentro de la transacción de la vista; la vista lee el `Checkout` dos veces y llama dos veces a `buscar`.
-    - Corrección: `bulk_create` para las respuestas, quitar el `@transaction.atomic` interno y reutilizar el registro leído al inicio. La segunda lectura con `select_for_update` protege de envíos simultáneos y se queda.
-    - Impacto: guardar las respuestas por pregunta es lo que pide AC4-004; lo evitable es la forma. El costo deja de crecer con el listado.
+    - Defecto real desde `72ac1e6` hasta hoy (`de79529`): cada envío completo del check-out hace un `INSERT` por pregunta, y este caso pasa de 19 a 29 consultas. El envío solo hace 22 con las 9 preguntas del listado inicial y 33 con 20.
+    - Causa: `guardar_reporte` (`src/uso/checkout/services.py`) llama a `RespuestaCheckout.objects.create` por pregunta (línea 56) y está decorada con `@transaction.atomic` (línea 10) dentro de la transacción de la vista. Además, `src/uso/checkout/views.py` llama dos veces a `buscar` (líneas 26 y 45).
+    - Corrección: crear las respuestas con `bulk_create`, que deja el envío en 14 consultas con cualquier cantidad de preguntas y este caso en 21, y quitar el `@transaction.atomic` interno. La comprobación dentro del bloqueo (línea 43) protege de los envíos simultáneos y se queda.
+    - Impacto: solo de rendimiento, y crece con el listado que arme el administrador. Guardar una respuesta por pregunta es lo que pide AC4-004; lo evitable es la forma.
 
 #### Notas:
 > El envío sigue la redirección a la lista del día (US-14) para leer el aviso, que se muestra en la página siguiente.
@@ -321,8 +321,9 @@
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Enviar el check-out con `"No"` en `"¿La sala está sin basura ni objetos personales?"`, sin observación ni foto.
-    - Enviarlo de nuevo con foto y con la observación `"daño"`, de menos de 10 caracteres.
+    - Enviarlo de nuevo con foto y con la observación `"Falta una"`, de 9 caracteres.
     - Enviarlo una tercera vez con la observación `"Quedó basura en el piso"` y sin foto.
+    - Leer que no hay check-out y enviarlo una cuarta vez con la observación `"Mesa sucia"`, de 10 caracteres, y su foto.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
@@ -330,12 +331,13 @@
     - Y con `"Adjunta una foto de integridad para esta respuesta No."`.
     - El segundo envío también responde `"Describe el incumplimiento con al menos 10 caracteres."`.
     - El tercero responde solo `"Adjunta una foto de integridad para esta respuesta No."`.
-    - No se registra el check-out.
+    - Los tres primeros envíos no registran el check-out.
+    - El cuarto se acepta (`302`) y la observación `"Mesa sucia"` queda guardada con su respuesta.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar la reserva, los usuarios, el área de prueba y los archivos temporales.
+    - Eliminar el check-out, la reserva, los usuarios, el área de prueba y los archivos temporales.
     - ===================
 
 #### Notas:
@@ -372,10 +374,10 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real en `main` (`d9c19fc`): con observaciones finales de menos de 10 caracteres, el formulario responde "Asegúrese de que este valor tenga al menos 10 carácter(es) (tiene2).", el mensaje por defecto de Django: trata de usted, mientras el resto del check-out tutea, y le falta el espacio en "(tiene2)".
-    - Causa: el campo `observaciones` del formulario del check-out no define su propio `error_messages["min_length"]`; la misma regla en la observación de un incumplimiento sí tiene el suyo ("Describe el incumplimiento con al menos 10 caracteres.").
-    - Corrección: dar al campo un mensaje propio, tuteando, y actualizar el literal de AC3-001 en el `.md` y en el `.py` en el mismo pull request (ADR-G-14).
-    - Impacto: solo de redacción.
+    - Defecto real desde `72ac1e6` hasta hoy (`de79529`): dos errores del check-out muestran el mensaje por defecto de Django, que trata de usted mientras el resto tutea. Con observaciones finales de menos de 10 caracteres responde "Asegúrese de que este valor tenga al menos 10 carácter(es) (tiene2).", sin el espacio en "(tiene2)", y con un archivo que no es una imagen, "Envíe una imagen válida. El fichero que ha enviado no era una imagen o se trataba de una imagen corrupta.".
+    - Causa: en `src/uso/checkout/forms.py`, `observaciones` (líneas 71 y 72) no define su mensaje `min_length` y `campo_foto` (línea 14) no define `invalid_image`.
+    - Corrección: dar a los dos campos un mensaje propio, tuteando, y actualizar el literal de AC3-001 en el `.md` y en el `.py` en el mismo pull request (ADR-G-14). Para la foto sirve el que ya recibe un GIF: "Usa una imagen JPEG, PNG o WebP de hasta 5 MB.".
+    - Impacto: solo de redacción, la validación es correcta.
 
 #### Notas:
 > Las fotos se guardan en una carpeta temporal (`settings.MEDIA_ROOT = tmp_path`) para no dejar archivos en el repositorio.
@@ -392,11 +394,12 @@
     - ===================
     - Enviar como foto final un texto llamado `final.png`.
     - Enviar como foto final una imagen GIF real.
+    - Enviar `"No"` en `"¿La sala está sin basura ni objetos personales?"` con su observación y, como foto de integridad, una imagen GIF real.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Ambos envíos responden `200 OK` con el aviso de revisión.
-    - El GIF indica `"Usa una imagen JPEG, PNG o WebP de hasta 5 MB."`.
+    - Los tres envíos responden `200 OK` con el aviso de revisión.
+    - El GIF, como foto final o como foto de integridad, indica `"Usa una imagen JPEG, PNG o WebP de hasta 5 MB."` junto a su campo.
     - No se registra el check-out.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -444,7 +447,7 @@
     - Archivos subidos en una carpeta temporal.
     - Cuenta de apoyo con sesión iniciada y un check-out registrado con foto final.
     - Otro check-out registrado con un `"No"` y su foto de integridad.
-    - Clientes sin sesión, de solicitante y de administrador.
+    - Clientes sin sesión, de solicitante, de validador y de administrador.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -454,7 +457,7 @@
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - El personal de apoyo y el administrador descargan las dos fotos (`200 OK`).
-    - Sin sesión o como solicitante redirige con `302` al ingreso `/apoyo/entrar/`.
+    - Sin sesión, como solicitante o como validador redirige con `302` al ingreso `/apoyo/entrar/`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -473,6 +476,7 @@
     - Archivos subidos en una carpeta temporal.
     - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
     - Un check-out registrado con observaciones `"<script>alert(1)</script> y sala ordenada"`.
+    - El mismo registro tiene un `"No"` con la observación `"<script>alert(2)</script> en el piso"` y su foto, y las recomendaciones `"<script>alert(3)</script> y ventilar"`.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -480,7 +484,7 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El registro muestra las observaciones escapadas y nunca la etiqueta `<script>`.
+    - El registro muestra escapadas las observaciones, la observación del incumplimiento y las recomendaciones, y nunca la etiqueta `<script>`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -557,14 +561,14 @@
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Abrir `/apoyo/checkout/<código>/editar/` como la otra cuenta y enviarle un cambio a inasistencia.
-    - Abrir la edición como su autor y, con el reloj a los 9 minutos del registro, enviar un cambio a inasistencia.
+    - Abrir la edición como su autor y, con el reloj a los 10 minutos exactos del registro, enviar un cambio a inasistencia.
     - Con el reloj adelantado 10 minutos y 1 segundo desde el registro, enviar como su autor el check-out completo con asistencia.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - La otra cuenta no puede abrir ni enviar la edición (`403 Forbidden`) y el registro no cambia.
     - El autor abre la edición (`200 OK`) y su cambio se acepta: el registro pasa a inasistencia y guarda quién y cuándo lo editó.
-    - Pasados 10 minutos del registro, el envío del autor se rechaza (`403`) aunque lo editó a los 9 minutos, y el registro sigue como inasistencia.
+    - Pasados 10 minutos del registro, el envío del autor se rechaza (`403`) aunque lo editó a los 10 minutos, y el registro sigue como inasistencia.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -573,7 +577,7 @@
     - ===================
 
 #### Notas:
-> Manda el sistema (ADR-15-03): el autor puede corregir el check-out durante los 10 minutos siguientes a su registro (ver docs/uso.md). A los 10 minutos exactos todavía puede; el caso prueba un segundo después. Que el registro no cambió con el intento de la otra cuenta se lee en Ejecución, antes de que su autor lo edite.
+> Manda el sistema (ADR-15-03): el autor puede corregir el check-out durante los 10 minutos siguientes a su registro (ver docs/uso.md). El caso prueba los 10 minutos exactos, cuando todavía puede, y un segundo después. Que el registro no cambió con el intento de la otra cuenta se lee en Ejecución, antes de que su autor lo edite.
 
 ### [AC4-004]
 > **Firma Implementación:** `test_ac4_004_conservacion_del_checklist_respondido`
@@ -689,11 +693,11 @@
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Enviar el check-out con `asistencia=no`.
-    - Leer las inasistencias de Rosa.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - Se muestra el aviso `"Inasistencia registrada. No se requiere revisión de la sala."`.
+    - Leer las inasistencias de Rosa.
     - La reserva cuenta como inasistencia de Rosa.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -704,9 +708,9 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real en `main` (`d9c19fc`): la ausencia marcada en el check-out no cuenta como inasistencia. La vista guarda `Checkout.asistio=False` y muestra "Inasistencia registrada. No se requiere revisión de la sala.", pero la reserva no aparece en `Solicitud.objects.inasistencias()` y el historial del solicitante sigue diciendo "Confirmada".
-    - Causa: `inasistencias()` (`solicitudes/models.py`) solo cuenta las reservas aceptadas que quedaron sin confirmar y las canceladas en la misma semana (su docstring dice "el check-out no anota ausencias"), y `estado_clave` no mira el check-out.
-    - Corrección: que `inasistencias()` incluya las reservas con algún check-out `asistio=False`, contadas una vez por reserva, y que `estado_clave` lo refleje.
+    - Defecto real desde `72ac1e6` hasta hoy (`de79529`): la ausencia marcada en el check-out no cuenta como inasistencia. La vista guarda `Checkout.asistio=False` y muestra "Inasistencia registrada. No se requiere revisión de la sala.", pero la reserva no aparece en `Solicitud.objects.inasistencias()` y el historial del solicitante sigue diciendo "Confirmada".
+    - Causa: `inasistencias()` (`src/solicitudes/models.py`, línea 62) solo cuenta las reservas aceptadas que quedaron sin confirmar y las canceladas en la misma semana (su docstring dice "el check-out no anota ausencias"), y `estado_clave` (línea 218) no mira el check-out.
+    - Corrección: que `inasistencias()` incluya las reservas con algún check-out `asistio=False`, con `Exists` y no con un `JOIN`, que contaría una vez por bloque (AC6-004). Actualizar su docstring y `docs/uso.md` (líneas 794, 816 y 1009), y reflejar la ausencia en `estado_clave` con el texto que fije ADR-G-21.
     - Impacto: una ausencia comprobada en la sala no llega a las sanciones de US-10 y US-12 (ADR-G-05). El dato no se pierde: `Checkout.asistio` queda guardado y se cuenta cuando se corrija. La misma corrección resuelve AC6-003 y AC6-004.
 
 #### Notas:
@@ -762,8 +766,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real en `main` (`d9c19fc`): la inasistencia registrada por el check-out no aparece en la columna «Inasistencias» de la pestaña Sanciones del administrador.
-    - Causa: la pestaña Sanciones (`historial_personas`) y el detalle de la persona (`detalle_de`) usan el mismo criterio de `inasistencias()`, que no cuenta los check-outs con `asistio=False`.
+    - Defecto real desde `72ac1e6` hasta hoy (`de79529`): la inasistencia registrada por el check-out no aparece en la columna "Inasistencias" de la pestaña Sanciones del administrador.
+    - Causa: la pestaña Sanciones (`historial_personas`) y el detalle de la persona (`detalle_de`) usan el mismo criterio de `inasistencias()` (`src/solicitudes/models.py`, línea 62), que no cuenta los check-outs con `asistio=False`.
     - Corrección: la de AC6-001, contar en `inasistencias()` las reservas con check-out de ausencia.
     - Impacto: el administrador sanciona sin ver las ausencias comprobadas. El caso solo corre en PostgreSQL, porque la vista usa `ArraySubquery`.
 
@@ -796,9 +800,9 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real en `main` (`d9c19fc`): una reserva de dos bloques con la ausencia marcada en los dos registra los dos check-outs con `asistio=False`, pero cuenta 0 inasistencias en vez de 1.
-    - Causa: la de AC6-001, `inasistencias()` no lee los check-outs.
-    - Corrección: la de AC6-001, contando la reserva una sola vez aunque tenga varios check-outs de ausencia.
+    - Defecto real desde `72ac1e6` hasta hoy (`de79529`): una reserva de dos bloques con la ausencia marcada en los dos registra los dos check-outs con `asistio=False`, pero cuenta 0 inasistencias en vez de 1.
+    - Causa: la de AC6-001, `inasistencias()` (`src/solicitudes/models.py`, línea 62) no lee los check-outs.
+    - Corrección: la de AC6-001, con `Exists`: un `JOIN` con los check-outs contaría dos inasistencias en este caso.
     - Impacto: el mismo de AC6-001; al corregirlo hay que cuidar que una reserva de varios bloques no cuente varias inasistencias.
 
 #### Notas:
@@ -848,11 +852,18 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Alta
+7. **Observación QA (Comentario):**
+    - Defecto real desde `72ac1e6` hasta hoy (`de79529`): un bloque terminado sin check-out no queda señalado como pendiente para el administrador en ninguna de las 20 rutas probadas con una cuenta que solo tiene ese rol. `/apoyo/` lo lleva a `/apoyo/entrar/` y el historial de check-out solo lista los registrados.
+    - Causa: `bloques` (`src/uso/views.py`, líneas 30 y 31) exige el rol de apoyo con `es_apoyo`, e `historial_checkout` (`src/uso/checkout/views.py`, línea 129) parte de los `Checkout` existentes.
+    - Corrección: la que decida ADR-G-20: dar al administrador acceso a la vista de bloques de US-14, que ya muestra el pendiente (propuesta de QA), o mostrar los bloques terminados sin registro en una vista propia, por ejemplo el historial.
+    - Impacto: quien administra no puede saber qué bloques quedaron sin constancia, salvo que tenga además el rol de apoyo.
 
 #### Notas:
 > La vista de bloques del día es la de US-14 y se mide con el caso, porque el señalamiento del check-out pendiente se ve ahí: un cambio de esa vista cambia también las métricas de este caso. Si baja su salud sin cambios de US-15, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 >
-> Posible falso positivo: el test falla porque el administrador no ve el bloque de Rosa señalado como pendiente de check-out. `/apoyo/` exige el rol de apoyo (`user_passes_test` en `uso/views.py`) y lo redirige a `/apoyo/entrar/`, y `historial_checkout` solo lista los check-outs registrados. AC7 pide el señalamiento "para el personal técnico y el administrador", pero no dice dónde lo ve el administrador, y el caso lo busca en la vista de bloques del día y en el historial. No se pudo descartar que el fallo sea del oráculo y no del código: si ADR-G-20 elige otra vista, el oráculo cambia; si confirma una de estas, es un defecto real (Alta: falta una funcionalidad que el criterio exige) y pasa a la Observación QA. Para resolverlo: cerrar ADR-G-20. Auditoría de US-15 en `d9c19fc`.
+> Depende de ADR-G-20. Al cerrarlo, el caso busca el señalamiento en la vista elegida.
 
 ### [AC7-003]
 > **Firma Implementación:** `test_ac7_003_fin_del_senalamiento_al_completar`
@@ -926,6 +937,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no hay respaldo del formulario en el navegador. Al implementarlo, estos casos necesitan una prueba de navegador (JavaScript), no solo de servidor; cómo hacerla se decide entonces (ADR-G-13). Las fotos no se guardan en el navegador porque no se pueden proteger allí (ADR-15-01).
@@ -950,6 +963,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación (ver AC8-001). Que un segundo envío no duplique el registro lo prueba AC4-002 en el servidor.
@@ -975,6 +990,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación (ver AC8-001).
@@ -1000,6 +1017,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación (ver AC8-001). Que el servidor no duplique ni reemplace el registro de la otra persona lo prueba AC4-002; este caso prueba lo que ve quien hizo el envío diferido. Hoy el servidor responde a ese envío con la misma redirección que a uno aceptado.

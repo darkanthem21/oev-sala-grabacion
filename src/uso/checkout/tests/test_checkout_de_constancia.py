@@ -468,18 +468,22 @@ def test_ac2_005_item_incumplido_sin_antecedentes(fases, settings, tmp_path):
         reserva = _reserva(rosa, area)
         codigo = _codigo(reserva)
         sin_nada = _envio(respuesta_basura="no")
-        corta_datos = _envio(respuesta_basura="no", observacion_basura="daño", foto_basura=_imagen("basura.png"))
+        corta_datos = _envio(respuesta_basura="no", observacion_basura="Falta una", foto_basura=_imagen("basura.png"))
         sin_foto_datos = _envio(respuesta_basura="no", observacion_basura="Quedó basura en el piso")
+        justa_datos = _envio(respuesta_basura="no", observacion_basura="Mesa sucia", foto_basura=_imagen("basura.png"))
 
     try:
         with fases.ejecucion():
             # Enviar el check-out con `"No"` en `"¿La sala está sin basura ni objetos personales?"`, sin observación ni foto.
             respuesta = client.post(url("checkout_apoyo", codigo), sin_nada)
             html = respuesta.content.decode("utf-8")
-            # Enviarlo de nuevo con foto y con la observación `"daño"`, de menos de 10 caracteres.
+            # Enviarlo de nuevo con foto y con la observación `"Falta una"`, de 9 caracteres.
             corta = client.post(url("checkout_apoyo", codigo), corta_datos)
             # Enviarlo una tercera vez con la observación `"Quedó basura en el piso"` y sin foto.
             sin_foto = client.post(url("checkout_apoyo", codigo), sin_foto_datos)
+            # Leer que no hay check-out y enviarlo una cuarta vez con la observación `"Mesa sucia"`, de 10 caracteres, y su foto.
+            registrados = Checkout.objects.filter(ticket__solicitud=reserva).count()
+            justa = client.post(url("checkout_apoyo", codigo), justa_datos)
 
         with fases.verificacion():
             # Responde `200 OK` con `"Describe el incumplimiento con al menos 10 caracteres."`.
@@ -494,13 +498,17 @@ def test_ac2_005_item_incumplido_sin_antecedentes(fases, settings, tmp_path):
             tercero = sin_foto.content.decode("utf-8")
             assert sin_foto.status_code == 200 and "Adjunta una foto de integridad para esta respuesta No." in tercero
             assert "Describe el incumplimiento con al menos 10 caracteres." not in tercero
-            # No se registra el check-out.
-            assert not Checkout.objects.filter(ticket__solicitud=reserva).exists()
+            # Los tres primeros envíos no registran el check-out.
+            assert registrados == 0
+            # El cuarto se acepta (`302`) y la observación `"Mesa sucia"` queda guardada con su respuesta.
+            assert justa.status_code == 302
+            registro = Checkout.objects.get(ticket__solicitud=reserva)
+            assert registro.respuestas["basura"]["observacion"] == "Mesa sucia"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
-            # Eliminar la reserva, los usuarios, el área de prueba y los archivos temporales.
+            # Eliminar el check-out, la reserva, los usuarios, el área de prueba y los archivos temporales.
             _limpiar([apoyo, rosa], [area])
 
 
@@ -579,12 +587,18 @@ def test_ac3_002_archivo_que_no_es_imagen_valida(fases, settings, tmp_path):
                 foto_final=SimpleUploadedFile("final.png", b"no soy una imagen", content_type="image/png")))
             # Enviar como foto final una imagen GIF real.
             gif = client.post(url("checkout_apoyo", codigo), _envio(foto_final=_imagen("final.gif", "GIF")))
+            # Enviar `"No"` en `"¿La sala está sin basura ni objetos personales?"` con su observación y, como foto de integridad, una imagen GIF real.
+            integridad = client.post(url("checkout_apoyo", codigo), _envio(
+                respuesta_basura="no", observacion_basura="Quedó basura en el piso", foto_basura=_imagen("basura.gif", "GIF")))
 
         with fases.verificacion():
-            # Ambos envíos responden `200 OK` con el aviso de revisión.
-            assert REVISAR in avisos(dom(falso)) and REVISAR in avisos(dom(gif))
-            # El GIF indica `"Usa una imagen JPEG, PNG o WebP de hasta 5 MB."`.
-            assert "Usa una imagen JPEG, PNG o WebP de hasta 5 MB." in gif.content.decode("utf-8")
+            # Los tres envíos responden `200 OK` con el aviso de revisión.
+            for envio in (falso, gif, integridad):
+                assert envio.status_code == 200 and REVISAR in avisos(dom(envio))
+            # El GIF, como foto final o como foto de integridad, indica `"Usa una imagen JPEG, PNG o WebP de hasta 5 MB."` junto a su campo.
+            formato = "Usa una imagen JPEG, PNG o WebP de hasta 5 MB."
+            assert _errores_de(dom(gif), "foto_final") == [formato]
+            assert formato in _errores_de(dom(integridad), "foto_basura")
             # No se registra el check-out.
             assert not Checkout.objects.filter(ticket__solicitud=reserva).exists()
     finally:
@@ -645,9 +659,11 @@ def test_ac3_004_acceso_restringido_a_la_evidencia(fases, settings, tmp_path):
         client.post(url("checkout_apoyo", _codigo(con_no)), _envio(
             respuesta_basura="no", observacion_basura="Quedó basura en el piso", foto_basura=_imagen("basura.png")))
         integridad = FotoIntegridad.objects.get(checkout__ticket__solicitud=con_no)
-        # Clientes sin sesión, de solicitante y de administrador.
+        # Clientes sin sesión, de solicitante, de validador y de administrador.
         admin = crear_usuario("admin@uach.cl", roles=[Rol.ADMINISTRADOR])
-        otros = {"anónimo": cliente(), "solicitante": cliente(rosa), "admin": cliente(admin)}
+        validador = crear_usuario("validador@uach.cl", roles=[Rol.VALIDADOR])
+        otros = {"anónimo": cliente(), "solicitante": cliente(rosa), "validador": cliente(validador),
+                 "admin": cliente(admin)}
 
     try:
         with fases.ejecucion():
@@ -662,8 +678,8 @@ def test_ac3_004_acceso_restringido_a_la_evidencia(fases, settings, tmp_path):
             for fotos in (respuestas, de_integridad):
                 # El personal de apoyo y el administrador descargan las dos fotos (`200 OK`).
                 assert fotos["apoyo"].status_code == 200 and fotos["admin"].status_code == 200
-                # Sin sesión o como solicitante redirige con `302` al ingreso `/apoyo/entrar/`.
-                for nombre in ("anónimo", "solicitante"):
+                # Sin sesión, como solicitante o como validador redirige con `302` al ingreso `/apoyo/entrar/`.
+                for nombre in ("anónimo", "solicitante", "validador"):
                     assert fotos[nombre].status_code == 302, nombre
                     assert fotos[nombre]["Location"].startswith("/apoyo/entrar/"), nombre
     finally:
@@ -671,7 +687,7 @@ def test_ac3_004_acceso_restringido_a_la_evidencia(fases, settings, tmp_path):
             # Cerrar sesión y limpiar cookies de los clientes HTTP.
             cerrar(client, *otros.values())
             # Eliminar los check-outs, las reservas, los usuarios, el área de prueba y los archivos temporales.
-            _limpiar([apoyo, rosa, admin], [area])
+            _limpiar([apoyo, rosa, validador, admin], [area])
 
 
 def test_ac3_005_robustez_ante_caracteres_maliciosos(fases, settings, tmp_path):
@@ -684,7 +700,11 @@ def test_ac3_005_robustez_ante_caracteres_maliciosos(fases, settings, tmp_path):
         reserva = _reserva(rosa, area)
         codigo = _codigo(reserva)
         # Un check-out registrado con observaciones `"<script>alert(1)</script> y sala ordenada"`.
-        client.post(url("checkout_apoyo", codigo), _envio(observaciones="<script>alert(1)</script> y sala ordenada"))
+        # El mismo registro tiene un `"No"` con la observación `"<script>alert(2)</script> en el piso"` y su foto, y las recomendaciones `"<script>alert(3)</script> y ventilar"`.
+        client.post(url("checkout_apoyo", codigo), _envio(
+            observaciones="<script>alert(1)</script> y sala ordenada", respuesta_basura="no",
+            observacion_basura="<script>alert(2)</script> en el piso", foto_basura=_imagen("basura.png"),
+            recomendaciones="<script>alert(3)</script> y ventilar"))
 
     try:
         with fases.ejecucion():
@@ -692,9 +712,11 @@ def test_ac3_005_robustez_ante_caracteres_maliciosos(fases, settings, tmp_path):
             html = client.get(url("checkout_apoyo", codigo)).content.decode("utf-8")
 
         with fases.verificacion():
-            # El registro muestra las observaciones escapadas y nunca la etiqueta `<script>`.
-            assert "<script>alert(1)</script>" not in html
-            assert "&lt;script&gt;alert(1)&lt;/script&gt; y sala ordenada" in html
+            # El registro muestra escapadas las observaciones, la observación del incumplimiento y las recomendaciones, y nunca la etiqueta `<script>`.
+            assert "<script>alert(" not in html
+            for texto in ("alert(1)&lt;/script&gt; y sala ordenada", "alert(2)&lt;/script&gt; en el piso",
+                          "alert(3)&lt;/script&gt; y ventilar"):
+                assert f"&lt;script&gt;{texto}" in html, texto
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -803,9 +825,9 @@ def test_ac4_003_edicion_de_un_checkout_enviado(fases, settings, tmp_path):
             ajena = cliente_otra.get(url("editar_checkout", codigo))
             cambio_ajeno = cliente_otra.post(url("editar_checkout", codigo), {"asistencia": "no"})
             sin_cambio = Checkout.objects.get(ticket__solicitud=reserva).asistio
-            # Abrir la edición como su autor y, con el reloj a los 9 minutos del registro, enviar un cambio a inasistencia.
+            # Abrir la edición como su autor y, con el reloj a los 10 minutos exactos del registro, enviar un cambio a inasistencia.
             autor = client.get(url("editar_checkout", codigo))
-            with mock.patch("django.utils.timezone.now", return_value=registrado_en + timedelta(minutes=9)):
+            with mock.patch("django.utils.timezone.now", return_value=registrado_en + timedelta(minutes=10)):
                 cambio = client.post(url("editar_checkout", codigo), {"asistencia": "no"})
             # Con el reloj adelantado 10 minutos y 1 segundo desde el registro, enviar como su autor el check-out completo con asistencia.
             with mock.patch("django.utils.timezone.now", return_value=registrado_en + timedelta(minutes=10, seconds=1)):
@@ -817,8 +839,8 @@ def test_ac4_003_edicion_de_un_checkout_enviado(fases, settings, tmp_path):
             # El autor abre la edición (`200 OK`) y su cambio se acepta: el registro pasa a inasistencia y guarda quién y cuándo lo editó.
             assert autor.status_code == 200 and cambio.status_code == 302
             final = Checkout.objects.get(ticket__solicitud=reserva)
-            assert final.editado_por == apoyo and final.editado_en == registrado_en + timedelta(minutes=9)
-            # Pasados 10 minutos del registro, el envío del autor se rechaza (`403`) aunque lo editó a los 9 minutos, y el registro sigue como inasistencia.
+            assert final.editado_por == apoyo and final.editado_en == registrado_en + timedelta(minutes=10)
+            # Pasados 10 minutos del registro, el envío del autor se rechaza (`403`) aunque lo editó a los 10 minutos, y el registro sigue como inasistencia.
             assert tardio.status_code == 403, "Editar reinició el plazo de 10 minutos"
             assert not final.asistio
     finally:
@@ -983,12 +1005,12 @@ def test_ac6_001_ausencia_registrada_como_inasistencia(fases):
         with fases.ejecucion():
             # Enviar el check-out con `asistencia=no`.
             respuesta = client.post(url("checkout_apoyo", codigo), {"asistencia": "no"}, follow=True)
-            # Leer las inasistencias de Rosa.
-            inasistencias = Solicitud.objects.inasistencias().filter(solicitante=rosa)
 
         with fases.verificacion():
             # Se muestra el aviso `"Inasistencia registrada. No se requiere revisión de la sala."`.
             assert "Inasistencia registrada. No se requiere revisión de la sala." in avisos(dom(respuesta))
+            # Leer las inasistencias de Rosa.
+            inasistencias = Solicitud.objects.inasistencias().filter(solicitante=rosa)
             # La reserva cuenta como inasistencia de Rosa.
             assert list(inasistencias) == [reserva]
     finally:
