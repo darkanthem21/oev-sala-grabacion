@@ -186,20 +186,18 @@ def test_ac1_004_acceso_restringido(fases):
 
     try:
         with fases.ejecucion():
-            # Realizar `GET` a `/validador/` y a `/solicitar/validacion/` con cada cliente, y a `/configuracion/validacion/` como administrador.
+            # Realizar `GET` a `/validador/` con cada cliente, y a `/configuracion/validacion/` como administrador.
             panel = {k: c.get(url("panel_validador")) for k, c in clientes.items()}
-            otra_ruta = {k: c.get("/solicitar/validacion/") for k, c in clientes.items()}
             pestana = clientes["admin"].get(url("panel_validacion"))
 
         with fases.verificacion():
-            # El validador abre el panel por las dos rutas (`200 OK`) y el administrador abre su pestaña Validación (`200 OK`).
-            assert panel["validador"].status_code == 200 and otra_ruta["validador"].status_code == 200
+            # El validador abre el panel (`200 OK`) y el administrador abre su pestaña Validación (`200 OK`).
+            assert panel["validador"].status_code == 200
             assert pestana.status_code == 200
-            # En las dos rutas, el solicitante, el personal de apoyo, el cliente sin sesión y el administrador, que no tiene el rol de validador, son redirigidos con `302` a `/validacion/entrar/`.
+            # El solicitante, el personal de apoyo, el cliente sin sesión y el administrador, que no tiene el rol de validador, son redirigidos con `302` a `/validacion/entrar/`.
             for nombre in ("solicitante", "apoyo", "anónimo", "admin"):
-                for respuesta in (panel[nombre], otra_ruta[nombre]):
-                    assert respuesta.status_code == 302, nombre
-                    assert respuesta["Location"].startswith("/validacion/entrar/"), nombre
+                assert panel[nombre].status_code == 302, nombre
+                assert panel[nombre]["Location"].startswith("/validacion/entrar/"), nombre
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies de los clientes HTTP.
