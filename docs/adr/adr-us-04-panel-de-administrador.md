@@ -6,7 +6,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-04
 | --- | --- |
 | Documento de casos | `docs/tests/us-04-panel-de-administrador.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-04, ADR-G-06, ADR-G-07, ADR-G-08, ADR-G-09, ADR-G-16 y ADR-G-18 (tabla siguiente) |
+| Decisiones generales que también la afectan | ADR-G-04, ADR-G-06, ADR-G-07, ADR-G-08, ADR-G-09, ADR-G-16, ADR-G-18, ADR-G-25 y ADR-G-26 (tabla siguiente) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
@@ -24,6 +24,8 @@ La mayor parte de lo que está por decidir en sus criterios se aplica en otras h
 | ADR-G-09 | Plazo de confirmación: fijo o configurable | AC1 | US-03 |
 | ADR-G-16 | Duración y configuración del bloqueo temporal | AC1, AC2 | US-01 |
 | ADR-G-18 | Cambios de la jornada frente a solicitudes ya enviadas | AC3 | US-17 |
+| ADR-G-25 | Los feriados en el plazo de confirmación en días hábiles | AC1 | US-03, US-17 |
+| ADR-G-26 | Qué datos de una solicitud resuelta se congelan | AC3 | US-11, US-09 |
 
 ---
 
@@ -36,7 +38,7 @@ La mayor parte de lo que está por decidir en sus criterios se aplica en otras h
 | Criterios | US-04 AC4 ("registrar quién cambió cada parámetro y cuándo"), AC1 (los bloques de la jornada son parámetros) |
 | Casos afectados | US-04 AC4-002 (hoy falla) |
 
-**Contexto.** AC1 cuenta los bloques de la jornada entre los parámetros mínimos del panel, y AC4 pide registrar quién cambió cada parámetro y cuándo. El sistema registra los cambios de Reglas, pero no los de la jornada; AC4-002 lo pide y falla (su Observación QA, Media). No está claro si "cada parámetro" de AC4 incluye la jornada. Viene de la auditoría de US-04 en `d9c19fc`.
+**Contexto.** AC1 cuenta los bloques de la jornada entre los parámetros mínimos del panel, y AC4 pide registrar quién cambió cada parámetro y cuándo. El sistema registra los cambios de Reglas, pero no los de la jornada; AC4-002 lo pide y falla (su Observación QA, Media). No está claro si "cada parámetro" de AC4 incluye la jornada. Viene de la auditoría de US-04 en `d9c19fc`; sigue igual en `de79529`.
 
 **Opciones.**
 
