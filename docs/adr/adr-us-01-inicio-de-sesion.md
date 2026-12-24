@@ -78,16 +78,16 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 | Estado | Propuesto |
 | Tipo | Interpretación |
 | Criterios | US-01 AC1 ("La página debe mostrar un formulario con los campos…") |
-| Casos afectados | US-01 AC1-003 (hoy falla) |
+| Casos afectados | US-01 AC1-003 |
 
-**Contexto.** AC1-003 prueba que la ruta heredada `/login/` lleva a la puerta del solicitante sin perder la página que se pedía (`?next=`). Hoy la redirección descarta la query string y el caso falla (su Observación QA, Media). AC1 pide mostrar el formulario y no habla de enlaces antiguos, así que no está claro si esa compatibilidad es parte de US-01. Viene de la auditoría de US-01 en `d9c19fc`.
+**Contexto.** AC1-003 prueba que la ruta heredada `/login/` lleva a la puerta del solicitante sin perder la página que se pedía (`?next=`). Hasta `d9c19fc` la redirección descartaba la query string y el caso fallaba. `0ee34aa` (PR #67) la corrigió, que es lo que pide la opción 1, y AC1-003 pasa desde ese commit: falta registrar la decisión. AC1 pide mostrar el formulario y no habla de enlaces antiguos, así que no está claro si esa compatibilidad es parte de US-01. Viene de la auditoría de US-01 en `d9c19fc`.
 
 **Opciones.**
 
-1. **Es parte de US-01.** Se agrega a AC1 que los enlaces antiguos de ingreso llevan al formulario y conservan el destino. AC1-003 y su observación se mantienen, y se corrige la redirección.
-2. **No es parte de US-01.** AC1-003 se retira, o pasa a la historia que se haga cargo de las rutas heredadas, con su observación.
+1. **Es parte de US-01.** Se agrega a AC1 que los enlaces antiguos de ingreso llevan al formulario y conservan el destino. AC1-003 se mantiene; la redirección ya está corregida.
+2. **No es parte de US-01.** AC1-003 se retira, o pasa a la historia que se haga cargo de las rutas heredadas, con la corrección ya hecha.
 
-**Propuesta de QA.** Opción 1: la ruta existe, hay enlaces y marcadores que apuntan a ella y la corrección es de una línea. Retirar el caso dejaría una ruta viva sin prueba.
+**Propuesta de QA.** Opción 1: la ruta existe, hay enlaces y marcadores que apuntan a ella y la corrección ya está en `main`. Retirar el caso dejaría una ruta viva sin prueba.
 
 **Decisión.** Pendiente.
 
@@ -100,16 +100,16 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 | Estado | Propuesto |
 | Tipo | Interpretación |
 | Criterios | US-01 AC2 ("El campo de contraseña debe ocultar los caracteres ingresados…") |
-| Casos afectados | US-01 AC2-004 (hoy falla) |
+| Casos afectados | US-01 AC2-004 |
 
-**Contexto.** AC2-004 pide que la contraseña viaje por `POST` y no quede en la URL. El formulario de ingreso solo declara `hx-post`: si htmx no carga (sin JavaScript, por un error de red o por la política de contenido), el navegador lo envía por `GET` y la contraseña queda en la URL, en el historial y en los registros del proxy. El servidor no autentica por `GET`, así que no se abre ninguna sesión (Observación QA de AC2-004, Media). AC2 habla de ocultar los caracteres; el envío por `POST` es una lectura del caso. Viene de la auditoría de US-01 en `d9c19fc`.
+**Contexto.** AC2-004 pide que la contraseña viaje por `POST` y no quede en la URL. Hasta `d9c19fc` el formulario de ingreso solo declaraba `hx-post`: si htmx no cargaba (sin JavaScript, por un error de red o por la política de contenido), el navegador lo enviaba por `GET` y la contraseña quedaba en la URL. Desde `0ee34aa` (PR #67) declara `method="post"` y AC2-004 pasa. Queda un punto abierto: sin htmx, el ingreso válido abre la sesión pero responde `204` sin `Location`, así que el navegador se queda en el formulario (auditoría de US-01 en `de79529`). AC2 habla de ocultar los caracteres; el envío por `POST` es una lectura del caso. Viene de la auditoría de US-01 en `d9c19fc`.
 
 **Opciones.**
 
-1. **El ingreso debe funcionar sin JavaScript.** Se agrega a AC2 que la contraseña se envía por `POST` también sin JavaScript. AC2-004 queda como defecto de AC2.
-2. **El ingreso exige JavaScript.** AC2-004 deja de ser un defecto del criterio y queda como riesgo de seguridad del mismo flujo (ciclo QA, qa-1, 6.3); se revisa su prioridad.
+1. **El ingreso debe funcionar sin JavaScript.** Se agrega a AC2 que la contraseña se envía por `POST` también sin JavaScript. La vista responde además `302` al panel cuando la petición no trae `HX-Request`, y AC2-004 o un caso nuevo de AC3 lo prueba.
+2. **El ingreso exige JavaScript.** Se deja el `204` como está. AC2-004 queda como protección de la contraseña (ciclo QA, qa-1, 6.3).
 
-**Propuesta de QA.** Opción 1: la corrección es agregar `method` y `action` al formulario, y protege la contraseña también cuando htmx falla por red o por la política de contenido, no solo sin JavaScript.
+**Propuesta de QA.** Opción 1: la mitad ya está hecha y protege la contraseña también cuando htmx falla por red o por la política de contenido; falta que quien ingresa así llegue a su panel.
 
 **Decisión.** Pendiente.
 

@@ -80,8 +80,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -126,8 +125,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP estándar (`client`)
-    - sin sesión autenticada para inspeccionar el formulario renderizado.
+    - Cliente HTTP estándar (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada para inspeccionar el formulario renderizado.
     - ===================
     - Cliente HTTP con validación CSRF estricta activada (`Client(enforce_csrf_checks=True)`)
     - sin sesión autenticada.
@@ -183,8 +181,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Ruta heredada de inicio de sesión `/login/`.
     - Ruta de destino interna de prueba `/solicitar/` resuelta dinámicamente.
@@ -222,13 +219,6 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Media
-7. **Observación QA (Comentario):**
-    - Defecto real en `main` (`d9c19fc`): `GET /login/?next=/solicitar/mis-solicitudes/` responde `301` a `/solicitante/entrar/` sin `next`, así que después de ingresar el usuario no llega a la página que pidió.
-    - Causa: en `oev/urls.py`, la ruta `login/` usa `RedirectView.as_view(pattern_name="login_solicitante", permanent=True)` sin `query_string=True`.
-    - Corrección: agregar `query_string=True`, como ya hace la ruta `admin/login/` del mismo archivo (`/admin/login/?next=/admin/` conserva el destino).
-    - Impacto: afecta a los enlaces y marcadores antiguos que apuntan a `/login/`. Si el equipo decide que la ruta heredada no es parte de US-01 (ADR-01-03), el caso se retira o pasa a otra historia.
 8. **Etiquetas:**
     - sin_db
 
@@ -240,8 +230,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Grupo de rol `Solicitante` disponible en base de datos.
     - Usuario registrado activo (`solicitante@uach.cl`, clave válida `"ClaveSegura123"`)
@@ -282,8 +271,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -316,8 +304,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -355,8 +342,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
     - Contraseñas erróneas de prueba: estándar, con acentos y símbolos, y extensa de 128 caracteres.
@@ -393,8 +379,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveSegura123"`) con rol `Solicitante`.
     - ===================
@@ -419,13 +404,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Media
-7. **Observación QA (Comentario):**
-    - Defecto real en `main` (`d9c19fc`): el formulario de ingreso no declara `method="post"`. Si htmx no carga (sin JavaScript, por un error de red o por la política de contenido), el navegador lo envía por `GET` y la contraseña queda en la URL, en el historial y en los registros del proxy.
-    - Causa: `personas/templates/personas/_formulario_ingreso.html` declara `hx-post`, `hx-target` y `hx-swap`, pero no `method` ni `action`.
-    - Corrección: agregar `method="post"` y `action` con la misma ruta de `hx-post`, para que el envío sin htmx también vaya por `POST`.
-    - Impacto: el servidor no autentica por `GET`, así que no se abre ninguna sesión; el riesgo es la exposición de la contraseña. Que sea un defecto de AC2 depende de si el ingreso debe funcionar sin JavaScript, decisión pendiente del equipo (ADR-01-04).
 8. **Etiquetas:**
     - sin_db
 
@@ -437,8 +415,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Área académica activa (`"Informática"`).
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveValida123"`) con rol `Solicitante` asociado al área activa.
@@ -469,11 +446,13 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Área académica activa (`"Informática"`).
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveValida123"`) con rol `Solicitante` asociado al área activa.
+    - ===================
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+    - Reloj fijo en un lunes hábil a las 10:00 (`mock.patch` de `timezone.now`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -497,22 +476,27 @@
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Restaurar el reloj (`parche.stop()`).
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > En Django 5.2, `LogoutView` exige método `POST` para ejecutar el cierre de sesión.
 >
-> Ajuste de salud: El caso abre `/solicitar/` (US-02) para comprobar que la sesión persiste, así que mide también esa página. De los avisos de US-03 (`da01bef`), de la revisión del horario en cada paso del asistente de US-02 (`d7a12ff`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +6, `consultas_lectura` +6, `memoria_peak_mb` +153 KB, `memoria_final_mb` +79 KB, que no son de US-01. Las etiquetas `consultas_db:sum_60`, `consultas_lectura:sum_80`, `memoria_peak_mb:sum_80`, `memoria_final_mb:sum_70` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso abre `/solicitar/` (US-02) para comprobar que la sesión persiste, así que mide también esa página. De los cambios de otras historias en esa página (`29a9106`, `d7a12ff`, `7770bef`, `5f55e1f` y `758fc2d`, +1 consulta cada uno) vienen `consultas_db` +5 y `consultas_lectura` +5; de `7770bef`, `memoria_peak_mb` +101 KB; y de `dc057b4`, `78208b6`, `2865189`, `da01bef` y `7770bef`, `memoria_final_mb` +84 KB netos, que no son de US-01. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC3-003]
 > **Firma Implementación:** `test_ac3_003_normalizacion_correo_al_autenticar`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`docente.prueba@uach.cl`, clave `"ClaveValida123"`) con rol `Solicitante`.
     - Variantes del correo: mayúsculas totales, capitalización mixta y espacios laterales.
@@ -546,8 +530,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveValida123"`) con rol `Solicitante`.
     - ===================
@@ -587,8 +570,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveValida123"`) con rol `Solicitante`.
     - Valores maliciosos para `next`: URL externa https, URL externa http, URL relativa al protocolo y esquema `javascript:`.
@@ -618,8 +600,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Área académica activa (`"Informática"`).
     - Usuario A activo con rol `Solicitante` y el área activa (`solicitante@uach.cl`).
@@ -651,14 +632,15 @@
 
 #### Notas:
 > Considera la arquitectura de puertas separadas por rol definida en `src/oev/urls.py` y `docs/diagramas.md`. La regla de las puertas frente a los roles está escrita en US-08 AC5 (ADR-G-10): la raíz `/` y el panel de cada rol se prueban allí, y aquí solo la puerta del solicitante. La sesión del Usuario A se lee en Ejecución porque el escenario 2 la cierra; suma una lectura constante.
+>
+> Depende de ADR-01-05. Con la decisión tomada, el primer punto del escenario 1 exige un solo literal (`200` o `302` hacia `/solicitar/`).
 
 ### [AC3-007]
 > **Firma Implementación:** `test_ac3_007_redireccion_coherente_multiples_roles`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario multi-rol activo (`multirol@uach.cl`, clave `"ClaveValida123"`) con roles `Administrador`, `Validador` y `Solicitante`.
     - Usuario multi-rol activo (`val_sol@uach.cl`, clave `"ClaveValida123"`) con roles `Validador` y `Solicitante`.
@@ -693,8 +675,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
@@ -721,9 +702,9 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Costo evitable en `main` (`d9c19fc`): cada intento fallido lee `Parametros` dos veces. Un ingreso fallido con una cuenta existente hace 7 consultas, y dos son el mismo `SELECT` de `Parametros`.
-    - Causa: en `personas/views.py`, `_registrar_fallo` (línea 72) y `_con_error` (línea 55) llaman cada una a `Parametros.cargar()` en el mismo intento.
-    - Corrección: cargar los parámetros una sola vez en `entrar` y pasárselos a las dos funciones.
+    - Defecto real desde `b7b9a84` hasta hoy (`de79529`): cada intento fallido lee `Parametros` dos veces; un ingreso fallido con una cuenta existente hace 5 consultas en `de79529`, y dos son el mismo `SELECT`.
+    - Causa: en `src/personas/views.py`, `_con_error` (línea 55) y `_registrar_fallo` (línea 72) llaman cada una a `Parametros.cargar()` en el mismo intento.
+    - Corrección: cargar los parámetros una sola vez en `entrar` y pasárselos a las dos funciones; quedan 4 consultas por intento fallido.
     - Impacto: una consulta menos por intento fallido. No cambia el bloqueo, los mensajes ni la respuesta.
 
 #### Notas:
@@ -734,8 +715,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveMixta2026"`) con rol `Solicitante`.
     - Variantes de capitalización errónea: `"clavemixta2026"`, `"CLAVEMIXTA2026"` y `"cLAVEmIXTA2026"`.
@@ -766,8 +746,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
@@ -799,8 +778,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`registrado@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
@@ -835,8 +813,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
     - Combinaciones incompletas: ambos vacíos, solo correo, solo contraseña y solo espacios en blanco.
@@ -868,8 +845,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Correos con formato inválido: sin arroba, sin usuario, sin dominio, doble arroba y dominio con espacios.
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
@@ -898,8 +874,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario A con rol `Solicitante` desactivado (`inactivo@uach.cl`, clave `"ClaveCorrecta123"`).
     - Usuario B activo solo con rol `Validador` (`solo.validador@uach.cl`, clave `"ClaveCorrecta123"`).
@@ -932,15 +907,14 @@
 #### Notas:
 > Evita que la puerta `/solicitante/entrar/` actúe como oráculo de estado de cuenta o pertenencia de roles.
 >
-> Ajuste de salud: Guardar una cuenta inactiva suma una lectura `SELECT … FOR UPDATE`; en `consultas_db` también los SAVEPOINT de `Usuario.save`, que el conftest ya no cuenta y desaparecen al volver a correr la historia. De la regla del último administrador de US-08 (`2aa7fc9`) vienen `consultas_db` +5, `consultas_lectura` +1, que no son de US-01. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Depende de ADR-G-17. El caso no comprueba el contador de fallos del usuario A: la cuenta inactiva suma hoy un intento con la clave correcta, y esa aserción se agrega cuando se decida.
 
 ### [AC4-008]
 > **Firma Implementación:** `test_ac4_008_robustez_entradas_maliciosas_sqli_xss`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
     - Cargas maliciosas de SQL Injection y XSS.
@@ -974,8 +948,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
@@ -1012,8 +985,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
@@ -1051,8 +1023,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
@@ -1089,8 +1060,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
     - Bloqueo temporal activo durante los próximos 10 minutos (`bloqueado_hasta`).
@@ -1123,8 +1093,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
@@ -1161,8 +1130,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
@@ -1205,8 +1173,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
@@ -1243,14 +1210,15 @@
 
 #### Notas:
 > Fiscaliza estrictamente la palabra "consecutivos" del criterio AC5. Los tres estados intermedios del usuario se leen en Ejecución porque cada paso siguiente los cambia; suman tres lecturas constantes.
+>
+> Costo explicado: `memoria_final_mb` sube +10,8 KB en `2aa7fc9` (#51, US-08), un commit ajeno a US-01. No lleva ajuste porque fuera del CSV solo se reprodujeron +4,9 KB.
 
 ### [AC5-007]
 > **Firma Implementación:** `test_ac5_007_aislamiento_bloqueo_por_cuenta`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - Usuario A activo con rol `Solicitante` (`usuario.a@uach.cl`, clave `"ClaveA123"`).
@@ -1288,7 +1256,7 @@
     - ===================
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
-    - Dos clientes HTTP independientes (`cliente_navegador_1` y `cliente_navegador_2`) sin cookies compartidas.
+    - Dos clientes HTTP independientes (`cliente_navegador_1` y `cliente_navegador_2`) con la cadena de middleware ya cargada (`cliente()`), sin cookies compartidas.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -1317,8 +1285,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
@@ -1326,6 +1293,7 @@
     - ===================
     - Segundo usuario activo (`bloqueado@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`
     - con bloqueo temporal activo durante los próximos 10 minutos (`bloqueado_hasta`).
+    - Cliente HTTP nuevo (`cliente_nuevo`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -1352,13 +1320,6 @@
     - Limpiar cookies del cliente HTTP nuevo.
     - Eliminar los dos usuarios de prueba creados en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Crítica
-7. **Observación QA (Comentario):**
-    - Defecto real en `main` (`d9c19fc`): el bloqueo de AC5 se evita escribiendo el correo con espacios. Cinco fallos con `"  solicitante@uach.cl  "` dejan `intentos_fallidos` en 0, y una cuenta ya bloqueada entra con la clave correcta si el correo lleva un espacio delante (`204` con `HX-Redirect: /solicitar/`).
-    - Causa: en `personas/views.py`, `entrar` busca la cuenta para contar el fallo y revisar el bloqueo con `email__iexact=request.POST.get("username", "")`, sin quitar los espacios, mientras la autenticación usa el correo limpio.
-    - Corrección: buscar la cuenta con el mismo correo normalizado que usa la autenticación (quitar los espacios antes de `email__iexact`), para que el conteo de fallos y el bloqueo vean siempre la misma cuenta.
-    - Impacto: hoy se pueden probar claves sin límite y saltar un bloqueo vigente, lo que anula AC5. La corrección no cambia el ingreso con el correo bien escrito.
 
 #### Notas:
 > Caso crítico de fiscalización de seguridad. Variantes: `"solicitante@uach.cl"`, `"SOLICITANTE@UACH.CL"`, `"Solicitante@Uach.Cl"`, `"  solicitante@uach.cl  "` y `"  SOLICITANTE@uach.cl "`. El segundo usuario prueba el otro lado del mismo defecto: un bloqueo vigente, hecho con el correo exacto, no debe poder saltarse escribiendo el correo con un espacio. El estado del primer usuario se lee en Ejecución porque los ingresos siguientes lo cambian.
@@ -1368,8 +1329,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - Usuario registrado activo (`existente@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
@@ -1402,8 +1362,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Configurar `Parametros` con `intentos_maximos=3` y `minutos_bloqueo=7`.
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
@@ -1443,8 +1402,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -1474,8 +1432,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -1517,8 +1474,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveAntigua123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
@@ -1542,6 +1498,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01).
@@ -1551,8 +1509,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - ===================
@@ -1583,8 +1540,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Entradas inválidas para `email`: vacía, solo espacios, sin arroba, sin dominio y sin usuario.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
@@ -1616,8 +1572,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
@@ -1646,6 +1601,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). Cierra el ciclo de recuperación: el pedido del código y el cambio con él van en el Setup, porque los miden AC6-003 y AC7-001, y la Ejecución mide solo los dos ingresos.
@@ -1655,8 +1612,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
@@ -1677,6 +1633,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). La vigencia y el uso único que este caso probaba sobre el enlace pasaron a AC7-003 y AC7-004, y el token manipulado a AC7-006 y AC7-007.
@@ -1686,8 +1644,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario A con rol `Solicitante` y bloqueo temporal activo de 15 minutos (`bloqueado@uach.cl`, clave `"ClaveAntigua123"`).
     - Usuario B con rol `Solicitante` y cuenta desactivada (`desactivado@uach.cl`, clave `"ClaveAntigua123"`).
@@ -1728,17 +1685,18 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). Fiscaliza el comportamiento seguro de la recuperación frente a cuentas con bloqueo temporal activo y cuentas dadas de baja lógicamente. Al implementarlo, incluir la cuenta bloqueada pedida con el correo escrito con espacios laterales: es la variante que hoy salta el bloqueo en el ingreso (AC5-009).
+> Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). Fiscaliza el comportamiento seguro de la recuperación frente a cuentas con bloqueo temporal activo y cuentas dadas de baja lógicamente. Al implementarlo, incluir la cuenta bloqueada pedida con el correo escrito con espacios laterales: es la variante que saltaba el bloqueo en el ingreso hasta `0ee34aa` (AC5-009).
 
 ### [AC7-001]
 > **Firma Implementación:** `test_ac7_001_cambio_de_contrasena_con_codigo_vigente`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
@@ -1760,6 +1718,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El código reemplaza al enlace (ADR-01-01), así que AC6-003, AC6-006, AC6-007 y AC6-008 ya lo usan. Quien implemente el código escribe en los casos de AC7 los textos literales de aceptación y rechazo (ADR-G-14). El pedido del código y su correo los mide AC6-003, y el ingreso con la contraseña nueva, AC6-006: este caso mide solo el cambio con el código.
@@ -1769,8 +1729,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
@@ -1792,6 +1751,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. Con 100 códigos es casi seguro (1 − 0,9¹⁰⁰ ≈ 99,997 %) que alguno empiece con cero, que es el caso que falla si el código se genera como número sin rellenar con ceros; con 20 quedaba sin ejercitar en el 12 % de las ejecuciones.
@@ -1801,8 +1762,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
@@ -1826,6 +1786,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El reloj se adelanta con `mock.patch` sobre `django.utils.timezone.now`, como en AC5-005. A los 10 minutos exactos el código ya no sirve (ADR-01-02). Se usan dos códigos porque cada uno sirve una sola vez (AC7-004) y pedir otro anula el anterior (AC7-005).
@@ -1835,8 +1797,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
@@ -1857,6 +1818,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El primer uso va en el Setup: que un código vigente se acepte lo mide AC7-001.
@@ -1866,8 +1829,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
@@ -1891,6 +1853,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos.
@@ -1900,8 +1864,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
@@ -1923,6 +1886,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. Las variantes se envían eludiendo los controles del navegador.
@@ -1932,8 +1897,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
     - Segundo usuario registrado activo (`otro@uach.cl`, clave `"ClaveDeOtro123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
@@ -1956,6 +1920,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. Si el formulario identifica la cuenta por la sesión del pedido, el caso manipula ese dato en la petición.
@@ -1965,8 +1931,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
@@ -1989,6 +1954,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El umbral es el de AC5 (`intentos_maximos=5`), como fija AC7 (ADR-01-02). Si el formulario del código identifica la cuenta por el correo, la implementación envía parte de los códigos incorrectos con el correo escrito con espacios laterales: el conteo de AC5 hoy no reconoce esa variante (AC5-009) y el del código no debe heredarlo. Sin límite, un código de 6 dígitos con 10 minutos de vigencia se puede adivinar probando combinaciones.
+> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El umbral es el de AC5 (`intentos_maximos=5`), como fija AC7 (ADR-01-02). Si el formulario del código identifica la cuenta por el correo, la implementación envía parte de los códigos incorrectos con el correo escrito con espacios laterales: el conteo de AC5 no reconocía esa variante hasta `0ee34aa` (AC5-009) y el del código no debe repetirlo. Sin límite, un código de 6 dígitos con 10 minutos de vigencia se puede adivinar probando combinaciones.
