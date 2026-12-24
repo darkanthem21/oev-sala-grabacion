@@ -1,6 +1,7 @@
 """US-14: Vista de bloques de horarios asignados al personal de apoyo."""
 
 from datetime import datetime, time, timedelta
+from datetime import timezone as dt_timezone
 from unittest import mock
 from urllib.parse import urlsplit
 
@@ -23,9 +24,15 @@ MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto
          "noviembre", "diciembre")
 
 
+def _en_utc(fecha, hora):
+    """Esa hora de Santiago en UTC, como la devuelve `timezone.now()`: así una fecha
+    tomada de `now()` sin pasar a la hora local se nota a las 23:30 (AC1-001)."""
+    return timezone.make_aware(datetime.combine(fecha, hora)).astimezone(dt_timezone.utc)
+
+
 def _reloj_en(fecha, hora):
     """Fija la hora del servidor, en la hora de Santiago, en `fecha` a `hora`."""
-    return mock.patch("django.utils.timezone.now", return_value=timezone.make_aware(datetime.combine(fecha, hora)))
+    return mock.patch("django.utils.timezone.now", return_value=_en_utc(fecha, hora))
 
 
 def _bloques_de(fecha, *horas):
@@ -467,11 +474,10 @@ def test_ac3_004_consulta_de_un_dia_pasado(fases):
     with fases.setup():
         # Cuenta de apoyo con sesión iniciada y solicitante del área `"Decanatura"`.
         area, apoyo, client, (rosa,) = _escenario("rosa@uach.cl")
-        # Dos reservas confirmadas de hace una semana: la de las 08:10 con check-out registrado y la de las 09:40 sin él.
+        # Una reserva confirmada de hace una semana con los bloques de las 08:10 y 09:40, con check-out registrado solo para el de las 08:10.
         pasada = timezone.localdate() - timedelta(weeks=1)
-        con_checkout = _reserva(rosa, area, pasada, ("08:10",), confirmacion=EstadoC.CONFIRMADA)
-        _reserva(rosa, area, pasada, ("09:40",), confirmacion=EstadoC.CONFIRMADA)
-        _checkout(con_checkout, apoyo)
+        reserva = _reserva(rosa, area, pasada, ("08:10", "09:40"), confirmacion=EstadoC.CONFIRMADA)
+        _checkout(reserva, apoyo)
 
     try:
         with fases.ejecucion():
@@ -479,14 +485,14 @@ def test_ac3_004_consulta_de_un_dia_pasado(fases):
             filas, _ = _tabla(client, pasada)
 
         with fases.verificacion():
-            # La de las 08:10 dice `"Completado"` y la de las 09:40 `"Hacer check-out"`.
+            # El bloque de las 08:10 dice `"Completado"` y el de las 09:40 `"Hacer check-out"`.
             assert [(f["Hora"], f["Check-out"]) for f in filas] == [
                 ("08:10–09:40", "Completado"), ("09:40–11:10", "Hacer check-out")]
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
-            # Eliminar el check-out, las reservas, los usuarios y el área de prueba.
+            # Eliminar el check-out, la reserva, los usuarios y el área de prueba.
             _borrar_checkouts(registrado_por=apoyo)
             eliminar(usuarios=[apoyo, rosa], areas=[area])
 
@@ -691,7 +697,7 @@ def test_ac5_003_reserva_cancelada_por_bloqueo(fases):
             bloqueo = Bloqueo(desde=fecha, hasta=fecha, motivo=Motivo.MANTENCION, detalle="Cambio de focos")
             agenda.bloquear(bloqueo, admin, agenda.afectadas(bloqueo))
             # Avanzar el reloj a las 10:00 de ese día, cuando el bloque de las 08:10 ya terminó.
-            ahora.return_value = timezone.make_aware(datetime.combine(fecha, time(10, 0)))
+            ahora.return_value = _en_utc(fecha, time(10, 0))
             # Realizar `GET` a `/apoyo/?fecha=<primera fecha pedible>`.
             filas, raiz = _tabla(client, fecha)
 
@@ -786,9 +792,9 @@ def test_ac6_001_bloque_con_checkout_completado(fases):
 def test_ac6_002_bloque_terminado_sin_checkout(fases):
     """[AC6-002] Bloque terminado sin check-out."""
     with fases.setup():
-        # Reloj del servidor fijado hoy a las 10:00, cuando el bloque de las 08:10 ya terminó.
+        # Reloj del servidor fijado hoy a las 09:41, un minuto después del término del bloque de las 08:10.
         hoy = timezone.localdate()
-        reloj = _reloj_en(hoy, time(10, 0))
+        reloj = _reloj_en(hoy, time(9, 41))
         reloj.start()
         # Cuenta de apoyo con sesión iniciada y dos reservas confirmadas a las 08:10 sin check-out: una de ayer y otra de hoy.
         area, apoyo, client, (rosa,) = _escenario("rosa@uach.cl")
@@ -820,9 +826,9 @@ def test_ac6_002_bloque_terminado_sin_checkout(fases):
 def test_ac6_003_bloque_aun_no_terminado(fases):
     """[AC6-003] Bloque aún no terminado."""
     with fases.setup():
-        # Reloj del servidor fijado hoy a las 08:30, con el bloque de las 08:10 en curso.
+        # Reloj del servidor fijado hoy a las 09:39, un minuto antes del término del bloque de las 08:10.
         hoy = timezone.localdate()
-        reloj = _reloj_en(hoy, time(8, 30))
+        reloj = _reloj_en(hoy, time(9, 39))
         reloj.start()
         # Cuenta de apoyo con sesión iniciada y dos reservas confirmadas a las 08:10: una en la primera fecha pedible y otra de hoy.
         area, apoyo, client, (rosa,) = _escenario("rosa@uach.cl")
