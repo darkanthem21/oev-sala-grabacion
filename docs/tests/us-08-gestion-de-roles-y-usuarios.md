@@ -44,6 +44,7 @@
   - **[004]:** Acciones protegidas por rol (impedir que un usuario sin el rol correspondiente ejecute acciones por envío directo, como aprobar una solicitud, registrar un check-out o cambiar parámetros)
   - **[005]:** Ingreso por la puerta de un rol que no se tiene (comprobar que una cuenta no puede iniciar sesión por la puerta de un rol que no posee)
   - **[006]:** Cuenta técnica sin rol (verificar que una cuenta de soporte sin roles accede solo a la administración de Django y a ninguna pantalla de rol)
+  - **[007]:** Puerta de ingreso y raíz de una cuenta con varios roles (comprobar que una cuenta con varios roles llega al panel de la puerta por la que entró y que en la raíz `/` va al panel del primero de sus roles por prioridad)
 - **AC6: Al menos un administrador activo:** Debe existir siempre al menos un administrador activo: el sistema no debe permitir desactivar el último ni quitarle el rol, tampoco desde la administración de Django. Solo el superusuario da o quita el rol de administrador y edita la cuenta de otro administrador. Nadie puede desactivarse ni quitarse el rol de administrador a sí mismo.
   - **[001]:** Desactivación del último administrador (asegurar que el sistema rechaza desactivar al único administrador activo con un mensaje claro y que la cuenta sigue activa)
   - **[002]:** Retiro del rol al último administrador (verificar que tampoco se puede quitar el rol de administrador al único administrador activo, desde el panel ni desde la administración de Django)
@@ -82,13 +83,13 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real en `main` (`d9c19fc`): el formulario de cuenta no marca como obligatorio el grupo de roles. El nombre y el correo llevan `required`, pero el grupo "Roles" solo dice "Se puede tener más de uno.", y el error "Elige al menos un rol." aparece recién al enviar.
-    - Causa: la plantilla del formulario de cuenta no indica en el `fieldset` de roles que hay que elegir al menos uno.
+    - Defecto real desde `2aa7fc9` hasta hoy (`de79529`): el formulario de cuenta no marca como obligatorio el grupo de roles. El nombre y el correo llevan `required`, pero el grupo "Roles" solo dice "Cada rol abre su puerta de ingreso. Se puede tener más de uno.", y el error "Elige al menos un rol." aparece recién al enviar.
+    - Causa: el `fieldset` de roles de `src/personas/templates/personas/usuario.html` no indica que hay que elegir al menos uno, y el campo `roles` de `UsuarioForm` es `required=False` (lo valida `clean_roles`).
     - Corrección: agregar al grupo de roles un texto visible que diga que es obligatorio (`aria-required` no es válido en un `fieldset`). Quien lo implemente escribe ese texto literal en el caso, en el `.md` y en el `.py`.
     - Impacto: solo de usabilidad. Hoy el test no lo detecta, porque no hay un texto acordado que afirmar.
 
 #### Notas:
-> Costo explicado: `consultas_lectura` +1 en `fe9d8f1`, porque `es_administrador` pasó a consultar el rol (regla del primer administrador de esta historia). Es un costo de US-08 y no lleva ajuste. Si el caso abre el historial de validación, una de las dos lecturas de ese historial es evitable (Observación QA de US-07 AC3-001).
+> Costo explicado: `consultas_db` y `consultas_lectura` +1 en `fe9d8f1`, porque `es_administrador` pasó a consultar el rol (regla del primer administrador de esta historia). Es un costo de US-08 y no lleva ajuste.
 
 ### [AC1-002]
 > **Firma Implementación:** `test_ac1_002_creacion_con_un_rol`
@@ -139,11 +140,16 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar las cuentas y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > Abrir la sesión de la cuenta nueva y las dos pantallas va en Ejecución porque el acceso es parte del caso y las reglas del ciclo QA (qa-1, 7.2) no permiten peticiones en Verificación. Su costo, y lo que cambien `/solicitar/` y `/validador/` en otras historias, entra en la salud de este caso.
 >
-> Ajuste de salud: El caso abre pantallas de otras historias (`/solicitar/` de US-02, `/validador/` de US-07 o la jornada de bloques), porque el criterio es el acceso a ellas. De la revisión del horario en cada paso del asistente de US-02 (`d7a12ff`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +3, `consultas_lectura` +3, `memoria_peak_mb` +167 KB, `memoria_final_mb` +25 KB, que no son de US-08. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso abre pantallas de otras historias, porque el criterio es el acceso a ellas. Desde el objetivo de cada métrica, de los bloques por área de US-05 (`7770bef`), las correcciones de US-02 (`5f55e1f`) y las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +4 de los +4 (`7770bef`, `5f55e1f` y `758fc2d`), `memoria_peak_mb` +170,0 de los +178,9 KB (`7770bef`) y `memoria_final_mb` +24,0 de los +31,1 KB (`7770bef`), que no son de US-08. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC1-004]
 > **Firma Implementación:** `test_ac1_004_creacion_con_datos_faltantes`
@@ -196,8 +202,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real en `main` (`d9c19fc`): con un rol inexistente o reservado, el grupo de roles responde "Escoja una opción válida. Dueño no es una de las opciones disponibles.", el mensaje por defecto de Django. Trata de usted, mientras el resto del formulario tutea ("Elige al menos un rol.").
-    - Causa: el campo de roles de `UsuarioForm` no define su propio `error_messages["invalid_choice"]`.
+    - Defecto real desde `2aa7fc9` hasta hoy (`de79529`): con un rol inexistente o reservado, el grupo de roles responde "Escoja una opción válida. Dueño no es una de las opciones disponibles.", el mensaje por defecto de Django. Trata de usted, mientras el resto del formulario tutea ("Elige al menos un rol.").
+    - Causa: el campo `roles` de `UsuarioForm` (`src/personas/forms.py`) no define su propio `error_messages["invalid_choice"]`.
     - Corrección: dar al campo un mensaje propio, tuteando, y actualizar el literal de AC1-005 en el `.md` y en el `.py` en el mismo pull request.
     - Impacto: solo de tono; se ve con un envío manipulado.
 
@@ -354,10 +360,10 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Costo evitable en `main` (`d9c19fc`): cada `POST` al panel de una cuenta hace de 2 a 3 consultas que no usa, y 1 más por revisar el correo dos veces.
-    - Causa: la vista `usuario` (`personas/views.py`, línea 227) arma `UsuarioForm(instance=cuenta)` antes de mirar la acción y lo descarta en los `POST`; además, `clean_email` (`personas/forms.py`, línea 80, `iexact`) y `validate_unique` del modelo (exacto) revisan los dos el correo.
-    - Corrección: armar el formulario de lectura solo en el `GET` y excluir `email` de `validate_unique`, porque `clean_email` ya lo cubre sin distinguir mayúsculas.
-    - Impacto: de 3 a 4 consultas menos por guardado. No cambia ninguna validación.
+    - Defecto real desde `2aa7fc9` hasta hoy (`de79529`): cada `POST` de edición de una cuenta hace 30 consultas, 10 de ellas repetidas, porque arma un formulario que no usa y revisa el correo dos veces. Pasan por el mismo `POST` AC3-002 a AC3-005, AC4-001, AC6-003, AC6-005 y AC6-006.
+    - Causa: la vista `usuario` (`src/personas/views.py`, línea 234) arma `UsuarioForm(instance=cuenta, da_admin=da_admin)` antes de mirar la acción y lo descarta en los `POST`; además, `clean_email` (`src/personas/forms.py`, línea 80, `iexact`) y `validate_unique` del modelo (exacto) revisan los dos el correo.
+    - Corrección: armar el formulario de lectura solo cuando el `POST` no lo reemplaza y excluir `email` de `validate_unique`, porque `clean_email` ya lo cubre sin distinguir mayúsculas. Opcional: pasar a `guardar_usuario` el `admin_fijo` del formulario para no volver a leer el rol.
+    - Impacto: solo de rendimiento, 4 consultas de más por guardado como administrador (30 a 26) y 3 como superusuario (27 a 24). No cambia ninguna validación.
 
 #### Notas:
 >
@@ -438,11 +444,16 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar las cuentas creadas en base de datos.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > Los `GET` a `/validador/` y a `/apoyo/` son la acción que se prueba y no se pueden llevar a Verificación: lo que esas pantallas cambien en otras historias entra en la salud de este caso.
 >
-> Ajuste de salud: El caso abre pantallas de otras historias (`/solicitar/` de US-02, `/validador/` de US-07 o la jornada de bloques), porque el criterio es el acceso a ellas. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +1, `consultas_lectura` +1, `memoria_peak_mb` +96 KB, `memoria_final_mb` +23 KB, que no son de US-08. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_80`, `memoria_final_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso abre pantallas de otras historias, porque el criterio es el acceso a ellas. Desde el objetivo de cada métrica, de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` y `consultas_lectura` +1 de los +1 (`7770bef`), `memoria_peak_mb` +97,4 de los +102,6 KB (`7770bef`) y `memoria_final_mb` +22,4 de los +26,4 KB (`7770bef`), que no son de US-08. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC3-005]
 > **Firma Implementación:** `test_ac3_005_guardado_sin_cambios`
@@ -524,10 +535,10 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Costo evitable desde `2aa7fc9` hasta hoy: cada ingreso fallido de una cuenta desactivada hace un `SELECT … FOR UPDATE` sobre los administradores activos (8 consultas en vez de 7), aunque la cuenta no sea administradora.
-    - Causa: `Usuario.save` (`personas/models.py`, línea 153) llama a `impedir_quedar_sin_administrador` para toda cuenta inactiva, y el ingreso fallido guarda el contador de intentos.
-    - Corrección: revisar la regla solo si la cuenta tiene el rol de administrador y su estado cambia.
-    - Impacto: una consulta y un bloqueo de filas menos en cada ingreso fallido de una cuenta desactivada. La regla del último administrador no cambia.
+    - Defecto real desde `2aa7fc9` hasta hoy (`de79529`): cada ingreso fallido de una cuenta desactivada hace una consulta más, un `SELECT … FOR UPDATE` sobre los administradores activos, aunque la cuenta no sea administradora ni cambie su estado.
+    - Causa: `Usuario.save` (`src/personas/models.py`, líneas 152 y 153) llama a `impedir_quedar_sin_administrador` para toda cuenta inactiva, y `_registrar_fallo` guarda el contador de intentos con `save(update_fields=…)`.
+    - Corrección: revisar la regla solo cuando puede cambiar el estado, es decir, cuando `update_fields` es `None` o incluye `is_active`.
+    - Impacto: solo de rendimiento, una consulta y un bloqueo de filas de más en cada ingreso fallido de una cuenta desactivada (este caso pasa de 12 a 10 consultas). La regla del último administrador no cambia.
 
 #### Notas:
 > Manda US-01 AC4 (ADR-G-01): la cuenta desactivada recibe el mismo mensaje que cualquier error de ingreso, para que una contraseña correcta no revele el estado de la cuenta.
@@ -565,7 +576,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Administrador con sesión iniciada y área activa `"Decanatura"`.
-    - Solicitante `rosa@uach.cl` con una solicitud rechazada por el administrador.
+    - Solicitante `rosa@uach.cl` con una reserva pasada: una solicitud aceptada por el administrador con fecha de hace 7 días.
     - Una sanción de la cuenta con el motivo `"No se presentó a su reserva."`, puesta por el administrador.
     - ===================
 2. **Ejecución (Pasos a seguir):**
@@ -575,7 +586,7 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - La solicitud sigue registrada con su estado y su motivo, sin cambios.
+    - La reserva sigue registrada con su estado y su fecha, sin cambios.
     - El historial de validación la sigue mostrando con el nombre de su solicitante.
     - La ficha de sanciones de la cuenta responde `200 OK` y sigue mostrando la sanción con su motivo.
     - ===================
@@ -613,7 +624,7 @@
     - ===================
 
 #### Notas:
-> Costo explicado: `consultas_lectura` +1 en `fe9d8f1`, porque `es_administrador` pasó a consultar el rol (regla del primer administrador de esta historia). Es un costo de US-08 y no lleva ajuste. Si el caso abre el historial de validación, una de las dos lecturas de ese historial es evitable (Observación QA de US-07 AC3-001).
+> Costo explicado: `consultas_db` y `consultas_lectura` +1 en `fe9d8f1`, porque `es_administrador` pasó a consultar el rol (regla del primer administrador de esta historia). Es un costo de US-08 y no lleva ajuste.
 
 ### [AC4-006]
 > **Firma Implementación:** `test_ac4_006_reactivacion_tras_intentos_con_la_cuenta_desactivada`
@@ -641,9 +652,9 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real en `main` (`d9c19fc`): tras 5 intentos de ingreso con la clave correcta mientras la cuenta está desactivada, el panel la reactiva con el aviso "Reactivaste la cuenta de Rosa Prueba. Puede volver a entrar con su contraseña.", pero la puerta responde `200` con el error genérico hasta que vence el bloqueo.
-    - Causa: `services.cambiar_estado_de_cuenta` (`personas/services.py`) solo cambia `is_active`; los intentos de una cuenta desactivada se cuentan igual (US-01 AC4-007) y fijan `bloqueado_hasta`, que la reactivación no limpia.
-    - Corrección: depende de ADR-G-17. O se ponen en 0 `intentos_fallidos` y `bloqueado_hasta` al reactivar, o la puerta deja de contar los intentos de una cuenta desactivada. Con cualquiera de las dos, este caso pasa.
+    - Defecto real desde `2aa7fc9` hasta hoy (`de79529`): tras 5 intentos de ingreso con la clave correcta mientras la cuenta está desactivada, el panel la reactiva con el aviso "Reactivaste la cuenta de Rosa Prueba. Puede volver a entrar con su contraseña.", pero la puerta responde `200` con el error genérico hasta que vence el bloqueo.
+    - Causa: `cambiar_estado_de_cuenta` (`src/personas/services.py`, líneas 151 a 164) solo cambia `is_active`; los intentos de una cuenta desactivada se cuentan igual (US-01 AC4-007) y fijan `bloqueado_hasta`, que la reactivación no limpia.
+    - Corrección: depende de ADR-G-17. O se ponen en 0 `intentos_fallidos` y `bloqueado_hasta` al reactivar (con eso este caso pasa y US-01 no cambia), o la puerta deja de contar los intentos de una cuenta desactivada.
     - Impacto: el bloqueo vence solo a los 15 minutos (ADR-G-16) y no abre ningún acceso, pero el aviso del panel es falso durante ese plazo.
 
 #### Notas:
@@ -671,13 +682,16 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las cuentas y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Las pantallas son la acción que se prueba y no se pueden llevar a Verificación: lo que cambien en otras historias (`/solicitar/`, `/validador/`, `/configuracion/bloques/`) entra en la salud de este caso.
 >
-> Ajuste de salud: El caso abre pantallas de otras historias (`/solicitar/` de US-02, `/validador/` de US-07 o la jornada de bloques), porque el criterio es el acceso a ellas. De la revisión del horario en cada paso del asistente de US-02 (`d7a12ff`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +4, `consultas_lectura` +4, `memoria_peak_mb` +246 KB, `memoria_final_mb` +102 KB, que no son de US-08. Las etiquetas `consultas_db:sum_70`, `consultas_lectura:sum_70`, `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
->
-> Costo explicado: `consultas_lectura` +2 en `fe9d8f1`, porque `es_administrador` pasó a consultar el rol (regla del primer administrador de esta historia). Es un costo de US-08 y no lleva ajuste. Si el caso abre el historial de validación, una de las dos lecturas de ese historial es evitable (Observación QA de US-07 AC3-001).
+> Ajuste de salud: El caso abre pantallas de otras historias, porque el criterio es el acceso a ellas. Desde el objetivo de cada métrica, de los bloques por área de US-05 (`7770bef`), las correcciones de US-02 (`5f55e1f`) y las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +5 de los +5 (`7770bef`, `5f55e1f` y `758fc2d`), `memoria_peak_mb` +252,5 de los +256,9 KB (`7770bef` y `758fc2d`) y `memoria_final_mb` +102,6 de los +106,9 KB (`7770bef` y `758fc2d`), que no son de US-08. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC5-002]
 > **Firma Implementación:** `test_ac5_002_bloqueo_de_pantallas_ajenas`
@@ -703,7 +717,7 @@
 #### Notas:
 > El administrador también entra al historial de validación (decisión del 04/10: el administrador valida), por eso esa pantalla no se cuenta como ajena para él.
 >
-> Costo explicado: `consultas_lectura` +4 en `fe9d8f1`, porque `es_administrador` pasó a consultar el rol (regla del primer administrador de esta historia). Es un costo de US-08 y no lleva ajuste. Si el caso abre el historial de validación, una de las dos lecturas de ese historial es evitable (Observación QA de US-07 AC3-001).
+> Costo explicado: `consultas_db` y `consultas_lectura` +2 en `fe9d8f1`, porque `es_administrador` pasó a consultar el rol (regla del primer administrador de esta historia). Es un costo de US-08 y no lleva ajuste. Una de las dos lecturas del historial de validación, que este caso abre, es evitable (Observación QA de US-07 AC3-001).
 
 ### [AC5-003]
 > **Firma Implementación:** `test_ac5_003_usuario_con_varios_roles`
@@ -726,13 +740,18 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la cuenta y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_70
 
 #### Notas:
 > Las pantallas son la acción que se prueba y no se pueden llevar a Verificación: lo que cambien en otras historias entra en la salud de este caso.
 >
-> Ajuste de salud: El caso abre pantallas de otras historias (`/solicitar/` de US-02, `/validador/` de US-07 o la jornada de bloques), porque el criterio es el acceso a ellas. De la revisión del horario en cada paso del asistente de US-02 (`d7a12ff`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +3, `consultas_lectura` +3, `memoria_peak_mb` +169 KB, `memoria_final_mb` +24 KB, que no son de US-08. Las etiquetas `consultas_db:sum_60`, `consultas_lectura:sum_60`, `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso abre pantallas de otras historias, porque el criterio es el acceso a ellas. Desde el objetivo de cada métrica, de los bloques por área de US-05 (`7770bef`), las correcciones de US-02 (`5f55e1f`) y las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +4 de los +4 (`7770bef`, `5f55e1f` y `758fc2d`), `memoria_peak_mb` +173,0 de los +183,5 KB (`7770bef`) y `memoria_final_mb` +25,2 de los +33,9 KB (`7770bef`), que no son de US-08. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_70` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
-> Costo explicado: `consultas_lectura` +2 en `fe9d8f1`, porque `es_administrador` pasó a consultar el rol (regla del primer administrador de esta historia). Es un costo de US-08 y no lleva ajuste. Si el caso abre el historial de validación, una de las dos lecturas de ese historial es evitable (Observación QA de US-07 AC3-001).
+> Costo explicado: `consultas_db` y `consultas_lectura` +2 en `fe9d8f1`, porque `es_administrador` pasó a consultar el rol (regla del primer administrador de esta historia). Es un costo de US-08 y no lleva ajuste. Una de las dos lecturas del historial de validación, que este caso abre, es evitable (Observación QA de US-07 AC3-001).
 
 ### [AC5-004]
 > **Firma Implementación:** `test_ac5_004_acciones_protegidas_por_rol`
@@ -764,7 +783,7 @@
 #### Notas:
 > El check-out usa un código que no existe: el personal de apoyo con ese mismo código recibe `404`, así que el `302` del solicitante viene de la revisión del rol y no del código.
 >
-> Costo explicado: `consultas_lectura` +2 en `fe9d8f1`, porque `es_administrador` pasó a consultar el rol (regla del primer administrador de esta historia). Es un costo de US-08 y no lleva ajuste. Si el caso abre el historial de validación, una de las dos lecturas de ese historial es evitable (Observación QA de US-07 AC3-001).
+> Costo explicado: `consultas_db` y `consultas_lectura` +2 en `fe9d8f1`, porque `es_administrador` pasó a consultar el rol (regla del primer administrador de esta historia). Es un costo de US-08 y no lleva ajuste.
 
 ### [AC5-005]
 > **Firma Implementación:** `test_ac5_005_ingreso_por_la_puerta_de_otro_rol`
@@ -815,6 +834,33 @@
 
 #### Notas:
 >
+
+### [AC5-007]
+> **Firma Implementación:** `test_ac5_007_puerta_y_raiz_con_varios_roles`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Área activa `"Decanatura"` y cuenta con los roles Validador y Solicitante, sin sesión.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Ingresar por `/validacion/entrar/` y realizar `GET` a `/`.
+    - Con otro cliente HTTP, ingresar por `/solicitante/entrar/` y realizar `GET` a `/`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - El ingreso por `/validacion/entrar/` retorna `204` con `HX-Redirect: /validador/`.
+    - El ingreso por `/solicitante/entrar/` retorna `204` con `HX-Redirect: /solicitar/`.
+    - En los dos clientes, `GET` a `/` redirige con `302` a `/validador/`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de los clientes HTTP.
+    - Eliminar la cuenta y el área de prueba.
+    - ===================
+
+#### Notas:
+> La prioridad de los roles en la raíz es la de ADR-G-10. US-01 AC3-007 prueba lo mismo solo por la puerta de solicitante.
 
 ### [AC6-001]
 > **Firma Implementación:** `test_ac6_001_desactivacion_del_ultimo_administrador`
@@ -870,9 +916,9 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real en `main` (`d9c19fc`): desde la administración de Django se puede borrar o renombrar el grupo "Administrador", y quedan 0 administradores activos; el panel echa a la ex administradora. Si se borra el grupo de otro rol, el panel crea la cuenta sin ese rol y avisa igual "Creaste la cuenta…".
-    - Causa: la regla del último administrador se sostiene en `Usuario.save` y en una señal `m2m_changed`, y `admin.py` deja el registro por defecto de `Group`. Borrar el grupo elimina en cascada sus membresías sin `m2m_changed`, y renombrarlo hace que deje de llamarse `Rol.ADMINISTRADOR`.
-    - Corrección: impedir que se borren o renombren los grupos de `Rol`, con un `GroupAdmin` propio de solo lectura o con señales `pre_delete` y `pre_save` sobre `Group`.
+    - Defecto real desde `2aa7fc9` hasta hoy (`de79529`): desde la administración de Django se puede borrar o renombrar el grupo "Administrador", y quedan 0 administradores activos; el panel echa a la ex administradora. Si se borra el grupo de otro rol, el panel crea la cuenta sin ese rol y avisa igual "Creaste la cuenta…".
+    - Causa: la regla del último administrador se sostiene en `Usuario.save` y en una señal `m2m_changed` (`src/personas/models.py`), y `src/personas/admin.py` deja el registro por defecto de `Group`. Borrar el grupo elimina en cascada sus membresías sin `m2m_changed`, y renombrarlo hace que deje de llamarse `Rol.ADMINISTRADOR`.
+    - Corrección: un `GroupAdmin` propio que deje el nombre de solo lectura y niegue el borrado de los grupos de `Rol`, también en la acción de borrado en lote. Si se quiere cubrir el shell, señales `pre_delete` y `pre_save` sobre `Group`.
     - Impacto: solo el superusuario tiene ese camino y se repara creando de nuevo el grupo y asignándolo; no expone datos. El formulario de usuario de `/admin/` ya frena el retiro del rol y la desactivación. Si el equipo considera pérdida de datos la pérdida de las membresías, sube a Alta.
 
 #### Notas:
@@ -901,7 +947,7 @@
     - ===================
 
 #### Notas:
-> Costo explicado: `consultas_lectura` +2 en `fe9d8f1`, porque `es_administrador` pasó a consultar el rol (regla del primer administrador de esta historia). Es un costo de US-08 y no lleva ajuste. Si el caso abre el historial de validación, una de las dos lecturas de ese historial es evitable (Observación QA de US-07 AC3-001).
+> Costo explicado: `consultas_db` y `consultas_lectura` +2 en `fe9d8f1`, porque `es_administrador` pasó a consultar el rol (regla del primer administrador de esta historia). Es un costo de US-08 y no lleva ajuste.
 
 ### [AC6-004]
 > **Firma Implementación:** `test_ac6_004_bajas_simultaneas_de_administradores`
@@ -954,7 +1000,7 @@
     - ===================
 
 #### Notas:
-> Costo explicado: `consultas_lectura` +3 en `fe9d8f1`, porque `es_administrador` pasó a consultar el rol (regla del primer administrador de esta historia). Es un costo de US-08 y no lleva ajuste. Si el caso abre el historial de validación, una de las dos lecturas de ese historial es evitable (Observación QA de US-07 AC3-001).
+> Costo explicado: `consultas_db` y `consultas_lectura` +3 en `fe9d8f1`, porque `es_administrador` pasó a consultar el rol (regla del primer administrador de esta historia). Es un costo de US-08 y no lleva ajuste.
 
 ### [AC6-006]
 > **Firma Implementación:** `test_ac6_006_asignacion_del_rol_de_administrador`
@@ -988,4 +1034,4 @@
 #### Notas:
 > Regla de ADR-08-01 (Aceptado): solo el superusuario da o quita el rol de administrador y cambia la cuenta de otro administrador, también para desactivarla.
 >
-> Costo explicado: `consultas_lectura` +1 en `fe9d8f1`, porque `es_administrador` pasó a consultar el rol (regla del primer administrador de esta historia). Es un costo de US-08 y no lleva ajuste. Si el caso abre el historial de validación, una de las dos lecturas de ese historial es evitable (Observación QA de US-07 AC3-001).
+> Costo explicado: `consultas_db` y `consultas_lectura` +3 en `fe9d8f1`, porque `es_administrador` pasó a consultar el rol (regla del primer administrador de esta historia). Es un costo de US-08 y no lleva ajuste.
