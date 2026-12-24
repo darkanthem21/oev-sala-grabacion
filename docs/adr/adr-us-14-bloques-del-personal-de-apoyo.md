@@ -73,12 +73,14 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-14
 | Criterios | US-14 AC3 ("Se pueden consultar días futuros y pasados sin límite") |
 | Casos afectados | US-14 AC3-003 (hoy falla) |
 
-**Contexto.** ADR-14-02 dejó la consulta de días sin límite. Con `fecha=9999-12-31` y `fecha=0001-01-01` la vista responde `500`, porque el enlace al día siguiente o al anterior se sale del calendario (Observación QA de AC3-003, Media). Además, la vista acepta formatos ISO compactos como fechas válidas: `20270104` y `2027-W01-1` se muestran como el 4 de enero de 2027. Hoy AC3-003 solo exige que no haya error interno. Viene de la auditoría de US-14 en `d9c19fc`.
+**Contexto.** ADR-14-02 dejó la consulta de días sin límite. Con `fecha=9999-12-31` y `fecha=0001-01-01` la vista responde `500`, porque el enlace al día siguiente o al anterior se sale del calendario (Observación QA de AC3-003, Media). Además, la vista acepta formatos ISO compactos como fechas válidas: `20270104` y `2027-W01-1` se muestran como el 4 de enero de 2027. Hoy AC3-003 solo exige que no haya error interno. Viene de la auditoría de US-14 en `d9c19fc`; sigue igual en `de79529`.
+
+La corrección depende de la opción que se elija, porque el día vecino se calcula al armar el contexto, fuera del `try` que atrapa las fechas inválidas: agregar `OverflowError` a ese `except` no corrige nada.
 
 **Opciones para las fechas extremas.**
 
-1. **Mostrar ese día**, sin el enlace que se sale del calendario.
-2. **Tratarlas como una fecha inválida**: mostrar el día actual, como con `fecha=abc`.
+1. **Mostrar ese día**, sin el enlace que se sale del calendario. Queda un borde en `bloqueos_por_fecha` (`src/agenda/models.py`): si un bloqueo de la sala llega hasta `9999-12-31`, su avance de un día también se sale del calendario.
+2. **Tratarlas como una fecha inválida**: mostrar el día actual, como con `fecha=abc`. El cálculo de los dos días vecinos pasa dentro del `try`, que atrapa también `OverflowError`.
 
 **Opciones para los formatos compactos.** (a) Aceptarlos; (b) aceptar solo `AAAA-MM-DD` y tratar lo demás como una fecha inválida.
 
@@ -97,7 +99,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-14
 | Criterios | US-14 AC5 (marca de las reservas que no se usan); el plazo de confirmación es de US-03 |
 | Casos afectados | US-14 AC5-002 |
 
-**Contexto.** La vista marca como «No confirmada» (tachada y sin check-out) una reserva aprobada que nadie confirmó desde las 00:00 de su propio día (`fecha <= hoy`), antes de que empiece o termine el bloque. AC5-002 prueba solo una reserva de ayer. Viene de la auditoría de US-14 en `d9c19fc`.
+**Contexto.** La vista marca como «No confirmada» (tachada y sin check-out) una reserva aprobada que nadie confirmó desde las 00:00 de su propio día (`fecha <= hoy`), antes de que empiece o termine el bloque. La regla vale igual para la reserva aceptada sin confirmación habilitada (auditoría de US-14 en `de79529`). AC5-002 prueba solo una reserva de ayer. Viene de la auditoría de US-14 en `d9c19fc`.
 
 **Opciones.**
 

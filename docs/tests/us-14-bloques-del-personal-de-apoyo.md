@@ -77,10 +77,10 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Costo evitable desde `a0a92fd` (US-17) hasta hoy: cada apertura de la vista de bloques del día lee dos veces los bloqueos del día.
-    - Causa: `bloques` (`uso/views.py`, línea 45) llama a `bloqueos_por_fecha(fecha, fecha)` para el contexto, y `bloques_del_dia` (`uso/services.py`, línea 90) la vuelve a llamar para asignar el bloqueo a cada bloque.
-    - Corrección: que `bloques_del_dia` devuelva los bloqueos que ya leyó, o que los reciba como argumento.
-    - Impacto: una consulta menos por apertura. No cambia lo que se muestra.
+    - Defecto real desde `dc057b4` hasta hoy (`de79529`): cada apertura de la vista de bloques del día lee dos veces los bloqueos del día: 2 de sus 7 consultas son la misma.
+    - Causa: `bloques` (`src/uso/views.py`, línea 45) llama a `bloqueos_por_fecha(fecha, fecha)` para el aviso de sala bloqueada, y `bloques_del_dia` (`src/uso/services.py`, línea 90) la vuelve a llamar para asignar el bloqueo a cada bloque.
+    - Corrección: que la vista lea los bloqueos una vez y los pase a `bloques_del_dia` como argumento.
+    - Impacto: solo de rendimiento, una consulta de más por apertura (7 a 6). No cambia lo que se muestra.
 
 #### Notas:
 > Las reservas de hoy, de ayer o de días pasados se crean con `bulk_create`, sin las reglas del modelo, como las que ya existen cuando el personal de apoyo abre su vista. Si hoy cae en fin de semana se usan los bloques del lunes. Las reservas de hoy de esta historia se crean confirmadas, como en un día real: una aprobada sin confirmar ya se vería «No confirmada» (US-03).
@@ -158,7 +158,7 @@
     - ===================
 
 #### Notas:
->
+> Costo explicado: `memoria_final_mb` sube 21 KB desde el mínimo que dejó `78208b6` (US-09), en pasos menores que la tolerancia, casi todos de la página base. No lleva ajuste porque ningún salto ajeno supera la tolerancia.
 
 ### [AC1-005]
 > **Firma Implementación:** `test_ac1_005_acceso_restringido`
@@ -335,9 +335,11 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la cuenta de apoyo y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_60
 
 #### Notas:
->
+> Ajuste de salud: El caso abre tres páginas y su pico acumula lo que crece la página base. De los avisos flotantes (`09db5d1`) y de la identidad visual (`e61af05`) vienen `memoria_peak_mb` +40,2 de los +63,7 KB, que no son de US-14. La etiqueta `memoria_peak_mb:sum_60` descuenta esa parte. `memoria_final_mb` no se ajusta: sube 21,9 KB sin ningún salto mayor que la tolerancia. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC3-003]
 > **Firma Implementación:** `test_ac3_003_fecha_invalida`
@@ -364,13 +366,15 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `ca284f5` hasta hoy: la vista de bloques responde `500` con las fechas `9999-12-31` y `0001-01-01`. Se llega sin manipular la dirección: desde `?fecha=9999-12-30` el enlace "Día siguiente" lleva a `9999-12-31`, y el selector de fecha no tiene `min` ni `max`.
-    - Causa: en `uso/views.py`, `bloques` acepta cualquier fecha que entienda `date.fromisoformat` y después calcula el día anterior (línea 41) y el siguiente (línea 42). En `date.max` y `date.min` esas operaciones lanzan `OverflowError`, que el `try` no atrapa porque solo atrapa `ValueError`.
-    - Corrección: atrapar `OverflowError` junto con `ValueError`, o acotar la fecha y no generar el enlace que se sale del calendario.
-    - Impacto: es una entrada de borde que no expone datos ni afecta el uso diario, pero es un error interno al que se llega desde la propia interfaz. Lo que la vista muestre en esas fechas depende de una decisión pendiente del equipo (ADR-14-03).
+    - Defecto real desde `ca284f5` hasta hoy (`de79529`): la vista de bloques responde `500` con las fechas `9999-12-31` y `0001-01-01`. Se llega sin manipular la dirección: desde `?fecha=9999-12-30` el enlace "Día siguiente" lleva a `9999-12-31`, y el selector de fecha no tiene `min` ni `max`.
+    - Causa: `bloques` (`src/uso/views.py`) calcula el día anterior (línea 41) y el siguiente (línea 42) al armar el contexto, fuera del `try`, que solo cubre `date.fromisoformat`. En `date.min` y `date.max` esas operaciones lanzan `OverflowError`.
+    - Corrección: depende de ADR-14-03. Si se muestra ese día, no calcular ni dibujar el enlace que se sale del calendario; si se muestra hoy, mover el cálculo de los dos días dentro del `try` y atrapar también `OverflowError`. Agregar `OverflowError` al `except` sin mover el cálculo no corrige nada.
+    - Impacto: es un borde que no expone datos ni afecta el uso diario, pero es un error interno al que se llega con los controles de la página.
 
 #### Notas:
 > Las fechas extremas son válidas y AC3 permite consultar días sin límite: el caso solo exige que no haya error interno, porque qué día muestran no está decidido.
+>
+> Depende de ADR-14-03. Cuando se decida, el caso agrega qué día se muestra en las fechas extremas y qué pasa con los formatos compactos.
 
 ### [AC3-004]
 > **Firma Implementación:** `test_ac3_004_consulta_de_un_dia_pasado`
@@ -378,7 +382,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Cuenta de apoyo con sesión iniciada y solicitante del área `"Decanatura"`.
-    - Dos reservas confirmadas de hace una semana: la de las 08:10 con check-out registrado y la de las 09:40 sin él.
+    - Una reserva confirmada de hace una semana con los bloques de las 08:10 y 09:40, con check-out registrado solo para el de las 08:10.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -386,12 +390,12 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - La de las 08:10 dice `"Completado"` y la de las 09:40 `"Hacer check-out"`.
+    - El bloque de las 08:10 dice `"Completado"` y el de las 09:40 `"Hacer check-out"`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar el check-out, las reservas, los usuarios y el área de prueba.
+    - Eliminar el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
 
 #### Notas:
@@ -497,6 +501,8 @@
 
 #### Notas:
 > La aprobación va en Ejecución porque es lo que hace aparecer la reserva: lo que cambie `resolver` (US-07) entra en la salud de este caso.
+>
+> Costo explicado: la memoria sube 16 KB (pico) y 11 KB (final) sobre la mediana, por la página base (`e61af05`) y pasos menores que la tolerancia. La parte ajena sobre el objetivo es del 13 %, menor que el 20 %, y no se ajusta.
 
 ### [AC5-001]
 > **Firma Implementación:** `test_ac5_001_reserva_cancelada`
@@ -548,7 +554,7 @@
     - ===================
 
 #### Notas:
->
+> Depende de ADR-14-04. Según la decisión, el caso agrega la reserva sin confirmar durante su propio día, con el reloj fijado.
 
 ### [AC5-003]
 > **Firma Implementación:** `test_ac5_003_reserva_cancelada_por_bloqueo`
@@ -636,7 +642,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Reloj del servidor fijado hoy a las 10:00, cuando el bloque de las 08:10 ya terminó.
+    - Reloj del servidor fijado hoy a las 09:41, un minuto después del término del bloque de las 08:10.
     - Cuenta de apoyo con sesión iniciada y dos reservas confirmadas a las 08:10 sin check-out: una de ayer y otra de hoy.
     - ===================
 2. **Ejecución (Pasos a seguir):**
@@ -653,16 +659,19 @@
     - Eliminar las reservas, los usuarios y el área de prueba.
     - Restaurar el reloj.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_40
+    - memoria_final_mb:sum_40
 
 #### Notas:
->
+> Ajuste de salud: El caso abre la vista dos veces, y acumula lo que crece la página base. De la identidad visual (`e61af05`) vienen `memoria_peak_mb` +6,2 de los +16,1 KB y `memoria_final_mb` +5,4 de los +13,6 KB sobre el objetivo, que no son de US-14. Las etiquetas `memoria_peak_mb:sum_40` y `memoria_final_mb:sum_40` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC6-003]
 > **Firma Implementación:** `test_ac6_003_bloque_aun_no_terminado`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Reloj del servidor fijado hoy a las 08:30, con el bloque de las 08:10 en curso.
+    - Reloj del servidor fijado hoy a las 09:39, un minuto antes del término del bloque de las 08:10.
     - Cuenta de apoyo con sesión iniciada y dos reservas confirmadas a las 08:10: una en la primera fecha pedible y otra de hoy.
     - ===================
 2. **Ejecución (Pasos a seguir):**
@@ -681,9 +690,14 @@
     - Eliminar las reservas, los usuarios y el área de prueba.
     - Restaurar el reloj.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_40
+    - memoria_final_mb:sum_30
 
 #### Notas:
 > La dirección directa del check-out es una vista de US-15 y aplica la misma regla de bloque terminado.
+>
+> Ajuste de salud: El caso hace cuatro peticiones, dos a la vista y dos al check-out directo, y acumula lo que crece la página base. De la identidad visual (`e61af05`) vienen `memoria_peak_mb` +9,3 de los +21,7 KB y `memoria_final_mb` +4,1 de los +13,9 KB sobre el objetivo, que no son de US-14. Las etiquetas `memoria_peak_mb:sum_40` y `memoria_final_mb:sum_30` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC6-004]
 > **Firma Implementación:** `test_ac6_004_estado_compartido_entre_el_personal`
@@ -731,6 +745,10 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar las reservas, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_40
 
 #### Notas:
 > Todo el personal de apoyo ve todos los bloques del día (ADR-14-01); el modelo de datos no tiene a quién asignarlos (ver `uso/services.py`). Revisar la regla si el cliente reporta bloques sin atender.
+>
+> Ajuste de salud: El caso abre la vista con dos cuentas, y acumula lo que crece la página base. De la identidad visual (`e61af05`) vienen `memoria_peak_mb` +8,8 de los +20,7 KB sobre el objetivo, que no son de US-14. La etiqueta `memoria_peak_mb:sum_40` descuenta esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
