@@ -11,7 +11,7 @@ from django.core.exceptions import ValidationError
 from django.db import DatabaseError, connection
 from django.urls import reverse
 
-from agenda.models import Bloque, Bloqueo, Motivo, primera_fecha_pedible
+from agenda.models import Bloque, primera_fecha_pedible
 from configuracion.models import Parametros
 from personas.models import Rol
 from solicitudes.models import Acompanante, Solicitud, SolicitudBloque
@@ -660,6 +660,8 @@ def test_ac3_007_cantidad_de_personas_fuera_de_rango(fases):
 
 def test_ac3_008_bloques_invalidos_o_manipulados(fases):
     """[AC3-008] Bloques inválidos o manipulados en el envío."""
+    from agenda.models import Bloqueo, Motivo
+
     with fases.setup():
         # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
         area = _crear_area("Comunicación Audiovisual")
@@ -823,6 +825,8 @@ def test_ac3_010_resumen_previo_coherente_con_lo_registrado(fases):
 
 def test_ac3_011_vigencia_del_horario_al_enviar(fases):
     """[AC3-011] Vigencia del horario elegido al momento de enviar."""
+    from agenda.models import Bloqueo, Motivo
+
     with fases.setup():
         # Área activa `"Comunicación Audiovisual"`.
         area = _crear_area("Comunicación Audiovisual")
@@ -2094,6 +2098,8 @@ def test_ac7_004_navegacion_entre_meses_dentro_de_limites(fases):
 
 def test_ac7_005_bloques_del_dia_y_su_estado(fases):
     """[AC7-005] Bloques del día seleccionado y su estado."""
+    from agenda.models import Bloqueo, Motivo
+
     with fases.setup():
         # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
         area = _crear_area("Comunicación Audiovisual")
@@ -2505,6 +2511,8 @@ def test_ac9_003_dia_con_todos_sus_bloques_reservados(fases):
 
 def test_ac9_004_dia_bloqueado_por_la_oficina(fases):
     """[AC9-004] Día bloqueado por la Oficina."""
+    from agenda.models import Bloqueo, Motivo
+
     with fases.setup():
         # Área activa `"Comunicación Audiovisual"` y solicitante asociado solo a ella, con sesión iniciada.
         area = _crear_area("Comunicación Audiovisual")
