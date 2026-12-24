@@ -25,6 +25,7 @@
   - **[003]:** Orden del listado por cantidad de incidentes (asegurar que los solicitantes con más incidentes aparecen primero)
   - **[004]:** Solicitante de dos áreas al filtrar por una de ellas (impedir que aparezca repetido o con sus incidentes multiplicados por sus áreas)
   - **[005]:** Filtros con un área inexistente o un estado manipulado (prevenir un error del servidor o un filtrado arbitrario cuando se eluden las opciones del formulario)
+  - **[006]:** Filtros combinados por área y estado (asegurar que los dos filtros a la vez muestran solo a quien cumple ambos)
 - **AC3: Aplicar una sanción desde el detalle:** Desde el detalle de un usuario, el administrador debe poder aplicar una sanción indicando motivo, fecha de inicio y fecha de término.
   - **[001]:** Aplicación de una sanción desde el detalle del solicitante con motivo, fecha de inicio y fecha de término (confirmar el flujo principal en que la sanción queda guardada con los tres datos indicados y vigente para el solicitante)
   - **[002]:** Campos del formulario de aplicación en el detalle (verificar que el formulario ofrece el motivo, la fecha de inicio y la fecha de término, cada uno con su etiqueta asociada, y el botón para sancionar)
@@ -33,6 +34,7 @@
   - **[005]:** Envío repetido del mismo formulario de aplicación (prevenir que un doble clic o un reenvío guarde dos sanciones)
   - **[006]:** Aplicación de una sanción sin sesión o con una cuenta sin rol de administrador (impedir que alguien que no administra sancione a un solicitante)
   - **[007]:** Aplicación a una cuenta que no es de solicitante, con un identificador manipulado (impedir que se sancione por una dirección directa a un validador o a una cuenta inexistente)
+  - **[008]:** Término en la última fecha posible (prevenir que una fecha que el sistema no puede calcular deje un error del servidor al administrador o al solicitante)
 - **AC4: Historial completo en el detalle:** El detalle debe mostrar el historial completo de incidentes y sanciones anteriores del usuario.
   - **[001]:** Detalle de un solicitante con incidentes y sanciones anteriores, terminadas y levantadas (confirmar el flujo principal en que el administrador ve cada incidente y cada sanción anterior del solicitante)
   - **[002]:** Detalle de un solicitante junto a otro con incidentes y sanciones (impedir que el historial muestre incidentes o sanciones que no son del usuario)
@@ -45,6 +47,9 @@
   - **[003]:** Levantamiento sin motivo o con solo espacios (impedir que se levante una sanción sin dejar registrado el motivo)
   - **[004]:** Segundo levantamiento de una sanción ya levantada (impedir que otro administrador, con la página desactualizada, sobrescriba el motivo y el registro del primer levantamiento)
   - **[005]:** Levantamiento sin sesión o con una cuenta sin rol de administrador (impedir que alguien que no administra levante una sanción)
+  - **[006]:** Levantamiento desde el listado (confirmar que el botón del listado levanta la sanción con su motivo y su registro, igual que el del detalle)
+  - **[007]:** Levantamiento desde el listado sin sesión o con una cuenta sin rol de administrador (impedir que la ruta del listado permita levantar una sanción a quien no administra)
+  - **[008]:** Levantamiento con un identificador de sanción manipulado (prevenir un error del servidor cuando se eluden los datos del formulario)
 - **AC6: Registro del administrador, la fecha y la hora:** Toda aplicación o levantamiento de sanción debe registrarse con el administrador, la fecha y la hora.
   - **[001]:** Aplicación de una sanción desde el detalle (confirmar el flujo principal en que la aplicación queda registrada con el administrador que la hizo, la fecha y la hora)
   - **[002]:** Levantamiento de una sanción (verificar que el levantamiento queda registrado con el administrador que lo hizo, la fecha y la hora)
@@ -55,6 +60,7 @@
   - **[001]:** Aplicación de una sanción desde el detalle (confirmar el flujo principal en que el solicitante recibe un único aviso con el motivo y el periodo de la sanción)
   - **[002]:** Aplicación rechazada por motivo vacío (impedir que el solicitante reciba el aviso de una sanción que no se guardó)
   - **[003]:** Sanción aplicada desde el panel de Django `/admin/` (garantizar que el solicitante es notificado también cuando la sanción no entra por el detalle)
+  - **[004]:** Aplicación con el correo caído (asegurar que un fallo del correo no impide aplicar la sanción ni muestra un error del servidor)
 - **AC8: Incidentes y duración que gatillan una sanción:** ¿Cuántos incidentes gatillan una sanción y de qué duración? Pendiente de definir con el cliente.
   - **[001]:** Solicitante que llega al número de incidentes que gatilla una sanción (verificar que, cuando se defina la regla, el sistema lo sanciona por la duración definida sin que el administrador intervenga)
   - **[002]:** Solicitante que queda un incidente por debajo de ese número (impedir que la sanción automática se aplique antes de llegar al umbral)
@@ -426,6 +432,38 @@
 #### Notas:
 > Entradas que eluden las opciones del formulario. El criterio no dice qué hacer con un valor desconocido: docs/diagramas.md (Ver el historial de sanciones e incidentes) dice que el filtro se ignora, y el caso espera eso.
 
+### [AC2-006]
+> **Firma Implementación:** `test_ac2_006_filtros_combinados`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Reloj fijado en el miércoles 2027-03-10 a las 15:00, hora de Chile.
+    - Un área activa y la solicitante Ana Rojas de esa área.
+    - La Oficina aplica a Ana una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"Dos incidentes en la sala"`.
+    - El solicitante Bruno Díaz de esa área, sin sanciones.
+    - Otra área activa y la solicitante Carla Soto de esa área, con una sanción desde el 2027-03-01 hasta el 2027-03-31.
+    - Un administrador, con la sesión iniciada en un cliente HTTP.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Realizar `GET` a `/configuracion/sanciones/` filtrado por el área de Ana y por el estado vigente
+    - y leer las filas.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La respuesta retorna código HTTP `200 OK`.
+    - El listado muestra solo a Ana.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar la sesión del cliente HTTP.
+    - Restaurar el reloj.
+    - Eliminar las sanciones, los usuarios y las áreas de prueba.
+    - ===================
+
+#### Notas:
+> Bruno falla solo el estado y Carla solo el área: si uno de los filtros se ignorara al combinarlos, aparecería uno de los dos.
+
 ### [AC3-001]
 > **Firma Implementación:** `test_ac3_001_aplicar_sancion_desde_el_detalle`
 
@@ -457,6 +495,8 @@
 
 #### Notas:
 > Flujo principal. Las fechas no son las que el formulario propone (hoy y la duración de Reglas, docs/uso.md): el caso falla si se guardan las propuestas en vez de las indicadas.
+>
+> Costo explicado: las consultas suben de 10 a 11 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (1 petición). Quitar esta Nota cuando la métrica vuelva a 100.
 
 ### [AC3-002]
 > **Firma Implementación:** `test_ac3_002_campos_del_formulario_de_aplicacion`
@@ -492,6 +532,8 @@
 
 #### Notas:
 > El criterio nombra los tres datos pero no fija sus textos. El botón es el que nombra docs/uso.md (Aplicar una sanción).
+>
+> Costo explicado: las consultas suben de 9 a 10 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (1 petición). Quitar esta Nota cuando la métrica vuelva a 100.
 
 ### [AC3-003]
 > **Firma Implementación:** `test_ac3_003_motivo_vacio_no_aplica`
@@ -521,6 +563,8 @@
 
 #### Notas:
 > El criterio pide indicar el motivo; docs/uso.md (Aplicar una sanción) dice que es obligatorio. El texto del error no lo fija el criterio.
+>
+> Costo explicado: las consultas suben de 17 a 19 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (2 peticiones). Quitar esta Nota cuando la métrica vuelva a 100.
 
 ### [AC3-004]
 > **Firma Implementación:** `test_ac3_004_fechas_invalidas_no_aplican`
@@ -549,9 +593,18 @@
     - Restaurar el reloj.
     - Eliminar los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `561bba1` hasta hoy (`de79529`): una sanción con término `9999-12-31` responde `500` al aplicarla, pero queda guardada y sin aviso; desde entonces, `/solicitar/` y Mis sanciones de esa persona también responden `500`. Este caso pasa, porque prueba otras fechas; lo detecta AC3-008.
+    - Causa: `Sancion.rehabilita` (`src/personas/models.py`, línea 335) suma un día al término, y `9999-12-31` es la última fecha que Python admite (`OverflowError`). `Sancion.clean` no pone un máximo.
+    - Corrección: rechazar en `Sancion.clean` un término sin día siguiente, con un error en el campo. Un máximo más corto, por ejemplo en años, lo decide el equipo.
+    - Impacto: necesita esa fecha exacta, por ejemplo para una sanción «indefinida», pero la persona no ve por qué está bloqueada. El administrador lo arregla levantando la sanción desde el detalle, que sí abre.
 
 #### Notas:
 > Se envían por `POST` directo, eludiendo el selector de fechas del navegador. Que el término no pueda ser anterior al inicio está en docs/uso.md (Aplicar una sanción). Las fechas vacías no se prueban: docs/diagramas.md (Aplicar una sanción) dice que sin fechas se usan las propuestas.
+>
+> Costo explicado: las consultas suben de 20 a 22 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (2 peticiones). Quitar esta Nota cuando la métrica vuelva a 100.
 
 ### [AC3-005]
 > **Firma Implementación:** `test_ac3_005_envio_repetido_guarda_una_sancion`
@@ -580,6 +633,8 @@
 
 #### Notas:
 > Doble clic o reenvío. Los dos envíos se hacen en secuencia (ADR-G-12).
+>
+> Costo explicado: las consultas suben de 24 a 26 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (2 peticiones). Quitar esta Nota cuando la métrica vuelva a 100.
 
 ### [AC3-006]
 > **Firma Implementación:** `test_ac3_006_aplicar_sin_rol_de_administrador`
@@ -640,6 +695,35 @@
 #### Notas:
 > Identificador manipulado. docs/uso.md (El detalle de una persona) dice que una dirección directa a una cuenta sin historial de solicitante no muestra ni permite aplicar sanciones; el `404` sale de docs/diagramas.md.
 
+### [AC3-008]
+> **Firma Implementación:** `test_ac3_008_termino_en_la_ultima_fecha_posible`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Reloj fijado en el miércoles 2027-03-10 a las 15:00, hora de Chile.
+    - Un área activa y la solicitante Ana Rojas de esa área.
+    - Un administrador, con la sesión iniciada en un cliente HTTP.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Realizar `POST` al detalle de Ana para aplicar una sanción con motivo `"Dos incidentes en la sala"`, la fecha de inicio `2027-03-10` y la fecha de término `9999-12-31`
+    - y `GET` a `/solicitar/` con la sesión de Ana.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La respuesta al administrador no es un error del servidor.
+    - `/solicitar/` retorna código HTTP `200 OK`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar la sesión de los dos clientes HTTP.
+    - Restaurar el reloj.
+    - Eliminar la sanción, los usuarios y el área de prueba.
+    - ===================
+
+#### Notas:
+> `9999-12-31` es la última fecha que admite el sistema y no tiene día siguiente, que es el día en que la persona se rehabilita. El caso no exige que la sanción se rechace ni que se guarde: exige que nadie reciba un error del servidor.
+
 ### [AC4-001]
 > **Firma Implementación:** `test_ac4_001_detalle_con_incidentes_y_sanciones_anteriores`
 
@@ -680,6 +764,8 @@
 
 #### Notas:
 > Flujo principal. «Sanciones anteriores» incluye la terminada y la levantada antes de su término. El criterio no dice qué datos de cada incidente se muestran: se verifica el día y la pregunta, que docs/uso.md (El detalle de una persona) lista. El formato de las fechas no lo fija el criterio.
+>
+> Costo explicado: las consultas suben de 9 a 10 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (1 petición). Quitar esta Nota cuando la métrica vuelva a 100.
 
 ### [AC4-002]
 > **Firma Implementación:** `test_ac4_002_detalle_solo_con_el_historial_del_usuario`
@@ -714,6 +800,8 @@
 
 #### Notas:
 > El criterio dice «del usuario». La primera aserción asegura que el historial se cargó, para que la ausencia de lo de Bruno no pase por una página vacía.
+>
+> Costo explicado: las consultas suben de 9 a 10 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (1 petición). Quitar esta Nota cuando la métrica vuelva a 100.
 
 ### [AC4-003]
 > **Firma Implementación:** `test_ac4_003_historial_largo_y_antiguo_completo`
@@ -746,6 +834,8 @@
 
 #### Notas:
 > «Historial completo». 26 supera las 25 filas por página del listado (docs/uso.md), por si el detalle copiara esa paginación, y el primer incidente tiene más de un año, por si se acotara por antigüedad.
+>
+> Costo explicado: las consultas suben de 9 a 10 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (1 petición). Quitar esta Nota cuando la métrica vuelva a 100.
 
 ### [AC4-004]
 > **Firma Implementación:** `test_ac4_004_textos_con_html_se_muestran_como_texto`
@@ -780,6 +870,8 @@
 
 #### Notas:
 > Riesgo de seguridad del mismo flujo: el motivo lo escribe un administrador y la observación el personal de apoyo, y los dos se muestran en el historial. Que la observación se muestre en el detalle sale de docs/uso.md (El detalle de una persona).
+>
+> Costo explicado: las consultas suben de 9 a 10 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (1 petición). Quitar esta Nota cuando la métrica vuelva a 100.
 
 ### [AC4-005]
 > **Firma Implementación:** `test_ac4_005_detalle_sin_rol_de_administrador`
@@ -839,9 +931,18 @@
     - Restaurar el reloj.
     - Eliminar la sanción, los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Defecto real desde `561bba1` hasta hoy (`de79529`): cada levantamiento lee dos veces la cuenta de la persona (`personas_usuario`): 10 consultas, 1 repetida. Se ve también en AC5-002, AC6-002 y AC6-003.
+    - Causa: `_levantar` (`src/uso/views.py`) carga la sanción con su persona; `levantar` (`src/personas/services.py`) llama a `refresh_from_db()`, que descarta esa persona, y `_levantar` la vuelve a leer con `sancion.usuario`.
+    - Corrección: en `_levantar`, guardar `persona = sancion.usuario` antes de llamar a `levantar` y usar esa variable después.
+    - Impacto: solo de rendimiento, una consulta de más por levantamiento (10 a 9). No cambia lo que se muestra.
 
 #### Notas:
 > Flujo principal. El término (2027-03-31) todavía no llega: es un levantamiento antes de tiempo. Que la sanción siga guardada lo pide «dejando registrado».
+>
+> Costo explicado: las consultas suben de 9 a 10 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (1 petición). Quitar esta Nota cuando la métrica vuelva a 100.
 
 ### [AC5-002]
 > **Firma Implementación:** `test_ac5_002_solicitante_vuelve_a_pedir_tras_el_levantamiento`
@@ -870,9 +971,16 @@
     - Restaurar el reloj.
     - Eliminar la sanción, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_80
+    - consultas_lectura:sum_80
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Levantar es dejar sin efecto la sanción: el caso falla si queda marcada como levantada pero el bloqueo de US-10 sigue mirando solo las fechas. docs/uso.md (Levantar una sanción) dice que la persona puede pedir de inmediato.
+>
+> Ajuste de salud: El caso abre `/solicitar/`, el formulario de US-02, para comprobar que la persona puede volver a pedir. Desde el objetivo de cada métrica, de US-02 (`d7a12ff` y `5f55e1f`), de los bloques por área de US-05 (`7770bef`) y de las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +4 de las +5, y de `7770bef`, `memoria_peak_mb` +98,8 KB y `memoria_final_mb` +23,7 KB, sus únicos saltos persistentes sobre la tolerancia. La otra consulta, de `287be7d`, es de US-12 y sigue restando. Las etiquetas `consultas_db:sum_80`, `consultas_lectura:sum_80`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC5-003]
 > **Firma Implementación:** `test_ac5_003_levantar_sin_motivo`
@@ -900,9 +1008,18 @@
     - Restaurar el reloj.
     - Eliminar la sanción, los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `2865189` hasta hoy (`de79529`): levantar con un identificador de sanción que no es un número (`sancion=abc` o vacío) responde `500` en vez de `404`, en el detalle y en el listado. Este caso pasa, porque solo manipula el motivo; lo detecta AC5-008.
+    - Causa: `_levantar` (`src/uso/views.py`, línea 64) pasa `request.POST.get("sancion")` sin convertir a `get_object_or_404`, y Django lanza `ValueError`.
+    - Corrección: convertir el valor a entero antes de buscar y responder `404` si no se puede.
+    - Impacto: exige manipular el formulario con una cuenta de administrador y no cambia ni expone datos, pero queda como error del servidor.
 
 #### Notas:
 > «Dejando registrado el motivo»: sin motivo no hay registro. El texto del aviso no lo fija el criterio.
+>
+> Costo explicado: las consultas suben de 27 a 31 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (4 peticiones). Quitar esta Nota cuando la métrica vuelva a 100.
 
 ### [AC5-004]
 > **Firma Implementación:** `test_ac5_004_segundo_levantamiento_no_sobrescribe`
@@ -933,6 +1050,8 @@
 
 #### Notas:
 > Pedro tenía abierta la página de antes del levantamiento de Olga. Las dos acciones se hacen en secuencia (ADR-G-12). docs/uso.md (Levantar una sanción) dice que, si otra persona la levantó justo antes, no cambia nada.
+>
+> Costo explicado: las consultas suben de 6 a 7 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (1 petición). Quitar esta Nota cuando la métrica vuelva a 100.
 
 ### [AC5-005]
 > **Firma Implementación:** `test_ac5_005_levantar_sin_rol_de_administrador`
@@ -964,6 +1083,97 @@
 #### Notas:
 > Riesgo de seguridad del mismo flujo: el criterio dice que levanta la sanción el administrador.
 
+### [AC5-006]
+> **Firma Implementación:** `test_ac5_006_levantar_desde_el_listado`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Reloj fijado en el miércoles 2027-03-10 a las 15:00, hora de Chile.
+    - Un área activa y la solicitante Ana Rojas de esa área.
+    - La Oficina aplica a Ana una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"Dos incidentes en la sala"`.
+    - Un administrador, con la sesión iniciada en un cliente HTTP.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Realizar `POST` a `/configuracion/sanciones/` para levantar la sanción, con el motivo `"Se comprobó que el daño era previo"`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La respuesta redirige con código HTTP `302 Found`.
+    - La sanción está levantada
+    - con el motivo `"Se comprobó que el daño era previo"`
+    - y a nombre del administrador.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar la sesión del cliente HTTP.
+    - Restaurar el reloj.
+    - Eliminar la sanción, los usuarios y el área de prueba.
+    - ===================
+
+#### Notas:
+> El criterio no dice desde dónde se levanta. El listado también ofrece levantar una sanción vigente, y AC5-001 prueba solo el detalle.
+
+### [AC5-007]
+> **Firma Implementación:** `test_ac5_007_levantar_desde_el_listado_sin_rol`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Reloj fijado en el miércoles 2027-03-10 a las 15:00, hora de Chile.
+    - Un área activa y la solicitante Ana Rojas de esa área.
+    - La Oficina aplica a Ana una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"Dos incidentes en la sala"`.
+    - Un cliente HTTP sin sesión.
+    - El solicitante Bruno Díaz de esa área, con la sesión iniciada en otro cliente HTTP.
+    - Un validador, con la sesión iniciada en un tercer cliente HTTP.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Realizar `POST` a `/configuracion/sanciones/` para levantar la sanción con motivo `"Levantamiento no autorizado"`, desde los tres clientes HTTP.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La sanción no está levantada.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar la sesión de los tres clientes HTTP.
+    - Restaurar el reloj.
+    - Eliminar la sanción, los usuarios y el área de prueba.
+    - ===================
+
+#### Notas:
+> AC5-005 prueba lo mismo en el detalle; el listado levanta por otra vista, con su propio control de acceso.
+
+### [AC5-008]
+> **Firma Implementación:** `test_ac5_008_identificador_de_sancion_manipulado`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Reloj fijado en el miércoles 2027-03-10 a las 15:00, hora de Chile.
+    - Un área activa y la solicitante Ana Rojas de esa área.
+    - La Oficina aplica a Ana una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"Dos incidentes en la sala"`.
+    - Un administrador, con la sesión iniciada en un cliente HTTP.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Realizar `POST` al detalle de Ana para levantar la sanción `abc`, con el motivo `"Se comprobó que el daño era previo"`,
+    - y la sanción vacía `""`, con el mismo motivo.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Las dos respuestas retornan código HTTP `404 Not Found`.
+    - La sanción de Ana no está levantada.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar la sesión del cliente HTTP.
+    - Restaurar el reloj.
+    - Eliminar la sanción, los usuarios y el área de prueba.
+    - ===================
+
+#### Notas:
+> `404 Not Found` es lo que ya responde un número de sanción que no existe.
+
 ### [AC6-001]
 > **Firma Implementación:** `test_ac6_001_aplicacion_registra_administrador_fecha_y_hora`
 
@@ -992,6 +1202,8 @@
 
 #### Notas:
 > Flujo principal del registro de la aplicación. Se verifica en la base de datos: el criterio pide que quede registrado, no dónde se muestra.
+>
+> Costo explicado: las consultas suben de 10 a 11 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (1 petición). Quitar esta Nota cuando la métrica vuelva a 100.
 
 ### [AC6-002]
 > **Firma Implementación:** `test_ac6_002_levantamiento_registra_administrador_fecha_y_hora`
@@ -1023,6 +1235,8 @@
 
 #### Notas:
 > La sanción se aplica en otro momento para que la fecha y hora del levantamiento no se confundan con las de la aplicación.
+>
+> Costo explicado: las consultas suben de 9 a 10 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (1 petición). Quitar esta Nota cuando la métrica vuelva a 100.
 
 ### [AC6-003]
 > **Firma Implementación:** `test_ac6_003_aplicacion_y_levantamiento_por_distintos_administradores`
@@ -1055,6 +1269,8 @@
 
 #### Notas:
 > Las horas son de Chile. El caso falla si levantar reescribe quién aplicó la sanción o cuándo.
+>
+> Costo explicado: las consultas suben de 9 a 10 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (1 petición). Quitar esta Nota cuando la métrica vuelva a 100.
 
 ### [AC6-004]
 > **Firma Implementación:** `test_ac6_004_registro_en_hora_de_chile`
@@ -1085,6 +1301,8 @@
 
 #### Notas:
 > A las 23:30 de Chile ya es el 11 en UTC. docs/uso.md (El detalle de una persona) dice que el historial muestra quién puso la sanción y cuándo. El formato de la fecha y la hora no lo fija el criterio.
+>
+> Costo explicado: las consultas suben de 19 a 21 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (2 peticiones). Quitar esta Nota cuando la métrica vuelva a 100.
 
 ### [AC6-005]
 > **Firma Implementación:** `test_ac6_005_aplicacion_desde_el_admin_de_django`
@@ -1111,9 +1329,14 @@
     - Restaurar el reloj.
     - Eliminar la sanción, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_80
+    - consultas_lectura:sum_80
 
 #### Notas:
 > «Toda aplicación»: docs/uso.md (Superusuario y panel de Django) dice que el superusuario también crea sanciones en `/admin/`.
+>
+> Ajuste de salud: La auditoría de US-10 (`63c714a`) agrega `consultas_db` y `consultas_lectura` +5 de las +6, para bloquear la cuenta y volver a validar al guardar en `/admin/`. La otra, de `561bba1`, es de US-12 y sigue restando. Las etiquetas `consultas_db:sum_80` y `consultas_lectura:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC7-001]
 > **Firma Implementación:** `test_ac7_001_aviso_con_motivo_y_periodo`
@@ -1144,9 +1367,18 @@
     - Vaciar la bandeja de correo de prueba.
     - Eliminar la sanción, los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `561bba1` hasta hoy (`de79529`): si el servidor de correo falla, aplicar una sanción responde `500` aunque la sanción queda guardada, y la persona queda bloqueada sin aviso. Este caso pasa, porque prueba el envío con el correo funcionando; lo detecta AC7-004.
+    - Causa: `aplicar` (`src/personas/services.py`, línea 259) registra `partial(_avisar_sancion, sancion)` con `robust=True`. Cuando el aviso falla, Django lee `__qualname__` para anotar el error y un `partial` no lo tiene (`AttributeError`).
+    - Corrección: registrar una función en vez de un `partial`: `transaction.on_commit(lambda: _avisar_sancion(sancion), robust=True)`. Conviene además que el mensaje de `sanciones_de` no afirme «se le avisó por correo» cuando el envío falló.
+    - Impacto: solo ocurre con el correo caído, pero entonces falla cada sanción, y el error hace creer que no se aplicó: al reintentar, el formulario dice que se cruza con otra.
 
 #### Notas:
 > Flujo principal. El criterio no dice por qué medio se notifica: docs/uso.md (Aplicar una sanción) dice que la persona recibe un correo. El formato de las fechas no lo fija el criterio.
+>
+> Costo explicado: las consultas suben de 10 a 11 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (1 petición). Quitar esta Nota cuando la métrica vuelva a 100.
 
 ### [AC7-002]
 > **Firma Implementación:** `test_ac7_002_aplicacion_rechazada_sin_aviso`
@@ -1177,6 +1409,8 @@
 
 #### Notas:
 > «Al aplicarse una sanción»: si no se aplica, no hay aviso. La primera aserción asegura que la aplicación sí se rechazó.
+>
+> Costo explicado: las consultas suben de 9 a 10 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (1 petición). Quitar esta Nota cuando la métrica vuelva a 100.
 
 ### [AC7-003]
 > **Firma Implementación:** `test_ac7_003_aviso_de_sancion_creada_en_el_admin`
@@ -1208,9 +1442,46 @@
     - Vaciar la bandeja de correo de prueba.
     - Eliminar la sanción, los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `2865189` hasta hoy (`de79529`): una sanción creada en `/admin/` queda guardada y vigente, pero la persona no recibe ningún correo. La misma sanción aplicada desde el detalle sí envía uno.
+    - Causa: `SancionAdmin.save_model` (`src/personas/admin.py`) llama a `guardar_sancion`, que valida y guarda; el aviso lo registra `aplicar` (`src/personas/services.py`), que `/admin/` no usa.
+    - Corrección: en `save_model`, después de `guardar_sancion(obj)` y solo si `not change`, registrar `_avisar_sancion(obj)` con `transaction.on_commit`, con una función con nombre y no con `partial` (Observación QA de AC7-001).
+    - Impacto: la persona se entera de que está sancionada recién cuando intenta pedir la sala. Solo afecta a las sanciones que crea el superusuario.
 
 #### Notas:
 > «Al aplicarse una sanción», sin distinguir por dónde: docs/uso.md (Superusuario y panel de Django) dice que el superusuario también crea sanciones en `/admin/`.
+
+### [AC7-004]
+> **Firma Implementación:** `test_ac7_004_aplicacion_con_el_correo_caido`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Reloj fijado en el miércoles 2027-03-10 a las 15:00, hora de Chile.
+    - Un área activa y la solicitante Ana Rojas de esa área.
+    - Un administrador, con la sesión iniciada en un cliente HTTP.
+    - El envío de correo falla con un error de conexión.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Realizar `POST` al detalle de Ana para aplicar una sanción, con el motivo `"Dos incidentes en la sala"`, la fecha de inicio `2027-03-10` y la fecha de término `2027-03-20`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La respuesta no es un error del servidor.
+    - Ana tiene una sola sanción guardada.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar la sesión del cliente HTTP.
+    - Restaurar el envío de correo.
+    - Restaurar el reloj.
+    - Eliminar la sanción, los usuarios y el área de prueba.
+    - ===================
+
+#### Notas:
+> El aviso sale después de guardar la sanción, dentro de la misma petición: si falla y el error no se atrapa, el administrador recibe un `500` por una sanción que sí quedó guardada. En la prueba los avisos se ejecutan al cerrar la captura, así que ese error se ve como una excepción y no como un código.
 
 ### [AC8-001]
 > **Firma Implementación:** `test_ac8_001_sancion_automatica_al_llegar_al_umbral`
@@ -1243,9 +1514,13 @@
     - Restaurar la duración de la sanción en Reglas.
     - Eliminar las sanciones, los check-outs, las reservas, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: el criterio es una pregunta pendiente de definir con el cliente y la sanción automática no existe (docs/diagramas.md: espera la decisión de la PO, AC8). Supuesto: la regla será un número de incidentes y una duración, y la duración será la de Reglas, contando el primer día como en docs/uso.md (Aplicar una sanción). El número `3` es un valor de ejemplo: cuando el cliente decida, se reemplaza. Reglas tiene hoy «Inasistencias para sancionar», que cuenta inasistencias y no incidentes. Cuando exista un ADR, el caso pasa a `decision_pendiente`.
+> Pendiente de implementación: el criterio es una pregunta pendiente de definir con el cliente y la sanción automática no existe (docs/diagramas.md: espera la decisión de la PO, AC8). Supuesto: la regla será un número de incidentes y una duración, y la duración será la de Reglas, contando el primer día como en docs/uso.md (Aplicar una sanción). El número `3` es un valor de ejemplo: cuando el cliente decida, se reemplaza. Reglas tiene hoy «Inasistencias para sancionar», que cuenta inasistencias y no incidentes.
+>
+> Depende de ADR-12-01. Con la opción 2, que el administrador decida cada sanción, el caso se reescribe.
 
 ### [AC8-002]
 > **Firma Implementación:** `test_ac8_002_sin_sancion_bajo_el_umbral`
@@ -1275,6 +1550,10 @@
     - Restaurar la duración de la sanción en Reglas.
     - Eliminar los check-outs, las reservas, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: mismo supuesto que AC8-001. Ana queda con `2` incidentes, uno menos que el umbral de ejemplo.
+>
+> Depende de ADR-12-01. Hoy pasaría sin que nadie haya programado la regla: se activa junto con AC8-001.
