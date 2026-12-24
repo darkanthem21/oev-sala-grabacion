@@ -5,8 +5,8 @@ from datetime import time, timedelta
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 
-from agenda.models import Bloque, Bloqueo
-from personas.models import Area, CambioArea, Rol, Usuario
+from agenda.models import Bloque
+from personas.models import Area, Rol, Usuario
 from solicitudes.models import Solicitud
 from utiles_pruebas import (
     avisos, bloque, celdas, cerrar, cliente, crear_area, crear_usuario, dom, eliminar,
@@ -214,6 +214,8 @@ def test_ac1_004_desactivacion_y_reactivacion(fases):
 
 def test_ac1_005_accion_repetida_o_desconocida(fases):
     """[AC1-005] Acción repetida, desconocida o sobre un área inexistente."""
+    from personas.models import CambioArea
+
     with fases.setup():
         # Administrador con sesión iniciada, área inactiva `"Decanatura"` y área activa `"Rectoría"`.
         admin = _admin()
@@ -384,6 +386,13 @@ def test_ac2_003_retiro_de_una_de_sus_areas(fases):
         fecha = fecha_base()
         solicitud = solicitud_directa(docente, continua, fecha, [bloque(fecha, "08:10")])
         libre = bloque(fecha, "09:40")
+        # Segundo solicitante con ambas áreas y `"Rectoría"`, sesión iniciada, que ya eligió `"Educación Continua"` en el asistente y envió el paso 1.
+        rectoria = crear_area("Rectoría")
+        otra = crear_usuario("otra@uach.cl", areas=[decanatura, continua, rectoria], nombre="Olga", apellido="Docente")
+        cliente_otra = cliente(otra)
+        elegir_area(cliente_otra, continua)
+        cliente_otra.get(url("solicitar"))
+        post_horario(cliente_otra, fecha, [libre])
 
     try:
         with fases.ejecucion():
@@ -394,6 +403,10 @@ def test_ac2_003_retiro_de_una_de_sus_areas(fases):
             cliente_docente.get(url("solicitar"))
             post_horario(cliente_docente, fecha, [libre])
             paso2 = dom(cliente_docente.get(url("solicitar", paso=2)))
+            # Quitar `"Educación Continua"` también al segundo solicitante, que envía el paso 2.
+            client.post(url("panel_usuario", otra.pk), _datos_cuenta(
+                "Olga", "otra@uach.cl", [Rol.SOLICITANTE], [decanatura, rectoria], apellido="Docente"))
+            paso2_otra = post_datos(cliente_otra)
 
         with fases.verificacion():
             # El usuario queda solo con `"Decanatura"`.
@@ -403,12 +416,16 @@ def test_ac2_003_retiro_de_una_de_sus_areas(fases):
             # La solicitud ya enviada conserva `"Educación Continua"`.
             solicitud.refresh_from_db()
             assert solicitud.area_id == continua.pk
+            # El paso 2 del segundo solicitante redirige con `302` a `/solicitar/area/?cambiar=1` y no se registra ninguna solicitud suya.
+            assert paso2_otra.status_code == 302
+            assert paso2_otra["Location"] == "/solicitar/area/?cambiar=1"
+            assert not Solicitud.objects.filter(solicitante=otra).exists()
     finally:
         with fases.teardown():
-            # Cerrar sesión y limpiar cookies de ambos clientes HTTP.
-            cerrar(client, cliente_docente)
+            # Cerrar sesión y limpiar cookies de los clientes HTTP.
+            cerrar(client, cliente_docente, cliente_otra)
             # Eliminar la solicitud, los usuarios y las áreas de prueba.
-            eliminar(usuarios=[admin, docente], areas=[decanatura, continua])
+            eliminar(usuarios=[admin, docente, otra], areas=[decanatura, continua, rectoria])
 
 
 def test_ac2_004_solicitante_sin_area_activa(fases):
@@ -915,8 +932,11 @@ def test_ac6_003_rechazo_en_servidor(fases):
             paso2 = client.get(url("solicitar", paso=2), follow=True)
 
         with fases.verificacion():
-            # El envío manipulado retorna `200 OK` sin avanzar al paso 2.
+            # El envío manipulado retorna `200 OK` en el paso 1, con `"Uno o más de los bloques seleccionados ya no están disponibles. Por favor, selecciona otros."`.
             assert manipulado.status_code == 200
+            assert titulo(dom(manipulado)) == TITULO_PASO_1
+            assert ("Uno o más de los bloques seleccionados ya no están disponibles. Por favor, selecciona otros."
+                    in manipulado.content.decode())
             # Al cambiar las áreas a mitad del asistente, vuelve al paso 1 con `"El bloque de las 09:40 es solo para Decanatura. Elige otro horario."`.
             assert titulo(dom(paso2)) == TITULO_PASO_1
             assert "El bloque de las 09:40 es solo para Decanatura. Elige otro horario." in avisos(dom(paso2))
@@ -1053,6 +1073,8 @@ def test_ac6_006_restriccion_con_solicitudes_existentes(fases):
 
 def test_ac6_007_restriccion_en_todas_las_semanas(fases):
     """[AC6-007] Restricción vigente en todas las semanas."""
+    from agenda.models import Bloqueo
+
     with fases.setup():
         # Administrador con sesión iniciada, y áreas activas `"Decanatura"` y `"Educación Continua"`.
         admin = _admin()
