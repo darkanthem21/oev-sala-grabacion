@@ -67,13 +67,15 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real en `main` (`d9c19fc`): la tarea cuenta el plazo en días corridos y no en hábiles. Con la tarea cada hora, la reserva del lunes se recuerda el sábado a las 00:05 y la del martes, el domingo, en vez del jueves anterior que pide AC1.
-    - Causa: `recordar_confirmaciones` (`solicitudes/services.py`, línea 592) filtra con `fecha__lte=hoy + timedelta(days=plazo)`.
-    - Corrección: calcular la fecha límite sumando `plazo` días hábiles a hoy (saltando sábados y domingos) y filtrar con esa fecha.
+    - Defecto real desde `da01bef` hasta hoy (`de79529`): el plazo de confirmación se cuenta en días corridos y no en hábiles. Con el plazo por defecto de 2 días, la tarea avisa la reserva del lunes el sábado y la del martes el domingo, y el jueves no avisa nada. AC1 pide avisar la del lunes el jueves anterior (ADR-03-01).
+    - Causa: `recordar_confirmaciones` (`src/solicitudes/services.py`, línea 634) filtra con `fecha__lte=hoy + timedelta(days=plazo)`.
+    - Corrección: calcular la fecha límite sumando `plazo` días hábiles a hoy (saltando sábados y domingos; los feriados, según ADR-G-25) y filtrar con esa fecha.
     - Impacto: para la reserva del lunes, el aviso y el plazo para confirmar caen en el fin de semana. Si el solicitante no confirma, la reserva cuenta como inasistencia (ADR-G-05) y alimenta las sanciones. La misma corrección resuelve AC1-006 y US-04 AC1-005.
 
 #### Notas:
-> La tarea programada es el comando `recordar_confirmaciones`; en producción la corre el contenedor de tareas cada hora (docs/despliegue.md) y solo envía desde las 08:00 (ADR-03-01). La marca del recordatorio impide repetirlo. Con días corridos, la reserva del lunes se avisaría el sábado; con días hábiles se avisa el jueves.
+> La tarea programada es el comando `recordar_confirmaciones`; en producción la corre el contenedor de tareas cada hora (docs/despliegue.md) y debe enviar solo desde las 08:00 (ADR-03-01); hoy no lo hace (AC1-002). La marca del recordatorio impide repetirlo. Con días corridos, la reserva del lunes se avisaría el sábado; con días hábiles se avisa el jueves.
+>
+> Depende de ADR-G-25. La decisión dice si un feriado cuenta como día hábil en el plazo.
 
 ### [AC1-002]
 > **Firma Implementación:** `test_ac1_002_reservas_fuera_del_plazo`
@@ -103,9 +105,9 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real en `main` (`d9c19fc`): la tarea envía avisos a cualquier hora; fuera de pytest, todos salen a las 00:05. AC1 dice que la tarea corre cada hora, pero solo envía avisos desde las 08:00.
-    - Causa: ni `recordar_confirmaciones` ni el comando revisan la hora, y el contenedor `tareas` corre la tarea y duerme 3600 s en un bucle (`docker-compose.yml`, líneas 47 a 53).
-    - Corrección: que `recordar_confirmaciones` no envíe nada antes de las 08:00 locales.
+    - Defecto real desde `da01bef` hasta hoy (`de79529`): la tarea envía avisos a cualquier hora; a las 00:05, 03:00 y 07:59 avisa igual que a las 10:00. En producción, la primera vuelta del contenedor `tareas` después de medianoche ya envía los avisos del día. AC1 dice que solo envía desde las 08:00.
+    - Causa: ni `recordar_confirmaciones` ni el comando revisan la hora, y el contenedor `tareas` corre la tarea en un bucle que duerme 3600 s (`docker-compose.yml`, líneas 51 a 53).
+    - Corrección: que `recordar_confirmaciones` no envíe ni marque nada si `timezone.localtime()` es anterior a las 08:00; la vuelta de las 08:00 o la siguiente envía lo pendiente.
     - Impacto: correos de madrugada; no cambia el plazo para confirmar ni pone datos en riesgo. Cuando se corrija, el caso seguirá fallando en la aserción de las 10:00 hasta que se corrija el conteo en días hábiles de AC1-001.
 
 #### Notas:
@@ -217,10 +219,10 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real en `main` (`d9c19fc`): el plazo se lee de la configuración, pero se cuenta en días corridos. Con el plazo de 4 días hábiles no se avisa la reserva del miércoles siguiente.
-    - Causa: la de AC1-001, `recordar_confirmaciones` suma `timedelta(days=plazo)`.
+    - Defecto real desde `da01bef` hasta hoy (`de79529`): el plazo se lee de la configuración, pero se cuenta en días corridos. Un jueves, con el plazo en 4 días hábiles, la reserva del miércoles siguiente (4 hábiles, 6 corridos) no se avisa; solo se avisa con el plazo en 6.
+    - Causa: la de AC1-001, `recordar_confirmaciones` (`src/solicitudes/services.py`, línea 634) suma `timedelta(days=plazo)`.
     - Corrección: la de AC1-001, contar el plazo configurado en días hábiles.
-    - Impacto: cambiar el plazo en el panel no produce el efecto que espera el administrador cuando entre medio hay un fin de semana.
+    - Impacto: cambiar el plazo en el panel (US-04) no produce el efecto que espera el administrador cuando entre medio hay un fin de semana. Comparte causa y corrección con AC1-001.
 
 #### Notas:
 > «A dos días» es el valor por defecto del plazo de confirmación previa (US-04), no una constante (ADR-G-09), y se cuenta en días hábiles (ADR-03-01): con días corridos el miércoles estaría a seis días y no se avisaría con 4.
@@ -275,6 +277,13 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, el usuario y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Defecto real desde `da01bef` hasta hoy (`de79529`): cada carga de «Próximas» en Mis solicitudes consulta dos veces las reservas por confirmar del usuario, una para la franja de aviso y otra para el texto de la tabla. La carga hace 11 consultas.
+    - Causa: `_aviso_confirmar.html` (línea 6, incluida en `_base.html`, línea 40) y `_tabla_historial.html` (línea 31) evalúan por separado `user.solicitudes.por_confirmar`, que es un `QuerySet` nuevo en cada acceso.
+    - Corrección: calcular `por_confirmar` una vez por petición (en la vista de Mis solicitudes o en un procesador de contexto) y usar ese valor en las dos plantillas. Ahorra 1 consulta por carga.
+    - Impacto: solo de rendimiento; aparece como consulta duplicada también en AC2-003, AC2-004, AC4-001 y AC4-004.
 
 #### Notas:
 > La página Mis solicitudes (US-09) se mide con el caso, porque allí se muestran la franja y los avisos; un cambio de esa página cambia también las métricas de este caso.
@@ -363,9 +372,9 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real en `main` (`d9c19fc`): el resumen del correo incluye el número, la fecha, el área y el horario, pero no el motivo de la reserva.
-    - Causa: `recordatorio.txt` no usa `solicitud.motivo`.
-    - Corrección: agregar el motivo a la plantilla. Si se agrega también la versión HTML (AC3-002), escapar el motivo en ella, porque la plantilla de texto usa `{% autoescape off %}`.
+    - Defecto real desde `da01bef` hasta hoy (`de79529`): el resumen del recordatorio trae el número, la fecha, el área, el horario y el plazo para confirmar, pero no el motivo de la reserva.
+    - Causa: `src/notificaciones/templates/notificaciones/recordatorio.txt` no usa `solicitud.motivo`.
+    - Corrección: agregar el motivo a la plantilla. Al agregar la versión HTML (AC3-002), escapar el motivo en ella, porque la plantilla de texto usa `{% autoescape off %}` (AC3-005).
     - Impacto: el resumen es menos útil para reconocer la reserva; no cambia el flujo de confirmar o cancelar.
 
 #### Notas:
@@ -388,6 +397,7 @@
     - ===================
     - El mensaje ofrece la acción `"Confirmar asistencia"` con la dirección completa `https://oev.example/solicitar/mis-solicitudes/<id>/confirmar/`.
     - Y la acción `"Cancelar reserva"` con la dirección completa `https://oev.example/solicitar/mis-solicitudes/<id>/cancelar/`.
+    - El mensaje tiene una versión HTML además del texto plano (ADR-03-02).
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -398,10 +408,10 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real en `main` (`d9c19fc`): el correo es de texto plano (`content_subtype=plain`), sin alternativa HTML y sin los botones «Confirmar asistencia» y «Cancelar reserva»; solo trae las dos direcciones completas.
-    - Causa: `notificaciones.services.avisar` envía con `send_mail` solo el texto, y `recordatorio.txt` no tiene las etiquetas de las dos acciones.
-    - Corrección: enviar un correo con alternativa HTML (`EmailMultiAlternatives`) que tenga los dos botones, y conservar la versión de texto plano. Quien lo implemente escribe en el caso cómo se reconoce cada botón.
-    - Impacto: las dos acciones se pueden hacer desde los enlaces del texto; lo que no se cumple es el formato que exige AC3 (ADR-03-02). Si el equipo considera los botones parte del flujo principal, sube a Alta.
+    - Defecto real desde `da01bef` hasta hoy (`de79529`): el recordatorio es de texto plano, sin versión HTML y sin los botones «Confirmar asistencia» y «Cancelar reserva»; solo trae las dos direcciones completas. AC3 y ADR-03-02 piden un correo HTML con los dos botones que conserve la versión de texto plano.
+    - Causa: `avisar` (`src/notificaciones/services.py`, línea 12) envía con `send_mail` solo el texto, y `recordatorio.txt` no tiene las etiquetas de las dos acciones.
+    - Corrección: enviar el recordatorio con `EmailMultiAlternatives` y una plantilla HTML con los dos botones, conservando la versión de texto plano. Quien lo implemente escribe en el caso cómo se reconoce cada botón (ADR-G-14).
+    - Impacto: las dos acciones se pueden hacer desde los enlaces del texto; lo que no se cumple es el formato que exige AC3.
 
 #### Notas:
 >
@@ -541,11 +551,22 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar la reserva, los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Defecto real desde `da01bef` hasta hoy (`de79529`): el `POST` de cancelar hace 13 consultas con una reserva de 1 bloque y suma una por cada bloque más (14 y 15 con 2 y 3 bloques). Lee dos veces la reserva y una vez cada bloque.
+    - Causa: `cancelar_solicitud` (`src/solicitudes/services.py`, línea 606) bloquea la fila con `select_for_update().filter(...).first()`, sin `select_related` ni `prefetch_related`, y `Solicitud.inicio` (`src/solicitudes/models.py`, línea 259) accede a `sb.bloque` de cada bloque.
+    - Corrección: leer la fila bloqueada con `select_for_update(of=("self",))` (como en la línea 375), `select_related("solicitante", "resuelta_por", "area")` y `prefetch_related("solicitudes_bloques__bloque")`, y pasar esa instancia a `puede_cancelarse` y a `_avisar_cancelacion`. Ahorro estimado: 4 consultas con 1 bloque y 6 con 3.
+    - Impacto: consultas de más en una acción poco frecuente; no cambia el resultado de la cancelación.
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
 
 #### Notas:
-> La consulta de los horarios después de cancelar abre el asistente de US-02, así que también mide ese código (y el de bloques por área, US-05 AC6).
+> Ver de nuevo los horarios ofrecidos abre el asistente de US-02, así que también mide ese código (y el de US-04 y US-05). Va en Ejecución porque es una petición y el criterio pide ver el horario ofrecido de nuevo.
 >
-> Ajuste de salud: De la revisión del horario en cada paso del asistente de US-02 (`d7a12ff`) y de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` +4, `consultas_lectura` +4, `memoria_peak_mb` +219 KB, `memoria_final_mb` +32 KB, que no son de US-03. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso abre el asistente de US-02 para ver el horario liberado. De la lectura de las áreas del solicitante en el asistente de US-02 (`d7a12ff`), de los bloques por área de US-05 (`7770bef`) y de la segunda lectura de los parámetros de US-04 (`758fc2d`) vienen `consultas_db` +3 de 3, `consultas_lectura` +3 de 3 y `memoria_peak_mb` +87 de 97 KB, que no son de US-03. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC4-003]
 > **Firma Implementación:** `test_ac4_003_apertura_del_enlace_sin_accion`
