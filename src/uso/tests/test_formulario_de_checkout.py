@@ -244,14 +244,14 @@ def test_ac1_002_seccion_en_la_navegacion_del_panel(fases):
         # Un formulario vigente con la sección `"Revisión de la sala"` y los ítems `"¿La sala está sin basura ni objetos personales?"` y `"¿Los micrófonos quedaron guardados?"`.
         copia = _copia_del_formulario()
         _publicar(_secciones(BASURA, MICROFONOS))
+        # El administrador abrió el panel de administración en `/configuracion/` y localizó el enlace `"Check-out"` de su navegación.
+        panel = dom(client.get("/configuracion/", follow=True))
+        nav = panel.primero("nav", clase="pestanas")
+        enlace = next((a for a in nav.buscar("a") if a.texto == "Check-out"), None) if nav else None
 
     try:
         with fases.ejecucion():
-            # Abrir el panel de administración en `/configuracion/`.
-            panel = dom(client.get("/configuracion/", follow=True))
-            nav = panel.primero("nav", clase="pestanas")
-            enlace = next((a for a in nav.buscar("a") if a.texto == "Check-out"), None) if nav else None
-            # Seguir el enlace `"Check-out"` de su navegación.
+            # Seguir el enlace `"Check-out"` de la navegación del panel.
             seccion = client.get(enlace.attrs["href"]) if enlace else None
 
         with fases.verificacion():
@@ -319,7 +319,7 @@ def test_ac1_003_crear_formulario_sin_uno_establecido(fases):
 
 
 def test_ac1_004_formulario_incompleto(fases):
-    """[AC1-004] Formulario sin ítems o con un ítem sin texto."""
+    """[AC1-004] Formulario sin ítems, con un ítem sin texto o con identificadores repetidos."""
     with fases.setup():
         # Un administrador con la sesión iniciada en un cliente HTTP.
         admin = _admin()
@@ -329,6 +329,8 @@ def test_ac1_004_formulario_incompleto(fases):
         vigente = _publicar(_secciones(BASURA, MICROFONOS, CONSOLA))
         sin_items = _datos_editor(_secciones(), vigente.revision)
         sin_texto = _datos_editor(_secciones(("vacio", "")), vigente.revision)
+        espacios = _datos_editor(_secciones(("vacio", "   ")), vigente.revision)
+        repetidos = _datos_editor(_secciones(BASURA, ("basura", MICROFONOS[1])), vigente.revision)
 
     try:
         with fases.ejecucion():
@@ -336,6 +338,10 @@ def test_ac1_004_formulario_incompleto(fases):
             primero = client.post(url("panel_checkout"), sin_items)
             # Guardar un formulario con la sección `"Revisión de la sala"` y un único ítem con el texto vacío.
             segundo = client.post(url("panel_checkout"), sin_texto)
+            # Guardar un formulario con la sección `"Revisión de la sala"` y un único ítem con el texto `"   "`, solo espacios.
+            tercero = client.post(url("panel_checkout"), espacios)
+            # Guardar un formulario con dos ítems que comparten el mismo identificador.
+            cuarto = client.post(url("panel_checkout"), repetidos)
 
         with fases.verificacion():
             # El primer guardado no redirige: responde `200 OK` con el error `"Cada sección debe tener entre 1 y 30 preguntas."`.
@@ -344,6 +350,12 @@ def test_ac1_004_formulario_incompleto(fases):
             # El segundo guardado no redirige: responde `200 OK` con el error `"Completa los títulos y preguntas (máximo 500 caracteres)."`.
             assert segundo.status_code == 200, "Se guardó un ítem sin texto"
             assert "Completa los títulos y preguntas (máximo 500 caracteres)." in _errores(dom(segundo))
+            # El tercer guardado no redirige: responde `200 OK` con el error `"Completa los títulos y preguntas (máximo 500 caracteres)."`.
+            assert tercero.status_code == 200, "Se guardó un ítem con solo espacios"
+            assert "Completa los títulos y preguntas (máximo 500 caracteres)." in _errores(dom(tercero))
+            # El cuarto guardado no redirige: responde `200 OK` con el error `"Las secciones y preguntas deben tener identificadores únicos válidos."`.
+            assert cuarto.status_code == 200, "Se guardaron dos ítems con el mismo identificador"
+            assert "Las secciones y preguntas deben tener identificadores únicos válidos." in _errores(dom(cuarto))
             # El formulario vigente sigue con los ítems `"¿La sala está sin basura ni objetos personales?"`, `"¿Los micrófonos quedaron guardados?"` y `"¿La consola quedó apagada?"`.
             assert _textos(_formulario().secciones) == [
                 "¿La sala está sin basura ni objetos personales?",
@@ -370,17 +382,21 @@ def test_ac1_005_gestion_sin_rol_administrador(fases):
         # Un solicitante con la sesión iniciada en un tercer cliente HTTP.
         solicitante = crear_usuario("rosa@uach.cl")
         cliente_solicitante = cliente(solicitante)
+        # Un validador con la sesión iniciada en un cuarto cliente HTTP.
+        validador = crear_usuario("validador@uach.cl", roles=[_rol("VALIDADOR")])
+        cliente_validador = cliente(validador)
         # Un formulario vigente con la sección `"Revisión de la sala"` y los ítems `"¿La sala está sin basura ni objetos personales?"` y `"¿Los micrófonos quedaron guardados?"`.
         copia = _copia_del_formulario()
         vigente = _publicar(_secciones(BASURA, MICROFONOS))
         datos = _datos_editor(_secciones(CAMARA), vigente.revision)
-        clientes = {"sin sesión": anonimo, "apoyo": cliente_apoyo, "solicitante": cliente_solicitante}
+        clientes = {"sin sesión": anonimo, "apoyo": cliente_apoyo, "solicitante": cliente_solicitante,
+                    "validador": cliente_validador}
 
     try:
         with fases.ejecucion():
-            # Abrir `/configuracion/checkout/` con cada uno de los tres clientes.
+            # Abrir `/configuracion/checkout/` con cada uno de los cuatro clientes.
             abiertas = {nombre: c.get(url("panel_checkout")) for nombre, c in clientes.items()}
-            # Guardar desde cada uno de los tres clientes un formulario con el único ítem `"¿La cámara nueva quedó en su estuche?"`.
+            # Guardar desde cada uno de los cuatro clientes un formulario con el único ítem `"¿La cámara nueva quedó en su estuche?"`.
             guardados = {nombre: c.post(url("panel_checkout"), datos) for nombre, c in clientes.items()}
 
         with fases.verificacion():
@@ -388,8 +404,8 @@ def test_ac1_005_gestion_sin_rol_administrador(fases):
             for respuesta in (abiertas["sin sesión"], guardados["sin sesión"]):
                 assert respuesta.status_code == 302
                 assert respuesta["Location"].startswith("/configuracion/entrar/")
-            # Con el personal de apoyo y con el solicitante, ninguna de las peticiones muestra la sección ni guarda el formulario.
-            for nombre in ("apoyo", "solicitante"):
+            # Con el personal de apoyo, el solicitante y el validador, ninguna de las peticiones muestra la sección ni guarda el formulario.
+            for nombre in ("apoyo", "solicitante", "validador"):
                 for respuesta in (abiertas[nombre], guardados[nombre]):
                     assert respuesta.status_code != 200, f"La cuenta de {nombre} abrió la sección de gestión"
                     assert not (respuesta.status_code == 302 and respuesta["Location"] == "/configuracion/checkout/"), \
@@ -400,11 +416,11 @@ def test_ac1_005_gestion_sin_rol_administrador(fases):
             ]
     finally:
         with fases.teardown():
-            # Cerrar sesión y limpiar cookies de los tres clientes HTTP.
-            cerrar(anonimo, cliente_apoyo, cliente_solicitante)
+            # Cerrar sesión y limpiar cookies de los cuatro clientes HTTP.
+            cerrar(anonimo, cliente_apoyo, cliente_solicitante, cliente_validador)
             # Restaurar el formulario original y eliminar los usuarios de prueba.
             _restaurar(copia)
-            eliminar(usuarios=[apoyo, solicitante])
+            eliminar(usuarios=[apoyo, solicitante, validador])
 
 
 def test_ac1_006_guardado_sobre_version_que_cambio(fases):
@@ -787,38 +803,48 @@ def test_ac3_005_envio_con_version_anterior(fases, settings, tmp_path):
             _limpiar([apoyo, rosa], [area], tmp_path)
 
 
-def test_ac3_006_item_con_codigo_html(fases):
+def test_ac3_006_item_con_codigo_html(fases, settings, tmp_path):
     """[AC3-006] Ítem con código HTML."""
     with fases.setup():
         # Reloj fijado en el miércoles 2027-03-10 a las 15:00.
         reloj = _reloj()
+        # Archivos subidos en una carpeta temporal.
+        settings.MEDIA_ROOT = str(tmp_path)
         # Un personal de apoyo con la sesión iniciada en un cliente HTTP.
         area, rosa, apoyo, client = _escenario()
         # Una reserva confirmada del martes 2027-03-09, de 08:10 a 09:40, sin check-out.
         codigo = _codigo(_reserva(rosa, area))
-        # Un formulario vigente guardado por el administrador con el único ítem `"<script>alert('x')</script>¿Se apagó la luz?"`.
+        # Un formulario vigente guardado por el administrador con la sección `"<script>alert('x')</script>Sala"` y el único ítem `"<script>alert('x')</script>¿Se apagó la luz?"`.
         copia = _copia_del_formulario()
-        _publicar(_secciones(("luz", "<script>alert('x')</script>¿Se apagó la luz?")))
+        vigente = _publicar(_secciones(("luz", "<script>alert('x')</script>¿Se apagó la luz?"),
+                                       titulo="<script>alert('x')</script>Sala"))
+        datos = _envio(vigente.revision, {"luz": "si"})
 
     try:
         with fases.ejecucion():
             # Abrir el check-out del bloque e indicar que el solicitante asistió para ver el listado.
-            html = client.post(url("checkout_apoyo", codigo), {"asistencia": "si", "accion": "asistencia"}).content.decode("utf-8")
+            listado = client.post(url("checkout_apoyo", codigo), {"asistencia": "si", "accion": "asistencia"}).content.decode("utf-8")
+            # Enviar el check-out completo con `"si"` en el ítem y abrir su registro.
+            client.post(url("checkout_apoyo", codigo), datos)
+            registro = client.get(url("checkout_apoyo", codigo)).content.decode("utf-8")
 
         with fases.verificacion():
-            # El HTML no contiene la etiqueta `<script>alert('x')</script>` sin escapar.
-            assert "<script>alert('x')</script>" not in html, "El texto del ítem se insertó como HTML"
-            # Muestra el texto del ítem escapado: `&lt;script&gt;alert(&#x27;x&#x27;)&lt;/script&gt;¿Se apagó la luz?`.
-            assert "&lt;script&gt;alert(&#x27;x&#x27;)&lt;/script&gt;¿Se apagó la luz?" in html
+            # Ni el listado ni el registro contienen la etiqueta `<script>alert('x')</script>` sin escapar.
+            for nombre, html in (("listado", listado), ("registro", registro)):
+                assert "<script>alert('x')</script>" not in html, f"El {nombre} insertó un texto del formulario como HTML"
+            # Los dos muestran escapados el título de la sección y el texto del ítem.
+            for nombre, html in (("listado", listado), ("registro", registro)):
+                for texto in ("Sala", "¿Se apagó la luz?"):
+                    assert f"&lt;script&gt;alert(&#x27;x&#x27;)&lt;/script&gt;{texto}" in html, f"{nombre}: {texto}"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
             # Restaurar el reloj.
             reloj.stop()
-            # Restaurar el formulario original y eliminar la reserva, los usuarios y el área de prueba.
+            # Restaurar el formulario original y eliminar el check-out, la reserva, los usuarios, el área y los archivos temporales.
             _restaurar(copia)
-            _limpiar([apoyo, rosa], [area])
+            _limpiar([apoyo, rosa], [area], tmp_path)
 
 
 # ---------------------------------------------------------------------------
@@ -947,6 +973,53 @@ def test_ac4_003_envio_sin_imagen_de_la_sala(fases):
             # Restaurar el formulario original y eliminar la reserva, los usuarios y el área de prueba.
             _restaurar(copia)
             _limpiar([apoyo, rosa], [area])
+
+
+def test_ac4_004_item_con_identificador_de_la_foto_final(fases, settings, tmp_path):
+    """[AC4-004] Ítem con el identificador de la foto final."""
+    with fases.setup():
+        # Reloj fijado en el miércoles 2027-03-10 a las 15:00.
+        reloj = _reloj()
+        # Archivos subidos en una carpeta temporal.
+        settings.MEDIA_ROOT = str(tmp_path)
+        # Un personal de apoyo con la sesión iniciada en un cliente HTTP.
+        area, rosa, apoyo, client = _escenario()
+        # Una reserva confirmada del martes 2027-03-09, de 08:10 a 09:40, sin check-out.
+        reserva = _reserva(rosa, area)
+        codigo = _codigo(reserva)
+        # Un formulario vigente con el ítem `"¿La cámara nueva quedó en su estuche?"` (identificador `camara`).
+        copia = _copia_del_formulario()
+        vigente = _publicar(_secciones(CAMARA))
+        # El administrador envió después desde `/configuracion/checkout/` un formulario con el ítem `"¿Se apagó la luz?"` e identificador `final`.
+        admin = _admin()
+        cliente_admin = cliente(admin)
+        cliente_admin.post(url("panel_checkout"), _datos_editor(_secciones(CAMARA, ("final", "¿Se apagó la luz?")), vigente.revision))
+        # El personal de apoyo abrió el check-out del bloque.
+        abierto = client.post(url("checkout_apoyo", codigo), {"asistencia": "si", "accion": "asistencia"})
+        items = [p["id"] for s in _formulario().secciones for p in s["preguntas"]]
+        datos = _envio(_revision_abierta(abierto), {i: "si" for i in items}, foto_final=None)
+
+    try:
+        with fases.ejecucion():
+            # Enviar el check-out con asistencia, `"si"` en los ítems, la hora de salida y las observaciones, sin la foto de la sala.
+            respuesta = client.post(url("checkout_apoyo", codigo), datos)
+
+        with fases.verificacion():
+            # Responde `200 OK`.
+            assert respuesta.status_code == 200, "Se aceptó un check-out sin la imagen de la sala"
+            # La foto de la sala (`foto_final`) muestra el error `"Este campo es obligatorio."`.
+            assert OBLIGATORIO in (_errores_de(dom(respuesta), "foto_final") or [])
+            # No se registra el check-out.
+            assert _checkout(reserva) is None
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies de los dos clientes HTTP.
+            cerrar(client, cliente_admin)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Restaurar el formulario original y eliminar el check-out, si se registró, la reserva, los usuarios, el área y los archivos temporales.
+            _restaurar(copia)
+            _limpiar([apoyo, rosa, admin], [area], tmp_path)
 
 
 # ---------------------------------------------------------------------------
