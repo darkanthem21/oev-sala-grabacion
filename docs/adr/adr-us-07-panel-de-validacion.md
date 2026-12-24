@@ -13,6 +13,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 | ADR-07-01 | Largo mínimo del motivo de rechazo | Valor sin criterio | Aceptado |
 | ADR-07-02 | Rechazo de solicitudes en competencia de varios bloques | Interpretación | Aceptado |
 | ADR-07-03 | Solicitud pendiente que nadie resuelve | Interpretación | Aceptado |
+| ADR-07-04 | Aviso al solicitante de una solicitud aprobada | Criterio abierto | Propuesto |
 
 ---
 
@@ -76,3 +77,25 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 **Propuesta de QA.** Opción 2: una solicitud vencida ya no se puede atender y llena la bandeja.
 
 **Decisión.** Propuesta de QA - Aceptada.
+
+---
+
+## ADR-07-04. Aviso al solicitante de una solicitud aprobada
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Criterio abierto |
+| Criterios | US-07 AC3 ("aprobar a lo más una solicitud por bloque y fecha"), AC4 ("ese motivo debe llegarle al solicitante") |
+| Casos afectados | US-07 AC4-005 |
+
+**Contexto.** Los criterios de US-07 piden avisar al solicitante cuando su solicitud se rechaza (AC4), cuando se rechaza por competencia al aprobar otra (AC4-005) y cuando vence sin resolverse (AC6). Ninguno pide avisarle cuando se aprueba. El caso AC4-005 sí lo exige: al aprobar una solicitud en competencia «salen exactamente tres correos, uno a cada solicitante», también al de la solicitud aprobada. Viene de la auditoría de los diagramas de casos de uso del 2026-12-22 (ADR-G-24).
+
+**Opciones.**
+
+1. **Forma parte de US-07.** Se agrega a AC3 que el solicitante recibe un aviso por correo cuando su solicitud se aprueba, con un caso propio. AC4-005 queda como está. Los diagramas de US-07a y US-07b vuelven a dibujar el aviso desde «Aprobar una solicitud».
+2. **No forma parte.** AC4-005 cuenta solo los correos de las solicitudes rechazadas.
+
+**Propuesta de QA.** Opción 1: con la aprobación, el solicitante sabe que cuenta con la sala, y US-03 le pide confirmar después una reserva de la que no se le avisó.
+
+**Decisión.** Pendiente. Mientras tanto, los diagramas de US-07a y US-07b no dibujan el aviso de la aprobación: lo nombran en una nota que apunta a este ADR.

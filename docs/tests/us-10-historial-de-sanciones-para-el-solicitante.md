@@ -2,9 +2,8 @@
 
 ## Historia de Usuario
 > **Como** usuario solicitante,
-> **Necesito** ver si tengo una sanción activa, desde cuándo, hasta cuándo y por qué motivo,
 <br>
-> **Quiero** Pendiente de definir.
+> **Quiero** ver si tengo una sanción activa, desde cuándo, hasta cuándo y por qué motivo,
 <br>
 > **Para** entender por qué no puedo reservar y saber cuándo se me habilita de nuevo.
 

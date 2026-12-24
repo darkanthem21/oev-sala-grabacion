@@ -1,0 +1,38 @@
+@startuml casos-de-uso
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Administrador" as A
+
+rectangle "US-20 Modificar el formulario de check-out" {
+  usecase "Crear o modificar\nel formulario\n<size:10><color:#616E7C>AC1</color></size>" as FOR
+  usecase "Confirmar los cambios\nantes de guardar\n<size:10><color:#616E7C>AC2</color></size>" as CNF
+  usecase "Agregar, editar o eliminar\nítems de revisión\n<size:10><color:#616E7C>AC1</color></size>" as ITE
+  usecase "Conservar las observaciones,\nla imagen y la asistencia\n<size:10><color:#616E7C>AC4 y AC5</color></size>" as FIJ
+  usecase "Publicar la versión vigente\npara el check-out\n<size:10><color:#616E7C>AC3</color></size>" as VIG
+  usecase " \n " as SP1 <<oculto>>
+}
+
+actor "Personal de apoyo" as P
+
+note as NOTA
+  Dependencia: el check-out de US-15
+  muestra la versión vigente y exige
+  sus campos obligatorios.
+end note
+
+A --> FOR
+FOR ..> CNF : <<include>>
+FOR ..> ITE : <<include>>
+FOR ..> FIJ : <<include>>
+FOR ..> VIG : <<include>>
+VIG --> P
+VIG .. NOTA
+' Orden de la columna derecha, de abajo arriba: el separador baja al personal de apoyo bajo el título
+CNF -[hidden]> ITE
+ITE -[hidden]> FIJ
+FIJ -[hidden]> VIG
+VIG -[hidden]> SP1
+' La nota queda bajo el personal de apoyo
+P -[hidden]> NOTA
+@enduml

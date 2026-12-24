@@ -1,0 +1,18 @@
+@startuml casos-de-uso
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Administrador" as A
+
+rectangle "US-05 Definición de áreas académicas" {
+  usecase "Crear o editar un área\n<size:10><color:#616E7C>AC1 y AC5</color></size>" as ARE
+  usecase "Desactivar o reactivar\nun área\n<size:10><color:#616E7C>AC1 y AC3</color></size>" as DES
+  usecase "Asociar usuarios\na las áreas\n<size:10><color:#616E7C>AC2</color></size>" as USU
+  usecase "Reservar bloques de la\njornada para algunas áreas\n<size:10><color:#616E7C>AC6</color></size>" as BLO
+}
+
+A --> ARE
+A --> DES
+A --> USU
+A --> BLO
+@enduml

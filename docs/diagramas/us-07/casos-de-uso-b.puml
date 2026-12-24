@@ -1,0 +1,37 @@
+@startuml casos-de-uso-b
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Administrador" as A
+
+rectangle "US-07b Validar las solicitudes desde el panel de administración" {
+  usecase "Revisar las solicitudes\npendientes\n<size:10><color:#616E7C>AC1 y AC2</color></size>" as PAN
+  usecase "Aprobar una solicitud\n<size:10><color:#616E7C>AC3, AC5 y AC6</color></size>" as APR
+  usecase "Rechazar las solicitudes\nen competencia\n<size:10><color:#616E7C>AC3 a AC5</color></size>" as COM
+  usecase "Rechazar una solicitud\ncon motivo\n<size:10><color:#616E7C>AC4 y AC5</color></size>" as REC
+}
+
+label "<$varios>\nSolicitante\nServidor de correo" as S
+
+note as NAPR
+  ADR-07-04: el aviso al solicitante de
+  la solicitud aprobada no tiene criterio.
+end note
+
+note as NADM
+  Desde su pestaña Validación
+  (/configuracion/validacion/): el panel
+  del validador es solo del rol Validador
+  (AC1-004). La resolución queda a su
+  nombre (AC5-003).
+end note
+
+A --> PAN
+A --> APR
+A --> REC
+COM <. APR : <<include>>
+COM --> S
+REC --> S
+APR .. NAPR
+PAN .. NADM
+@enduml

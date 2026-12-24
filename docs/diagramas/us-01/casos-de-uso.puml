@@ -1,0 +1,21 @@
+@startuml casos-de-uso
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Usuario registrado" as U
+
+rectangle "US-01 Inicio de sesión" {
+  usecase "Iniciar sesión\n<size:10><color:#616E7C>AC1 a AC4</color></size>" as ING
+  usecase "Bloquear la cuenta\ntras intentos fallidos\n<size:10><color:#616E7C>AC5</color></size>" as BLQ
+  usecase "Solicitar el cambio\nde contraseña\n<size:10><color:#616E7C>AC6</color></size>" as CLV
+  usecase "Enviar y validar el código\nde un solo uso\n<size:10><color:#616E7C>AC7</color></size>" as COD
+}
+
+actor "Servidor de correo" as C
+
+U --> ING
+U --> CLV
+ING <.. BLQ : <<extend>>
+CLV ..> COD : <<include>>
+COD --> C
+@enduml

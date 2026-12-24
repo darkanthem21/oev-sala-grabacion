@@ -1,0 +1,38 @@
+@startuml casos-de-uso
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Administrador" as A
+
+rectangle "US-04 Panel de administrador" {
+  usecase "Configurar la jornada\nde bloques\n<size:10><color:#616E7C>AC1 a AC3</color></size>" as JOR
+  usecase "Rechazar o cancelar las\nsolicitudes afectadas\n<size:10><color:#616E7C>ADR-G-18</color></size>" as AFE
+  usecase "Configurar los parámetros\ndel sistema\n<size:10><color:#616E7C>AC1 a AC4 y AC7</color></size>" as PAR
+  usecase "Editar los términos\ny condiciones\n<size:10><color:#616E7C>AC5</color></size>" as TER
+  usecase "Consultar el registro\nde cambios\n<size:10><color:#616E7C>AC4</color></size>" as REG
+}
+
+label "<$varios>\nSolicitante\nServidor de correo" as S
+
+note as NJOR
+  ADR-04-01: si AC4 registra también
+  los cambios de la jornada está abierto.
+end note
+
+note as NPAR
+  ADR-G-06: AC6 (otros parámetros
+  configurables) es una pregunta abierta.
+end note
+
+A --> JOR
+A --> PAR
+A --> TER
+A --> REG
+JOR <. AFE : <<extend>>
+AFE --> S
+JOR .. NJOR
+PAR .. NPAR
+' Columna de la derecha, de arriba abajo
+NJOR -[hidden]> S
+S -[hidden]> NPAR
+@enduml

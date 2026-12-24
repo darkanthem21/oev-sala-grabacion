@@ -1,0 +1,27 @@
+@startuml casos-de-uso-c
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Planificador de tareas" as T
+
+rectangle "US-07c Vencer las solicitudes sin resolver" {
+  usecase "Vencer las solicitudes\nsin resolver\n<size:10><color:#616E7C>AC6</color></size>" as VEN
+  usecase " \n " as SP1 <<oculto>>
+  usecase " \n " as SP2 <<oculto>>
+}
+
+label "<$varios>\nSolicitante\nServidor de correo" as S
+
+note as NVEN
+  ADR-07-03. El caso AC6-003 supone
+  que el vencimiento corre en la tarea
+  programada de los recordatorios (US-03a).
+end note
+
+T --> VEN
+VEN --> S
+VEN .. NVEN
+' Separadores sobre y bajo el caso: el actor de la derecha queda bajo el título
+SP1 -[hidden]> VEN
+VEN -[hidden]> SP2
+@enduml

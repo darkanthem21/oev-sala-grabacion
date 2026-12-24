@@ -12,6 +12,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 | --- | --- | --- | --- |
 | ADR-03-01 | Hora de la tarea y avisos que caen en fin de semana | Interpretación | Aceptado |
 | ADR-03-02 | Botones del mensaje y confirmación en dos pasos | Interpretación | Aceptado |
+| ADR-03-03 | Aviso de la cancelación a quien aprobó la reserva | Criterio abierto | Propuesto |
 
 ---
 
@@ -61,3 +62,25 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 **Propuesta de QA.** Opción 1, y confirmar que Mis solicitudes con el aviso es la "página de éxito". Al aplicarla, actualizar `docs/uso.md` («El recordatorio»), que habla de "dos enlaces" y no de botones.
 
 **Decisión.** Propuesta de QA - Aceptada.
+
+---
+
+## ADR-03-03. Aviso de la cancelación a quien aprobó la reserva
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Criterio abierto |
+| Criterios | US-03 AC4 ("Flujo análogo si se da clic en «Cancelar reserva»") |
+| Casos afectados | US-03 AC4-002 |
+
+**Contexto.** Cuando el solicitante cancela una reserva, el sistema le avisa por correo a quien la aprobó, que puede ser un validador o un administrador, y la página de éxito dice que «la Oficina ya está avisada». El caso AC4-002 lo exige («El validador que la aprobó recibe un correo»), pero ningún criterio de US-03 lo pide: AC4 solo habla del estado de la reserva y de la página de éxito. Tampoco dice a quién va el aviso si quien aprobó ya no tiene el rol o la cuenta está desactivada. Viene de la auditoría de los diagramas de casos de uso del 2026-12-22 (ADR-G-24).
+
+**Opciones.**
+
+1. **Forma parte de US-03.** Se agrega a AC4 que, al cancelar, quien aprobó la reserva recibe un aviso por correo, y se define a quién va si ya no puede recibirlo. AC4-002 queda como está. El diagrama de US-03b vuelve a mostrar al Validador y al Servidor de correo.
+2. **No forma parte.** Se quita el aviso del oráculo de AC4-002 y el texto «la Oficina ya está avisada» de la página de éxito.
+
+**Propuesta de QA.** Opción 1: el aviso le dice a la Oficina que el bloque quedó libre, y otra solicitud puede aprovecharlo.
+
+**Decisión.** Pendiente. Mientras tanto, el diagrama de US-03b no dibuja el aviso: lo nombra en una nota que apunta a este ADR.

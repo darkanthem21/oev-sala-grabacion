@@ -1,0 +1,31 @@
+@startuml casos-de-uso
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Administrador" as A
+
+rectangle "US-12 Historial de sanciones (administrador)" {
+  usecase "Consultar el listado de\nsolicitantes con antecedentes\n<size:10><color:#616E7C>AC1</color></size>" as LIS
+  usecase "Filtrar y ordenar\nel listado\n<size:10><color:#616E7C>AC2</color></size>" as FIL
+  usecase "Ver el historial\nde un solicitante\n<size:10><color:#616E7C>AC4</color></size>" as DET
+  usecase "Aplicar una sanción\n<size:10><color:#616E7C>AC3, AC6 y AC7</color></size>" as APL
+  usecase "Levantar una sanción\n<size:10><color:#616E7C>AC5 y AC6</color></size>" as LEV
+}
+
+label "<$varios>\nSolicitante\nServidor de correo" as S
+
+note as NAC8
+  ADR-12-01: cuántos incidentes gatillan
+  una sanción, de qué duración y si la
+  aplica el sistema o el administrador
+  (AC8) está pendiente con el cliente.
+end note
+
+A --> LIS
+A --> DET
+A --> LEV
+LIS <.. FIL : <<extend>>
+DET <.. APL : <<extend>>
+APL --> S
+APL .. NAC8
+@enduml

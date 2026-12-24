@@ -12,6 +12,7 @@
 - [Plantilla de revisión](../.github/pull_request_template.md). Criterios y evidencias para cada cambio.
 - [Diagramas](diagramas.md). Arquitectura, modelo de datos y secuencias por historia.
 - [Estilo visual](estilo.md). Colores, tipografías y componentes de la interfaz.
+- [Casos de uso](tests/casos-de-uso.md). Actores, casos de uso por historia y sus diagramas.
 - [Pruebas](pruebas.md). Comandos de ejecución y formato de los casos documentados.
 - [Check-out](../src/uso/checkout/README.md). Estructura del módulo y registro del cierre.
 - [Fuentes del PDF](../src/uso/checkout/fonts/README.md). Procedencia y licencias de las tipografías.
