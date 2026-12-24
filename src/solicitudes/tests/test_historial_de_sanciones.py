@@ -447,6 +447,54 @@ def test_ac2_003_entrada_por_area_bloqueada(fases):
             eliminar(usuarios=[solicitante], areas=areas)
 
 
+def test_ac2_004_formulario_tras_levantar_la_sancion(fases):
+    """[AC2-004] Formulario de solicitud después de que la Oficina levanta la sanción."""
+    with fases.setup():
+        # Reloj fijado en el viernes 2027-03-05 a las 10:00, hora de Chile.
+        reloj = _reloj(time(10, 0), date(2027, 3, 5))
+        # Un área activa y un solicitante de esa área.
+        area = crear_area("Decanatura")
+        solicitante = crear_usuario("rosa@uach.cl", areas=[area])
+        # Los bloques de la jornada inicial de 08:10 a 09:40 y de 09:40 a 11:10.
+        for hora in ("08:10", "09:40"):
+            _bloque(LUNES, hora)
+        # La Oficina aplica al solicitante una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"Tres inasistencias en febrero"`.
+        sancion = _sancionar(solicitante, date(2027, 3, 1), date(2027, 3, 31))
+        # La Oficina levanta la sanción ese día, con motivo `"Error en el registro de asistencia"`.
+        _levantar(sancion, "Error en el registro de asistencia")
+        # Reloj avanzado al miércoles 2027-03-10 a las 15:00, hora de Chile.
+        reloj.stop()
+        reloj = _reloj()
+        # Sesión del solicitante iniciada en un cliente HTTP.
+        client = cliente(solicitante)
+
+    try:
+        with fases.ejecucion():
+            # Realizar `GET` a `/solicitar/`
+            respuesta = client.get(url("solicitar"))
+            # y leer la página.
+            raiz = dom(respuesta)
+            dias = celdas(raiz)
+
+        with fases.verificacion():
+            # La respuesta retorna código HTTP `200 OK`.
+            assert respuesta.status_code == 200
+            # La página ofrece el formulario de solicitud: el lunes 2027-03-22 se puede elegir en el calendario.
+            assert seleccionable(dias.get("2027-03-22")), "El formulario no ofrece el calendario tras levantar la sanción"
+            # La página no muestra el mensaje `"No puedes solicitar por ahora"`.
+            assert titulo(raiz) != "No puedes solicitar por ahora", "La sanción levantada sigue bloqueando el formulario"
+            # La página no muestra el aviso `"Tienes una sanción vigente"`.
+            assert AVISO not in _texto(raiz)
+    finally:
+        with fases.teardown():
+            # Cerrar la sesión del cliente HTTP.
+            cerrar(client)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar la sanción, el usuario y el área de prueba.
+            eliminar(usuarios=[solicitante], areas=[area])
+
+
 # ---------------------------------------------------------------------------
 # AC3 — Aviso de sanción visible al iniciar sesión
 # ---------------------------------------------------------------------------
@@ -969,14 +1017,14 @@ def test_ac6_001_reserva_aprobada_queda_en_estado_definido(fases):
             aplicada = client_a.post(url("sanciones_de", solicitante.pk), {
                 "accion": "aplicar", "motivo": MOTIVO, "inicio": "2027-03-10", "termino": "2027-04-08",
             })
-            # Leer el estado de la reserva en `/solicitar/mis-solicitudes/` con la sesión del solicitante.
-            estado = _estado_en_historial(client.get(url("mis_solicitudes")), reserva)
-            # Leer si el calendario (`/solicitar/bloques/`) ofrece el bloque de 08:10 a 09:40 del lunes 2027-03-22.
-            ofrecido = "08:10 - 09:40" in _horarios(client_a.get(url("bloques_dia", fecha=LUNES.isoformat())))
 
         with fases.verificacion():
             # El panel de Sanciones aplica la sanción: responde `302 Found`.
             assert aplicada.status_code == 302, "El panel no aplicó la sanción"
+            # Leer el estado de la reserva en `/solicitar/mis-solicitudes/` con la sesión del solicitante.
+            estado = _estado_en_historial(client.get(url("mis_solicitudes")), reserva)
+            # Leer si el calendario (`/solicitar/bloques/`) ofrece el bloque de 08:10 a 09:40 del lunes 2027-03-22.
+            ofrecido = "08:10 - 09:40" in _horarios(client_a.get(url("bloques_dia", fecha=LUNES.isoformat())))
             # Mantenida: la reserva dice `"Aceptada"` y el calendario no ofrece su bloque.
             mantenida = estado == "Aceptada" and not ofrecido
             # Cancelada: la reserva dice `"Cancelada"` y el calendario vuelve a ofrecer su bloque.
