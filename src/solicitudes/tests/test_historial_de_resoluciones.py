@@ -149,6 +149,19 @@ def _bloques(tr):
     return [li.texto for li in celda.buscar("li")] if celda is not None else None
 
 
+def _datos_bloque(bloque, inicio, termino):
+    """El formulario de `/admin/` de un bloque con otro horario y lo demás como estaba.
+    `fecha` y `areas` llegaron después que el historial: se envían solo si existen."""
+    datos = {"dia": bloque.dia, "inicio": inicio, "termino": termino}
+    if bloque.activo:
+        datos["activo"] = "on"
+    if hasattr(bloque, "fecha"):
+        datos["fecha"] = bloque.fecha.isoformat() if bloque.fecha else ""
+    if hasattr(bloque, "areas"):
+        datos["areas"] = [area.pk for area in bloque.areas.all()]
+    return datos
+
+
 def _enlace(tr):
     """La dirección del enlace a la solicitud del registro (celda Solicitud), o None."""
     celda = _celda(tr, "Solicitud")
@@ -257,8 +270,10 @@ def test_ac1_002_solicitudes_en_revision_y_retiradas(fases):
         a, b, c = (_solicitud(sofia, area, f) for f in _dias_habiles(date(2027, 4, 5), 3))
         # Valeria aprueba la solicitud A.
         _resolver(valeria, a, True)
-        # Sofía retira la solicitud C.
+        # Sofía retira la solicitud C, que queda retirada.
         _como_solicitante(sofia, "retirar_solicitud", c)
+        c.refresh_from_db()
+        assert c.estado_validacion == c.EstadoValidacion.RETIRADA, "Sofía no pudo retirar la solicitud C"
 
     try:
         with fases.ejecucion():
@@ -567,8 +582,10 @@ def test_ac2_004_aprobada_y_despues_cancelada(fases):
         a = _solicitud(sofia, area, date(2027, 4, 5))
         # Valeria aprueba la solicitud A.
         _resolver(valeria, a, True)
-        # Sofía cancela la reserva A.
+        # Sofía cancela la reserva A, que queda cancelada.
         _como_solicitante(sofia, "cancelar_solicitud", a)
+        a.refresh_from_db()
+        assert a.estado_confirmacion == a.EstadoConfirmacion.CANCELADA, "Sofía no pudo cancelar la reserva A"
 
     try:
         with fases.ejecucion():
@@ -1113,6 +1130,54 @@ def test_ac3_009_filtros_con_valores_manipulados(fases):
             eliminar(usuarios=[sofia, valeria], areas=[area])
 
 
+def test_ac3_010_filtros_con_htmx(fases):
+    """[AC3-010] Filtros con htmx."""
+    with fases.setup():
+        # Reloj fijado en el lunes 2027-03-01 a las 10:00.
+        reloj = _Reloj()
+        # Un área activa `"Decanatura"`, la solicitante Sofía Solicitante de esa área y el bloque de la jornada de 08:10 a 09:40.
+        area = crear_area("Decanatura")
+        sofia = crear_usuario("sofia@uach.cl", areas=[area], nombre="Sofía", apellido="Solicitante")
+        # La validadora Valeria Vidal con la sesión iniciada en un cliente HTTP.
+        valeria = _validador("valeria@uach.cl", "Valeria", "Vidal")
+        client = cliente(valeria)
+        # Las solicitudes A y B de Sofía, en revisión, para el lunes 2027-04-05 y el martes 2027-04-06.
+        a, b = (_solicitud(sofia, area, f) for f in _dias_habiles(date(2027, 4, 5), 2))
+        # Valeria aprueba la solicitud A
+        _resolver(valeria, a, True)
+        # y rechaza la solicitud B con el motivo `"La sala está ocupada por otra actividad."`.
+        _resolver(valeria, b, False, MOTIVO)
+
+    try:
+        with fases.ejecucion():
+            # Como Valeria, realizar `GET` a `/validacion/historial/?decision=rechazada` con la cabecera `HX-Request: true`
+            respuesta = client.get(_historial(decision="rechazada"), HTTP_HX_REQUEST="true")
+            # y leer la respuesta.
+            registros = _registros(respuesta)
+
+        with fases.verificacion():
+            # La respuesta retorna código HTTP `200 OK`
+            assert respuesta.status_code == 200
+            # con la tabla del historial y sin la página entera.
+            assert registros, "La respuesta no trae la tabla del historial"
+            assert dom(respuesta).primero("html") is None, "La respuesta trae la página entera"
+            # La tabla muestra el registro `#B`
+            assert _registro(registros, b) is not None
+            # y no el `#A`.
+            assert _registro(registros, a) is None, "El filtro de rechazadas muestra una aprobada"
+            # La cabecera `Vary` de la respuesta incluye `HX-Request` y `HX-History-Restore-Request`.
+            vary = {v.strip().lower() for v in respuesta.get("Vary", "").split(",")}
+            assert {"hx-request", "hx-history-restore-request"} <= vary, f"Vary: {respuesta.get('Vary')}"
+    finally:
+        with fases.teardown():
+            # Cerrar la sesión del cliente HTTP.
+            cerrar(client)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar las solicitudes, los usuarios y el área de prueba.
+            eliminar(usuarios=[sofia, valeria], areas=[area])
+
+
 # ---------------------------------------------------------------------------
 # AC4 — Registros de solo lectura
 # ---------------------------------------------------------------------------
@@ -1154,8 +1219,9 @@ def test_ac4_001_historial_y_detalle_sin_acciones_de_cambio(fases):
             assert de_escritura == [], f"Formularios POST en el historial: {de_escritura}"
             # Ningún elemento de las dos páginas tiene los atributos `hx-post`, `hx-put`, `hx-patch` ni `hx-delete`.
             assert not [n.tag for n in elementos if {"hx-post", "hx-put", "hx-patch", "hx-delete"} & set(n.attrs)]
-            # Ningún botón ni enlace de las dos páginas dice `"Editar"`, `"Eliminar"` ni `"Borrar"`.
-            assert not {"Editar", "Eliminar", "Borrar"} & set(acciones), f"Acciones ofrecidas: {acciones}"
+            # Ningún botón ni enlace de las dos páginas dice `"Editar"`, `"Eliminar"` ni `"Borrar"`, solo o dentro de un texto más largo.
+            de_cambio = [t for t in acciones if any(palabra in t for palabra in ("Editar", "Eliminar", "Borrar"))]
+            assert de_cambio == [], f"Acciones de cambio ofrecidas: {de_cambio}"
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -1342,6 +1408,7 @@ def test_ac4_005_bloques_y_acompanantes_en_la_administracion(fases):
         area = crear_area("Decanatura")
         sofia = crear_usuario("sofia@uach.cl", areas=[area], nombre="Sofía", apellido="Solicitante")
         horas = ("08:10", "09:40")
+        segundo = _bloque(date(2027, 4, 5), "09:40")
         # La validadora Valeria Vidal.
         valeria = _validador("valeria@uach.cl", "Valeria", "Vidal")
         # La solicitud A de Sofía, en revisión, para el lunes 2027-04-05 con los dos bloques y la acompañante Carla Díaz.
@@ -1352,6 +1419,8 @@ def test_ac4_005_bloques_y_acompanantes_en_la_administracion(fases):
         # Un administrador con acceso a `/admin/` y la sesión iniciada en un cliente HTTP.
         soporte = _soporte()
         client = cliente(soporte)
+        # La validadora Valeria Vidal con la sesión iniciada en un segundo cliente HTTP.
+        client_v = cliente(valeria)
 
     try:
         with fases.ejecucion():
@@ -1363,6 +1432,12 @@ def test_ac4_005_bloques_y_acompanantes_en_la_administracion(fases):
                         {"solicitud": a.pk, "nombre": "Otra Persona", "correo": "carla@uach.cl"})
             # Realizar `POST` a `/admin/solicitudes/acompanante/<id>/delete/` con la acompañante Carla Díaz, confirmando el borrado.
             client.post(f"/admin/solicitudes/acompanante/{carla.pk}/delete/", {"post": "yes"})
+            # Realizar `POST` a `/admin/agenda/bloque/<id>/change/` con el bloque de 09:40 a 11:10 y el horario de 09:45 a 11:05.
+            client.post(f"/admin/agenda/bloque/{segundo.pk}/change/", _datos_bloque(segundo, "09:45", "11:05"))
+            # Como Valeria, realizar `GET` a `/validacion/historial/`
+            respuesta = client_v.get(_historial())
+            # y leer el registro `#A`.
+            registro = _registro(_registros(respuesta), a)
 
         with fases.verificacion():
             # En la base de datos, la solicitud `#A` sigue con sus dos bloques
@@ -1370,10 +1445,15 @@ def test_ac4_005_bloques_y_acompanantes_en_la_administracion(fases):
             # y con la acompañante Carla Díaz, con su nombre.
             assert list(a.acompanantes.values_list("nombre", flat=True)) == ["Carla Díaz"], \
                 "Una acompañante de una solicitud resuelta cambió o se borró desde /admin/"
+            # El registro `#A` muestra los bloques `08:10–09:40`
+            bloques = _bloques(registro) or []
+            assert "08:10–09:40" in bloques, f"Bloques del registro: {bloques}"
+            # y `09:40–11:10`.
+            assert "09:40–11:10" in bloques, f"El registro cambió de horario al editar el bloque en /admin/: {bloques}"
     finally:
         with fases.teardown():
-            # Cerrar la sesión del cliente HTTP.
-            cerrar(client)
+            # Cerrar la sesión de los dos clientes HTTP.
+            cerrar(client, client_v)
             # Restaurar el reloj.
             reloj.stop()
             # Eliminar las solicitudes, los usuarios y el área de prueba.

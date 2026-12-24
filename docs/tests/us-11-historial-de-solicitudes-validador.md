@@ -34,6 +34,7 @@
   - **[007]:** Historial filtrado con más de una página (impedir que al cambiar de página se pierdan los filtros y aparezcan resoluciones que no los cumplen)
   - **[008]:** Campos de filtro del historial (verificar que la página ofrece los filtros de fecha, área, decisión y validador, cada uno con su etiqueta vinculada y sus opciones)
   - **[009]:** Filtros con valores manipulados en la dirección (prevenir errores del servidor ante fechas mal formadas, un rango invertido o un área, decisión o validador que no existen)
+  - **[010]:** Filtros con htmx (confirmar que el formulario de filtros, que la interfaz envía con htmx, recibe solo la tabla filtrada y que el navegador no la guarda como la página entera)
 - **AC4: Registros de solo lectura:** Los registros deben ser de solo lectura y no deben poder eliminarse.
   - **[001]:** Historial y detalle sin acciones de cambio (confirmar el flujo principal en que el historial y el detalle de una resolución no ofrecen formularios ni botones para editar o eliminar el registro)
   - **[002]:** Peticiones de escritura al historial y al detalle (impedir que un `POST`, `PUT` o `DELETE` a estas vistas cambie o elimine una resolución)
@@ -97,7 +98,7 @@
     - La validadora Valeria Vidal con la sesión iniciada en un cliente HTTP.
     - Las solicitudes A, B y C de Sofía, en revisión, para el lunes 2027-04-05, el martes 2027-04-06 y el miércoles 2027-04-07.
     - Valeria aprueba la solicitud A.
-    - Sofía retira la solicitud C.
+    - Sofía retira la solicitud C, que queda retirada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -153,7 +154,7 @@
     - ===================
 
 #### Notas:
-> Supuesto: «todos los validadores» incluye al administrador cuando resuelve, porque el administrador también aprueba y rechaza y la resolución queda a su nombre (docs/uso.md, Administración; ADR-G-22). Es la lectura que hace el manual del historial. Si el equipo decide que el criterio se limita al rol Validador, el registro `#A` deja de ser exigible: material para un ADR.
+> Supuesto: «todos los validadores» incluye al administrador cuando resuelve, porque el administrador también aprueba y rechaza y la resolución queda a su nombre (docs/uso.md, Administración). ADR-G-23 lo confirma: US-11 se divide en US-11a Validador y US-11b Administrador, que consultan el mismo historial.
 
 ### [AC1-004]
 > **Firma Implementación:** `test_ac1_004_historial_de_varias_paginas`
@@ -331,7 +332,7 @@
     - La validadora Valeria Vidal con la sesión iniciada en un cliente HTTP.
     - La solicitud A de Sofía, en revisión, para el lunes 2027-04-05.
     - Valeria aprueba la solicitud A.
-    - Sofía cancela la reserva A.
+    - Sofía cancela la reserva A, que queda cancelada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -715,6 +716,41 @@
 #### Notas:
 > Los filtros llegan en la dirección (docs/diagramas.md, US-11), así que cualquiera puede escribirlos a mano. El criterio no dice qué hacer con un valor inválido: el caso solo exige que la página no se caiga.
 
+### [AC3-010]
+> **Firma Implementación:** `test_ac3_010_filtros_con_htmx`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Reloj fijado en el lunes 2027-03-01 a las 10:00.
+    - Un área activa `"Decanatura"`, la solicitante Sofía Solicitante de esa área y el bloque de la jornada de 08:10 a 09:40.
+    - La validadora Valeria Vidal con la sesión iniciada en un cliente HTTP.
+    - Las solicitudes A y B de Sofía, en revisión, para el lunes 2027-04-05 y el martes 2027-04-06.
+    - Valeria aprueba la solicitud A
+    - y rechaza la solicitud B con el motivo `"La sala está ocupada por otra actividad."`.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Como Valeria, realizar `GET` a `/validacion/historial/?decision=rechazada` con la cabecera `HX-Request: true`
+    - y leer la respuesta.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La respuesta retorna código HTTP `200 OK`
+    - con la tabla del historial y sin la página entera.
+    - La tabla muestra el registro `#B`
+    - y no el `#A`.
+    - La cabecera `Vary` de la respuesta incluye `HX-Request` y `HX-History-Restore-Request`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar la sesión del cliente HTTP.
+    - Restaurar el reloj.
+    - Eliminar las solicitudes, los usuarios y el área de prueba.
+    - ===================
+
+#### Notas:
+> El formulario de filtros y los enlaces de página usan `hx-get` y reemplazan solo la tabla. `Vary` impide que el navegador muestre la tabla sola al volver atrás (`e6f50ac`).
+
 ### [AC4-001]
 > **Firma Implementación:** `test_ac4_001_historial_y_detalle_sin_acciones_de_cambio`
 
@@ -737,7 +773,7 @@
     - Las dos respuestas retornan código HTTP `200 OK`.
     - Fuera del de cerrar sesión, ninguna de las dos páginas tiene un formulario con método `POST`.
     - Ningún elemento de las dos páginas tiene los atributos `hx-post`, `hx-put`, `hx-patch` ni `hx-delete`.
-    - Ningún botón ni enlace de las dos páginas dice `"Editar"`, `"Eliminar"` ni `"Borrar"`.
+    - Ningún botón ni enlace de las dos páginas dice `"Editar"`, `"Eliminar"` ni `"Borrar"`, solo o dentro de un texto más largo.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -863,27 +899,42 @@
     - La solicitud A de Sofía, en revisión, para el lunes 2027-04-05 con los dos bloques y la acompañante Carla Díaz.
     - Valeria rechaza la solicitud A con el motivo `"La sala está ocupada por otra actividad."`.
     - Un administrador con acceso a `/admin/` y la sesión iniciada en un cliente HTTP.
+    - La validadora Valeria Vidal con la sesión iniciada en un segundo cliente HTTP.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Realizar `POST` a `/admin/solicitudes/solicitudbloque/<id>/delete/` con el bloque de 08:10 a 09:40 de la solicitud `#A`, confirmando el borrado.
     - Realizar `POST` a `/admin/solicitudes/acompanante/<id>/change/` con la acompañante Carla Díaz y el nombre `"Otra Persona"`.
     - Realizar `POST` a `/admin/solicitudes/acompanante/<id>/delete/` con la acompañante Carla Díaz, confirmando el borrado.
+    - Realizar `POST` a `/admin/agenda/bloque/<id>/change/` con el bloque de 09:40 a 11:10 y el horario de 09:45 a 11:05.
+    - Como Valeria, realizar `GET` a `/validacion/historial/`
+    - y leer el registro `#A`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - En la base de datos, la solicitud `#A` sigue con sus dos bloques
     - y con la acompañante Carla Díaz, con su nombre.
+    - El registro `#A` muestra los bloques `08:10–09:40`
+    - y `09:40–11:10`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
-    - Cerrar la sesión del cliente HTTP.
+    - Cerrar la sesión de los dos clientes HTTP.
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `b706282` hasta hoy (`de79529`): un bloque de la jornada que usan solicitudes resueltas se puede editar en `/admin/agenda/bloque/<id>/change/`, y el historial y el detalle de esas resoluciones pasan a mostrar el horario nuevo, aunque la decisión se tomó sobre el otro.
+    - Causa: `SolicitudBloque.inicio` y `termino` (`src/solicitudes/models.py`, líneas 370 y 374) leen el bloque en vivo, y `BloqueAdmin` (`src/agenda/admin.py`, línea 8) no restringe la edición de un bloque con solicitudes. El panel de la agenda sí conserva la hora, porque no edita el bloque en el lugar.
+    - Corrección: dejar `inicio`, `termino`, `dia` y `fecha` de solo lectura en `BloqueAdmin` cuando el bloque tiene solicitudes, o guardar las horas en `SolicitudBloque` al resolver. Lo decide ADR-G-26.
+    - Impacto: quien valida deja de poder respaldar una decisión con el registro, que no avisa del cambio. Solo se llega con la cuenta técnica o un superusuario, y no se pierden datos de la solicitud.
 
 #### Notas:
 > El registro muestra los bloques (AC2) y la solicitud original muestra los acompañantes (AC5): cambiarlos por separado cambia el registro aunque la solicitud no se toque. El caso no exige un código de respuesta, porque esas páginas pueden no existir; exige que nada cambie.
+>
+> Depende de ADR-G-26. Con las opciones 1 y 2, el caso queda como está; con la opción 3, se quitan los pasos que editan el bloque de la agenda y su Observación QA.
 
 ### [AC5-001]
 > **Firma Implementación:** `test_ac5_001_apertura_de_la_solicitud_desde_su_registro`
