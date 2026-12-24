@@ -2,6 +2,7 @@
 
 from datetime import date, datetime, time
 from datetime import timezone as dt_timezone
+from types import SimpleNamespace
 from unittest import mock
 
 import pytest
@@ -119,11 +120,14 @@ def _levantar_por_sistema(bloqueo, quien, motivo):
 
 
 def _cubre(bloqueo, fecha, inicio):
-    """Si el bloqueo deja fuera el horario de `inicio` en `fecha`, leído de sus
-    campos: sin bloque alcanza el día completo de cada fecha de su rango."""
-    if not bloqueo.desde <= fecha <= bloqueo.hasta:
-        return False
-    return bloqueo.bloque_id is None or f"{bloqueo.bloque.inicio:%H:%M}" == inicio
+    """Si el sistema deja fuera por ese bloqueo el horario de `inicio` en `fecha`.
+
+    Le pregunta a `bloqueo_de`, que es lo que usan la solicitud y la aprobación,
+    en vez de repetir la regla a partir de los campos del bloqueo."""
+    from agenda.models import bloqueo_de
+
+    encontrado = bloqueo_de(fecha, time.fromisoformat(inicio))
+    return encontrado is not None and encontrado.pk == bloqueo.pk
 
 
 def _post_bloqueo(client, desde, motivo=None, modo="dia", bloque=None, hasta=None, detalle="", **extra):
@@ -154,12 +158,37 @@ def _avisos(respuesta):
     return avisos(dom(respuesta)) if respuesta.status_code == 200 else []
 
 
+def _errores_de_bloqueo(respuesta):
+    """Los errores que la vista mensual muestra dentro de sus formularios de bloqueo."""
+    if respuesta.status_code != 200:
+        return []
+    return [p.texto for p in dom(respuesta).buscar("p", clase="aviso", role="alert")]
+
+
 def _confirma_bloqueo(respuesta):
     return any(a.startswith("Bloqueaste la sala") for a in _avisos(respuesta))
 
 
 def _confirma_levantamiento(respuesta):
     return any(a.startswith("Levantaste el bloqueo") for a in _avisos(respuesta))
+
+
+def _falla_el_primer_correo():
+    """Hace fallar el primer envío de correo, como un servidor que no responde.
+    Devuelve los destinatarios que no lo recibieron y el parche, para detenerlo."""
+    from django.core.mail.backends.locmem import EmailBackend
+
+    enviar, sin_salir = EmailBackend.send_messages, []
+
+    def enviar_o_fallar(backend, mensajes):
+        if not sin_salir:
+            sin_salir.extend(m.to[0] for m in mensajes)
+            raise ConnectionRefusedError("Correo caído")
+        return enviar(backend, mensajes)
+
+    parche = mock.patch.object(EmailBackend, "send_messages", enviar_o_fallar)
+    parche.start()
+    return sin_salir, parche
 
 
 def _afectadas(respuesta):
@@ -277,9 +306,11 @@ def _rotulado(form, rotulo):
 
 def _en_panel(datos, iso, bloque):
     """(dibujado, marcado) del bloque en los datos del panel del validador: si
-    el panel lo dibuja esa fecha y si lo distingue como bloqueado."""
+    el panel lo dibuja esa fecha y si lo distingue como bloqueado. La marca es
+    del bloque (`bloqueados`) y no del día (`dias_bloqueados`): otro bloque del
+    mismo día puede estar libre."""
     dibujado = bloque.pk in (datos.get("dias") or {}).get(iso, [])
-    marcado = iso in (datos.get("dias_bloqueados") or {})
+    marcado = str(bloque.pk) in (datos.get("bloqueados") or {}).get(iso, {})
     return dibujado, marcado
 
 
@@ -491,6 +522,12 @@ def test_ac1_005_motivo_vacio_o_fuera_de_la_lista(fases):
             otro_motivo = _post_bloqueo(client, LUNES, "vacaciones")
 
         with fases.verificacion():
+            # Las dos respuestas retornan código HTTP `200 OK`.
+            assert sin_motivo.status_code == 200 and otro_motivo.status_code == 200
+            # La primera muestra el error `"Elige el motivo: mantención, feriado o evento."`
+            assert _errores_de_bloqueo(sin_motivo) == ["Elige el motivo: mantención, feriado o evento."]
+            # y la segunda muestra un error del formulario.
+            assert _errores_de_bloqueo(otro_motivo), "No se muestra el error del motivo"
             # Ninguna de las dos respuestas confirma un bloqueo.
             assert not _confirma_bloqueo(sin_motivo) and not _confirma_bloqueo(otro_motivo)
             # No queda ningún bloqueo registrado.
@@ -523,6 +560,10 @@ def test_ac1_006_rango_con_termino_anterior_al_inicio(fases):
             respuesta = _post_bloqueo(client, MIERCOLES, MANTENCION, modo="rango", hasta=LUNES)
 
         with fases.verificacion():
+            # La respuesta retorna código HTTP `200 OK`
+            assert respuesta.status_code == 200
+            # y muestra el error `"El bloqueo tiene que terminar el mismo día o después."`.
+            assert _errores_de_bloqueo(respuesta) == ["El bloqueo tiene que terminar el mismo día o después."]
             # La respuesta no confirma un bloqueo.
             assert not _confirma_bloqueo(respuesta)
             # No queda ningún bloqueo registrado.
@@ -632,6 +673,107 @@ def test_ac1_009_bloqueo_sin_token_csrf(fases):
             assert respuesta.status_code == 403
             # No queda ningún bloqueo registrado.
             assert _bloqueos() == []
+    finally:
+        with fases.teardown():
+            # Cerrar la sesión del cliente HTTP.
+            cerrar(client)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar cualquier bloqueo registrado y el usuario de prueba.
+            _borrar_bloqueos()
+            eliminar(usuarios=[admin])
+
+
+def test_ac1_010_bloqueo_de_una_fecha_pasada(fases):
+    """[AC1-010] Bloqueo de una fecha pasada."""
+    with fases.setup():
+        # Reloj fijado en el miércoles 2027-03-10 a las 15:00.
+        reloj = _reloj()
+        # Un administrador con la sesión iniciada en un cliente HTTP.
+        admin = _admin()
+        client = cliente(admin)
+        # La jornada por defecto, con el bloque de 08:10 a 09:40 de lunes a viernes.
+        _bloque(LUNES, "08:10")
+
+    try:
+        with fases.ejecucion():
+            # Realizar `POST` a `/configuracion/bloqueos/` para bloquear todo el día martes 2027-03-09 con el motivo Evento.
+            respuesta = _post_bloqueo(client, date(2027, 3, 9), EVENTO)
+
+        with fases.verificacion():
+            # La respuesta retorna código HTTP `200 OK` y muestra el error `"No se puede bloquear un día que ya pasó."`.
+            assert respuesta.status_code == 200
+            assert _errores_de_bloqueo(respuesta) == ["No se puede bloquear un día que ya pasó."]
+            # No queda ningún bloqueo registrado.
+            assert _bloqueos() == [], f"Bloqueos registrados: {len(_bloqueos())}"
+    finally:
+        with fases.teardown():
+            # Cerrar la sesión del cliente HTTP.
+            cerrar(client)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar cualquier bloqueo registrado y el usuario de prueba.
+            _borrar_bloqueos()
+            eliminar(usuarios=[admin])
+
+
+def test_ac1_011_motivo_interno_en_el_formulario(fases):
+    """[AC1-011] Motivo interno enviado en el formulario."""
+    with fases.setup():
+        # Reloj fijado en el miércoles 2027-03-10 a las 15:00.
+        reloj = _reloj()
+        # Un administrador con la sesión iniciada en un cliente HTTP.
+        admin = _admin()
+        client = cliente(admin)
+        # La jornada por defecto, con los bloques del lunes de 08:10 a 09:40 y de 09:40 a 11:10.
+        _bloque(LUNES, "08:10"), _bloque(LUNES, "09:40")
+
+    try:
+        with fases.ejecucion():
+            # Realizar `POST` a `/configuracion/bloqueos/` para bloquear todo el día lunes 2027-04-05 con el motivo `"jornada"`.
+            respuesta = _post_bloqueo(client, LUNES, "jornada")
+
+        with fases.verificacion():
+            # La respuesta retorna código HTTP `200 OK` y no confirma un bloqueo.
+            assert respuesta.status_code == 200
+            assert not _confirma_bloqueo(respuesta), f"Avisos: {_avisos(respuesta)}"
+            # No queda ningún bloqueo registrado.
+            assert _bloqueos() == [], f"Bloqueos registrados: {len(_bloqueos())}"
+    finally:
+        with fases.teardown():
+            # Cerrar la sesión del cliente HTTP.
+            cerrar(client)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar cualquier bloqueo registrado y el usuario de prueba.
+            _borrar_bloqueos()
+            eliminar(usuarios=[admin])
+
+
+def test_ac1_012_rango_con_termino_extremo(fases):
+    """[AC1-012] Rango con un término extremo."""
+    with fases.setup():
+        # Reloj fijado en el miércoles 2027-03-10 a las 15:00.
+        reloj = _reloj()
+        # Un administrador con la sesión iniciada en un cliente HTTP.
+        admin = _admin()
+        client = cliente(admin)
+        client.raise_request_exception = False  # un error del servidor se lee como 500
+        # La jornada por defecto, con el bloque de 08:10 a 09:40 de lunes a viernes.
+        _bloque(LUNES, "08:10")
+
+    try:
+        with fases.ejecucion():
+            # Realizar `POST` a `/configuracion/bloqueos/` desde el mes de abril de 2027 para bloquear varios días, del `9999-12-30` al `9999-12-31`, con el motivo Mantención.
+            respuesta = _post_bloqueo(
+                client, LUNES, MANTENCION, modo="rango", hasta=date.max, **{"bq-desde": "9999-12-30"})
+
+        with fases.verificacion():
+            # La respuesta retorna código HTTP `200 OK` y muestra un error en el término.
+            assert respuesta.status_code == 200, f"La respuesta fue {respuesta.status_code}"
+            assert _errores_de_bloqueo(respuesta), "No se muestra un error en el término"
+            # No queda ningún bloqueo registrado.
+            assert _bloqueos() == [], f"Bloqueos registrados: {len(_bloqueos())}"
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -848,6 +990,52 @@ def test_ac2_005_mismo_bloque_en_la_semana_siguiente(fases):
             # Restaurar el reloj.
             reloj.stop()
             # Eliminar el bloqueo y el usuario de prueba.
+            _borrar_bloqueos()
+            eliminar(usuarios=[admin])
+
+
+def test_ac2_006_vista_mensual_del_administrador(fases):
+    """[AC2-006] Bloqueos en la vista mensual del administrador."""
+    with fases.setup():
+        # Reloj fijado en el miércoles 2027-03-10 a las 15:00.
+        reloj = _reloj()
+        # Un administrador con la sesión iniciada en un cliente HTTP.
+        admin = _admin()
+        client = cliente(admin)
+        # La jornada por defecto, con el bloque de 08:10 a 09:40 de lunes a viernes.
+        primero = _bloque(LUNES, "08:10")
+        # Un bloqueo vigente del bloque de 08:10 a 09:40 del lunes 2027-04-05, con el motivo Mantención.
+        _bloqueo(LUNES, MANTENCION, bloque=primero)
+        # Un bloqueo vigente de todo el martes 2027-04-06, con el motivo Feriado.
+        _bloqueo(MARTES, FERIADO)
+
+    try:
+        with fases.ejecucion():
+            # Realizar `GET` a la vista mensual de `/configuracion/bloques/` en abril de 2027
+            respuesta = client.get(url("panel_bloques", vista="mes", desde=LUNES.isoformat()))
+            # y leer las celdas del lunes 5, el martes 6 y el miércoles 7.
+            raiz = dom(respuesta)
+            lunes, martes, miercoles = (
+                raiz.primero("td", clase="dia", data_fecha=f.isoformat()) for f in (LUNES, MARTES, MIERCOLES))
+
+        with fases.verificacion():
+            # La respuesta retorna código HTTP `200 OK`.
+            assert respuesta.status_code == 200
+            assert None not in (lunes, martes, miercoles), "La vista mensual no dibuja esas fechas"
+            # La celda del lunes 5 muestra `"08:10 Mantención"` y no está marcada como día bloqueado.
+            assert "08:10 Mantención" in lunes.texto, f"Celda del lunes: {lunes.texto}"
+            assert "bloqueado" not in lunes.clases
+            # La celda del martes 6 está marcada como bloqueada y muestra `"Feriado"`.
+            assert "bloqueado" in martes.clases and "Feriado" in martes.texto
+            # La celda del miércoles 7 no muestra ningún bloqueo.
+            assert "bloqueado" not in miercoles.clases and miercoles.primero("button", clase="bloqueo") is None
+    finally:
+        with fases.teardown():
+            # Cerrar la sesión del cliente HTTP.
+            cerrar(client)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar los bloqueos y el usuario de prueba.
             _borrar_bloqueos()
             eliminar(usuarios=[admin])
 
@@ -1090,8 +1278,13 @@ def test_ac4_002_confirmacion_con_aviso_al_afectado(fases, django_capture_on_com
             assert mail.outbox[0].to == ["ana@uach.cl"]
             # que menciona la fecha de la reserva, `"lunes 5 de abril"`,
             assert "lunes 5 de abril" in mail.outbox[0].body
-            # y su horario, `"08:10–09:40"`.
+            # y su horario, `"08:10–09:40"`,
             assert "08:10–09:40" in mail.outbox[0].body
+            # y el motivo del bloqueo, `"Evento"`.
+            assert "Evento" in mail.outbox[0].body
+            # La reserva de Ana queda cancelada.
+            reserva.refresh_from_db()
+            assert reserva.estado_confirmacion == _ec("CANCELADA"), "La reserva afectada no se canceló"
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -1227,6 +1420,62 @@ def test_ac4_004_reserva_nueva_antes_de_confirmar(fases, django_capture_on_commi
             eliminar(usuarios=[admin, ana, beto], areas=[area], solicitudes=reservas)
 
 
+def test_ac4_005_fallo_del_correo_al_confirmar(fases, django_capture_on_commit_callbacks):
+    """[AC4-005] Fallo del correo al confirmar un bloqueo."""
+    with fases.setup():
+        # Reloj fijado en el miércoles 2027-03-10 a las 15:00.
+        reloj = _reloj()
+        # Un administrador con la sesión iniciada en un cliente HTTP.
+        admin = _admin()
+        client = cliente(admin)
+        # Un área activa y los solicitantes Ana y Beto de esa área.
+        area = crear_area("Decanatura")
+        ana = crear_usuario("ana@uach.cl", areas=[area], nombre="Ana", apellido="Solis")
+        beto = crear_usuario("beto@uach.cl", areas=[area], nombre="Beto", apellido="Rojas")
+        # La jornada por defecto, con los bloques del lunes de 08:10 a 09:40 y de 09:40 a 11:10.
+        b0810, b0940 = _bloque(LUNES, "08:10"), _bloque(LUNES, "09:40")
+        # Una reserva aprobada de Ana para el bloque de 08:10 a 09:40 del lunes 2027-04-05 y otra de Beto para el de 09:40 a 11:10.
+        reservas = [solicitud_directa(ana, area, LUNES, [b0810], estado=_ev("ACEPTADA")),
+                    solicitud_directa(beto, area, LUNES, [b0940], estado=_ev("ACEPTADA"))]
+        # El administrador ya pidió bloquear todo el día lunes 2027-04-05 con el motivo Evento y recibió la advertencia con las dos reservas.
+        filas, confirmadas = _afectadas(_post_bloqueo(client, LUNES, EVENTO))
+        assert confirmadas, f"La preparación no recibió la advertencia: {filas}"
+        # Bandeja de correo de prueba vacía.
+        mail.outbox.clear()
+        # El primer envío de correo falla con un error de conexión; los siguientes funcionan.
+        sin_salir, correo = _falla_el_primer_correo()
+
+    try:
+        with fases.ejecucion():
+            # Realizar `POST` a `/configuracion/bloqueos/` con el mismo bloqueo, confirmando las reservas advertidas.
+            respuesta = error = None
+            try:
+                with django_capture_on_commit_callbacks(execute=True):
+                    respuesta = _post_bloqueo(client, LUNES, EVENTO, confirmadas=confirmadas)
+            except Exception as e:  # los avisos corren dentro de la petición: lo que lanzan es un 500
+                error = e
+
+        with fases.verificacion():
+            # La respuesta retorna código HTTP `200 OK` y confirma el bloqueo.
+            assert error is None, f"El fallo del correo llega a la respuesta: {error!r}"
+            assert respuesta.status_code == 200 and _confirma_bloqueo(respuesta), f"Avisos: {_avisos(respuesta)}"
+            # El segundo afectado recibe su correo.
+            assert len(sin_salir) == 1, f"Correos que fallaron: {sin_salir}"
+            assert [m.to[0] for m in mail.outbox] == [c for c in ("ana@uach.cl", "beto@uach.cl") if c not in sin_salir]
+    finally:
+        with fases.teardown():
+            # Cerrar la sesión del cliente HTTP.
+            cerrar(client)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Restaurar el envío de correo y vaciar la bandeja de prueba.
+            correo.stop()
+            mail.outbox.clear()
+            # Eliminar el bloqueo, las reservas, los usuarios y el área de prueba.
+            _borrar_bloqueos()
+            eliminar(usuarios=[admin, ana, beto], areas=[area], solicitudes=reservas)
+
+
 # ---------------------------------------------------------------------------
 # AC5 — Levantamiento de un bloqueo
 # ---------------------------------------------------------------------------
@@ -1308,6 +1557,10 @@ def test_ac5_002_levantamiento_de_un_bloqueo_ya_levantado(fases):
             respuesta = _post_levantar(client, bloqueo, "Segundo levantamiento")
 
         with fases.verificacion():
+            # La respuesta retorna código HTTP `200 OK`
+            assert respuesta.status_code == 200
+            # y muestra el aviso `"Ese bloqueo ya estaba levantado."`.
+            assert "Ese bloqueo ya estaba levantado." in _avisos(respuesta)
             # La respuesta no confirma que se levantó el bloqueo.
             assert not _confirma_levantamiento(respuesta)
             # El bloqueo sigue levantado por Ana
@@ -1368,6 +1621,36 @@ def test_ac5_003_levantamiento_sin_rol_de_administrador(fases):
             # Eliminar el bloqueo y los usuarios de prueba.
             _borrar_bloqueos()
             eliminar(usuarios=[solicitante, validador], areas=[area])
+
+
+def test_ac5_004_identificador_de_bloqueo_manipulado(fases):
+    """[AC5-004] Identificador de bloqueo manipulado."""
+    with fases.setup():
+        # Reloj fijado en el miércoles 2027-03-10 a las 15:00.
+        reloj = _reloj()
+        # Un administrador con la sesión iniciada en un cliente HTTP.
+        admin = _admin()
+        client = cliente(admin)
+        client.raise_request_exception = False  # un error del servidor se lee como 500
+
+    try:
+        with fases.ejecucion():
+            # Realizar `POST` a `/configuracion/bloqueos/` para levantar con `bloqueo` igual a `"abc"`, vacío y `"999999"`.
+            respuestas = {pk: _post_levantar(client, SimpleNamespace(pk=pk, desde=LUNES), "Prueba")
+                          for pk in ("abc", "", "999999")}
+
+        with fases.verificacion():
+            # Las tres respuestas retornan código HTTP `404 Not Found`.
+            codigos = {pk: r.status_code for pk, r in respuestas.items()}
+            assert codigos == {"abc": 404, "": 404, "999999": 404}, f"Códigos: {codigos}"
+    finally:
+        with fases.teardown():
+            # Cerrar la sesión del cliente HTTP.
+            cerrar(client)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar el usuario de prueba.
+            eliminar(usuarios=[admin])
 
 
 # ---------------------------------------------------------------------------
@@ -1498,6 +1781,11 @@ def test_ac6_003_levantamiento_sin_motivo(fases):
             espacios = _post_levantar(client, bloqueo, "   ")
 
         with fases.verificacion():
+            # Las dos respuestas retornan código HTTP `200 OK`
+            assert vacio.status_code == 200 and espacios.status_code == 200
+            # y muestran el error `"Escribe por qué se levanta el bloqueo."`.
+            for respuesta in (vacio, espacios):
+                assert _errores_de_bloqueo(respuesta) == ["Escribe por qué se levanta el bloqueo."]
             # Ninguna de las dos respuestas confirma que se levantó el bloqueo.
             assert not _confirma_levantamiento(vacio) and not _confirma_levantamiento(espacios)
             # El bloqueo sigue vigente,
@@ -1681,5 +1969,45 @@ def test_ac7_003_detalle_con_codigo_html(fases):
             # Restaurar el reloj.
             reloj.stop()
             # Eliminar el bloqueo, el usuario y el área de prueba.
+            _borrar_bloqueos()
+            eliminar(usuarios=[solicitante], areas=[area])
+
+
+def test_ac7_004_motivo_con_mas_de_ocho_bloqueos(fases):
+    """[AC7-004] Motivo de un bloqueo con más de ocho vigentes."""
+    with fases.setup():
+        # Reloj fijado en el miércoles 2027-03-10 a las 15:00.
+        reloj = _reloj()
+        # Un área activa y un solicitante de esa área, con la sesión iniciada en un cliente HTTP.
+        area = crear_area("Decanatura")
+        solicitante = crear_usuario("rosa@uach.cl", areas=[area])
+        client = cliente(solicitante)
+        # Ocho bloqueos vigentes del bloque de 08:10 a 09:40, uno por día hábil desde el lunes 2027-04-05, con el motivo Mantención.
+        for dia in (5, 6, 7, 8, 9, 12, 13, 14):
+            fecha = date(2027, 4, dia)
+            _bloqueo(fecha, MANTENCION, bloque=_bloque(fecha, "08:10"))
+        # Un bloqueo vigente de todo el lunes 2027-05-03, con el motivo Evento y el detalle `"Claustro"`.
+        _bloqueo(date(2027, 5, 3), EVENTO, detalle="Claustro")
+
+    try:
+        with fases.ejecucion():
+            # Realizar `GET` al paso 1 de `/solicitar/` en mayo de 2027
+            respuesta = _paso_1(client, date(2027, 5, 3))
+            # y leer el texto de la página.
+            raiz = dom(respuesta)
+
+        with fases.verificacion():
+            # La respuesta retorna código HTTP `200 OK`.
+            assert respuesta.status_code == 200
+            # La página dice que la sala no está disponible el lunes 3 de mayo, con el detalle `"Claustro"`.
+            assert _frases(raiz, "lunes 3 de mayo", "Claustro"), \
+                f"Lo que dice la página de ese día: {_frases(raiz, 'lunes 3 de mayo')}"
+    finally:
+        with fases.teardown():
+            # Cerrar la sesión del cliente HTTP.
+            cerrar(client)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar los bloqueos, el usuario y el área de prueba.
             _borrar_bloqueos()
             eliminar(usuarios=[solicitante], areas=[area])
