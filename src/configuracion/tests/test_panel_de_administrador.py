@@ -15,7 +15,7 @@ from solicitudes.models import Solicitud
 from utiles_pruebas import (
     avisos, bloque, celdas, cerrar, cliente, crear_area, crear_usuario, dom, eliminar,
     fecha_base, filas_de_tabla, horarios_ofrecidos, jornada_semanal, post_confirmacion, post_datos, post_horario,
-    seleccionable, solicitud_directa, url, calendario,
+    seleccionable, solicitud_directa, url, calendario, datos_json, enviar_solicitud,
 )
 
 pytestmark = [pytest.mark.django_db, pytest.mark.us04]
@@ -34,6 +34,12 @@ def _recordar(url_base):
     return recordar_confirmaciones(url_base)
 
 
+def _tiene_anticipacion():
+    """Si el panel tiene la «Anticipación máxima». Llegó en `758fc2d`: en los commits
+    anteriores los casos se miden sin ella (qa-1, 8.5)."""
+    return hasattr(Parametros, "meses_anticipacion")
+
+
 def _reglas(**cambios):
     """El formulario de Reglas completo con los valores vigentes y los `cambios` indicados."""
     p = Parametros.cargar()
@@ -44,6 +50,8 @@ def _reglas(**cambios):
         "inasistencias_para_sancion": p.inasistencias_para_sancion, "dias_sancion": p.dias_sancion,
         "intentos_maximos": p.intentos_maximos, "minutos_bloqueo": p.minutos_bloqueo, "terminos": p.terminos,
     }
+    if _tiene_anticipacion():
+        datos["meses_anticipacion"] = p.meses_anticipacion
     datos.update(cambios)
     return {k: str(v) for k, v in datos.items()}
 
@@ -255,9 +263,11 @@ def test_ac1_006_valores_fuera_de_rango(fases):
 
     try:
         with fases.ejecucion():
-            # Enviar Reglas con desfase `-1`, con plazo `31` y con intentos `"muchos"`, cada vez cambiando además el tope a `5`.
-            respuestas = [_guardar_reglas(client, tope_mensual=5, **malo) for malo in (
-                {"semanas_desfase": -1}, {"plazo_confirmacion_dias": 31}, {"intentos_maximos": "muchos"})]
+            # Enviar Reglas con desfase `-1`, con plazo `31`, con intentos `"muchos"` y con anticipación máxima `13`, cada vez cambiando además el tope a `5`.
+            malos = [{"semanas_desfase": -1}, {"plazo_confirmacion_dias": 31}, {"intentos_maximos": "muchos"}]
+            if _tiene_anticipacion():
+                malos.append({"meses_anticipacion": 13})
+            respuestas = [_guardar_reglas(client, tope_mensual=5, **malo) for malo in malos]
 
         with fases.verificacion():
             # Cada envío muestra el aviso `"Corrige lo marcado en rojo. No se guardó nada."`.
@@ -326,8 +336,10 @@ def test_ac2_001_valores_por_defecto(fases):
             por_dia = {d: Bloque.objects.filter(activo=True, **jornada_semanal(Bloque), dia=d).count() for d in range(5)}
 
         with fases.verificacion():
-            # Recepción: hasta el viernes (`4`) a las `10:00`, con desfase de `1` semana.
+            # Recepción: hasta el viernes (`4`) a las `10:00`, con desfase de `1` semana y anticipación máxima de `4` meses.
             assert (p.pedir_dia, p.pedir_hora, p.semanas_desfase) == (4, time(10, 0), 1)
+            if _tiene_anticipacion():
+                assert p.meses_anticipacion == 4
             # Reserva: confirmación `2` días antes, tope de `8` bloques al mes y `3` bloques por solicitud.
             assert (p.plazo_confirmacion_dias, p.tope_mensual, p.max_bloques_solicitud) == (2, 8, 3)
             # Sanciones: `2` inasistencias y `30` días; acceso: `5` intentos y `15` minutos de bloqueo.
@@ -352,6 +364,8 @@ def test_ac2_002_edicion_de_cada_parametro(fases):
         nuevos = {"pedir_dia": 3, "pedir_hora": "12:00", "semanas_desfase": 2, "plazo_confirmacion_dias": 3,
                   "tope_mensual": 10, "max_bloques_solicitud": 4, "inasistencias_para_sancion": 3,
                   "dias_sancion": 15, "intentos_maximos": 6, "minutos_bloqueo": 20, "terminos": "Términos nuevos."}
+        if _tiene_anticipacion():
+            nuevos["meses_anticipacion"] = 6
 
     try:
         with fases.ejecucion():
@@ -1002,22 +1016,31 @@ def test_ac7_001_limite_de_bloques_por_persona(fases):
         solicitante = crear_usuario("solicitante@uach.cl", areas=[area])
         cliente_solicitante = cliente(solicitante)
         fecha = fecha_base()
-        solicitud_directa(solicitante, area, fecha, [bloque(fecha, "08:10")], estado=Solicitud.EstadoValidacion.ACEPTADA)
+        previa = solicitud_directa(solicitante, area, fecha, [bloque(fecha, "08:10")],
+                                   estado=Solicitud.EstadoValidacion.ACEPTADA)
+        # Validador con sesión iniciada.
+        validador = crear_usuario("validador@uach.cl", roles=[Rol.VALIDADOR])
+        cliente_validador = cliente(validador)
 
     try:
         with fases.ejecucion():
             # Enviar como solicitante otra solicitud de un bloque del mismo mes y revisar cómo llega al validador.
-            pytest.skip("Pendiente de implementación")
+            enviar_solicitud(cliente_solicitante, fecha, [bloque(fecha, "09:40")])
+            panel = datos_json(cliente_validador.get(url("panel_validador")), "datos-panel")
 
         with fases.verificacion():
             # La segunda solicitud se registra y llega marcada al validador por superar el tope mensual, que cuenta las pendientes y las aceptadas.
-            pass
+            nueva = Solicitud.objects.exclude(pk=previa.pk).get(solicitante=solicitante)
+            assert nueva.estado_validacion == Solicitud.EstadoValidacion.PENDIENTE
+            assert nueva.sobre_tope_mensual, "La solicitud que supera el tope no quedó marcada."
+            fila = next((s for s in panel["solicitudes"] if s["id"] == nueva.pk), None)
+            assert fila is not None and "Supera el tope mensual" in fila["marcas"], "El validador no ve la marca."
     finally:
         with fases.teardown():
-            # Cerrar sesión y limpiar cookies de ambos clientes HTTP.
-            cerrar(client, cliente_solicitante)
+            # Cerrar sesión y limpiar cookies de los clientes HTTP.
+            cerrar(client, cliente_solicitante, cliente_validador)
             # Eliminar las solicitudes, los registros de cambio, los usuarios y el área de prueba.
-            eliminar(usuarios=[admin, solicitante], areas=[area])
+            eliminar(usuarios=[admin, solicitante, validador], areas=[area])
 
 
 def test_ac7_002_limite_de_bloques_por_oficina(fases):
