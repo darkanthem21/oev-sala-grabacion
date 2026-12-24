@@ -1,6 +1,7 @@
 """US-08: Gestión de roles y usuarios."""
 
 import re
+from datetime import timedelta
 
 import pytest
 from django.contrib.auth.models import Group
@@ -12,9 +13,8 @@ from django.utils import timezone
 from django.utils.http import urlsafe_base64_decode
 
 from personas import services
-from personas.forms import UsuarioForm
 from configuracion.models import Parametros
-from personas.models import CambioUsuario, Rol, Sancion, Usuario
+from personas.models import Rol, Sancion, Usuario
 from solicitudes.models import Solicitud
 from utiles_pruebas import (
     CLAVE, avisos, bloque, cerrar, cliente, crear_area, crear_usuario, dom, eliminar, fecha_base,
@@ -373,6 +373,8 @@ def test_ac2_003_correo_de_una_cuenta_desactivada(fases):
 
 def test_ac2_004_creaciones_simultaneas(fases):
     """[AC2-004] Creaciones simultáneas con el mismo correo."""
+    from personas.forms import UsuarioForm
+
     with fases.setup():
         # Administrador y formulario válido para `nueva@uach.cl` (ya pasó la revisión de correo único).
         admin = _admin()
@@ -539,6 +541,8 @@ def test_ac3_004_cambio_de_roles_y_acceso(fases):
 
 def test_ac3_005_guardado_sin_cambios(fases):
     """[AC3-005] Guardado sin cambios."""
+    from personas.models import CambioUsuario
+
     with fases.setup():
         # Administrador con sesión iniciada y cuenta de apoyo `apoyo@uach.cl` (`"Pedro Prueba"`).
         admin = _admin()
@@ -690,12 +694,13 @@ def test_ac4_004_conservacion_de_reservas_e_historial(fases):
         admin = _admin()
         client = cliente(admin)
         area = crear_area("Decanatura")
-        # Solicitante `rosa@uach.cl` con una solicitud rechazada por el administrador.
+        # Solicitante `rosa@uach.cl` con una reserva pasada: una solicitud aceptada por el administrador con fecha de hace 7 días.
         cuenta = crear_usuario("rosa@uach.cl", areas=[area], nombre="Rosa", apellido="Prueba")
         fecha = fecha_base()
+        pasada = timezone.localdate() - timedelta(days=7)
         solicitud = solicitud_directa(cuenta, area, fecha, [bloque(fecha, "08:10")])
         Solicitud.objects.filter(pk=solicitud.pk).update(
-            estado_validacion=Solicitud.EstadoValidacion.RECHAZADA, motivo_resolucion="La sala está ocupada.",
+            estado_validacion=Solicitud.EstadoValidacion.ACEPTADA, fecha=pasada,
             resuelta_por=admin, resuelta_en=solicitud.creado_en,
         )
         # Una sanción de la cuenta con el motivo `"No se presentó a su reserva."`, puesta por el administrador.
@@ -711,13 +716,14 @@ def test_ac4_004_conservacion_de_reservas_e_historial(fases):
             sanciones = client.get(url("sanciones_de", cuenta.pk))
 
         with fases.verificacion():
-            # La solicitud sigue registrada con su estado y su motivo, sin cambios.
+            # La reserva sigue registrada con su estado y su fecha, sin cambios.
             solicitud.refresh_from_db()
             assert solicitud.solicitante_id == cuenta.pk
-            assert solicitud.estado_validacion == Solicitud.EstadoValidacion.RECHAZADA
-            assert solicitud.motivo_resolucion == "La sala está ocupada."
+            assert solicitud.estado_validacion == Solicitud.EstadoValidacion.ACEPTADA
+            assert solicitud.fecha == pasada
             # El historial de validación la sigue mostrando con el nombre de su solicitante.
-            assert f"#{solicitud.pk}" in historial and "Rosa Prueba" in historial
+            assert f"#{solicitud.pk}" in [a.texto for a in dom(historial).buscar("a")]
+            assert "Rosa Prueba" in historial
             # La ficha de sanciones de la cuenta responde `200 OK` y sigue mostrando la sanción con su motivo.
             assert sanciones.status_code == 200
             textos = [p.texto for li in dom(sanciones).buscar("li", clase="sancion") for p in li.buscar("p")]
@@ -1010,6 +1016,39 @@ def test_ac5_006_cuenta_tecnica_sin_rol(fases):
             cerrar(client)
             # Eliminar la cuenta técnica.
             eliminar(usuarios=[tecnica])
+
+
+def test_ac5_007_puerta_y_raiz_con_varios_roles(fases):
+    """[AC5-007] Puerta de ingreso y raíz de una cuenta con varios roles."""
+    with fases.setup():
+        # Área activa `"Decanatura"` y cuenta con los roles Validador y Solicitante, sin sesión.
+        area = crear_area("Decanatura")
+        cuenta = crear_usuario("doble@uach.cl", roles=[Rol.VALIDADOR, Rol.SOLICITANTE], areas=[area])
+        por_validacion, por_solicitante = cliente(), cliente()
+
+    try:
+        with fases.ejecucion():
+            # Ingresar por `/validacion/entrar/` y realizar `GET` a `/`.
+            ingreso_validacion = _ingresar(por_validacion, "login_validacion", "doble@uach.cl")
+            raiz_validacion = por_validacion.get("/")
+            # Con otro cliente HTTP, ingresar por `/solicitante/entrar/` y realizar `GET` a `/`.
+            ingreso_solicitante = _ingresar(por_solicitante, "login_solicitante", "doble@uach.cl")
+            raiz_solicitante = por_solicitante.get("/")
+
+        with fases.verificacion():
+            # El ingreso por `/validacion/entrar/` retorna `204` con `HX-Redirect: /validador/`.
+            assert (ingreso_validacion.status_code, ingreso_validacion.get("HX-Redirect")) == (204, "/validador/")
+            # El ingreso por `/solicitante/entrar/` retorna `204` con `HX-Redirect: /solicitar/`.
+            assert (ingreso_solicitante.status_code, ingreso_solicitante.get("HX-Redirect")) == (204, "/solicitar/")
+            # En los dos clientes, `GET` a `/` redirige con `302` a `/validador/`.
+            for raiz in (raiz_validacion, raiz_solicitante):
+                assert (raiz.status_code, raiz["Location"]) == (302, "/validador/")
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies de los clientes HTTP.
+            cerrar(por_validacion, por_solicitante)
+            # Eliminar la cuenta y el área de prueba.
+            eliminar(usuarios=[cuenta], areas=[area])
 
 
 # ---------------------------------------------------------------------------
