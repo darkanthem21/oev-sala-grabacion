@@ -236,7 +236,7 @@ def test_ac1_004_ejecuciones_repetidas(fases):
             primera = _recordar(URL_BASE)
             segunda = _recordar(URL_BASE)
             # Correrla de nuevo con la fecha del día siguiente.
-            with mock.patch("django.utils.timezone.localdate", return_value=timezone.localdate() + timedelta(days=1)):
+            with _con_reloj(timezone.now() + timedelta(days=1)):
                 manana = _recordar(URL_BASE)
 
         with fases.verificacion():
@@ -418,7 +418,7 @@ def test_ac2_003_alerta_que_desaparece(fases):
             client.post(url("cancelar_solicitud", dos.pk))
             con_una = _franja(client).primero("strong").texto
             # Leerla con la fecha del día de la última reserva.
-            with mock.patch("django.utils.timezone.localdate", return_value=tres.fecha):
+            with _con_reloj(timezone.make_aware(datetime.combine(tres.fecha, time(10, 0)))):
                 el_dia = _franja(client)
 
         with fases.verificacion():
@@ -542,6 +542,8 @@ def test_ac3_002_botones_de_confirmar_y_cancelar(fases):
             # Y la acción `"Cancelar reserva"` con la dirección completa `https://oev.example/solicitar/mis-solicitudes/<id>/cancelar/`.
             assert "Cancelar reserva" in contenido, "El correo no ofrece el botón «Cancelar reserva»"
             assert f"https://oev.example/solicitar/mis-solicitudes/{reserva.pk}/cancelar/" in contenido
+            # El mensaje tiene una versión HTML además del texto plano (ADR-03-02).
+            assert any(tipo == "text/html" for _, tipo in getattr(correo, "alternatives", [])), "El correo no tiene versión HTML (ADR-03-02)"
     finally:
         with fases.teardown():
             # Restaurar la dirección base.

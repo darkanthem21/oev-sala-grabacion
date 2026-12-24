@@ -6,7 +6,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 | --- | --- |
 | Documento de casos | `docs/tests/us-03-notificacion-para-confirmar-la-reserva.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-05 (inasistencia), ADR-G-09 (plazo configurable), ADR-G-12 (concurrencia) |
+| Decisiones generales que también la afectan | ADR-G-05 (inasistencia), ADR-G-09 (plazo configurable), ADR-G-12 (concurrencia), ADR-G-25 (feriados en el plazo) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
