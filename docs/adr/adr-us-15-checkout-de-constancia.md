@@ -6,7 +6,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-15
 | --- | --- |
 | Documento de casos | `docs/tests/us-15-checkout-de-constancia.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-05 (inasistencia), ADR-G-13 (navegador), ADR-G-15 (ítems mínimos del listado), ADR-G-20 (pendientes para el administrador), ADR-G-21 (inasistencia en el historial) |
+| Decisiones generales que también la afectan | ADR-G-05 (inasistencia), ADR-G-13 (navegador), ADR-G-15 (ítems mínimos del listado), ADR-G-20 (pendientes para el administrador), ADR-G-21 (inasistencia en el historial), ADR-G-28 (inasistencia y observaciones) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
