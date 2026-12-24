@@ -730,6 +730,48 @@ def test_ac2_005_filtros_manipulados(fases):
             eliminar(usuarios=[ana, bruno, admin], areas=[area])
 
 
+def test_ac2_006_filtros_combinados(fases):
+    """[AC2-006] Filtros combinados por área y estado."""
+    with fases.setup():
+        # Reloj fijado en el miércoles 2027-03-10 a las 15:00, hora de Chile.
+        reloj = _reloj()
+        # Un área activa y la solicitante Ana Rojas de esa área.
+        area = crear_area("Decanatura")
+        ana = _persona("ana@uach.cl", "Ana", "Rojas", [area])
+        # La Oficina aplica a Ana una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"Dos incidentes en la sala"`.
+        sancion = _sancionar(ana, date(2027, 3, 1), date(2027, 3, 31))
+        # El solicitante Bruno Díaz de esa área, sin sanciones.
+        bruno = _persona("bruno@uach.cl", "Bruno", "Díaz", [area])
+        # Otra área activa y la solicitante Carla Soto de esa área, con una sanción desde el 2027-03-01 hasta el 2027-03-31.
+        otra = crear_area("Educación Continua Online")
+        carla = _persona("carla@uach.cl", "Carla", "Soto", [otra])
+        _sancionar(carla, date(2027, 3, 1), date(2027, 3, 31))
+        # Un administrador, con la sesión iniciada en un cliente HTTP.
+        admin = _administrador()
+        client = cliente(admin)
+
+    try:
+        with fases.ejecucion():
+            # Realizar `GET` a `/configuracion/sanciones/` filtrado por el área de Ana y por el estado vigente
+            respuesta = client.get(url("panel_sanciones", area=area.pk, estado="vigente"))
+            # y leer las filas.
+            correos = _correos(_filas(dom(respuesta)))
+
+        with fases.verificacion():
+            # La respuesta retorna código HTTP `200 OK`.
+            assert respuesta.status_code == 200
+            # El listado muestra solo a Ana.
+            assert correos == ["ana@uach.cl"], f"El listado muestra {correos}"
+    finally:
+        with fases.teardown():
+            # Cerrar la sesión del cliente HTTP.
+            cerrar(client)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar las sanciones, los usuarios y las áreas de prueba.
+            eliminar(usuarios=[ana, bruno, carla, admin], areas=[area, otra])
+
+
 # ---------------------------------------------------------------------------
 # AC3 — Aplicar una sanción desde el detalle
 # ---------------------------------------------------------------------------
@@ -1002,6 +1044,42 @@ def test_ac3_007_aplicar_a_cuenta_que_no_es_de_solicitante(fases):
             reloj.stop()
             # Eliminar los usuarios y el área de prueba.
             eliminar(usuarios=[ana, valeria, admin], areas=[area])
+
+
+def test_ac3_008_termino_en_la_ultima_fecha_posible(fases):
+    """[AC3-008] Término en la última fecha posible."""
+    with fases.setup():
+        # Reloj fijado en el miércoles 2027-03-10 a las 15:00, hora de Chile.
+        reloj = _reloj()
+        # Un área activa y la solicitante Ana Rojas de esa área.
+        area = crear_area("Decanatura")
+        ana = _persona("ana@uach.cl", "Ana", "Rojas", [area])
+        # Un administrador, con la sesión iniciada en un cliente HTTP.
+        admin = _administrador()
+        client = cliente(admin)
+
+    client_ana = None
+    try:
+        with fases.ejecucion():
+            # Realizar `POST` al detalle de Ana para aplicar una sanción con motivo `"Dos incidentes en la sala"`, la fecha de inicio `2027-03-10` y la fecha de término `9999-12-31`
+            respuesta = client.post(url("sanciones_de", ana.pk), _datos_aplicar(termino="9999-12-31"))
+            # y `GET` a `/solicitar/` con la sesión de Ana.
+            client_ana = cliente(ana)
+            solicitar = client_ana.get(url("solicitar"))
+
+        with fases.verificacion():
+            # La respuesta al administrador no es un error del servidor.
+            assert respuesta.status_code < 500, f"Aplicar la sanción respondió {respuesta.status_code}"
+            # `/solicitar/` retorna código HTTP `200 OK`.
+            assert solicitar.status_code == 200, f"/solicitar/ respondió {solicitar.status_code}"
+    finally:
+        with fases.teardown():
+            # Cerrar la sesión de los dos clientes HTTP.
+            cerrar(client, client_ana)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar la sanción, los usuarios y el área de prueba.
+            eliminar(usuarios=[ana, admin], areas=[area])
 
 
 # ---------------------------------------------------------------------------
@@ -1444,6 +1522,122 @@ def test_ac5_005_levantar_sin_rol_de_administrador(fases):
             eliminar(usuarios=[ana, bruno, validador], areas=[area])
 
 
+def test_ac5_006_levantar_desde_el_listado(fases):
+    """[AC5-006] Levantamiento desde el listado."""
+    with fases.setup():
+        # Reloj fijado en el miércoles 2027-03-10 a las 15:00, hora de Chile.
+        reloj = _reloj()
+        # Un área activa y la solicitante Ana Rojas de esa área.
+        area = crear_area("Decanatura")
+        ana = _persona("ana@uach.cl", "Ana", "Rojas", [area])
+        # La Oficina aplica a Ana una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"Dos incidentes en la sala"`.
+        sancion = _sancionar(ana, date(2027, 3, 1), date(2027, 3, 31))
+        # Un administrador, con la sesión iniciada en un cliente HTTP.
+        admin = _administrador()
+        client = cliente(admin)
+
+    try:
+        with fases.ejecucion():
+            # Realizar `POST` a `/configuracion/sanciones/` para levantar la sanción, con el motivo `"Se comprobó que el daño era previo"`.
+            respuesta = client.post(url("panel_sanciones"), _datos_levantar(sancion))
+
+        with fases.verificacion():
+            # La respuesta redirige con código HTTP `302 Found`.
+            assert respuesta.status_code == 302
+            # La sanción está levantada
+            sancion.refresh_from_db()
+            assert sancion.levantada_en is not None
+            # con el motivo `"Se comprobó que el daño era previo"`
+            assert sancion.motivo_levantamiento == "Se comprobó que el daño era previo"
+            # y a nombre del administrador.
+            assert sancion.levantada_por_id == admin.pk
+    finally:
+        with fases.teardown():
+            # Cerrar la sesión del cliente HTTP.
+            cerrar(client)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar la sanción, los usuarios y el área de prueba.
+            eliminar(usuarios=[ana, admin], areas=[area])
+
+
+def test_ac5_007_levantar_desde_el_listado_sin_rol(fases):
+    """[AC5-007] Levantamiento desde el listado sin sesión o con una cuenta sin rol de administrador."""
+    with fases.setup():
+        # Reloj fijado en el miércoles 2027-03-10 a las 15:00, hora de Chile.
+        reloj = _reloj()
+        # Un área activa y la solicitante Ana Rojas de esa área.
+        area = crear_area("Decanatura")
+        ana = _persona("ana@uach.cl", "Ana", "Rojas", [area])
+        # La Oficina aplica a Ana una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"Dos incidentes en la sala"`.
+        sancion = _sancionar(ana, date(2027, 3, 1), date(2027, 3, 31))
+        # Un cliente HTTP sin sesión.
+        anonimo = cliente()
+        # El solicitante Bruno Díaz de esa área, con la sesión iniciada en otro cliente HTTP.
+        bruno = _persona("bruno@uach.cl", "Bruno", "Díaz", [area])
+        client_bruno = cliente(bruno)
+        # Un validador, con la sesión iniciada en un tercer cliente HTTP.
+        validador = _persona("vera@uach.cl", "Vera", "Valida", rol="VALIDADOR")
+        client_validador = cliente(validador)
+
+    try:
+        with fases.ejecucion():
+            # Realizar `POST` a `/configuracion/sanciones/` para levantar la sanción con motivo `"Levantamiento no autorizado"`, desde los tres clientes HTTP.
+            for c in (anonimo, client_bruno, client_validador):
+                c.post(url("panel_sanciones"), _datos_levantar(sancion, "Levantamiento no autorizado"))
+
+        with fases.verificacion():
+            # La sanción no está levantada.
+            sancion.refresh_from_db()
+            assert sancion.levantada_en is None, "Una cuenta sin rol de administrador levantó la sanción desde el listado"
+    finally:
+        with fases.teardown():
+            # Cerrar la sesión de los tres clientes HTTP.
+            cerrar(anonimo, client_bruno, client_validador)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar la sanción, los usuarios y el área de prueba.
+            eliminar(usuarios=[ana, bruno, validador], areas=[area])
+
+
+def test_ac5_008_identificador_de_sancion_manipulado(fases):
+    """[AC5-008] Levantamiento con un identificador de sanción manipulado."""
+    with fases.setup():
+        # Reloj fijado en el miércoles 2027-03-10 a las 15:00, hora de Chile.
+        reloj = _reloj()
+        # Un área activa y la solicitante Ana Rojas de esa área.
+        area = crear_area("Decanatura")
+        ana = _persona("ana@uach.cl", "Ana", "Rojas", [area])
+        # La Oficina aplica a Ana una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"Dos incidentes en la sala"`.
+        sancion = _sancionar(ana, date(2027, 3, 1), date(2027, 3, 31))
+        # Un administrador, con la sesión iniciada en un cliente HTTP.
+        admin = _administrador()
+        client = cliente(admin)
+
+    try:
+        with fases.ejecucion():
+            # Realizar `POST` al detalle de Ana para levantar la sanción `abc`, con el motivo `"Se comprobó que el daño era previo"`,
+            datos = _datos_levantar(sancion)
+            texto = client.post(url("sanciones_de", ana.pk), {**datos, "sancion": "abc"})
+            # y la sanción vacía `""`, con el mismo motivo.
+            vacia = client.post(url("sanciones_de", ana.pk), {**datos, "sancion": ""})
+
+        with fases.verificacion():
+            # Las dos respuestas retornan código HTTP `404 Not Found`.
+            assert [texto.status_code, vacia.status_code] == [404, 404]
+            # La sanción de Ana no está levantada.
+            sancion.refresh_from_db()
+            assert sancion.levantada_en is None
+    finally:
+        with fases.teardown():
+            # Cerrar la sesión del cliente HTTP.
+            cerrar(client)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar la sanción, los usuarios y el área de prueba.
+            eliminar(usuarios=[ana, admin], areas=[area])
+
+
 # ---------------------------------------------------------------------------
 # AC6 — Registro del administrador, la fecha y la hora
 # ---------------------------------------------------------------------------
@@ -1769,10 +1963,55 @@ def test_ac7_003_aviso_de_sancion_creada_en_el_admin(fases, django_capture_on_co
             eliminar(usuarios=[ana, soporte], areas=[area])
 
 
+def test_ac7_004_aplicacion_con_el_correo_caido(fases, django_capture_on_commit_callbacks):
+    """[AC7-004] Aplicación con el correo caído."""
+    with fases.setup():
+        # Reloj fijado en el miércoles 2027-03-10 a las 15:00, hora de Chile.
+        reloj = _reloj()
+        # Un área activa y la solicitante Ana Rojas de esa área.
+        area = crear_area("Decanatura")
+        ana = _persona("ana@uach.cl", "Ana", "Rojas", [area])
+        # Un administrador, con la sesión iniciada en un cliente HTTP.
+        admin = _administrador()
+        client = cliente(admin)
+        # El envío de correo falla con un error de conexión.
+        caido = mock.patch("django.core.mail.backends.locmem.EmailBackend.send_messages",
+                           side_effect=ConnectionRefusedError("Correo caído"))
+        caido.start()
+
+    try:
+        with fases.ejecucion():
+            # Realizar `POST` al detalle de Ana para aplicar una sanción, con el motivo `"Dos incidentes en la sala"`, la fecha de inicio `2027-03-10` y la fecha de término `2027-03-20`.
+            respuesta = error = None
+            try:
+                with django_capture_on_commit_callbacks(execute=True):
+                    respuesta = client.post(url("sanciones_de", ana.pk), _datos_aplicar())
+            except Exception as e:  # el aviso corre dentro de la petición: lo que lanza es un 500
+                error = e
+
+        with fases.verificacion():
+            # La respuesta no es un error del servidor.
+            assert error is None, f"El fallo del correo llega a la respuesta: {error!r}"
+            assert respuesta.status_code < 500
+            # Ana tiene una sola sanción guardada.
+            assert len(_sanciones(ana)) == 1
+    finally:
+        with fases.teardown():
+            # Cerrar la sesión del cliente HTTP.
+            cerrar(client)
+            # Restaurar el envío de correo.
+            caido.stop()
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar la sanción, los usuarios y el área de prueba.
+            eliminar(usuarios=[ana, admin], areas=[area])
+
+
 # ---------------------------------------------------------------------------
 # AC8 — Incidentes y duración que gatillan una sanción
 # ---------------------------------------------------------------------------
 
+@pytest.mark.decision_pendiente
 def test_ac8_001_sancion_automatica_al_llegar_al_umbral(fases):
     """[AC8-001] Solicitante que llega al número de incidentes que gatilla una sanción."""
     from configuracion.models import Parametros
@@ -1826,6 +2065,7 @@ def test_ac8_001_sancion_automatica_al_llegar_al_umbral(fases):
             _limpiar([ana, apoyo], [area])
 
 
+@pytest.mark.decision_pendiente
 def test_ac8_002_sin_sancion_bajo_el_umbral(fases):
     """[AC8-002] Solicitante que queda un incidente por debajo de ese número."""
     from configuracion.models import Parametros
