@@ -21,6 +21,7 @@
   - **[001]:** Formulario de solicitud con una sanción vigente (confirmar el flujo principal en que el solicitante sancionado ve el formulario bloqueado, el mensaje y el día en que puede volver a pedir, que es el siguiente al término)
   - **[002]:** Sanción aplicada con el formulario ya recorrido hasta el último paso (impedir que el envío final guarde una solicitud cuando la sanción llegó a mitad del formulario o cuando se elude la pantalla bloqueada)
   - **[003]:** Entrada al formulario por el área del solicitante (asegurar que el bloqueo alcanza también a la entrada directa por área y no solo a la página general del formulario)
+  - **[004]:** Formulario de solicitud después de que la Oficina levanta la sanción (asegurar que una sanción levantada deja de bloquear el formulario y quita el aviso)
 - **AC3: Aviso de sanción visible al iniciar sesión:** El aviso de sanción debe ser visible al iniciar sesión, no solo dentro del formulario.
   - **[001]:** Aviso de sanción en la página de llegada al iniciar sesión (confirmar el flujo principal en que el solicitante sancionado ve el aviso, con el día en que puede volver a pedir, apenas ingresa)
   - **[002]:** Aviso de sanción en las páginas del solicitante distintas del formulario (garantizar que el aviso no queda solo dentro del formulario de solicitud)
@@ -264,6 +265,41 @@
 #### Notas:
 > docs/diagramas.md (Pedir la sala con una sanción vigente) nombra dos entradas al formulario, la general y la del área: este caso prueba la segunda, con el mismo oráculo que AC2-001. La elección del área solo aparece a quien tiene más de un área (con una sola, `/solicitar/area/` la fija y redirige al formulario), por eso el solicitante tiene dos.
 
+### [AC2-004]
+> **Firma Implementación:** `test_ac2_004_formulario_tras_levantar_la_sancion`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Reloj fijado en el viernes 2027-03-05 a las 10:00, hora de Chile.
+    - Un área activa y un solicitante de esa área.
+    - Los bloques de la jornada inicial de 08:10 a 09:40 y de 09:40 a 11:10.
+    - La Oficina aplica al solicitante una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"Tres inasistencias en febrero"`.
+    - La Oficina levanta la sanción ese día, con motivo `"Error en el registro de asistencia"`.
+    - Reloj avanzado al miércoles 2027-03-10 a las 15:00, hora de Chile.
+    - Sesión del solicitante iniciada en un cliente HTTP.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Realizar `GET` a `/solicitar/`
+    - y leer la página.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La respuesta retorna código HTTP `200 OK`.
+    - La página ofrece el formulario de solicitud: el lunes 2027-03-22 se puede elegir en el calendario.
+    - La página no muestra el mensaje `"No puedes solicitar por ahora"`.
+    - La página no muestra el aviso `"Tienes una sanción vigente"`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar la sesión del cliente HTTP.
+    - Restaurar el reloj.
+    - Eliminar la sanción, el usuario y el área de prueba.
+    - ===================
+
+#### Notas:
+> AC1-003 prueba que la sanción levantada deja de mostrarse como vigente; este caso prueba que también deja de bloquear (AC2) y de avisar (AC3). El término no llegó: lo único que la termina es que la Oficina la levante.
+
 ### [AC3-001]
 > **Firma Implementación:** `test_ac3_001_aviso_visible_al_iniciar_sesion`
 
@@ -359,9 +395,16 @@
     - Restaurar el reloj.
     - Eliminar la sanción, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > El aviso es de la sanción propia: B está sancionado para que el caso falle si el aviso se decide con las sanciones de cualquiera y no con las del usuario de la sesión.
+>
+> Ajuste de salud: El caso abre en Ejecución el formulario de US-02 y Mis solicitudes de US-09, que crecen con otras historias. De la jornada por semana (`8d11c4c`), del aviso de confirmar de US-03 (`da01bef`), de la nota del área de US-05 (`29a9106`), de US-02 (`d7a12ff`, `5f55e1f`), de los bloques por área (`7770bef`) y de las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` +9 y `consultas_lectura` +9. De `da01bef` y `7770bef` vienen `memoria_peak_mb` +28,7 KB y +96,9 KB. De `da01bef`, `e61af05` y `7770bef` vienen `memoria_final_mb` +25,8 KB, +11,2 KB y +24,9 KB. Nada de eso es de US-10. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes. Auditoría de US-10 en `de79529`.
 
 ### [AC4-001]
 > **Firma Implementación:** `test_ac4_001_sanciones_pasadas_con_motivo_y_periodo`
@@ -566,9 +609,23 @@
     - Restaurar el reloj.
     - Eliminar la sanción, el usuario y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Defecto real desde `2865189` hasta hoy (`de79529`): cada `GET` a `/solicitar/` y a `/solicitar/area/` de un solicitante sin sanción vigente lee dos veces la misma sanción vigente. En este caso, la petición hace 21 consultas y una de las repetidas es esa lectura.
+    - Causa: `solicitar` y `solicitar_area` (`src/solicitudes/views.py`) llaman a `_sancionado`, que consulta `request.user.sancion_vigente`, y después la página incluye `_aviso_sancion.html`, que la vuelve a evaluar. `Usuario.sancion_vigente` (`src/personas/models.py`) no guarda el resultado, a propósito.
+    - Corrección: consultar la sanción una vez por petición: que `_sancionado` la deje en la petición y que el aviso la tome de ahí con un procesador de contexto que solo consulte si la vista no lo hizo. No guardarla en el modelo, porque `guardar_solicitud_completa` necesita volver a leerla después de bloquear la cuenta.
+    - Impacto: solo de rendimiento, una consulta de más en cada página del formulario (este caso pasa de 21 a 20). No cambia lo que se muestra ni la revalidación del envío.
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Flujo principal del criterio, justo después del límite. Entre la sanción y la consulta solo avanza el reloj: no interviene el administrador ni corre ninguna tarea. Supuesto: «al vencer la fecha de término» es al terminar ese día, porque docs/uso.md dice que la sanción rige hasta las 23:59 de su último día.
+>
+> Ajuste de salud: El caso abre en Ejecución el formulario de US-02, que crece con otras historias. De la jornada por semana (`8d11c4c`), del aviso de confirmar de US-03 (`da01bef`), de la nota del área de US-05 (`29a9106`), de US-02 (`d7a12ff`, `5f55e1f`), de los bloques por área (`7770bef`) y de las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` +7 y `consultas_lectura` +7. De `da01bef` y `7770bef` vienen `memoria_peak_mb` +29,7 KB y +95,9 KB. De `da01bef`, `e61af05` y `7770bef` vienen `memoria_final_mb` +29,1 KB, +10,1 KB y +23,2 KB. Nada de eso es de US-10. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes. Auditoría de US-10 en `de79529`.
 
 ### [AC5-002]
 > **Firma Implementación:** `test_ac5_002_ultimo_minuto_del_termino_sigue_bloqueado`
@@ -632,9 +689,17 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, la sanción, el usuario y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - duracion_ejecucion:sum_90
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Rehabilitar es volver a poder pedir: el caso falla si la pantalla se desbloquea pero el guardado todavía rechaza la solicitud por la sanción terminada.
+>
+> Ajuste de salud: El caso envía en Ejecución el paso 3 del formulario de US-02, que crece con otras historias. De la jornada por semana (`8d11c4c`), de US-02 (`d7a12ff`), de los bloques por área (`7770bef`) y de las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` +20 y `consultas_lectura` +20 (+2, +8, +4 y +6), `duracion_ejecucion` +10,2 ms (`d7a12ff`), `memoria_peak_mb` +36,9 KB y `memoria_final_mb` +23,1 KB, que no son de US-10. La consulta +1 de `63c714a` (bloqueo de la cuenta antes de revalidar la sanción) sí es de US-10 y no se descuenta. Las etiquetas `duracion_ejecucion:sum_90`, `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes. Auditoría de US-10 en `de79529`.
 
 ### [AC6-001]
 > **Firma Implementación:** `test_ac6_001_reserva_aprobada_queda_en_estado_definido`
@@ -650,12 +715,12 @@
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - El administrador aplica al solicitante, desde el panel de Sanciones, una sanción desde el 2027-03-10 hasta el 2027-04-08, con motivo `"Tres inasistencias en febrero"`.
-    - Leer el estado de la reserva en `/solicitar/mis-solicitudes/` con la sesión del solicitante.
-    - Leer si el calendario (`/solicitar/bloques/`) ofrece el bloque de 08:10 a 09:40 del lunes 2027-03-22.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - El panel de Sanciones aplica la sanción: responde `302 Found`.
+    - Leer el estado de la reserva en `/solicitar/mis-solicitudes/` con la sesión del solicitante.
+    - Leer si el calendario (`/solicitar/bloques/`) ofrece el bloque de 08:10 a 09:40 del lunes 2027-03-22.
     - Mantenida: la reserva dice `"Aceptada"` y el calendario no ofrece su bloque.
     - Cancelada: la reserva dice `"Cancelada"` y el calendario vuelve a ofrecer su bloque.
     - La reserva está en uno de los dos estados, mantenida o cancelada, y no en una mezcla de ambos.
@@ -669,6 +734,8 @@
 
 #### Notas:
 > El criterio está pendiente de confirmar con el cliente, pero ya exige que la reserva quede en un estado definido: mantenida o cancelada. El caso acepta cualquiera de los dos y falla con una mezcla, por ejemplo una reserva aceptada cuyo bloque vuelve a ofrecerse, o una cancelada que sigue ocupando el bloque. Cuál de los dos es el correcto lo prueba AC6-002. La primera aserción comprueba que la sanción quedó aplicada: sin ella, una reserva sin cambios pasaría por mantenida aunque el panel no hubiera sancionado a nadie.
+>
+> Depende de ADR-10-02. Con la opción 1, la reserva debe quedar mantenida; con la opción 2, cancelada, y el caso puede fijar ese estado en vez de aceptar los dos.
 
 ### [AC6-002]
 > **Firma Implementación:** `test_ac6_002_reserva_aprobada_se_mantiene_y_se_confirma`
@@ -696,6 +763,12 @@
     - Restaurar el reloj.
     - Eliminar la reserva, la sanción, el usuario y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - posible_falso_positivo
 
 #### Notas:
-> Pendiente de decisión del cliente: el criterio dice «Pendiente de confirmar con el cliente». docs/uso.md (Sanciones) y docs/diagramas.md registran una decisión del 20/10 por mantener las reservas aceptadas, que no tiene ADR. El caso prueba esa lectura y se salta hasta que el cliente confirme. Si decide cancelarlas, el caso se reescribe con el oráculo contrario.
+> Pendiente de decisión del cliente: el criterio dice «Pendiente de confirmar con el cliente». docs/uso.md (Sanciones) y docs/diagramas.md registran una decisión del 20/10 por mantener las reservas aceptadas, recogida en ADR-10-02. El caso prueba esa lectura y se salta hasta que el cliente confirme. Si decide cancelarlas, el caso se reescribe con el oráculo contrario.
+>
+> Depende de ADR-10-02. Con la opción 1, se quita `@pytest.mark.decision_pendiente` y el caso queda como está; con la opción 2, se reescribe con el oráculo contrario.
+>
+> Posible falso positivo: el test se salta en los 66 commits por `decision_pendiente`, así que su 0 no mide el código; ejecutado fuera de la medición, pasa en todos los commits desde `2865189`. Para resolverlo: decidir ADR-10-02; con la opción 1, quitar `@pytest.mark.decision_pendiente` y el caso se mide en el ciclo siguiente; con la opción 2, reescribir el oráculo. Auditoría de US-10 en `de79529`.
