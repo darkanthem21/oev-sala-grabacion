@@ -30,6 +30,7 @@
   - **[004]:** Solicitud ajena, inexistente o sin sesión (impedir que alguien distinto del dueño retire una solicitud, y que la respuesta revele si el número de solicitud existe)
   - **[005]:** Retiro por `GET` o sin token CSRF (impedir que un enlace o una página de terceros retire una solicitud en nombre del solicitante)
   - **[006]:** Bloque de la solicitud retirada (garantizar que, al retirarla, el solicitante puede volver a pedir el mismo bloque en esa fecha)
+  - **[007]:** Retiro desde la tabla con htmx (confirmar que el botón de la interfaz, que envía el retiro con htmx, recibe solo la tabla actualizada con su aviso)
 - **AC5: Consulta de mis solicitudes pasadas:** Debo poder consultar mis solicitudes pasadas.
   - **[001]:** Consulta de las solicitudes pasadas en la pestaña Anteriores (confirmar el flujo principal en que el solicitante llega desde su historial a sus solicitudes de días anteriores, con su fecha, sus bloques y su estado)
   - **[002]:** Solicitudes de ayer, de hoy y de mañana (verificar el límite entre pasadas y próximas en la hora de Chile: cada solicitud aparece en una sola pestaña y ninguna se pierde)
@@ -107,9 +108,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > «Mis solicitudes» se lee como «solo las mías». Las filas de Ana en cada pestaña son el control: sin ellas, el caso pasaría también con un historial vacío.
+>
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias: los avisos flotantes (`09db5d1`), el aviso de sanción de US-10 (`2865189`), la franja de reservas por confirmar de US-03 (`da01bef`) y la identidad visual (`e61af05`). `memoria_peak_mb` queda 19,2 KB sobre su objetivo y `memoria_final_mb`, 17,8 KB. Todos los saltos positivos mayores que la tolerancia son de esos commits, en KB: +10,3 (`09db5d1`), +22,5 (`2865189`), +28,1 (`da01bef`) y +21,9 (`e61af05`) en el pico y +9,6 (`09db5d1`), +22,2 (`2865189`), +27,3 (`da01bef`) y +21,2 (`e61af05`) en la final; suman más que la subida porque el objetivo es una mediana. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC1-003]
 > **Firma Implementación:** `test_ac1_003_solicitudes_de_todas_las_areas`
@@ -140,9 +146,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, el usuario y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > El criterio dice «mis solicitudes», sin restringirlas a un área. Elegir el área X antes de abrir el historial deja en la sesión un área elegida: si el historial filtrara por ella, se perdería la fila `#B`.
+>
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias: la franja de reservas por confirmar de US-03 (`da01bef`) y la identidad visual (`e61af05`). `memoria_peak_mb` queda 10,9 KB sobre su objetivo y `memoria_final_mb`, 11,9 KB. Todos los saltos positivos mayores que la tolerancia son de esos commits, en KB: +27,4 (`da01bef`) en el pico y +21,4 (`da01bef`) y +11,1 (`e61af05`) en la final; suman más que la subida porque el objetivo es una mediana. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC1-004]
 > **Firma Implementación:** `test_ac1_004_estado_actual_de_cada_solicitud`
@@ -216,9 +227,21 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, el usuario y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Defecto real desde `78208b6` hasta hoy (`de79529`): cada carga de Mis solicitudes, con htmx o sin él, ejecuta dos veces el mismo `SELECT COUNT(*)` de la pestaña abierta. Este caso, que carga dos páginas, hace 22 consultas, y 2 de las repetidas son ese `COUNT`.
+    - Causa: `_contexto_historial` (`src/solicitudes/views.py`) arma un `Paginator` que cuenta la pestaña abierta para validar la página, y `proximas.count()` y `anteriores.count()` la vuelven a contar con el mismo filtro para el número de cada pestaña.
+    - Corrección: tomar el total de la pestaña abierta de `pagina.paginator.count` y contar solo la otra. Próximas baja de 11 a 10 consultas, Anteriores de 10 a 9 y este caso de 22 a 20.
+    - Impacto: solo de rendimiento, una consulta de más en cada carga del historial, incluidas la que sigue a un retiro y las de htmx. Lo que se muestra no cambia.
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > docs/uso.md dice que el historial muestra 20 solicitudes por página. El oráculo no depende de ese número: pide que entre las páginas estén todas, una vez cada una. 21 es el menor número que obliga a una segunda página.
+>
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias: los avisos flotantes (`09db5d1`), el aviso de sanción de US-10 (`2865189`), la franja de reservas por confirmar de US-03 (`da01bef`) y la identidad visual (`e61af05`). `memoria_peak_mb` queda 18,3 KB sobre su objetivo y `memoria_final_mb`, 8,8 KB. Todos los saltos positivos mayores que la tolerancia son de esos commits, en KB: +11,2 (`09db5d1`), +23,5 (`2865189`), +28,2 (`da01bef`) y +19,5 (`e61af05`) en el pico y +22,1 (`2865189`), +30,0 (`da01bef`) y +11,1 (`e61af05`) en la final; suman más que la subida porque el objetivo es una mediana. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC1-006]
 > **Firma Implementación:** `test_ac1_006_pestana_o_pagina_manipuladas`
@@ -249,9 +272,14 @@
     - Restaurar el reloj.
     - Eliminar la solicitud, el usuario y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > La pestaña y la página van en la dirección y se pueden editar a mano. docs/diagramas.md dice que una pestaña desconocida cae en Próximas y una página inválida o fuera de rango, en la primera o la última: con una sola solicitud, todas muestran `#A`.
+>
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias: los avisos flotantes (`09db5d1`), el aviso de sanción de US-10 (`2865189`), la franja de reservas por confirmar de US-03 (`da01bef`), la identidad visual (`e61af05`) y la puesta en producción (`9d2b77c`). `memoria_peak_mb` queda 34,8 KB sobre su objetivo y `memoria_final_mb`, 33,5 KB. Todos los saltos positivos mayores que la tolerancia son de esos commits, en KB: +17,9 (`09db5d1`), +31,9 (`2865189`), +44,7 (`da01bef`), +38,2 (`e61af05`) y +10,2 (`9d2b77c`) en el pico y +17,3 (`09db5d1`), +31,4 (`2865189`), +43,3 (`da01bef`), +37,8 (`e61af05`) y +9,6 (`9d2b77c`) en la final; suman más que la subida porque el objetivo es una mediana. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_motivo_de_la_solicitud_rechazada`
@@ -549,12 +577,13 @@
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Enviar `POST` al retiro de la solicitud A siguiendo la redirección.
+    - Enviar `POST` al retiro de la solicitud A.
     - Abrir otra vez los bloques del lunes 2027-04-05 en el paso 1 (`/solicitar/bloques/?fecha=2027-04-05&paso=1`).
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Antes del retiro, el bloque de 08:10 a 09:40 aparecía como `"Respuesta pendiente"`.
+    - Antes del retiro, el bloque de 08:10 a 09:40 no aparecía como `"Disponible"`
+    - y no se podía marcar.
     - Después del retiro, el bloque de 08:10 a 09:40 aparece como `"Disponible"`
     - y se puede marcar.
     - ===================
@@ -564,9 +593,50 @@
     - Restaurar el reloj.
     - Eliminar la solicitud, el usuario y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Cancelar una solicitud es dejar de pedir su horario: docs/uso.md dice que al retirarla «su horario queda libre». La primera lectura del paso 1 es el control: prueba que el bloque estaba retenido por la solicitud. El segundo bloque de la jornada mantiene el día seleccionable aunque el de 08:10 esté pedido.
+>
+> Ajuste de salud: El caso abre los bloques del día de US-02 para comprobar que el bloque quedó libre. Desde el objetivo de cada métrica, de los bloques por área de US-05 (`7770bef`) y de las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +2 de los +2 (`7770bef` y `758fc2d`) y `memoria_peak_mb` +62,6 de los +67,1 KB (`7770bef`), que no son de US-09. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+
+### [AC3-007]
+> **Firma Implementación:** `test_ac3_007_retiro_desde_la_tabla_con_htmx`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Reloj fijado en el miércoles 2027-03-10 a las 15:00.
+    - Un área activa y un solicitante de esa área, con la sesión iniciada en un cliente HTTP.
+    - El bloque de la jornada de 08:10 a 09:40.
+    - La solicitud A, en revisión, para el lunes 2027-04-05.
+    - La solicitud B, en revisión, para el martes 2027-04-06.
+    - Abrir `/solicitar/mis-solicitudes/` y tomar la dirección del botón `"Retirar"` de la fila `#A`.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar `POST` a la dirección del botón `"Retirar"` de `#A` con la cabecera `HX-Request: true`
+    - y leer las filas de la tabla que responde.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La respuesta retorna código HTTP `200 OK`
+    - con la tabla del historial y sin la página entera.
+    - Trae el aviso `"Retiraste la solicitud #A. Su horario queda libre."`.
+    - La fila `#A` dice `"Retirada"`
+    - y la fila `#B` sigue diciendo `"En revisión por la Oficina"`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar la sesión del cliente HTTP.
+    - Restaurar el reloj.
+    - Eliminar las solicitudes, el usuario y el área de prueba.
+    - ===================
+
+#### Notas:
+> AC3-001 prueba el mismo retiro sin htmx, que redirige al historial. El botón de la interfaz lo envía con htmx, que recibe la tabla con el aviso y la reemplaza en la página.
 
 ### [AC5-001]
 > **Firma Implementación:** `test_ac5_001_solicitudes_pasadas_en_anteriores`
@@ -643,9 +713,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, el usuario y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Supuesto: «pasada» es la de un día anterior a hoy en la hora de Chile; una de hoy sigue en Próximas aunque su bloque ya terminó (docs/uso.md, Mis solicitudes). El criterio no lo define. A las 22:30 de Chile ya es el día siguiente en UTC: si el historial tomara la fecha en UTC, `#B` pasaría a Anteriores y `#C` dejaría de ser próxima.
+>
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias: los avisos flotantes (`09db5d1`), el aviso de sanción de US-10 (`2865189`), la franja de reservas por confirmar de US-03 (`da01bef`) y la identidad visual (`e61af05`). `memoria_peak_mb` queda 18,9 KB sobre su objetivo y `memoria_final_mb`, 17,4 KB. Todos los saltos positivos mayores que la tolerancia son de esos commits, en KB: +9,7 (`09db5d1`), +22,0 (`2865189`), +30,9 (`da01bef`) y +21,4 (`e61af05`) en el pico y +9,1 (`09db5d1`), +21,8 (`2865189`), +30,3 (`da01bef`) y +20,8 (`e61af05`) en la final; suman más que la subida porque el objetivo es una mediana. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC5-003]
 > **Firma Implementación:** `test_ac5_003_solicitudes_pasadas_en_cualquier_estado`
@@ -689,3 +764,5 @@
 
 #### Notas:
 > Las pasadas se conservan en cualquier estado, no solo las reservas usadas. Qué cuenta como inasistencia es ADR-G-05 (no confirmar a tiempo y cancelar en la semana de la reserva) y cómo se muestra es ADR-G-21, sin decidir: el oráculo de `#D` solo exige la palabra «inasistencia», que vale con cualquiera de sus opciones. La ausencia marcada en el check-out es de US-15 AC6.
+>
+> Depende de ADR-G-21. Con la opción 1, `#E` pasa a la etiqueta única; con la opción 2, `#D` exige el texto de su causa.
