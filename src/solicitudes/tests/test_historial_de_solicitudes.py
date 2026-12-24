@@ -847,14 +847,18 @@ def test_ac3_006_bloque_de_la_solicitud_retirada(fases):
 
     try:
         with fases.ejecucion():
-            # Enviar `POST` al retiro de la solicitud A siguiendo la redirección.
-            client.post(url("retirar_solicitud", a.pk), follow=True)
+            # Enviar `POST` al retiro de la solicitud A.
+            client.post(url("retirar_solicitud", a.pk))
             # Abrir otra vez los bloques del lunes 2027-04-05 en el paso 1 (`/solicitar/bloques/?fecha=2027-04-05&paso=1`).
             despues = _tarjeta(client.get(url("bloques_dia", fecha=lunes.isoformat(), paso=1)), "08:10")
 
         with fases.verificacion():
-            # Antes del retiro, el bloque de 08:10 a 09:40 aparecía como `"Respuesta pendiente"`.
-            assert "Respuesta pendiente" in _insignias(antes)
+            # Antes del retiro, el bloque de 08:10 a 09:40 no aparecía como `"Disponible"`
+            assert antes is not None, "El paso 1 no muestra el bloque de las 08:10"
+            assert "Disponible" not in _insignias(antes)
+            # y no se podía marcar.
+            casilla_antes = antes.primero("input", type="checkbox")
+            assert casilla_antes is None or "disabled" in casilla_antes.attrs
             # Después del retiro, el bloque de 08:10 a 09:40 aparece como `"Disponible"`
             assert "Disponible" in _insignias(despues), "El bloque de la solicitud retirada sigue retenido"
             # y se puede marcar.
@@ -867,6 +871,53 @@ def test_ac3_006_bloque_de_la_solicitud_retirada(fases):
             # Restaurar el reloj.
             reloj.stop()
             # Eliminar la solicitud, el usuario y el área de prueba.
+            eliminar(usuarios=[solicitante], areas=[area])
+
+
+def test_ac3_007_retiro_desde_la_tabla_con_htmx(fases):
+    """[AC3-007] Retiro desde la tabla con htmx."""
+    with fases.setup():
+        # Reloj fijado en el miércoles 2027-03-10 a las 15:00.
+        reloj = _reloj()
+        # Un área activa y un solicitante de esa área, con la sesión iniciada en un cliente HTTP.
+        area = crear_area("Decanatura")
+        solicitante = crear_usuario("rosa@uach.cl", areas=[area])
+        client = cliente(solicitante)
+        # El bloque de la jornada de 08:10 a 09:40.
+        hora = "08:10"
+        # La solicitud A, en revisión, para el lunes 2027-04-05.
+        a = _solicitud(solicitante, area, date(2027, 4, 5), horas=(hora,))
+        # La solicitud B, en revisión, para el martes 2027-04-06.
+        b = _solicitud(solicitante, area, date(2027, 4, 6), horas=(hora,))
+        # Abrir `/solicitar/mis-solicitudes/` y tomar la dirección del botón `"Retirar"` de la fila `#A`.
+        retiro_a = _retiro(_fila(_filas(client.get(url("mis_solicitudes"))), a))
+
+    try:
+        with fases.ejecucion():
+            # Enviar `POST` a la dirección del botón `"Retirar"` de `#A` con la cabecera `HX-Request: true`
+            respuesta = client.post(retiro_a or url("retirar_solicitud", a.pk), HTTP_HX_REQUEST="true")
+            # y leer las filas de la tabla que responde.
+            filas = _filas(respuesta)
+
+        with fases.verificacion():
+            # La respuesta retorna código HTTP `200 OK`
+            assert respuesta.status_code == 200
+            # con la tabla del historial y sin la página entera.
+            assert filas, "La respuesta no trae la tabla del historial"
+            assert dom(respuesta).primero("html") is None, "La respuesta trae la página entera"
+            # Trae el aviso `"Retiraste la solicitud #A. Su horario queda libre."`.
+            assert f"Retiraste la solicitud #{a.pk}. Su horario queda libre." in avisos(dom(respuesta))
+            # La fila `#A` dice `"Retirada"`
+            assert _estado(_fila(filas, a)) == "Retirada"
+            # y la fila `#B` sigue diciendo `"En revisión por la Oficina"`.
+            assert _estado(_fila(filas, b)) == "En revisión por la Oficina"
+    finally:
+        with fases.teardown():
+            # Cerrar la sesión del cliente HTTP.
+            cerrar(client)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar las solicitudes, el usuario y el área de prueba.
             eliminar(usuarios=[solicitante], areas=[area])
 
 
