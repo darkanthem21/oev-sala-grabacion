@@ -52,11 +52,13 @@ Los criterios y los casos no cambian. Queda pendiente copiar el cambio en el bac
 
 **Contexto.** AC6 deja abiertas las dos opciones y dice que está pendiente de confirmar con el cliente. `docs/uso.md` (Sanciones) y `docs/diagramas.md` registran una decisión del 20/10: la sanción solo impide pedir, y las reservas ya aceptadas y las solicitudes en revisión siguen su curso. Esa decisión no tenía ADR. AC6-002 prueba esa lectura: la reserva aprobada antes de la sanción se mantiene y se confirma como en US-03b. El diagrama de casos de uso de US-10 la dibujaba como un caso de uso propio, «Confirmar una reserva aprobada antes de la sanción». Viene de la auditoría de los diagramas de casos de uso del 2026-12-22 (ADR-G-24).
 
+El código ya aplica la opción 1 desde `2865189` (PR #42): lo dice el docstring de `Sancion` («las reservas que ya estaban aprobadas y las solicitudes en revisión siguen su curso»), `confirmar_solicitud` no mira la sanción y AC6-002 pasa al ejecutarlo en los 16 commits probados de `2865189` a `758fc2d` y en `de79529` (auditoría de US-10 en `de79529`). AC6-002 no se ejecuta por defecto: lleva `@pytest.mark.decision_pendiente`.
+
 **Opciones.**
 
-1. **Se mantienen** (la lectura del 20/10). Se reescribe AC6 con esa regla. AC6-001 y AC6-002 quedan como están.
+1. **Se mantienen** (la lectura del 20/10). Se reescribe AC6 con esa regla. Se quita `@pytest.mark.decision_pendiente` de AC6-002, y AC6-001 puede fijar «mantenida» en vez de aceptar los dos estados.
 2. **Se cancelan.** Se reescribe AC6 con esa regla y con el aviso al solicitante. AC6-002 se reescribe con el oráculo contrario.
 
-**Propuesta de QA.** Confirmar con el cliente la lectura del 20/10 (opción 1), que es la que documentan el manual y los diagramas de secuencia.
+**Propuesta de QA.** Confirmar con el cliente la lectura del 20/10 (opción 1), que es la que documentan el manual y los diagramas de secuencia. Al reescribir AC6, quitar del criterio el texto duplicado («Pendiente de confirmar con el cliente» dos veces) y los «!!!!!!».
 
 **Decisión.** Pendiente. Mientras tanto, el diagrama de US-10 no dibuja ningún caso de uso para AC6: lo nombra en una nota que apunta a este ADR.
