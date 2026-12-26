@@ -310,7 +310,7 @@ def test_ac5_003_rechazo_terminos_vacios(client, admin_user, parametros_default)
     client.force_login(admin_user)
     data = get_form_data(parametros_default, terminos="")
     client.post(reverse("panel_reglas"), data)
-    assert Parametros.cargar().terminos == ""
+    assert Parametros.cargar().terminos == parametros_default.terminos
 
 
 def test_ac5_004_neutralizacion_codigo_malicioso(client, admin_user, parametros_default):
