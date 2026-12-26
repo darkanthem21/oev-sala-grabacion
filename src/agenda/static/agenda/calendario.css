@@ -21,7 +21,7 @@
 }
 /* La plantilla se repite todas las semanas, así que cuánta jornada tiene cada
  * día se dice una vez por columna. */
-.jornada {
+.mes th .jornada {
   display: block; margin-top: .1rem;
   font-family: var(--fuente-texto); font-weight: 400; color: var(--tinta-suave);
   font-variant-numeric: tabular-nums;
