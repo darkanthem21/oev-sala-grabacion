@@ -776,7 +776,8 @@ Para cambiar valores:
 
 El aviso dice cuántos cambios quedaron guardados. Los cambios rigen para las
 solicitudes nuevas; las que ya se enviaron no cambian. Si un valor está fuera de
-su rango permitido, la fila se marca y no se guarda nada.
+su rango permitido o los términos y condiciones quedan vacíos, el error aparece
+junto al campo y no se guarda nada.
 
 ![Parámetros del sistema](uso/us-04/reglas.png)
 
