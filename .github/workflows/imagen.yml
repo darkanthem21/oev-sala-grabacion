@@ -78,6 +78,10 @@ jobs:
         with:
           context: .
           push: true
+          # Si requirements.txt y la imagen base no cambiaron, la capa de
+          # dependencias es la misma y el servidor no guarda otra copia.
+          cache-from: type=registry,ref=ghcr.io/${{ github.repository }}:main
+          cache-to: type=inline
           # La de rama se mueve con cada push; la del commit no cambia y es la
           # que se despliega.
           tags: |
