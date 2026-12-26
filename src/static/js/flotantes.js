@@ -1,4 +1,5 @@
-/* Avisos flotantes, pop-ups anclados y diálogos (estilos en css/flotantes.css).
+/* Avisos flotantes, pop-ups anclados y diálogos (estilos en css/flotantes.css),
+ * y el candado contra el doble envío de formularios.
  * Sin dependencias, porque lo cargan también las páginas sin Alpine. Expone
  * avisar(), anclar() y sacudir() en window. */
 (function () {
@@ -99,4 +100,19 @@
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialogo.close();
     }
   });
+
+  // --- Doble envío ---
+  // Con doble clic, la respuesta del segundo envío («ya no se puede confirmar»)
+  // tapaba el éxito del primero. No se deshabilita el botón: su name y value
+  // dejarían de viajar. Quedan fuera los de htmx, que llegan ya cancelados, y los
+  // botones que no salen de la página: cerrar un diálogo o abrir otra pestaña.
+  let enviados = new WeakSet();
+  document.addEventListener("submit", (e) => {
+    if (e.defaultPrevented || e.target.method !== "post") return;
+    if (e.submitter?.matches("[formmethod=dialog], [formtarget=_blank]")) return;
+    if (enviados.has(e.target)) e.preventDefault();
+    else enviados.add(e.target);
+  });
+  // Con Atrás el navegador puede devolver la página tal como quedó.
+  addEventListener("pageshow", () => { enviados = new WeakSet(); });
 })();
