@@ -900,7 +900,7 @@ El botón **Hacer check-out** aparece recién cuando termina el bloque.
 2. En **Registro de asistencia**, indica si el solicitante asistió al bloque.
 3. Si marcas **No, no asistió**, pulsa **Registrar inasistencia**. El registro queda completado sin exigir preguntas, observaciones, fotos ni hora de salida. No se registra una revisión de integridad de la sala.
 4. Si marcas **Sí, asistió**, pulsa **Continuar al listado**. Responde las preguntas e indica la hora efectiva de salida. La asistencia positiva se guarda junto con el check-out al completar el formulario.
-5. Cada respuesta **No** exige una **Observación del incumplimiento** de al menos 10 caracteres y una foto JPEG, PNG o WebP de hasta 5 MB.
+5. Cada respuesta **No** exige una **Observación del incumplimiento** de al menos 10 caracteres y una foto JPEG, PNG o WebP. Si pesa más de 5 MB, se achica al seleccionarla.
 6. En **Fundamento y evidencia final**, completa las observaciones finales (mínimo 10 caracteres) y adjunta una fotografía del estado general de la sala. Las recomendaciones finales son opcionales.
 7. Pulsa **Finalizar y enviar reporte**. Si faltan antecedentes, corrige lo indicado y vuelve a seleccionar las fotos. El bloque aparece como **Completado**.
 
@@ -973,7 +973,8 @@ recopilan para el informe; no hay un campo de recomendaciones por pregunta.
 **Recomendaciones para la fotografía** despliega consejos de iluminación,
 encuadre y enfoque. Es una ayuda para tomar la foto. Al seleccionar una imagen,
 aparece una vista previa para comprobar que fundamenta la observación.
-Usa JPEG, PNG o WebP de hasta 5 MB.
+Usa JPEG, PNG o WebP. Una foto de más de 5 MB se achica en el navegador antes
+de enviarla, sin cambiar su orientación.
 
 La sección **Fundamento y evidencia final** reúne la observación y fotografía
 general de cierre. Allí se mantiene la opción de recomendaciones finales,

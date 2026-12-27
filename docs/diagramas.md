@@ -730,7 +730,8 @@ durante la publicación; una edición desactualizada no sobrescribe cambios ajen
 
 El check-out usa ese listado y valida en el servidor todas las respuestas, la hora
 de salida y las evidencias: cada **No** exige una observación de al menos 10
-caracteres y una foto válida de hasta 5 MB. Se bloquean el ticket y el listado
+caracteres y una foto válida de hasta 5 MB. Las más pesadas se achican en el
+navegador antes de enviarlas. Se bloquean el ticket y el listado
 durante el envío para evitar duplicados y comprobar la revisión vigente. Cada
 reporte guarda una copia del listado respondido para conservar el historial.
 

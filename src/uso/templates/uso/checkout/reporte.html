@@ -63,7 +63,7 @@
 {% else %}
   {% if mostrar_listado %}
   <p>Asistencia: asistió. <a href="{% url 'checkout_apoyo' bloque.ticket %}">Cambiar asistencia</a></p>
-  <p>Responde todas las preguntas. Cada «No» exige una observación de al menos 10 caracteres y una foto de integridad (JPEG, PNG o WebP, máximo 5 MB).</p>
+  <p>Responde todas las preguntas. Cada «No» exige una observación de al menos 10 caracteres y una foto de integridad.</p>
   <form method="post" enctype="multipart/form-data" id="checkout-form">
     {% csrf_token %}
     <input type="hidden" name="asistencia" value="si">
