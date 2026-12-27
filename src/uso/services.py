@@ -36,7 +36,8 @@ ESTADOS = {
 def _estado(solicitud):
     # US-03: la que llegó a su día sin confirmar tampoco se espera. Lo calcula
     # estado_clave por la fecha; la fila sigue aceptada.
-    if solicitud.estado_clave == "no-confirmada":
+    # La confirmada no se consulta: su ausencia ya la dice el check-out.
+    if solicitud.estado_confirmacion != Solicitud.EstadoConfirmacion.CONFIRMADA and solicitud.estado_clave == "no-confirmada":
         return "no confirmada"
     return ESTADOS[solicitud.estado_confirmacion]
 
@@ -245,7 +246,7 @@ def detalle_de(usuario, hoy=None):
         eventos.append({
             "tipo": "inasistencia", "fecha": solicitud.fecha, "hora": bloques[0].inicio if bloques else None,
             "solicitud": solicitud, "bloques": bloques,
-            "cancelada": solicitud.estado_confirmacion == Solicitud.EstadoConfirmacion.CANCELADA,
+            "causa": solicitud.estado_clave,
         })
     for sancion in Sancion.objects.filter(usuario=usuario).select_related("creada_por", "levantada_por"):
         if sancion.levantada:

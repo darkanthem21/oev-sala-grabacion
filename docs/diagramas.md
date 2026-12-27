@@ -667,8 +667,10 @@ es contar los «No» sin leer el JSON de `uso_checkout`. Esa definición está s
 en `uso.services.incidentes()`, para cambiarla en un lugar si el equipo decide
 otra. Una **inasistencia** tampoco es una fila: `Solicitud.objects.inasistencias()`
 escribe en SQL la regla de `estado_clave` y `cancelar_cuenta_inasistencia`
-(US-03): aceptada que llegó a su día sin confirmar, o cancelada desde el lunes
-de su semana.
+(US-03): aceptada que llegó a su día sin confirmar, cancelada desde el lunes de su
+semana, o confirmada con ausencia en el check-out de todos sus bloques (US-15
+AC6). La ausencia cuenta cuando vencen los 10 minutos para corregir el check-out
+y se busca con `Exists`: una reserva de varios bloques es una sola inasistencia.
 
 ![Ver el historial de sanciones e incidentes](diagramas/us-12/ver-historial.png)
 

@@ -38,7 +38,7 @@
               <p><span class="estado inasistencia">Inasistencia</span>
                 {% for b in e.bloques %}<span class="cifra">{{ b.inicio|time:"H:i" }}–{{ b.termino|time:"H:i" }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
               <p class="suave">Solicitud #{{ e.solicitud.pk }} ·
-                {% if e.cancelada %}cancelada el {{ e.solicitud.cancelada_en|date:"d/m/Y H:i" }}, en la semana de la reserva{% else %}llegó su día sin confirmar{% endif %}</p>
+                {% if e.causa == "cancelada" %}cancelada el {{ e.solicitud.cancelada_en|date:"d/m/Y H:i" }}, en la semana de la reserva{% elif e.causa == "ausente" %}el check-out registró que no asistió{% else %}llegó su día sin confirmar{% endif %}</p>
             {% else %}
               {% with s=e.sancion %}
                 <p><span class="estado {{ e.estado }}">Sanción {{ e.estado }}</span> {{ s.periodo }}</p>

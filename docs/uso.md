@@ -238,6 +238,7 @@ estado. Se muestran de a 20; si hay más, abajo aparecen **Anterior** y
 | **Rechazada** | La Oficina la rechazó. Debajo va el motivo que escribió |
 | **Cancelada** | Se canceló después de aceptada: la cancelaste tú o la Oficina le quitó el horario, con un correo que dice por qué. Si la cancelaste en la semana de la reserva, dice que cuenta como inasistencia |
 | **No confirmada (inasistencia)** | Llegó su día sin confirmar: el horario se liberó y queda como inasistencia |
+| **Ausente (inasistencia)** | La confirmaste y el check-out de todos sus bloques dice que no asististe. Si faltaste solo a algunos, sigue **Confirmada**, con **No asististe** junto a cada bloque, y no cuenta como inasistencia |
 | **Retirada** | La retiraste antes de que la Oficina la revisara |
 
 **Retirar una solicitud**
@@ -797,7 +798,7 @@ La pestaña **Sanciones** muestra una fila por solicitante, con:
 | Columna | Qué cuenta |
 |---|---|
 | Incidentes | Cada pregunta del check-out respondida **No**, en todos sus bloques |
-| Inasistencias | Reservas aceptadas que llegaron a su día sin confirmar, y las canceladas desde el lunes de su semana |
+| Inasistencias | Reservas aceptadas que llegaron a su día sin confirmar, las canceladas desde el lunes de su semana y las confirmadas con ausencia en el check-out de todos sus bloques, vencido el [plazo para corregirlo](#modificar-un-check-out-durante-los-primeros-10-minutos). Cada reserva cuenta una vez |
 | Sanción | **Vigente** (hasta qué día y por qué), **Levantada**, **Terminada** o **Sin sanción**, según la vigente o, si no hay, la última |
 | Levantar | Solo si tiene una vigente: el motivo y el botón, como en el detalle |
 
@@ -819,8 +820,8 @@ una dirección directa a otra cuenta no muestra ni permite aplicar sanciones:
 
 - **Incidente**: el día y el bloque, la sección y la pregunta del check-out tal
   como se preguntó ese día, la observación de quien lo registró y la foto.
-- **Inasistencia**: el día, los bloques y si llegó su día sin confirmar o se
-  canceló tarde.
+- **Inasistencia**: el día, los bloques y si llegó su día sin confirmar, se
+  canceló tarde o el check-out registró que no asistió.
 - **Sanción**: el periodo, el motivo, quién la puso y cuándo y, si se levantó,
   quién, cuándo y por qué.
 
@@ -1012,7 +1013,12 @@ disponible para consulta y ya no muestra la acción de modificación.
 Al corregir asistencia a inasistencia, se retiran las respuestas y fotos del
 reporte vigente y se conserva el estado anterior en el historial técnico. Al
 corregir inasistencia a asistencia, se exige completar el listado y la evidencia
-de cierre. Registrar inasistencia no aplica sanciones automáticas en este flujo.
+de cierre.
+
+Cuando vence el plazo, la ausencia cuenta como inasistencia si todos los bloques
+de la reserva tienen registrada la ausencia. Desde ese momento aparece en **Mis
+solicitudes** del solicitante y en **Sanciones**. No sanciona a nadie: eso lo
+decide el administrador.
 
 ### Historial administrativo y formulario en PDF
 
