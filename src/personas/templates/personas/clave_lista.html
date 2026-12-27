@@ -5,7 +5,7 @@
 {% block contenido %}
 <main id="principal" tabindex="-1" class="tarjeta">
   <h1>Listo</h1>
-  <p class="sub">Tu contraseña quedó cambiada.</p>
-  <p class="pie"><a href="{% url 'login_solicitante' %}">Iniciar sesión</a></p>
+  <p class="sub">Tu contraseña quedó cambiada. Elige por dónde entrar.</p>
+  <ul class="menu-puertas" aria-label="Puertas de ingreso">{% include "personas/_puertas.html" %}</ul>
 </main>
 {% endblock %}

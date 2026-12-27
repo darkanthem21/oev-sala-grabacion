@@ -1,0 +1,9 @@
+{% load static %}
+{% for destino, etiqueta, rol in puertas %}
+  <li data-rol="{{ rol }}">
+    <a href="{% url destino %}"{% if destino == ruta %} aria-current="page"{% endif %}>
+      <svg class="icono-rol" aria-hidden="true" focusable="false"><use href="{% static 'img/roles/'|add:rol|add:'.svg' %}#icono"></use></svg>
+      {{ etiqueta }}
+    </a>
+  </li>
+{% endfor %}

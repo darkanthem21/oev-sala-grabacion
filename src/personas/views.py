@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.views import PasswordResetConfirmView
 from django.db.models import Count, Prefetch, Q
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
@@ -75,6 +76,20 @@ def _registrar_fallo(usuario):
         usuario.bloqueado_hasta = timezone.now() + timedelta(minutes=parametros.minutos_bloqueo)
         usuario.intentos_fallidos = 0
     usuario.save(update_fields=["intentos_fallidos", "bloqueado_hasta"])
+
+
+class ClaveNueva(PasswordResetConfirmView):
+    """AC6: guardar la contraseña nueva también levanta el bloqueo por intentos.
+
+    Quien llegó acá abrió el enlace de su correo, así que ya probó que la cuenta
+    es suya. Si no, la contraseña recién creada respondería "incorrectos".
+    """
+
+    def form_valid(self, form):
+        # Los guarda el mismo `save()` que guarda la contraseña.
+        form.user.intentos_fallidos = 0
+        form.user.bloqueado_hasta = None
+        return super().form_valid(form)
 
 
 # El selector de la página de ingreso: nombre de la URL, rótulo y rol (color e ícono).
