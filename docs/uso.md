@@ -906,6 +906,11 @@ El botón **Hacer check-out** aparece recién cuando termina el bloque.
 
 ![Check-out pendiente](uso/us-14/checkout-pendiente.png)
 
+Si recargas, sales de la página o pulsas **Cambiar asistencia** antes de enviar,
+tus respuestas y textos se conservan mientras no cierres la pestaña. Las fotos
+hay que elegirlas de nuevo: si ya elegiste alguna, el navegador pregunta antes
+de salir.
+
 Un check-out completado no se puede enviar de nuevo. Al pulsar **Completado**
 se ve la asistencia, quién lo registró y cuándo. Las correcciones se realizan
 mediante **Modificar check-out**, dentro del plazo descrito más abajo.

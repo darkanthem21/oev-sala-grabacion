@@ -117,3 +117,34 @@ document.querySelectorAll(".checkout-carga").forEach(carga => {
     mostrar(archivo);
   });
 });
+
+// Lo escrito queda en la pestaña: recargar, salir o cambiar la asistencia no lo borra.
+// No se borra al enviar, porque sin señal el envío falla. Con el check-out hecho, el listado ya no se abre.
+const conBorrador = document.querySelector("form[data-borrador]");
+if (conBorrador) {
+  const clave = `checkout:${conBorrador.dataset.borrador}`;
+  const escritos = () => [...conBorrador.elements].filter(campo => campo.name && !["file", "hidden", "submit"].includes(campo.type));
+  const restaurar = () => {
+    const guardado = JSON.parse(sessionStorage.getItem(clave)) ?? {};
+    escritos().filter(campo => campo.name in guardado).forEach(campo => {
+      if (campo.type !== "radio") { campo.value = guardado[campo.name]; return; }
+      campo.checked = campo.value === guardado[campo.name];
+      if (campo.checked) campo.dispatchEvent(new Event("change", { bubbles: true })); // Muestra u oculta la evidencia.
+    });
+  };
+  conBorrador.addEventListener("input", () => {
+    const actuales = escritos().filter(campo => campo.type !== "radio" || campo.checked);
+    sessionStorage.setItem(clave, JSON.stringify(Object.fromEntries(actuales.map(campo => [campo.name, campo.value]))));
+  });
+  // Al volver atrás el navegador puede mostrar la página como estaba, con respuestas más viejas que las guardadas.
+  window.addEventListener("pageshow", evento => { if (evento.persisted) restaurar(); });
+  // Las fotos no se pueden guardar ahí: el navegador pregunta antes de salir, salvo en la salida del propio envío.
+  let enviando = false;
+  conBorrador.addEventListener("submit", () => { enviando = true; });
+  window.addEventListener("beforeunload", evento => {
+    const hayFotos = [...conBorrador.querySelectorAll('input[type="file"]')].some(campo => campo.files.length);
+    if (hayFotos && !enviando) evento.preventDefault();
+    enviando = false;
+  });
+  restaurar();
+}
