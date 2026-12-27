@@ -9,6 +9,7 @@ from django.db.models.functions import TruncWeek
 from django.utils import timezone
 
 from agenda.models import impedimento, primera_fecha_pedible
+from configuracion.models import Parametros
 from personas.models import Area
 
 
@@ -35,9 +36,17 @@ class SolicitudQuerySet(models.QuerySet):
         return self.filter(fecha__lt=hoy).order_by("-fecha", "-id")
 
     def por_confirmar(self):
-        """US-03 AC4: las que ya recibieron el recordatorio y todavía se pueden
-        confirmar. Sin argumentos para que la plantilla la llame desde el usuario."""
-        return self.filter(estado_confirmacion=Solicitud.EstadoConfirmacion.PENDIENTE, fecha__gt=timezone.localdate())
+        """US-03 AC4: las aceptadas que entraron al plazo de confirmación y todavía
+        se pueden confirmar. Mira la fecha y no solo la marca del recordatorio: si
+        el correo falla o la tarea se detiene, el aviso en la página sale igual.
+        Sin argumentos para que la plantilla la llame desde el usuario."""
+        hoy = timezone.localdate()
+        limite = hoy + timedelta(days=Parametros.cargar().plazo_confirmacion_dias)
+        return self.filter(
+            Q(estado_confirmacion=Solicitud.EstadoConfirmacion.PENDIENTE)
+            | Q(estado_confirmacion=Solicitud.EstadoConfirmacion.NO_HABILITADA, fecha__lte=limite),
+            estado_validacion=Solicitud.EstadoValidacion.ACEPTADA, fecha__gt=hoy,
+        )
 
     def en_curso(self, hoy):
         """US-08 AC5: cuántas pendientes y cuántas reservas aceptadas sin cancelar

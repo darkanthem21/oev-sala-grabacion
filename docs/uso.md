@@ -288,9 +288,11 @@ Cuando falta el plazo de confirmación que fija la Oficina (hoy, dos días), lle
 un segundo correo con el resumen de la reserva y dos enlaces: uno para confirmar
 y otro para cancelar. Llega una sola vez, y no llega si ya confirmaste.
 
-Desde ese momento, al entrar al sistema aparece una franja bajo el encabezado:
-**Tienes N reservas por confirmar**, con un enlace a Mis solicitudes. En la
-fila, la reserva queda **Pendiente de confirmación** con la fecha límite.
+Con ese mismo plazo, al entrar al sistema aparece una franja bajo el encabezado:
+**Tienes N reservas por confirmar**, con un enlace a Mis solicitudes. Aparece
+aunque el correo del recordatorio no haya llegado. En la fila, la reserva queda
+**Pendiente de confirmación** cuando sale el correo y mientras tanto dice
+**Aceptada**, siempre con la fecha límite.
 
 ![Reserva por confirmar](uso/us-03/por-confirmar.png)
 
