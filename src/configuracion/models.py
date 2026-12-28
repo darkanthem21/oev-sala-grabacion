@@ -1,7 +1,7 @@
 from datetime import time
 
 from django.conf import settings
-from django.core.exceptions import FieldDoesNotExist
+from django.core.exceptions import FieldDoesNotExist, ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.dates import WEEKDAYS
@@ -94,6 +94,14 @@ class Parametros(models.Model):
 
     def __str__(self):
         return "Parámetros del sistema"
+
+    def clean(self):
+        # En el modelo y no en `ParametrosForm` para que `/admin/` tampoco los
+        # deje vacíos: el paso 3 de la solicitud no deja enviar sin términos.
+        if not self.terminos.strip():
+            raise ValidationError({
+                "terminos": "Escribe los términos y condiciones. Sin ellos nadie puede enviar una solicitud.",
+            })
 
     def save(self, *args, **kwargs):
         # Una sola fila: un `Parametros()` suelto crearía otra y el sistema
