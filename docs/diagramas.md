@@ -222,9 +222,9 @@ selector rápido.
 `SolicitudForm` se usa sin el campo de términos (`exigir_terminos=False`),
 porque se aceptan en el paso 3. La cantidad de personas y las filas de
 acompañante están en formularios distintos, así que la regla que las cruza
-(AC6) vive en `services.revisar_acompanantes`. Todo envío guarda
-antes lo escrito como borrador, y por eso se puede cambiar de horario sin
-volver a llenar el paso. Un borrador no pasa al paso 3.
+(AC6) vive en `services.revisar_acompanantes`. Todo envío guarda antes lo escrito
+como borrador, y por eso se puede cambiar de horario sin volver a llenar el paso.
+Un borrador no pasa al paso 3.
 
 ![Completar los datos de la actividad](diagramas/us-02/datos-actividad.png)
 
