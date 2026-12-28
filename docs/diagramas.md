@@ -513,7 +513,8 @@ comando avisa a cada reserva aceptada que entró al plazo de confirmación
 (`plazo_confirmacion_dias`) sin confirmar, cancelar ni recordatorio previo. La
 marca es el paso a `PENDIENTE` con `recordatorio_enviado_en`, y va después del
 correo: si el envío falla, la vuelta siguiente lo reintenta, y correrlo dos
-veces no repite avisos.
+veces no repite avisos. La franja que avisa en la página no depende del correo,
+porque `por_confirmar` mira la fecha y el mismo plazo.
 
 ![Recordar la confirmación](diagramas/us-03/recordatorio.png)
 
