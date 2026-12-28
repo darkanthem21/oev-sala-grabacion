@@ -87,6 +87,7 @@ sin tono. Tres pasos por brazo, iguales en los dos.
 | Alta 2 | 1,5 a 2 | `--presion-alta-2` (021 C) | `#e15200` |
 | Alta 3 | ≥ 2 | `--presion-alta-3` (75 % 021 C, 25 % tinta) | `#b34f14` |
 | Sin oferta | — | `--sin-oferta`: trama a 45° de `--borde` | — |
+| Poca oferta | — | El color de su clase al 40 % sobre `--superficie`, con borde punteado de 1 px en `--tinta` | — |
 
 Cada brazo pasó la validación ordinal. Las celdas no llevan números: el valor
 está en el tooltip y en la tabla.
@@ -120,7 +121,9 @@ Una columna de lectura, de lo general a lo particular, dentro de `.panel`. Desde
      `--tinta`. Al lado del mapa, dos listas, "Mayor demanda" y "Menor
      demanda", con el día, la hora y la presión.
    - La leyenda de la escala va debajo: las siete clases, de "sobra sala" a
-     "se disputa", y la muestra de "sin oferta".
+     "se disputa", y las muestras de "sin oferta" y "poca oferta".
+   - Las filas parten en la jornada mínima y se alargan a toda hora con oferta
+     o demanda en el período, como la Jornada semanal (ADR-18-04).
 4. **Ranking de unidades** (AC2), a todo el ancho.
    - Una fila por unidad, ordenadas por horas aprobadas: el nombre, la barra de
      etapas (solicitadas, aprobadas, usadas superpuestas) y, en columnas, las

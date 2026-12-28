@@ -122,7 +122,7 @@
     {# --- AC4: presión de demanda --- #}
     <section class="marco grafico ancho" aria-labelledby="t-presion">
       <h3 id="t-presion">Presión de demanda por franja</h3>
-      <p class="bajo-titulo">Horas pedidas sobre horas ofrecidas. Bajo 1 sobra sala; sobre 1 se disputa.</p>
+      <p class="bajo-titulo">Horas pedidas sobre horas ofrecidas. Bajo 1 sobra oferta y sobre 1 se disputa.</p>
       {% with p=datos.presion %}
         {% if p.con_oferta %}
           <div class="presion">
@@ -138,9 +138,9 @@
                         {% if c.sin_oferta %}
                           <td class="celda sin-oferta"><span class="sr-only">sin oferta</span></td>
                         {% else %}
-                          <td class="celda presion-{{ c.clase }}{% if c.destacada %} destacada{% endif %}">
-                            <span class="sr-only">{{ c.valor|floatformat:2 }}</span>
-                            <span class="dato" aria-hidden="true"><strong>{{ c.valor|floatformat:2 }}</strong> {{ c.dia }} {{ fila.hora }}<br>{{ c.pedidas|floatformat:"-1" }} h pedidas de {{ c.ofrecidas|floatformat:"-1" }}</span>
+                          <td class="celda presion-{{ c.clase }}{% if c.destacada %} destacada{% endif %}{% if c.poca_oferta %} poca-oferta{% endif %}">
+                            <span class="sr-only">{{ c.valor|floatformat:2 }}{% if c.poca_oferta %}, ofrecida en {{ c.fechas }} fecha{{ c.fechas|pluralize }}{% endif %}</span>
+                            <span class="dato" aria-hidden="true"><strong>{{ c.valor|floatformat:2 }}</strong> {{ c.dia }} {{ fila.hora }}<br>{{ c.pedidas|floatformat:"-1" }} h pedidas de {{ c.ofrecidas|floatformat:"-1" }}<br>ofrecida en {{ c.fechas }} fecha{{ c.fechas|pluralize }}</span>
                           </td>
                         {% endif %}
                       {% endfor %}
@@ -159,6 +159,7 @@
           <ul class="leyenda escala" aria-label="Escala de presión">
             {% for c in p.clases %}<li><span class="muestra presion-{{ c.clase }}"></span>{{ c.nombre }}</li>{% endfor %}
             <li><span class="muestra sin-oferta"></span>sin oferta</li>
+            <li><span class="muestra presion-alta-1 poca-oferta"></span>poca oferta</li>
           </ul>
         {% else %}
           <p class="vacio">Sin horas ofrecidas en el período.</p>

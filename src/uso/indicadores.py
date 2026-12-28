@@ -15,7 +15,7 @@ from datetime import datetime, time, timedelta
 from django.db.models import Prefetch, Q
 from django.utils import timezone
 
-from agenda.models import Bloque, Bloqueo, minutos
+from agenda.models import JORNADA_MINIMA, Bloque, Bloqueo, minutos
 from solicitudes.models import Solicitud, SolicitudBloque
 
 from .models import Checkout
@@ -313,29 +313,59 @@ def _clase(presion):
     return next(clase for limite, clase, _ in CLASES_PRESION if presion < limite)
 
 
+def fechas_por_celda(ofrecido):
+    """En cuántas fechas se ofreció cada celda, y en cuántas fechas de cada
+    día de la semana hubo alguna oferta."""
+    celdas, dias = defaultdict(set), defaultdict(set)
+    for fecha, bloques in ofrecido.items():
+        for b in bloques:
+            dias[fecha.weekday()].add(fecha)
+            for celda in prorratear(fecha.weekday(), b.inicio, b.termino):
+                celdas[celda].add(fecha)
+    return ({c: len(f) for c, f in celdas.items()}, {d: len(f) for d, f in dias.items()})
+
+
+def poca_oferta(fechas, fechas_del_dia):
+    """ADR-18-04: una celda ofrecida en menos de N_MINIMO fechas da una presión
+    poco fiable, salvo que su día no haya tenido más fechas con oferta en el
+    período: en una semana, cada celda se ofrece a lo más una vez y eso no la
+    hace menos fiable que sus vecinas."""
+    return fechas < min(N_MINIMO, fechas_del_dia)
+
+
 def presion(propias, ofrecido):
     """AC4, ADR-18-11: horas pedidas sobre horas ofrecidas en cada celda de la
     grilla, con las de mayor y menor presión. Una celda sin oferta no tiene
-    presión, aunque se hayan pedido horas en ella."""
+    presión, aunque se hayan pedido horas en ella, y una con poca oferta se
+    muestra atenuada y no entra en las listas.
+
+    Las filas cubren la jornada mínima, la misma de la Jornada semanal, y toda
+    hora con oferta o demanda en el período (US-06 AC6: hay bloques fuera del
+    horario laboral)."""
     pedido = grilla(franja(t) for s in propias for t in s.solicitudes_bloques.all())
     ofertado = grilla(franjas_ofrecidas(ofrecido))
+    fechas, fechas_del_dia = fechas_por_celda(ofrecido)
     celdas = set(pedido) | set(ofertado)
     dias = sorted({0, 1, 2, 3, 4} | {d for d, _ in celdas})
-    primera = min([8, *(h for _, h in celdas)])
-    ultima = max([18, *(h for _, h in celdas)])
+    piso, techo = JORNADA_MINIMA
+    primera = min([piso // 60, *(h for _, h in celdas)])
+    ultima = max([(techo - 1) // 60, *(h for _, h in celdas)])
 
     medidas = {}
     for celda in celdas:
         if ofertado[celda]:
             valor = pedido[celda] / ofertado[celda]
             medidas[celda] = {"valor": valor, "clase": _clase(valor),
-                              "pedidas": pedido[celda] / 60, "ofrecidas": ofertado[celda] / 60}
+                              "pedidas": pedido[celda] / 60, "ofrecidas": ofertado[celda] / 60,
+                              "fechas": fechas[celda],
+                              "poca_oferta": poca_oferta(fechas[celda], fechas_del_dia[celda[0]])}
 
     def _lugar(celda):
         dia, hora = celda
         return {"dia": DIAS[dia], "hora": f"{hora:02d}:00", **medidas[celda]}
 
-    orden = sorted(medidas, key=lambda c: (medidas[c]["valor"], c))
+    fiables = [c for c in medidas if not medidas[c]["poca_oferta"]]
+    orden = sorted(fiables, key=lambda c: (medidas[c]["valor"], c))
     mayores = list(reversed(orden))[:DESTACADAS]
     menores = [c for c in orden if c not in mayores][:DESTACADAS]
     destacadas = set(mayores) | set(menores)

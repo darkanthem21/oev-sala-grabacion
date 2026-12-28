@@ -158,6 +158,9 @@
 .mapa tbody th { position: sticky; left: 0; padding-right: var(--esp-2); background: var(--superficie); text-align: right; white-space: nowrap; }
 .celda { position: relative; width: 4.5rem; min-width: 3rem; height: 1.75rem; padding: 0; border-radius: 2px; background: var(--color); }
 .celda.sin-oferta, .muestra.sin-oferta { background: var(--sin-oferta); box-shadow: inset 0 0 0 1px var(--borde); }
+/* Ofrecida en pocas fechas: el color se aclara y el borde punteado dice que el
+ * valor es poco fiable. No entra en las listas de mayor y menor demanda. */
+.poca-oferta { background: color-mix(in srgb, var(--color) 40%, var(--superficie)); outline: 1px dashed var(--tinta); outline-offset: -3px; }
 /* Las tres de mayor y de menor presión: anillo en tinta, separado por la superficie. */
 .celda.destacada { box-shadow: inset 0 0 0 2px var(--tinta), inset 0 0 0 3px var(--superficie); }
 .celda:hover { outline: 2px solid var(--tinta); outline-offset: 1px; }

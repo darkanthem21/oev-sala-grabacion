@@ -27,7 +27,8 @@ US-18 era una épica (AC8). Con la lista aprobada se divide así:
 | Franja de un ticket | Día de la semana de `solicitud.fecha`, con `bloque.inicio` y `bloque.termino`. Se deriva al consultar: un bloque no se edita en el lugar. |
 | Ticket terminado | Su `fecha` + `termino`, en hora de Chile, ya pasó. |
 | Horas ofrecidas | Para cada fecha, las franjas de los bloques vigentes (`vigente_desde ≤ fecha < vigente_hasta`; los de una sola semana, solo en su `fecha`) menos los `Bloqueo` que la cubren y no se levantaron antes de ella (ADR-18-01). |
-| Grilla | Día de la semana × hora, de 08:00 a 19:00. Cada ticket y cada franja ofrecida aporta a una celda los minutos en que se superponen, divididos por 60 (ADR-18-04). |
+| Grilla | Día de la semana × hora. Las filas cubren la jornada mínima (`JORNADA_MINIMA`, hoy de 08:00 a 19:00) y toda hora con oferta o demanda en el período; las columnas, de lunes a viernes y todo otro día con oferta o demanda. Cada ticket y cada franja ofrecida aporta a una celda los minutos en que se superponen, divididos por 60 (ADR-18-04). |
+| Celda con poca oferta | Ofrecida en menos fechas que el menor entre 5 y las fechas de su día de la semana con alguna oferta en el período. Se muestra atenuada y no entra en las franjas de mayor y menor demanda (ADR-18-04). |
 | Fecha de reserva | `solicitud.fecha`. Filtra el período de casi todos los indicadores (ADR-18-12). |
 | Fecha de creación | `solicitud.creado_en`, en fecha de Chile. Filtra los indicadores del validador. |
 | Área | `solicitud.area`, la unidad académica por la que se pidió. |

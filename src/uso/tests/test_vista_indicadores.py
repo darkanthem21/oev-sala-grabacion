@@ -7,7 +7,7 @@ from django.contrib.auth.models import Group
 from django.urls import reverse
 from django.utils import timezone
 
-from agenda.models import Bloque, Dia
+from agenda.models import Bloque, Bloqueo, Dia, Motivo
 from personas.models import Area, Rol, Usuario
 from solicitudes.models import Solicitud, SolicitudBloque
 from uso import indicadores
@@ -204,3 +204,71 @@ def test_la_pantalla_no_hace_consultas_por_solicitud(client, escenario, bloque, 
         _solicitud(informatica, bloque, fecha=LUNES - timedelta(days=7), estado_validacion=V.PENDIENTE)
     with django_assert_max_num_queries(20):
         client.get(PANEL, {"desde": (LUNES - timedelta(days=7)).isoformat(), "hasta": DOMINGO.isoformat()})
+
+
+# --- AC4: horas fuera de la jornada y celdas con poca oferta (ADR-18-04) ---
+
+CINCO_LUNES = [LUNES - timedelta(days=7 * i) for i in range(4, -1, -1)]
+
+
+def _fila(p, hora):
+    return next(f for f in p["filas"] if f["hora"] == hora)
+
+
+def _celda(p, hora, dia="lunes"):
+    return next(c for c in _fila(p, hora)["celdas"] if c["dia"] == dia)
+
+
+@pytest.fixture
+def nocturno(bloque):
+    """Un bloque de una sola semana, el último lunes, de 20:00 a 21:30."""
+    return Bloque.objects.create(dia=Dia.LUNES, inicio=time(20), termino=time(21, 30), fecha=LUNES,
+                                 vigente_desde=LUNES - timedelta(days=60))
+
+
+def test_un_bloque_nocturno_alarga_la_grilla_y_la_hora_vacia_queda_sin_oferta(nocturno):
+    p = indicadores.calcular(LUNES, DOMINGO)["presion"]
+    horas = [f["hora"] for f in p["filas"]]
+    assert horas[0] == "08:00" and horas[-1] == "21:00"
+    assert _celda(p, "19:00").get("sin_oferta")
+    assert _celda(p, "20:00")["ofrecidas"] == 1 and _celda(p, "21:00")["ofrecidas"] == 0.5
+
+
+def test_la_ventana_minima_es_la_de_la_jornada_semanal(bloque, monkeypatch):
+    monkeypatch.setattr(indicadores, "JORNADA_MINIMA", (7 * 60, 20 * 60))
+    horas = [f["hora"] for f in indicadores.calcular(LUNES, DOMINGO)["presion"]["filas"]]
+    assert (horas[0], horas[-1]) == ("07:00", "19:00")
+
+
+def test_en_un_periodo_largo_la_celda_ofrecida_una_vez_es_poca_oferta(nocturno, informatica, civil):
+    _solicitud(informatica, nocturno)
+    _solicitud(civil, nocturno)
+    p = indicadores.calcular(CINCO_LUNES[0], DOMINGO)["presion"]
+
+    noche = _celda(p, "20:00")
+    assert noche["valor"] == 2 and noche["fechas"] == 1 and noche["poca_oferta"]
+    assert not _celda(p, "09:00")["poca_oferta"]  # ofrecida los cinco lunes
+    # La presión más alta queda fuera de las listas: la encabeza una celda fiable.
+    assert all(lugar["hora"] != "20:00" for lugar in p["mayores"] + p["menores"])
+
+
+def test_en_una_semana_ninguna_celda_es_poca_oferta(nocturno, informatica, civil):
+    _solicitud(informatica, nocturno)
+    _solicitud(civil, nocturno)
+    p = indicadores.calcular(LUNES, DOMINGO)["presion"]
+
+    assert not _celda(p, "20:00")["poca_oferta"]
+    assert {l["hora"] for l in p["mayores"][:2]} == {"20:00", "21:00"}
+
+
+def test_un_feriado_no_hace_poca_oferta_a_las_celdas_de_su_dia(bloque):
+    Bloqueo.objects.create(desde=CINCO_LUNES[1], hasta=CINCO_LUNES[1], motivo=Motivo.FERIADO)
+    p = indicadores.calcular(CINCO_LUNES[0], CINCO_LUNES[3] + timedelta(days=6))["presion"]
+    assert _celda(p, "09:00")["fechas"] == 3
+    assert not _celda(p, "09:00")["poca_oferta"]
+
+
+@pytest.mark.parametrize("fechas, del_dia, poca", [(1, 1, False), (3, 3, False), (4, 4, False),
+                                                    (1, 3, True), (4, 13, True), (5, 13, False)])
+def test_poca_oferta_es_relativa_al_periodo(fechas, del_dia, poca):
+    assert indicadores.poca_oferta(fechas, del_dia) is poca
