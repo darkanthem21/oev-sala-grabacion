@@ -135,7 +135,6 @@
 .tabla thead th { font-size: var(--txt-xs); color: var(--tinta-suave); font-weight: 400; }
 .tabla tbody th { font-weight: 400; }
 .tabla .numero { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tabla-estados { margin-top: var(--esp-4); }
 .tabla-estados .fila-grupo th { padding-top: var(--esp-3); font-weight: 500; }
 .tabla-estados .fila-grupo .muestra { margin-right: var(--esp-2); vertical-align: -1px; }
 .tabla-estados .cero { color: var(--tinta-suave); }

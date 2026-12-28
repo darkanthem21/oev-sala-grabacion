@@ -112,11 +112,12 @@ Una columna de lectura, de lo general a lo particular, dentro de `.panel`. Desde
      leyenda con la tasa y las horas de cada etapa.
    - Estados: barra segmentada alta (28 px) con los cinco grupos en el orden
      fijo, con su porcentaje dentro del bloque cuando cabe y una leyenda debajo.
-     Más abajo, la tabla de los 12 estados agrupados, con su cantidad, su
-     porcentaje y una barra fina sin texto en el color del grupo.
+     Más abajo, plegada en "Ver tabla" como la de la ocupación, la tabla de los
+     12 estados agrupados, con su cantidad, su porcentaje y una barra fina sin
+     texto en el color del grupo. Plegada, la tarjeta queda a la altura de la
+     ocupación y no deja un hueco al lado.
 3. **Presión de demanda** (AC4), a todo el ancho.
-   - El mapa es una `<table>`: filas de hora (08 a 19) y columnas de día
-     (lunes a viernes). Cada celda pintada según su clase, con 2 px de hueco.
+   - El mapa es una `<table>`: filas de hora y columnas de día. Cada celda pintada según su clase, con 2 px de hueco.
    - Las tres celdas de mayor y menor presión llevan un anillo de 2 px en
      `--tinta`. Al lado del mapa, dos listas, "Mayor demanda" y "Menor
      demanda", con el día, la hora y la presión.
@@ -164,12 +165,18 @@ Una columna de lectura, de lo general a lo particular, dentro de `.panel`. Desde
   - el destacado de mayor y menor demanda tiene, además del anillo, sus listas
     con texto;
   - una tasa atenuada dice "n = 3".
-- **Tooltips:** al pasar el mouse sobre una celda, un bloque o una barra
-  aparece el valor primero y el nombre después. El tooltip aporta, pero no es
-  la única vía: todo valor que muestra también está en la tabla. Las barras
-  de la ocupación y del ranking también lo muestran al recibir el foco. Las
-  celdas del mapa no son paradas de tabulación (serían 55), y se recorren con
-  la navegación de tablas del lector de pantalla.
+- **Tooltips:** solo las celdas del mapa lo tienen. Al pasar el mouse
+  aparece el valor primero, después el día, la hora y las horas pedidas y
+  ofrecidas. El tooltip aporta, pero no es la única vía:
+  - Las celdas no son paradas de tabulación (serían unas 55 antes de llegar
+    al ranking). Su valor está en el texto oculto de la celda, y el lector de
+    pantalla lo lee al recorrer la tabla.
+  - Las barras de la ocupación, de los estados y del ranking no llevan
+    tooltip: sus cifras ya están escritas al lado, en la leyenda, en "Ver
+    tabla" o en las columnas del ranking.
+  - El tooltip se dibuja fuera del marco del mapa, fijo y dentro de la
+    ventana, para que el desplazamiento lateral del mapa no lo recorte
+    (`uso/indicadores.js`).
 - **Texto:** las etiquetas y cifras usan `--tinta` y `--tinta-suave`, nunca el
   color de la serie. Dentro de un bloque de la barra segmentada, el porcentaje
   va a 20 px en negrita, como todo texto sobre `--marca` (docs/estilo.md):

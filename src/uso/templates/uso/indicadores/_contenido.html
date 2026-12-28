@@ -97,22 +97,25 @@
               <li><span class="muestra grupo-{{ g.clave }}"></span>{{ g.nombre }} <span class="valor">{{ g.cantidad }}</span></li>
             {% endfor %}
           </ul>
-          <table class="tabla tabla-estados">
-            <thead><tr><th scope="col">Estado</th><th scope="col" class="numero">Solicitudes</th><th scope="col" class="numero">%</th><th scope="col"><span class="sr-only">Proporción</span></th></tr></thead>
-            {% for g in d.grupos %}
-              <tbody>
-                <tr class="fila-grupo"><th scope="rowgroup" colspan="4"><span class="muestra grupo-{{ g.clave }}"></span>{{ g.nombre }}</th></tr>
-                {% for e in g.estados %}
-                  <tr{% if not e.cantidad %} class="cero"{% endif %}>
-                    <th scope="row">{{ e.nombre }}</th>
-                    <td class="numero">{{ e.cantidad }}</td>
-                    <td class="numero">{{ e.tasa.porcentaje }} %</td>
-                    <td class="barra-celda"><span class="barra-fina grupo-{{ g.clave }}" style="--ancho: {{ e.ancho }}"></span></td>
-                  </tr>
-                {% endfor %}
-              </tbody>
-            {% endfor %}
-          </table>
+          <details class="ver-tabla">
+            <summary>Ver tabla</summary>
+            <table class="tabla tabla-estados">
+              <thead><tr><th scope="col">Estado</th><th scope="col" class="numero">Solicitudes</th><th scope="col" class="numero">%</th><th scope="col"><span class="sr-only">Proporción</span></th></tr></thead>
+              {% for g in d.grupos %}
+                <tbody>
+                  <tr class="fila-grupo"><th scope="rowgroup" colspan="4"><span class="muestra grupo-{{ g.clave }}"></span>{{ g.nombre }}</th></tr>
+                  {% for e in g.estados %}
+                    <tr{% if not e.cantidad %} class="cero"{% endif %}>
+                      <th scope="row">{{ e.nombre }}</th>
+                      <td class="numero">{{ e.cantidad }}</td>
+                      <td class="numero">{{ e.tasa.porcentaje }} %</td>
+                      <td class="barra-celda"><span class="barra-fina grupo-{{ g.clave }}" style="--ancho: {{ e.ancho }}"></span></td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              {% endfor %}
+            </table>
+          </details>
         {% else %}
           <p class="vacio">Sin solicitudes en el período.</p>
         {% endif %}
