@@ -73,9 +73,17 @@
 .indicadores.htmx-request .rejilla { opacity: .6; transition: opacity .15s ease; }
 
 /* --- Rejilla de gráficos --- */
-.rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-4); align-items: start; }
+.rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-4); }
 .grafico { padding: var(--esp-4); overflow: visible; }
 .grafico.ancho { grid-column: 1 / -1; }
+/* Con las tablas plegadas, las tarjetas de media fila se estiran a la altura
+ * de la más alta y llevan su "Ver tabla" al fondo: quedan parejas. Con una
+ * tabla abierta, cada tarjeta vuelve a su altura: estirada, la otra empujaría
+ * su "Ver tabla" hacia abajo y separaría la tabla abierta de su gráfico. Sin
+ * espacio sobrante, el margen automático vale cero. */
+.grafico:not(.ancho) { display: flex; flex-direction: column; }
+.grafico:not(.ancho) > .ver-tabla { margin-top: auto; padding-top: var(--esp-3); }
+.rejilla:has(> .grafico:not(.ancho) > .ver-tabla[open]) { align-items: start; }
 .grafico h3 { margin: 0 0 var(--esp-1); }
 .bajo-titulo { margin: 0 0 var(--esp-3); font-size: var(--txt-sm); color: var(--tinta-suave); }
 .valor { font-weight: 500; color: var(--tinta); }
