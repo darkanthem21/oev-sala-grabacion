@@ -65,6 +65,12 @@
             </td>
             <td data-titulo="Estado">
               <span class="estado estado-{{ solicitud.estado_clave }}">{{ solicitud.estado_general }}</span>
+              {# US-06 AC9: el orden es una referencia. No dice quién más lo pide. #}
+              {% if solicitud.en_disputa %}{% with corte=solicitud.corte %}
+                <span class="pista">Hay más de una solicitud para este horario. La prioridad de la unidad y la hora
+                  de envío son una referencia; decide la Oficina. Plazo para pedirlo: {{ corte|date:"l d/m" }} a las
+                  {{ corte|date:"H:i" }}.</span>
+              {% endwith %}{% endif %}
               {% if solicitud.estado_clave == "rechazada" and solicitud.motivo_resolucion %}
                 <p class="motivo-rechazo">{{ solicitud.motivo_resolucion }}</p>
               {% endif %}

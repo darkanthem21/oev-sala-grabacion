@@ -243,6 +243,10 @@ estado. Se muestran de a 20; si hay más, abajo aparecen **Anterior** y
 | **Ausente (inasistencia)** | La confirmaste y el check-out de todos sus bloques dice que no asististe. Si faltaste solo a algunos, sigue **Confirmada**, con **No asististe** junto a cada bloque, y no cuenta como inasistencia |
 | **Retirada** | La retiraste antes de que la Oficina la revisara |
 
+Si otra persona pidió el mismo horario, la fila de la solicitud en revisión lo
+dice, sin nombrarla, y muestra hasta cuándo se puede pedir ese horario. La
+prioridad de la unidad y la hora de envío son una referencia. Decide la Oficina.
+
 **Retirar una solicitud**
 
 Solo se puede retirar una solicitud **En revisión por la Oficina**. Una vez
@@ -404,9 +408,14 @@ el tope**: se resuelve ahí.
 ### Con tope
 
 El tope lista las solicitudes que piden el mismo bloque en la misma fecha,
-ordenadas por la prioridad de su unidad, con una sugerencia según esa prioridad.
-De cada una se ve el solicitante, la unidad, el motivo y, si pide otros bloques,
-cuáles. La elegida es la de mayor prioridad; marca otra para cambiarla.
+ordenadas por la prioridad de su unidad y, si empatan, por la hora de envío. Ese
+orden es una referencia. De cada una se ve el solicitante, la unidad, cuándo se
+envió, el motivo y, si pide otros bloques, cuáles. La elegida es la primera de la
+lista; marca otra para cambiarla.
+
+Arriba se lee hasta cuándo se puede pedir esa fecha. Sale del límite para pedir y
+del desfase mínimo de **Reglas**. Antes de ese momento puedes resolver igual, y al
+aprobar el panel advierte que todavía puede llegar otra solicitud.
 
 ![Tope con dos solicitudes](uso/us-07/tope.png)
 

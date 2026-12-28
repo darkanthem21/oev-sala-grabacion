@@ -97,6 +97,18 @@ class SolicitudQuerySet(models.QuerySet):
             | Q(Exists(bloques), ~Exists(sin_ausencia), estado_confirmacion=Solicitud.EstadoConfirmacion.CONFIRMADA)
         )
 
+    def con_disputa(self):
+        """US-06 AC2: marca en `en_disputa` las pendientes que comparten algún
+        bloque, el mismo día, con otra pendiente (la regla de services._rivales)."""
+        pendiente = Solicitud.EstadoValidacion.PENDIENTE
+        rivales = SolicitudBloque.objects.filter(
+            bloque=OuterRef("bloque"), solicitud__fecha=OuterRef("solicitud__fecha"),
+            solicitud__estado_validacion=pendiente,
+        ).exclude(solicitud=OuterRef("solicitud"))
+        return self.annotate(en_disputa=Exists(SolicitudBloque.objects.filter(
+            Exists(rivales), solicitud=OuterRef("pk"), solicitud__estado_validacion=pendiente,
+        )))
+
     def con_detalle(self):
         """Con lo que dibuja la tabla: el área y los bloques con su hora y su
         check-out, en dos consultas para toda la página."""

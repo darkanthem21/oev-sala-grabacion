@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_POST, require_safe
 
-from agenda.models import Bloqueo, primera_fecha_pedible
+from agenda.models import Bloqueo, corte_de, primera_fecha_pedible
 from configuracion.models import Parametros
 from personas.models import Area, Rol, Sancion
 from personas.permisos import solo_administradores
@@ -185,10 +185,17 @@ def _contexto_historial(usuario, vista, numero_pagina):
     hoy = timezone.localdate()
     propias = Solicitud.objects.de(usuario)
     proximas, anteriores = propias.proximas(hoy), propias.anteriores(hoy)
-    solicitudes = (proximas if vista == "proximas" else anteriores).con_detalle()
+    solicitudes = (proximas.con_disputa() if vista == "proximas" else anteriores).con_detalle()
+
+    pagina = Paginator(solicitudes, SOLICITUDES_POR_PAGINA).get_page(numero_pagina)
+    if vista == "proximas":
+        # US-06 AC3: hasta cuándo se puede pedir cada horario en disputa.
+        parametros = Parametros.cargar()
+        for solicitud in pagina:
+            solicitud.corte = corte_de(solicitud.fecha, parametros)
 
     contexto = {
-        "pagina": Paginator(solicitudes, SOLICITUDES_POR_PAGINA).get_page(numero_pagina),
+        "pagina": pagina,
         "vista": vista,
         "total_proximas": proximas.count(),
         "total_anteriores": anteriores.count(),
