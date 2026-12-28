@@ -392,6 +392,24 @@ def impedimento(bloque, fecha):
     return None
 
 
+def _limite_semanal(lunes, parametros):
+    return timezone.make_aware(
+        datetime.combine(lunes + timedelta(days=parametros.pedir_dia), parametros.pedir_hora)
+    )
+
+
+def corte_de(fecha, parametros=None):
+    """US-06 AC3: el último momento en que se puede pedir esa fecha.
+
+    Es la misma regla de `primera_fecha_pedible`, vista desde la fecha: si el
+    administrador cambia el plazo en Reglas, el corte cambia con él. Quien
+    calcula varias fechas pasa los `parametros` para no consultarlos cada vez.
+    """
+    parametros = parametros or Parametros.cargar()
+    lunes = fecha - timedelta(days=fecha.weekday())
+    return _limite_semanal(lunes - timedelta(weeks=1 + parametros.semanas_desfase), parametros)
+
+
 def primera_fecha_pedible(ahora=None):
     """El lunes de la primera semana para la que se puede pedir.
 
@@ -406,8 +424,5 @@ def primera_fecha_pedible(ahora=None):
     parametros = Parametros.cargar()
     ahora = timezone.localtime(ahora)
     lunes = ahora.date() - timedelta(days=ahora.weekday())
-    corte = timezone.make_aware(
-        datetime.combine(lunes + timedelta(days=parametros.pedir_dia), parametros.pedir_hora)
-    )
-    semanas = 1 + parametros.semanas_desfase + (1 if ahora > corte else 0)
+    semanas = 1 + parametros.semanas_desfase + (1 if ahora > _limite_semanal(lunes, parametros) else 0)
     return lunes + timedelta(weeks=semanas)

@@ -4,7 +4,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import Prefetch, Q
+from django.db.models import Exists, OuterRef, Prefetch, Q
 from django.db.models.functions import TruncWeek
 from django.utils import timezone
 
@@ -77,6 +77,18 @@ class SolicitudQuerySet(models.QuerySet):
             | Q(estado_confirmacion=Solicitud.EstadoConfirmacion.CANCELADA,
                 cancelada_en__date__gte=TruncWeek("fecha"))
         )
+
+    def con_disputa(self):
+        """US-06 AC2: marca en `en_disputa` las pendientes que comparten algún
+        bloque, el mismo día, con otra pendiente (la regla de services._rivales)."""
+        pendiente = Solicitud.EstadoValidacion.PENDIENTE
+        rivales = SolicitudBloque.objects.filter(
+            bloque=OuterRef("bloque"), solicitud__fecha=OuterRef("solicitud__fecha"),
+            solicitud__estado_validacion=pendiente,
+        ).exclude(solicitud=OuterRef("solicitud"))
+        return self.annotate(en_disputa=Exists(SolicitudBloque.objects.filter(
+            Exists(rivales), solicitud=OuterRef("pk"), solicitud__estado_validacion=pendiente,
+        )))
 
     def con_detalle(self):
         """Con lo que dibuja la tabla: el área y los bloques con su hora, en

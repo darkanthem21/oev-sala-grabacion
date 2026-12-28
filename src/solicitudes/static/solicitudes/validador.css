@@ -59,7 +59,8 @@
 .suave { color: var(--tinta-suave); }
 .enlace { padding: 0; border: 0; background: none; font: inherit; color: var(--accion); text-decoration: underline; cursor: pointer; }
 .lado .error { display: block; padding: var(--esp-2) var(--esp-3); border-left: 3px solid var(--alerta); background: var(--fondo); }
-.lado p.error { margin: 0 var(--esp-4) var(--esp-3); }
+.lado .precaucion { padding: var(--esp-2) var(--esp-3); border-left: 3px solid var(--precaucion); background: var(--fondo); font-size: var(--txt-sm); }
+.lado p.error, .lado p.precaucion { margin: 0 var(--esp-4) var(--esp-3); }
 
 /* En un tope se elige a quién darle el bloque. */
 .opcion { display: grid; grid-template-columns: auto 1fr; gap: .1rem var(--esp-2); padding: var(--esp-3) var(--esp-4); border-top: 1px solid var(--borde); font-size: var(--txt-sm); cursor: pointer; }

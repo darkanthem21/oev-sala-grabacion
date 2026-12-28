@@ -63,10 +63,11 @@ function panelValidador(datos, validador, urlResolver) {
     sol(id) { return datos.solicitudes.find(s => s.id === id); },
     viva(s) { return !this.resoluciones[s.id]; },
     pide(s, fecha, id) { return s.fecha === fecha && s.bloques.some(b => b.bloque === id); },
-    // Las pendientes de un bloque, por prioridad del área y después por envío.
+    // Las pendientes de un bloque, por prioridad del área y después por envío:
+    // dentro de una fecha ya vienen en ese orden (validacion.cargar).
     pedidos(fecha, id) {
       return datos.solicitudes.filter(s => this.viva(s) && this.pide(s, fecha, id))
-        .sort((a, b) => this.area(a).prioridad - this.area(b).prioridad || a.enviada.localeCompare(b.enviada));
+        .sort((a, b) => this.area(a).prioridad - this.area(b).prioridad);
     },
     reservas(fecha, id) {
       return datos.reservadas.filter(r => r.fecha === fecha && r.bloques.includes(id)).map(r => r.encargado)
@@ -128,6 +129,18 @@ function panelValidador(datos, validador, urlResolver) {
       const primero = s => s.fecha + bloques[s.bloques[0].bloque].inicio;
       return datos.solicitudes.filter(s => this.viva(s) && fechas.has(s.fecha) && !this.rivales(s).length)
         .sort((a, b) => primero(a).localeCompare(primero(b)));
+    },
+    // US-06 AC4 y AC5: hasta el corte puede llegar otra solicitud para esa fecha.
+    abierta(fecha) { return Date.now() <= new Date(datos.cortes[fecha]); },
+    cierre(fecha) { const c = datos.cortes[fecha]; return "el " + this.fechaLarga(c.slice(0, 10)).toLowerCase() + " a las " + c.slice(11, 16); },
+    plazo(fecha) {
+      return this.abierta(fecha) ? "Se puede pedir hasta " + this.cierre(fecha) + "."
+                                 : "El plazo para pedir esta fecha cerró " + this.cierre(fecha) + ".";
+    },
+    puedeLlegar(s, id) {
+      const piden = datos.areas.filter(a => a.activa && (!bloques[id].areas.length || bloques[id].areas.includes(a.id)));
+      return "Hasta " + this.cierre(s.fecha) + " todavía puede llegar otra solicitud" +
+             (piden.some(a => a.prioridad < this.area(s).prioridad) ? " con más prioridad." : ".");
     },
     partes(cl) { const [fecha, id] = cl.split("#"); return [fecha, +id]; },
     porque(lista) {
@@ -407,6 +420,7 @@ function panelValidador(datos, validador, urlResolver) {
           <button type="button" class="volver" @click="cerrar()">Volver a la lista</button>
           <h2 class="lado-titulo" tabindex="-1" x-text="cuando(tope.fecha, tope.id)"></h2>
           <p class="meta" x-text="porque(tope.lista)"></p>
+          <p class="meta" x-text="plazo(tope.fecha)"></p>
         </div>
         <div role="radiogroup" aria-label="Solicitudes que piden el bloque">
           <template x-for="s in tope.lista" :key="s.id">
@@ -414,6 +428,7 @@ function panelValidador(datos, validador, urlResolver) {
               <input type="radio" name="foco" :value="s.id" :checked="s.id === tope.foco.id" @change="sel = { ...sel, foco: s.id }">
               <b x-text="s.encargado.nombre"></b>
               <span class="suave" x-text="area(s).nombre + ', prioridad ' + area(s).prioridad"></span>
+              <span class="suave" x-text="'Enviada el ' + enviada(s.enviada)"></span>
               <span class="suave" x-show="s.marcas.length" x-text="s.marcas.join(' · ')"></span>
               <span class="suave" x-show="area(s).nota" x-text="'Nota de la unidad: ' + area(s).nota"></span>
               <span x-text="s.motivo"></span>
@@ -438,9 +453,13 @@ function panelValidador(datos, validador, urlResolver) {
           <h2 class="lado-titulo" tabindex="-1" x-text="cuando(tope.fecha, tope.id)"></h2>
         </div>
         <p class="trozo"><template x-if="confirmando === 'aprobar'"><span><b x-text="tope.foco.encargado.nombre"></b> obtiene el bloque. </span></template><span x-text="frasePierden()"></span></p>
+        <template x-if="confirmando === 'aprobar' && abierta(tope.fecha)">
+          <p class="precaucion" id="aviso-corte" x-text="puedeLlegar(tope.foco, tope.id)"></p>
+        </template>
         <div class="campo">
           <label for="motivo-validacion">Motivo del rechazo</label>
-          <textarea id="motivo-validacion" rows="2" :class="{ falta: error }" x-model="motivos[claveTope]"></textarea>
+          <textarea id="motivo-validacion" rows="2" :class="{ falta: error }"
+                    :aria-describedby="confirmando === 'aprobar' && abierta(tope.fecha) ? 'aviso-corte' : null" x-model="motivos[claveTope]"></textarea>
           <p class="ayuda" aria-live="polite" x-text="cuenta(claveTope)"></p>
           <p class="ayuda" x-text="'Se le envía por correo a ' + pierden().map(s => s.encargado.nombre).join(' y a ') + '.'"></p>
         </div>
