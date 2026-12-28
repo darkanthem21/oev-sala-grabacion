@@ -7,75 +7,159 @@ ADR.
 
 ## Historias
 
-US-18 era una épica (AC8). Con la lista aprobada se divide así:
+US-18 era una épica (AC8). Con la lista aprobada se divide así. Cada historia
+derivada llena una sección del dashboard (ADR-18-14):
 
-| Historia | Contenido | Criterios |
+| Historia | Secciones | Contenido | Criterios |
+|---|---|---|---|
+| US-18 núcleo | Resumen, Demanda, Unidades | Cabecera y filtros, flujo de solicitudes, ocupación, mapa de presión de demanda, tabla de Unidades, acceso | AC1 a AC7 |
+| US-18b compromiso y uso | Compromiso y uso, Unidades, Resumen | Tasa de confirmación, tasa de no asistencia, capacidad desperdiciada, anticipación de la cancelación; columnas de confirmación y no asistencia en Unidades; comparación con el período anterior en el Resumen | Por definir |
+| US-18c demanda | Demanda, Unidades | Tasa de conflicto, series semanales y mensuales, anticipación del envío; columna de solicitudes emitidas en Unidades | Por definir |
+| US-18d asignación | Asignación | Tasa de aprobación, mapa de horas aprobadas, tiempo de respuesta, rechazos por conflicto y arrastre, cola, pendientes vencidas, capacidad perdida por bloqueos | Por definir |
+| US-18e incidentes | Compromiso y uso | Incidentes por cada 100 usos, usos con incidente, desglose por sección y pregunta | Por definir |
+| US-18f proyección | Demanda | Ocupación y demanda comprometidas; pronóstico con 12 meses de datos reales | Por definir |
+
+## Vocabulario
+
+Cada palabra tiene un solo sentido en todo el dashboard.
+
+| Palabra | Sentido | No significa |
 |---|---|---|
-| US-18 núcleo | Cabecera y filtros, ocupación, ranking de unidades, distribución por estado, mapa de presión de demanda, acceso | AC1 a AC7 |
-| US-18b compromiso y uso | Embudo, capacidad desperdiciada, confirmación, no asistió, mapa de aprobadas, comparación con el período anterior | Por definir |
-| US-18c tendencias | Series semanales y mensuales, tasa de conflicto, anticipación | Por definir |
-| US-18d operación del validador | Tiempo de respuesta, cola, pendientes vencidas, disputa por conflicto, bloqueos | Por definir |
-| US-18e incidentes | Tasa por cada 100 usos, secciones y preguntas | Por definir |
-| US-18f proyección | Demanda comprometida; pronóstico con 12 meses de datos reales | Por definir |
+| Aprobada | Aceptada por el validador (`estado_validacion = ACEPTADA`), pase lo que pase después: confirmada, cancelada, usada o no | Que se haya usado ni que siga vigente |
+| Asignada | Aprobada sin cancelar: tiene la sala reservada | — |
+| Resuelta | Aprobada o rechazada, por cualquier causa. Las pendientes y las retiradas no están resueltas | — |
+| Confirmada | Aprobada con confirmación `CONFIRMADA` | — |
+| Uso | Ticket con check-out `asistio=True` | Una reserva confirmada sin check-out |
+| Usada | Estado de una confirmada con todos sus tickets usados | — |
+| Inasistencia | Check-out con `asistio=False`: la persona confirmó y no llegó (ADR-18-02) | La no confirmada ni la cancelada tarde, que el panel de Sanciones sí llama inasistencia |
+| No asistió | Estado de una confirmada con algún ticket con `asistio=False` | — |
+| Incidente | Cada pregunta del check-out respondida "No": una fila de `uso.services.incidentes()` | Un check-out con algún "No", que cuenta tantos incidentes como respuestas "No" |
+| Unidad | El área académica por la que se pidió (`solicitud.area`) | — |
+
+**Diferencia con Sanciones.** `Solicitud.objects.inasistencias()` y el panel de
+Sanciones cuentan como inasistencia la no confirmada y la cancelada tarde, y no
+cuentan `asistio=False`. Sus cifras no coinciden con las del dashboard
+(ADR-18-02, ADR-18-10).
 
 ## Conceptos base
 
 | Concepto | Definición |
 |---|---|
 | Ticket | Un `SolicitudBloque`: un bloque de una solicitud. El check-out es por ticket. |
-| Horas de un ticket | `bloque.termino − bloque.inicio`, en horas. Unidad de los indicadores de uso (ADR-18-03). |
+| Horas de un ticket | `bloque.termino − bloque.inicio`, en horas. Unidad de los indicadores de volumen (ADR-18-03). |
 | Franja de un ticket | Día de la semana de `solicitud.fecha`, con `bloque.inicio` y `bloque.termino`. Se deriva al consultar: un bloque no se edita en el lugar. |
 | Ticket terminado | Su `fecha` + `termino`, en hora de Chile, ya pasó. |
+| Plazo de confirmación vencido | `fecha ≤ hoy`: se podía confirmar hasta el día anterior (`confirmar_hasta`). |
 | Horas ofrecidas | Para cada fecha, las franjas de los bloques vigentes (`vigente_desde ≤ fecha < vigente_hasta`; los de una sola semana, solo en su `fecha`) menos los `Bloqueo` que la cubren y no se levantaron antes de ella (ADR-18-01). |
 | Grilla | Día de la semana × hora. Las filas cubren la jornada mínima (`JORNADA_MINIMA`, hoy de 08:00 a 19:00) y toda hora con oferta o demanda en el período; las columnas, de lunes a viernes y todo otro día con oferta o demanda. Cada ticket y cada franja ofrecida aporta a una celda los minutos en que se superponen, divididos por 60 (ADR-18-04). |
 | Celda con poca oferta | Ofrecida en menos fechas que el menor entre 5 y las fechas de su día de la semana con alguna oferta en el período. Se muestra atenuada y no entra en las franjas de mayor y menor demanda (ADR-18-04). |
+| Par bloque-fecha | Un bloque en una fecha de reserva. Es pedido si alguna solicitud no retirada tiene un ticket con él (ADR-18-15). |
 | Fecha de reserva | `solicitud.fecha`. Filtra el período de casi todos los indicadores (ADR-18-12). |
-| Fecha de creación | `solicitud.creado_en`, en fecha de Chile. Filtra los indicadores del validador. |
-| Área | `solicitud.area`, la unidad académica por la que se pidió. |
+| Fecha de creación | `solicitud.creado_en`, en fecha de Chile. Filtra el tiempo de respuesta. |
 | Rechazo por conflicto | Rechazada con `asignada_a` no nulo: perdió el bloque frente a otra solicitud (ADR-18-06). |
-| Incidente | Cada pregunta del check-out respondida «No»: una fila de `uso.services.incidentes()`. |
-| Uso | Ticket con check-out `asistio=True`. |
 | Hoy, ahora | En America/Santiago. |
 
 ## Estados excluyentes
 
 Cada solicitud cae en exactamente un estado. Se evalúan en este orden y vale el
-primero que se cumple (ADR-18-10).
+primero que se cumple. Cada estado pertenece a una etapa del flujo, donde
+avanza, sale o sigue en curso (ADR-18-10).
 
-| Estado | Condición | Grupo de AC3 |
-|---|---|---|
-| Pendiente | `estado_validacion = PENDIENTE` | Sin resolver |
-| Retirada | `RETIRADA` | Sin resolver |
-| Rechazada por conflicto | `RECHAZADA` y `asignada_a` no nulo | Rechazadas |
-| Rechazada | `RECHAZADA` | Rechazadas |
-| Cancelada por la administración | `CANCELADA` y `cancelada_en` nulo (la canceló `liberar`) | Canceladas |
-| Cancelada tarde | `CANCELADA` y `cancelada_en` desde el lunes de su semana | Inasistencias |
-| Cancelada a tiempo | `CANCELADA` | Canceladas |
-| No confirmada | Confirmación `NO_HABILITADA` o `PENDIENTE` y `fecha ≤ hoy` | Inasistencias |
-| Por venir | Aceptada sin cancelar y con algún ticket no terminado | Aprobadas |
-| No asistió | `CONFIRMADA` y algún ticket con `asistio=False` | Inasistencias |
-| Usada | `CONFIRMADA` y todos sus tickets con check-out `asistio=True` | Aprobadas |
-| Confirmada sin registro | `CONFIRMADA`, el resto | Aprobadas |
+| Estado | Condición | Etapa | En la etapa |
+|---|---|---|---|
+| Pendiente | `estado_validacion = PENDIENTE` | Solicitud | Sigue en curso |
+| Retirada | `RETIRADA` | Solicitud | Sale |
+| Rechazada por conflicto | `RECHAZADA` y `asignada_a` no nulo | Solicitud | Sale |
+| Rechazada | `RECHAZADA` | Solicitud | Sale |
+| Cancelada por la administración | `CANCELADA` y `cancelada_en` nulo (la canceló `liberar`) | Compromiso | Sale |
+| Cancelada tarde | `CANCELADA` y `cancelada_en` desde el lunes de su semana | Compromiso | Sale |
+| Cancelada a tiempo | `CANCELADA` | Compromiso | Sale |
+| No confirmada | Confirmación `NO_HABILITADA` o `PENDIENTE` y `fecha ≤ hoy` | Compromiso | Sale |
+| Por confirmar | Confirmación `NO_HABILITADA` o `PENDIENTE` y `fecha > hoy` | Compromiso | Sigue en curso |
+| Por venir | `CONFIRMADA` y algún ticket no terminado | Uso | Sigue en curso |
+| No asistió | `CONFIRMADA` y algún ticket con `asistio=False` | Uso | Sale |
+| Usada | `CONFIRMADA` y todos sus tickets con check-out `asistio=True` | Uso | Avanza |
+| Confirmada sin registro | `CONFIRMADA`, el resto | Uso | Sigue en curso |
 
 Al cancelar, la confirmación se sobrescribe: no se sabe si una cancelada había
-confirmado antes.
+confirmado antes. Por eso todas las cancelaciones salen en la etapa de
+compromiso.
 
-## US-18 núcleo
+## Etapas del flujo
 
-| Indicador | Fórmula | Fecha | Filtro por área | AC, ADR |
-|---|---|---|---|---|
-| Ocupación usada (principal) | Horas de usos / horas ofrecidas | Reserva | El numerador es solo del área; el denominador es toda la oferta | AC1, 18-08 |
-| Ocupación asignada | Horas de tickets aceptados sin cancelar / horas ofrecidas | Reserva | Igual | AC1, 18-08 |
-| Ocupación confirmada | Horas de tickets confirmados / horas ofrecidas | Reserva | Igual | AC1, 18-08 |
-| Ranking: horas solicitadas | Horas de todos los tickets, en cualquier estado | Reserva | No se filtra | AC2, 18-09 |
-| Ranking: horas aprobadas | Horas de tickets de solicitudes aceptadas | Reserva | No se filtra | AC2, 18-09 |
-| Ranking: horas usadas | Horas de usos | Reserva | No se filtra | AC2, 18-09 |
-| Ranking: tasa de aprobación | Aceptadas / (aceptadas + rechazadas), en solicitudes, con su n | Reserva | No se filtra | AC2, 18-09 |
-| Distribución por estado | Solicitudes por estado excluyente, agrupadas en los cinco grupos | Reserva | Sí | AC3, 18-10 |
-| Presión de demanda | Por celda: horas solicitadas / horas ofrecidas. Puede superar 1. Una celda sin oferta no tiene valor | Reserva | Sí (numerador) | AC4, 18-11 |
-| Franjas de mayor y menor demanda | Las tres celdas con oferta de mayor y de menor presión | Reserva | Sí | AC4, 18-11 |
+Se cuentan en solicitudes. En cada etapa, entran = avanzan + salen + siguen en
+curso, y lo que avanza entra a la etapa siguiente (ADR-18-10).
 
-### Cabecera (AC5, AC6, ADR-18-12, ADR-18-13)
+| Etapa | Entran | Avanzan | Salen | Siguen en curso | Tasa de paso, con su n |
+|---|---|---|---|---|---|
+| Solicitud | Creadas: todas las del período | Aprobadas | Rechazada, rechazada por conflicto, retirada | Pendiente | Tasa de aprobación |
+| Compromiso | Aprobadas | Confirmadas | No confirmada, cancelada a tiempo, cancelada tarde, cancelada por la administración | Por confirmar | Tasa de confirmación |
+| Uso | Confirmadas | Usadas | No asistió | Por venir, confirmada sin registro | 1 − tasa de no asistencia |
+
+## Resumen
+
+| Indicador | Fórmula | Fecha | Filtro por área | Historia | AC, ADR |
+|---|---|---|---|---|---|
+| Flujo de solicitudes | Las tres etapas, con sus entradas, avances, salidas por estado, lo que sigue en curso y la tasa de paso | Reserva | Sí | Núcleo | AC3, 18-10 |
+| Ocupación usada (principal) | Horas de usos / horas ofrecidas | Reserva | El numerador es solo del área; el denominador es toda la oferta | Núcleo | AC1, 18-08 |
+| Ocupación asignada | Horas de tickets asignados / horas ofrecidas | Reserva | Igual | Núcleo | AC1, 18-08 |
+| Ocupación confirmada | Horas de tickets confirmados / horas ofrecidas | Reserva | Igual | Núcleo | AC1, 18-08 |
+| Comparación con el período anterior | Mismo indicador en el período anterior de igual duración. En el período en curso, solo con los días ya transcurridos. Tasas en puntos porcentuales; cantidades en diferencia absoluta y relativa. Sin comparación si alguno de los dos períodos tiene n < 5 | Reserva | Igual que el indicador | 18b | — |
+
+## Demanda
+
+| Indicador | Fórmula | Fecha | Filtro por área | Historia | AC, ADR |
+|---|---|---|---|---|---|
+| Presión de demanda | Por celda: horas solicitadas / horas ofrecidas. Puede superar 1. Una celda sin oferta no tiene valor | Reserva | Sí, en el numerador | Núcleo | AC4, 18-11 |
+| Franjas de mayor y menor demanda | Las tres celdas con oferta de mayor y de menor presión | Reserva | Sí | Núcleo | AC4, 18-11 |
+| Tasa de conflicto | Pares bloque-fecha pedidos por dos o más solicitudes / pares bloque-fecha pedidos. Sin retiradas | Reserva | Pares que pidió el área, en conflicto con cualquier área | 18c | 18-15 |
+| Series de demanda y uso | Horas solicitadas y horas de uso por semana o por mes, sin hitos del calendario académico | Reserva | Sí | 18c | — |
+| Anticipación del envío | Distribución de `fecha − creado_en` (fecha de Chile), en días, con la mediana y su n | Reserva | Sí | 18c | 18-20 |
+| Ocupación y demanda comprometidas | Por semana, desde hoy hasta el límite de la ventana de reserva: horas asignadas y horas pendientes, sobre las horas ofrecidas | Reserva, desde hoy | Sí, en el numerador | 18f | 18-05 |
+| Pronóstico | Pospuesto hasta tener 12 meses de datos reales, con un rango de incertidumbre | — | — | 18f | 18-05 |
+
+## Asignación
+
+| Indicador | Fórmula | Fecha | Filtro por área | Historia | AC, ADR |
+|---|---|---|---|---|---|
+| Tasa de aprobación | Aprobadas / resueltas, en solicitudes, con su n | Reserva | Sí | 18d | 18-09 |
+| Mapa de horas aprobadas | Por celda: horas aprobadas / horas ofrecidas | Reserva | Sí, en el numerador | 18d | 18-11 |
+| Tiempo de respuesta | Mediana de `resuelta_en − creado_en` en las resueltas, sin las rechazadas por conflicto, con su n. Incluye los rechazos por corte de horario | Creación | Sí | 18d | 18-06 |
+| Rechazos por conflicto | Horas de tickets de rechazadas por conflicto cuyo bloque y fecha coinciden con los de su `asignada_a`, frente a las horas aprobadas de esos mismos pares | Reserva | Sí | 18d | 18-06 |
+| Horas perdidas por arrastre | Horas de tickets de rechazadas por conflicto que no chocaban con su `asignada_a` | Reserva | Sí | 18d | 18-06 |
+| Antigüedad de la cola | Pendientes ahora, con su antigüedad (`ahora − creado_en`) | — | Sí | 18d | — |
+| Pendientes vencidas | Pendientes con `fecha ≤ hoy`: ya no se pueden aprobar | Reserva | Sí | 18d | — |
+| Capacidad perdida por bloqueos | Horas de la jornada vigente cubiertas por bloqueos efectivos, por motivo | Reserva | No: no es de un área | 18d | 18-01 |
+
+## Compromiso y uso
+
+| Indicador | Fórmula | Fecha | Filtro por área | Historia | AC, ADR |
+|---|---|---|---|---|---|
+| Tasa de confirmación | Confirmadas / aprobadas con el plazo de confirmación vencido, sin las canceladas por la administración. Las canceladas a tiempo y tarde cuentan como no confirmadas. En solicitudes, con su n | Reserva | Sí | 18b | 18-16 |
+| Tasa de no asistencia | No asistió / (no asistió + usadas), en solicitudes, con su n | Reserva | Sí | 18b | 18-02 |
+| Capacidad desperdiciada | Horas de no confirmadas + canceladas tarde + tickets con `asistio=False`, por causa y sobre las horas aprobadas sin las canceladas por la administración. Las horas de confirmada sin registro van aparte | Reserva | Sí | 18b | 18-17 |
+| Anticipación de la cancelación | Mediana del inicio del primer bloque − `cancelada_en`, en horas, con su n. Sin las canceladas por la administración | Reserva | Sí | 18b | 18-20 |
+| Incidentes por cada 100 usos | 100 × incidentes / usos, por mes, con su n | Reserva | Sí | 18e | 18-18 |
+| Usos con incidente | Usos con al menos un incidente / usos, por mes, con su n | Reserva | Sí | 18e | 18-18 |
+| Incidentes por sección y pregunta | Incidentes agrupados por `seccion` y `texto` de la respuesta guardada en el check-out, de mayor a menor | Reserva | Sí | 18e | 18-18 |
+
+## Unidades
+
+Una sola tabla, una fila por unidad, con las columnas agrupadas por etapa.
+Ordenable por cualquier columna con `?orden=`, conservando los filtros; por
+defecto, por horas aprobadas (ADR-18-19).
+
+| Columna | Etapa | Fórmula | Fecha | Filtro por área | Historia | AC, ADR |
+|---|---|---|---|---|---|---|
+| Horas solicitadas | Solicitud | Horas de todos los tickets, en cualquier estado | Reserva | No se filtra | Núcleo | AC2, 18-09 |
+| Solicitudes emitidas | Solicitud | Solicitudes creadas, en cualquier estado | Reserva | No se filtra | 18c | 18-19 |
+| Horas aprobadas | Asignación | Horas de tickets de solicitudes aprobadas | Reserva | No se filtra | Núcleo | AC2, 18-09 |
+| Tasa de aprobación | Asignación | Aprobadas / resueltas, con su n | Reserva | No se filtra | Núcleo | AC2, 18-09 |
+| Tasa de confirmación | Compromiso y uso | Como en Compromiso y uso | Reserva | No se filtra | 18b | 18-16 |
+| Tasa de no asistencia | Compromiso y uso | Como en Compromiso y uso | Reserva | No se filtra | 18b | 18-02 |
+| Horas de uso | Compromiso y uso | Horas de usos | Reserva | No se filtra | Núcleo | AC2, 18-09 |
+
+## Cabecera (AC5, AC6, ADR-18-12, ADR-18-13)
 
 | Dato | Definición |
 |---|---|
@@ -84,53 +168,11 @@ confirmado antes.
 | Último check-out | El `registrado_en` más reciente. |
 | Cobertura del check-out | Tickets confirmados y terminados con check-out / tickets confirmados y terminados del período. |
 
-## US-18b compromiso y uso
-
-| Indicador | Fórmula | Fecha | Área |
-|---|---|---|---|
-| Embudo | Horas de tickets: creadas → aceptadas → confirmadas → usadas. Las pérdidas de cada paso van por estado excluyente | Reserva | Sí |
-| Capacidad desperdiciada | Horas de no confirmadas + canceladas tarde + no asistió. Las confirmadas sin registro van aparte | Reserva | Sí |
-| Tasa de confirmación | Confirmadas / (confirmadas + no confirmadas), con `fecha ≤ hoy` | Reserva | Sí |
-| Tasa de no asistió | Tickets con `asistio=False` / tickets con check-out (ADR-18-02) | Reserva | Sí |
-| Mapa de asignación | Por celda: horas aceptadas sin cancelar / horas ofrecidas | Reserva | Sí |
-| Comparación con el período anterior | Mismo indicador en el período anterior de igual duración. En el período en curso, solo con los días ya transcurridos. Tasas en puntos porcentuales; cantidades en diferencia absoluta y relativa. Sin comparación si alguno de los dos períodos tiene n < 5 | — | — |
-
-## US-18c tendencias
-
-| Indicador | Fórmula | Fecha | Área |
-|---|---|---|---|
-| Series de demanda y uso | Horas solicitadas y horas de uso por semana o por mes, con los hitos académicos anotados | Reserva | Sí |
-| Tasa de conflicto | Pares (bloque, fecha) con 2 o más solicitudes no retiradas de solicitantes distintos / pares con al menos una solicitud | Reserva | Pares en que participa el área |
-| Anticipación del envío | `fecha − creado_en`, en días: mediana y rango intercuartílico | Reserva | Sí |
-| Anticipación de la cancelación | Inicio del primer bloque − `cancelada_en`, en horas: mediana y rango intercuartílico. Solo cuentan las cancelaciones del solicitante | Reserva | Sí |
-
-## US-18d operación del validador
-
-| Indicador | Fórmula | Fecha | Área |
-|---|---|---|---|
-| Tiempo de respuesta | `resuelta_en − creado_en`, mediana, en solicitudes resueltas sin `asignada_a`. Incluye los rechazos por corte de horario (ADR-18-06) | Creación | Sí |
-| Cola | Pendientes ahora, con su antigüedad (`ahora − creado_en`) | — | Sí |
-| Pendientes vencidas | Pendientes con `fecha ≤ hoy`: ya no se pueden aprobar | Reserva | Sí |
-| Demanda disputada sin sala | Horas en conflicto perdidas / (horas en conflicto perdidas + ganadas). Una hora en conflicto es un ticket de una rechazada por conflicto cuyo bloque y fecha coinciden con los de su `asignada_a` | Reserva | Sí |
-| Horas perdidas por arrastre | Horas de tickets de rechazadas por conflicto que no chocaban con su `asignada_a` | Reserva | Sí |
-| Capacidad perdida por bloqueos | Horas de la jornada vigente cubiertas por bloqueos efectivos, por motivo | Reserva | No: no es de un área |
-
-## US-18e incidentes
-
-| Indicador | Fórmula | Fecha | Área |
-|---|---|---|---|
-| Tasa de incidentes | 100 × incidentes / usos, por mes | Reserva | Sí |
-| Ranking de secciones y preguntas | Incidentes agrupados por `respuesta.seccion` y `respuesta.texto` de cada `FotoIntegridad` | Reserva | Sí |
-
-## US-18f proyección
-
-| Indicador | Fórmula | Fecha | Área |
-|---|---|---|---|
-| Demanda comprometida | Por semana, desde hoy hasta el límite de la ventana de reserva: horas pendientes y horas aceptadas sin cancelar, sobre las horas ofrecidas | Reserva | Sí |
-| Pronóstico | Pospuesto hasta tener 12 meses de datos reales (ADR-18-05) | — | — |
-
 ## Reglas comunes
 
 - Cada porcentaje se muestra con su n. Con n < 5, la tasa se atenúa.
 - Fechas y horas en America/Santiago.
-- Los indicadores usan las funciones del dominio (`incidentes()`, `oferta()`, la clasificación en estados) y no repiten sus reglas.
+- Una sección sin indicadores no se muestra; un indicador sin datos muestra su
+  estado vacío (ADR-18-14).
+- Los indicadores usan las funciones del dominio (`incidentes()`, `oferta()`,
+  la clasificación en estados) y no repiten sus reglas.
