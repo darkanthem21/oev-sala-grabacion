@@ -149,7 +149,7 @@ laboral), aparece arriba del calendario.
 **Paso 2: completar los datos de la actividad**
 
 1. Arriba se ve el día y los bloques elegidos. **Cambiar horario** vuelve al
-   paso 1.
+   paso 1 y conserva lo que ya escribiste.
 2. **Solicitante.** Tu nombre, tu correo y la unidad elegida, tomados de tu
    cuenta. No se pueden cambiar aquí.
 3. **Motivo de la solicitud** (obligatorio, hasta 300 caracteres). Para qué
@@ -160,7 +160,7 @@ laboral), aparece arriba del calendario.
    persona adicional aparece un recuadro **Acompañante** para su nombre y
    correo, hasta 4 acompañantes.
 6. Pulsa **Continuar a confirmación**. **Volver al calendario** regresa al paso
-   1.
+   1, también sin borrar nada.
 
 ![Paso 2: datos de la actividad](uso/us-02/paso2-datos.png)
 
