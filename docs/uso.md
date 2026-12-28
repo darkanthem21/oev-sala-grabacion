@@ -79,9 +79,11 @@ cuántos minutos lo decide el administrador (ver
 
 1. En la pantalla de ingreso, pulsa **¿Olvidaste tu contraseña?**.
 2. Escribe tu correo y pulsa **Enviar enlace**.
-3. Abre el enlace que llega a tu correo, escribe la contraseña nueva dos veces y
-   pulsa **Guardar**.
-4. Con el mensaje **Listo**, vuelve a iniciar sesión con la contraseña nueva.
+3. Abre el enlace que llega a tu correo, escribe la contraseña nueva dos veces,
+   de al menos 8 caracteres, y pulsa **Guardar**.
+4. Con el mensaje **Listo**, elige tu puerta de ingreso e inicia sesión con la
+   contraseña nueva. Si la cuenta estaba bloqueada por intentos fallidos, ya
+   puedes entrar.
 
 ![Recuperar contraseña](uso/us-01/recuperar-clave.png)
 

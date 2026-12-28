@@ -1901,7 +1901,7 @@
     - Escenario 1: enviar `POST` a `/clave/` con `email="bloqueado@uach.cl"`
     - y registrar los correos enviados.
     - Escenario 1: abrir el enlace del correo y completar el cambio a `"NuevaClaveSegura456"`.
-    - Escenario 1: durante el bloqueo, intentar ingresar con la contraseña nueva.
+    - Escenario 1: dentro del plazo del bloqueo, intentar ingresar con la contraseña nueva.
     - Escenario 1: simular la expiración del bloqueo adelantando el reloj 15 minutos y 1 segundo
     - e intentar ingresar con la contraseña anterior
     - y con la contraseña nueva.
@@ -1916,8 +1916,8 @@
     - y envía exactamente 1 correo.
     - Escenario 1: el cambio redirige a `/clave/lista/`
     - y actualiza la contraseña en base de datos.
-    - Escenario 1: durante el bloqueo, el ingreso con la contraseña nueva es rechazado con código HTTP `200 OK`.
-    - Escenario 1: tras expirar el bloqueo, la contraseña anterior es rechazada con código HTTP `200 OK`
+    - Escenario 1: el cambio levanta el bloqueo, así que la contraseña nueva responde `204` con `HX-Redirect: /solicitar/`.
+    - Escenario 1: cumplido el plazo, la contraseña anterior es rechazada con código HTTP `200 OK`
     - y la contraseña nueva responde `204` con `HX-Redirect: /solicitar/`.
     - ===================
     - Escenario 2: la solicitud redirige (`302`) a la misma confirmación neutra `/clave/enviada/`

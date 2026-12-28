@@ -58,6 +58,7 @@
 }
 /* Recuperar la clave no tiene panel de rol: la tarjeta va sola y centrada. */
 main.tarjeta { margin: 4rem auto; padding-inline: var(--esp-4); }
+main.tarjeta .menu-puertas { position: static; box-shadow: none; }
 .logo { display: block; width: 100%; max-width: 16rem; height: auto; margin: var(--esp-7) auto 0; }
 .tarjeta h1 { font-size: var(--txt-xl); margin: 0 0 var(--esp-6); }
 .sub { margin: calc(-1 * var(--esp-4)) 0 var(--esp-5); color: var(--tinta-suave); }

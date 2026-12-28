@@ -140,7 +140,8 @@ correo escrito.
 
 La recuperación de clave (AC6) no tiene diagrama propio: son las cuatro vistas
 que trae Django (`PasswordReset`, `Done`, `Confirm` y `Complete`), con enlace
-firmado y sin tabla nuestra. El proyecto solo pone las plantillas.
+firmado y sin tabla nuestra. El proyecto pone las plantillas, y `ClaveNueva`
+extiende `Confirm` para levantar el bloqueo al guardar la contraseña.
 
 ### Ir al panel desde la raíz (US-08)
 
