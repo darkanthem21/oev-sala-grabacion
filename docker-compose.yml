@@ -23,18 +23,16 @@ services:
       sh -c "python manage.py check --deploy --fail-level WARNING &&
              python manage.py migrate &&
              { python manage.py createsuperuser --noinput 2>/dev/null || true; } &&
-             exec gunicorn oev.wsgi --bind 0.0.0.0:${PUERTO:-3006} --workers ${WEB_CONCURRENCY:-2}"
+             exec gunicorn oev.wsgi --bind 0.0.0.0:${PUERTO:-3006} --workers ${WEB_CONCURRENCY:-1}"
     environment:
       # Lo único fijo del stack; el resto lo pone el entorno de cada servidor.
       DB_HOST: db
       # Opciones de gunicorn; dentro de `command` YAML partiría la orden.
       # --threads: una subida lenta de fotos ocupa un hilo, no al worker completo.
       # --keep-alive 0: el proxy reutilizaba conexiones ya cerradas (502).
-      # --max-requests: recicla cada worker para soltar la memoria de los PDF.
       # --access-logformat: la IP de quien se conecta y la que informa el proxy.
       GUNICORN_CMD_ARGS: >-
         --worker-tmp-dir /dev/shm --threads 4 --keep-alive 0
-        --max-requests 500 --max-requests-jitter 50
         --access-logfile -
         --access-logformat '%(h)s %({x-forwarded-for}i)s %(l)s %(u)s %(t)s "%(r)s" %(s)s %(b)s "%(f)s" "%(a)s"'
     volumes:

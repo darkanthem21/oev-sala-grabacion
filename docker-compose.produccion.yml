@@ -18,11 +18,14 @@ x-app: &app
 services:
   db:
     env_file: .env
-    # Cada 2 s solo mientras arranca; después, cada 30 s para no gastar CPU.
-    healthcheck:
-      interval: 30s
-      start_period: 30s
+    # Cada 2 s mientras arranca y después cada 5 min, porque la máquina tiene
+    # una sola CPU. start_period cubre un arranque lento: pasado ese plazo, la
+    # revisión siguiente ya espera los 5 min.
+    healthcheck: &revision
+      interval: 5m
+      start_period: 180s
       start_interval: 2s
+      retries: 3
     <<: *logs
 
   web:
@@ -33,11 +36,9 @@ services:
     # Pasa cuando gunicorn responde, o sea, con la revisión de arranque y las
     # migraciones listas. desplegar.sh espera este resultado.
     healthcheck:
+      <<: *revision
       test: ["CMD", "python", "-c", "import os, urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:3006/solicitante/entrar/', headers={'Host': os.environ['ALLOWED_HOSTS'].split(',')[0]}), timeout=4)"]
-      interval: 30s
       timeout: 5s
-      start_period: 60s
-      start_interval: 2s
 
   tareas:
     <<: *app

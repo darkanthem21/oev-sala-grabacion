@@ -80,7 +80,8 @@ La consulta usa un índice por `registrado_en` e `id` (migración `0005`) y calc
 y el usuario que registró se muestran por separado. Las inasistencias se identifican
 como tales y no se cuentan como reportes de integridad.
 
-`pdf.py` genera el formulario completo en memoria mediante ReportLab. La ruta
+`pdf.py` genera el formulario completo en memoria mediante ReportLab. Las fotos
+pasan reducidas por archivos temporales, que se borran al terminar. La ruta
 `/configuracion/checkout/historial/<pk>/pdf/` exige administración y la misma
 ventana de dos meses. No se guarda otra copia en disco ni se publica el archivo.
 El PDF definitivo solo está disponible una vez transcurridos los diez minutos
