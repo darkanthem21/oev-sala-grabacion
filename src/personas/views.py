@@ -82,7 +82,7 @@ class ClaveNueva(PasswordResetConfirmView):
     """AC6: guardar la contraseña nueva también levanta el bloqueo por intentos.
 
     Quien llegó acá abrió el enlace de su correo, así que ya probó que la cuenta
-    es suya. Si no, la contraseña recién creada respondería "incorrectos".
+    es suya. Con el bloqueo puesto, la contraseña recién creada no serviría.
     """
 
     def form_valid(self, form):
