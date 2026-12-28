@@ -177,7 +177,9 @@ el registro de asistencia y las ediciones sí requieren la migración `0004`.
 `AsistenciaForm` es el paso inicial, también en vista previa. Una inasistencia
 crea un check-out con `asistio=False`, respuestas vacías y sin hora de salida ni
 evidencias. La asistencia positiva habilita el listado y se guarda al finalizar
-la revisión. No se aplican sanciones automáticas. Los registros anteriores a
+la revisión. La ausencia en todos los bloques de una reserva cuenta como
+inasistencia cuando vence el plazo para corregirla (`PLAZO_CORRECCION`). No se
+aplican sanciones automáticas. Los registros anteriores a
 `0004` se conservan con `asistio=True`.
 
 `Checkout.puede_editar(usuario)` comprueba que el usuario sea el autor y que la

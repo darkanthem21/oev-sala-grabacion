@@ -73,6 +73,10 @@ class SolicitudAdmin(admin.ModelAdmin):
         "recordatorio_enviado_en", "cancelada_en",
     ]
 
+    def get_queryset(self, request):
+        # estado_general mira el check-out de cada bloque.
+        return super().get_queryset(request).con_detalle().select_related("solicitante")
+
     @admin.display(description="Total personas")
     def get_total_personas(self, obj):
         return obj.total_personas

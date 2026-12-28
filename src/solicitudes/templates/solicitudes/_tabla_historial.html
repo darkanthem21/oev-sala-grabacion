@@ -59,7 +59,7 @@
             <td data-titulo="Bloque">
               <ul class="bloques-solicitados">
                 {% for sb in solicitud.solicitudes_bloques.all %}
-                  <li>{{ sb.inicio|time:"H:i" }} – {{ sb.termino|time:"H:i" }}</li>
+                  <li>{{ sb.inicio|time:"H:i" }} – {{ sb.termino|time:"H:i" }}{% if sb.ausente and solicitud.estado_clave == "confirmada" %} <span class="pista">No asististe</span>{% endif %}</li>
                 {% empty %}<li>—</li>{% endfor %}
               </ul>
             </td>
