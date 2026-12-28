@@ -20,9 +20,9 @@ from personas.services import aplicar, levantar, termino_por_defecto
 from personas.forms import AplicarSancionForm, LevantarSancionForm
 from personas.models import Rol, Sancion, Usuario
 from personas.permisos import solo_administradores
-from . import services
+from . import indicadores, services
 from .checkout.permissions import es_apoyo
-from .forms import FiltroSancionesForm
+from .forms import FiltroIndicadoresForm, FiltroSancionesForm
 
 PERSONAS_POR_PAGINA = 25
 
@@ -178,3 +178,27 @@ def sanciones_de(request, usuario_id):
         # Los filtros del listado del que se llegó, para volver a la misma página.
         "volver": request.POST.get("volver", "") if request.method == "POST" else request.GET.urlencode(),
     })
+
+
+@solo_administradores
+@require_http_methods(["GET", "HEAD"])
+def panel_indicadores(request):
+    """US-18: el dashboard de uso de la sala (docs/indicadores-us-18.md).
+
+    Todo se calcula al pedir la página. Como Sanciones, htmx pide solo el
+    contenido al cambiar un filtro, salvo al restaurar el historial.
+    """
+    filtros = FiltroIndicadoresForm(request.GET)
+    desde, hasta, area = filtros.periodo()
+    contexto = {
+        "pestana": "indicadores",
+        "filtros": filtros,
+        "datos": indicadores.calcular(desde, hasta, area),
+        "atajos": indicadores.atajos(),
+    }
+    if request.headers.get("HX-Request") and not request.headers.get("HX-History-Restore-Request"):
+        respuesta = render(request, "uso/indicadores/_contenido.html", contexto)
+    else:
+        respuesta = render(request, "uso/indicadores/panel.html", contexto)
+    patch_vary_headers(respuesta, ["HX-Request"])
+    return respuesta

@@ -1,0 +1,14 @@
+{% extends "panel.html" %}
+{% load static %}
+{% comment %}
+  US-18. Pestaña Indicadores: el dashboard de uso de la sala. La sirve `uso`,
+  que es el módulo que lee la agenda, las solicitudes y el check-out. Diseño en
+  docs/diseno-dashboard-us-18.md.
+{% endcomment %}
+{% block titulo %}Indicadores · Configuración{% endblock %}
+{% block estilos_seccion %}<link rel="stylesheet" href="{% static 'uso/indicadores.css' %}">{% endblock %}
+
+{% block seccion %}
+<h2 class="titulo-indicadores">Indicadores de uso</h2>
+{% include "uso/indicadores/_contenido.html" %}
+{% endblock %}

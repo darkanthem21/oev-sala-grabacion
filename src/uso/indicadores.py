@@ -18,6 +18,8 @@ from django.utils import timezone
 from agenda.models import Bloque, Bloqueo, minutos
 from solicitudes.models import Solicitud, SolicitudBloque
 
+from .models import Checkout
+
 
 def _vigente(bloque, fecha):
     """ADR-18-01: si el bloque era parte de la jornada esa fecha."""
@@ -198,3 +200,229 @@ def estado(solicitud, ahora=None):
     if checkouts and all(c is not None for c in checkouts):
         return "usada"
     return "sin-registro"
+
+
+# --- US-18 núcleo: lo que muestra el dashboard (AC1 a AC6) ---
+
+Validacion = Solicitud.EstadoValidacion
+Confirmacion = Solicitud.EstadoConfirmacion
+
+# Una tasa con menos casos se atenúa: 1 de 2 no es un 50 % que informe.
+N_MINIMO = 5
+DESTACADAS = 3
+DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+
+# ADR-18-11: las clases de presión, de menor a mayor, con el límite superior
+# (excluido) de cada una y su rótulo en la leyenda. La clase es también el
+# sufijo del token de color (docs/diseno-dashboard-us-18.md).
+CLASES_PRESION = [
+    (1 / 3, "baja-3", "menos de 0,33"),
+    (2 / 3, "baja-2", "0,33 a 0,67"),
+    (0.9, "baja-1", "0,67 a 0,9"),
+    (1.1, "media", "0,9 a 1,1"),
+    (1.5, "alta-1", "1,1 a 1,5"),
+    (2, "alta-2", "1,5 a 2"),
+    (float("inf"), "alta-3", "2 o más"),
+]
+
+
+def periodo_por_defecto(hoy=None):
+    """El mes en curso, del primero al último día."""
+    hoy = hoy or timezone.localdate()
+    inicio = hoy.replace(day=1)
+    siguiente = (inicio + timedelta(days=32)).replace(day=1)
+    return inicio, siguiente - timedelta(days=1)
+
+
+def _tasa(parte, total):
+    """La tasa en tanto por uno con su n, o None si no hay casos."""
+    if not total:
+        return None
+    return {"valor": parte / total, "porcentaje": round(100 * parte / total), "n": total, "atenuada": total < N_MINIMO}
+
+
+def _ancho(parte, total):
+    """El ancho de una barra para CSS, siempre con punto decimal."""
+    return f"{min(100, 100 * parte / total) if total else 0:.2f}%"
+
+
+def _minutos(ticket):
+    return minutos(ticket.bloque.termino) - minutos(ticket.bloque.inicio)
+
+
+def _asignada(solicitud):
+    return (solicitud.estado_validacion == Validacion.ACEPTADA
+            and solicitud.estado_confirmacion != Confirmacion.CANCELADA)
+
+
+def _usado(ticket):
+    checkout = _checkout(ticket)
+    return checkout is not None and checkout.asistio
+
+
+def ocupacion(propias, ofrecido):
+    """AC1, ADR-18-08: horas asignadas, confirmadas y usadas sobre las ofrecidas.
+    Con el filtro de área, el numerador es solo del área y el denominador
+    sigue siendo toda la oferta (ADR-18-12). El n de la tasa son los bloques
+    ofrecidos, no los minutos."""
+    bloques = [b for del_dia in ofrecido.values() for b in del_dia]
+    ofrecidos_min = sum(minutos(b.termino) - minutos(b.inicio) for b in bloques)
+    etapas = {"asignada": 0, "confirmada": 0, "usada": 0}
+    for s in propias:
+        for t in s.solicitudes_bloques.all():
+            m = _minutos(t)
+            if _asignada(s):
+                etapas["asignada"] += m
+            if s.estado_confirmacion == Confirmacion.CONFIRMADA:
+                etapas["confirmada"] += m
+            if _usado(t):
+                etapas["usada"] += m
+    filas = []
+    for clave, nombre in (("asignada", "Asignada"), ("confirmada", "Confirmada"), ("usada", "Usada")):
+        tasa = _tasa(etapas[clave], ofrecidos_min)
+        if tasa:
+            tasa.update(n=len(bloques), atenuada=len(bloques) < N_MINIMO)
+        filas.append({"clave": clave, "nombre": nombre, "horas": etapas[clave] / 60,
+                      "tasa": tasa, "ancho": _ancho(etapas[clave], ofrecidos_min)})
+    return {"ofrecidas": ofrecidos_min / 60, "etapas": filas}
+
+
+def distribucion(propias, ahora):
+    """AC3, ADR-18-10: cuántas solicitudes hay en cada estado excluyente,
+    agrupadas en los cinco grupos y en el orden fijo de la paleta."""
+    cuenta = Counter(estado(s, ahora) for s in propias)
+    total = sum(cuenta.values())
+    grupos = []
+    for grupo, nombre in GRUPOS.items():
+        estados = [
+            {"clave": clave, "nombre": etiqueta, "cantidad": cuenta[clave],
+             "tasa": _tasa(cuenta[clave], total), "ancho": _ancho(cuenta[clave], total)}
+            for clave, (etiqueta, suyo) in ESTADOS.items() if suyo == grupo
+        ]
+        cantidad = sum(e["cantidad"] for e in estados)
+        grupos.append({
+            "clave": grupo, "nombre": nombre, "cantidad": cantidad, "estados": estados,
+            "tasa": _tasa(cantidad, total), "ancho": _ancho(cantidad, total),
+            # Dentro del bloque solo si cabe: desde un décimo de la barra.
+            "rotulo": total and cantidad / total >= 0.1,
+        })
+    return {"total": total, "grupos": grupos}
+
+
+def _clase(presion):
+    return next(clase for limite, clase, _ in CLASES_PRESION if presion < limite)
+
+
+def presion(propias, ofrecido):
+    """AC4, ADR-18-11: horas pedidas sobre horas ofrecidas en cada celda de la
+    grilla, con las de mayor y menor presión. Una celda sin oferta no tiene
+    presión, aunque se hayan pedido horas en ella."""
+    pedido = grilla(franja(t) for s in propias for t in s.solicitudes_bloques.all())
+    ofertado = grilla(franjas_ofrecidas(ofrecido))
+    celdas = set(pedido) | set(ofertado)
+    dias = sorted({0, 1, 2, 3, 4} | {d for d, _ in celdas})
+    primera = min([8, *(h for _, h in celdas)])
+    ultima = max([18, *(h for _, h in celdas)])
+
+    medidas = {}
+    for celda in celdas:
+        if ofertado[celda]:
+            valor = pedido[celda] / ofertado[celda]
+            medidas[celda] = {"valor": valor, "clase": _clase(valor),
+                              "pedidas": pedido[celda] / 60, "ofrecidas": ofertado[celda] / 60}
+
+    def _lugar(celda):
+        dia, hora = celda
+        return {"dia": DIAS[dia], "hora": f"{hora:02d}:00", **medidas[celda]}
+
+    orden = sorted(medidas, key=lambda c: (medidas[c]["valor"], c))
+    mayores = list(reversed(orden))[:DESTACADAS]
+    menores = [c for c in orden if c not in mayores][:DESTACADAS]
+    destacadas = set(mayores) | set(menores)
+
+    filas = []
+    for hora in range(primera, ultima + 1):
+        filas.append({"hora": f"{hora:02d}:00", "celdas": [
+            {"dia": DIAS[dia], **medidas[(dia, hora)], "destacada": (dia, hora) in destacadas}
+            if (dia, hora) in medidas else {"dia": DIAS[dia], "sin_oferta": True, "pedidas": pedido[(dia, hora)] / 60}
+            for dia in dias
+        ]})
+    return {
+        "dias": [DIAS[d] for d in dias],
+        "filas": filas,
+        "mayores": [_lugar(c) for c in mayores],
+        "menores": [_lugar(c) for c in menores],
+        "clases": [{"clase": clase, "nombre": nombre} for _, clase, nombre in CLASES_PRESION],
+        "con_oferta": bool(medidas),
+    }
+
+
+def ranking(todas):
+    """AC2, ADR-18-09: las unidades por horas aprobadas, con las solicitadas y
+    las usadas, y la tasa de aprobación sobre las resueltas. No se filtra por
+    área (ADR-18-12)."""
+    por_area = {}
+    for s in todas:
+        fila = por_area.setdefault(s.area_id, {
+            "area_id": s.area_id, "nombre": s.area.nombre,
+            "solicitadas": 0, "aprobadas": 0, "usadas": 0, "aceptadas": 0, "rechazadas": 0,
+        })
+        aceptada = s.estado_validacion == Validacion.ACEPTADA
+        fila["aceptadas"] += aceptada
+        fila["rechazadas"] += s.estado_validacion == Validacion.RECHAZADA
+        for t in s.solicitudes_bloques.all():
+            m = _minutos(t)
+            fila["solicitadas"] += m
+            fila["aprobadas"] += m if aceptada else 0
+            fila["usadas"] += m if _usado(t) else 0
+    filas = sorted(por_area.values(), key=lambda f: (-f["aprobadas"], -f["solicitadas"], f["nombre"]))
+    tope = max((f["solicitadas"] for f in filas), default=0)
+    for f in filas:
+        f["tasa"] = _tasa(f["aceptadas"], f["aceptadas"] + f["rechazadas"])
+        for etapa in ("solicitadas", "aprobadas", "usadas"):
+            f[f"ancho_{etapa}"] = _ancho(f[etapa], tope)
+            f[etapa] /= 60
+    return filas
+
+
+def cobertura(propias, ahora):
+    """AC6, ADR-18-13: de los tickets confirmados que ya terminaron, cuántos
+    tienen check-out. Dice qué tan completo está el uso real."""
+    tickets = [t for s in propias if s.estado_confirmacion == Confirmacion.CONFIRMADA
+               for t in s.solicitudes_bloques.all() if _terminado(t, ahora)]
+    return _tasa(sum(_checkout(t) is not None for t in tickets), len(tickets))
+
+
+def calcular(desde, hasta, area=None, ahora=None):
+    """Todo lo que muestra US-18 núcleo, desde una sola lectura de las
+    solicitudes del período y de su oferta."""
+    ahora = ahora or timezone.now()
+    todas = list(solicitudes(desde, hasta).select_related("area"))
+    propias = [s for s in todas if area is None or s.area_id == area.pk]
+    ofrecido = oferta(desde, hasta)
+    ultimo = Checkout.objects.order_by("-registrado_en").values_list("registrado_en", flat=True).first()
+    return {
+        "desde": desde,
+        "hasta": hasta,
+        "area": area,
+        "calculado": ahora,
+        "ultimo_checkout": ultimo,
+        "cobertura": cobertura(propias, ahora),
+        "ocupacion": ocupacion(propias, ofrecido),
+        "distribucion": distribucion(propias, ahora),
+        "presion": presion(propias, ofrecido),
+        "ranking": ranking(todas),
+    }
+
+
+def atajos(hoy=None):
+    """Los períodos que se eligen de un clic, como (nombre, desde, hasta)."""
+    hoy = hoy or timezone.localdate()
+    mes_desde, mes_hasta = periodo_por_defecto(hoy)
+    anterior_desde, anterior_hasta = periodo_por_defecto(mes_desde - timedelta(days=1))
+    tres_desde, _ = periodo_por_defecto(anterior_desde - timedelta(days=1))
+    return [
+        ("Mes en curso", mes_desde, mes_hasta),
+        ("Mes anterior", anterior_desde, anterior_hasta),
+        ("Últimos 3 meses", tres_desde, mes_hasta),
+    ]
