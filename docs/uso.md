@@ -290,9 +290,9 @@ y otro para cancelar. Llega una sola vez, y no llega si ya confirmaste.
 
 Con ese mismo plazo, al entrar al sistema aparece una franja bajo el encabezado:
 **Tienes N reservas por confirmar**, con un enlace a Mis solicitudes. Aparece
-aunque el correo del recordatorio no haya llegado. En la fila, la reserva queda
-**Pendiente de confirmación** cuando sale el correo y mientras tanto dice
-**Aceptada**, siempre con la fecha límite.
+aunque el correo del recordatorio no haya llegado. En la fila, la reserva dice
+**Aceptada** hasta que sale el correo y después **Pendiente de confirmación**,
+siempre con la fecha límite.
 
 ![Reserva por confirmar](uso/us-03/por-confirmar.png)
 
