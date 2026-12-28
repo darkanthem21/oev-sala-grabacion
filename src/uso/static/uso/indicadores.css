@@ -1,0 +1,42 @@
+/* Dashboard de uso de la sala (US-18). Paleta de los gráficos, derivada de las
+ * variables de marca.css sin agregarle nada (ADR-18-07). El diseño completo y
+ * la validación de cada color están en docs/diseno-dashboard-us-18.md. Solo
+ * variables de marca.css. */
+
+.indicadores {
+  /* --- Grupos de AC3: categóricos, en este orden y nunca en otro: así cada
+   * uno se distingue de sus vecinos, también con daltonismo. El verde queda
+   * bajo 3:1 sobre blanco: lo compensan la leyenda, las cifras y la tabla. */
+  --serie-aprobadas:     var(--exito);
+  --serie-rechazadas:    var(--alerta);
+  --serie-canceladas:    var(--rol-validacion);
+  --serie-inasistencias: var(--marca);
+  /* Contexto, no categoría: un gris que no compite con los cuatro. */
+  --serie-sin-resolver:  color-mix(in srgb, var(--borde) 55%, var(--tinta));
+
+  /* --- Etapas anidadas (ocupación y ranking): un solo tono, de claro a oscuro.
+   * La pista es lo ofrecido; encima, asignada ⊇ confirmada ⊇ usada. */
+  --etapa-pista: color-mix(in srgb, var(--tinta) 8%, var(--superficie));
+  --etapa-1:     color-mix(in srgb, var(--tinta) 40%, var(--superficie));
+  --etapa-2:     color-mix(in srgb, var(--tinta) 70%, var(--superficie));
+  --etapa-3:     var(--tinta);
+
+  /* --- Presión de demanda: divergente alrededor de 1 (lo pedido iguala lo
+   * ofrecido). Bajo 1, turquesa: sobra sala. Sobre 1, naranjo: se disputa.
+   * Tres pasos por brazo y un neutro sin tono al medio. */
+  --presion-baja-3: color-mix(in srgb, var(--rol-validacion) 75%, var(--tinta));
+  --presion-baja-2: var(--rol-validacion);
+  --presion-baja-1: color-mix(in srgb, var(--rol-validacion) 60%, var(--superficie));
+  --presion-media:  color-mix(in srgb, var(--borde) 60%, var(--superficie));
+  --presion-alta-1: color-mix(in srgb, var(--marca) 60%, var(--superficie));
+  --presion-alta-2: var(--marca);
+  --presion-alta-3: color-mix(in srgb, var(--marca) 75%, var(--tinta));
+  /* Sin oferta no es demanda cero: trama a 45° sobre la superficie. */
+  --sin-oferta: repeating-linear-gradient(
+    45deg, var(--borde) 0 1px, var(--superficie) 1px 6px
+  );
+
+  /* --- Muebles del gráfico --- */
+  --separacion: 2px;  /* hueco en color de superficie entre marcas que se tocan */
+  --grosor-barra: 1rem;
+}
