@@ -112,7 +112,8 @@ def quitar(bloque, quien, afectadas=(), fecha=None):
             raise ValidationError(f"Ese día ya está bloqueado: {ya.razon}.")
         return bloquear(fuera_de_jornada(bloque, fecha), quien, afectadas)
     bloque.activo = False
-    bloque.save(update_fields=["activo"])
+    bloque.vigente_hasta = timezone.localdate()
+    bloque.save(update_fields=["activo", "vigente_hasta"])
     _anunciar(afectadas, f"{nombre(bloque, bloque.fecha).capitalize()} salió de la jornada.", quien)
     return None
 
@@ -136,7 +137,8 @@ def cambiar(bloque, inicio, termino, quien, afectadas=(), fecha=None, areas=None
             omitido.save()
     else:
         bloque.activo = False
-        bloque.save(update_fields=["activo"])
+        bloque.vigente_hasta = timezone.localdate()
+        bloque.save(update_fields=["activo", "vigente_hasta"])
     nuevo = Bloque(dia=bloque.dia, inicio=inicio, termino=termino, fecha=semana)
     nuevo.full_clean()
     nuevo.save()

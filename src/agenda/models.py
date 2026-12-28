@@ -44,6 +44,11 @@ class Bloque(models.Model):
     # US-04 AC3: un bloque nunca se borra. Desactivarlo lo saca de la jornada y
     # las solicitudes que ya lo apuntan siguen resolviendo.
     activo = models.BooleanField(default=True)
+    # US-18 (docs/adr/US-18.md, ADR-18-01): desde y hasta qué día el bloque es
+    # parte de la jornada, para saber qué se ofrecía en una fecha pasada.
+    # `activo` dice solo si lo es hoy. `vigente_hasta` no se incluye.
+    vigente_desde = models.DateField("vigente desde", default=timezone.localdate)
+    vigente_hasta = models.DateField("vigente hasta", null=True, blank=True)
     fecha = models.DateField(null=True, blank=True)
     # US-05: con áreas, lo piden solo quienes piden para una de ellas; sin
     # áreas, cualquiera. Lo decide el administrador, así que el sistema lo
@@ -69,6 +74,12 @@ class Bloque(models.Model):
                 fields=["fecha", "inicio"],
                 condition=Q(activo=True, fecha__isnull=False),
                 name="bloque_unico_por_fecha_y_hora",
+            ),
+            # Quien desactiva un bloque tiene que decir desde cuándo.
+            models.CheckConstraint(
+                condition=Q(activo=True, vigente_hasta__isnull=True) | Q(activo=False, vigente_hasta__isnull=False),
+                name="bloque_vigencia_coherente",
+                violation_error_message="Un bloque activo no tiene fin de vigencia; uno inactivo sí.",
             ),
         ]
 

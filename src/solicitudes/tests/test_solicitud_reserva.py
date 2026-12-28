@@ -896,6 +896,7 @@ def test_ac3_008_bloques_invalidos_o_manipulados(fases):
         # Bloque de las 17:10 de la fecha pedible desactivado.
         desactivado = _bloque(fecha, "17:10")
         desactivado.activo = False
+        desactivado.vigente_hasta = date.today()
         desactivado.save()
         # Bloque de las 08:10 del día siguiente (otro día de la semana).
         otro_dia = _bloque(fecha + timedelta(days=1), "08:10")
@@ -944,6 +945,7 @@ def test_ac3_008_bloques_invalidos_o_manipulados(fases):
             client.cookies.clear()
             # Reactivar el bloque de las 17:10.
             desactivado.activo = True
+            desactivado.vigente_hasta = None
             desactivado.save()
             # Eliminar el bloqueo, las solicitudes, los usuarios y las áreas de prueba creados en base de datos.
             _eliminar(usuarios=[usuario, otro], areas=[area, otra_area], bloqueos=[bloqueo])
@@ -2128,12 +2130,12 @@ def _calendario(client, fecha):
 def _desactivar_dia(dia):
     """Desactiva los bloques de plantilla de ese día de la semana y los devuelve."""
     bloques = list(Bloque.objects.filter(activo=True, fecha__isnull=True, dia=dia))
-    Bloque.objects.filter(id__in=[b.id for b in bloques]).update(activo=False)
+    Bloque.objects.filter(id__in=[b.id for b in bloques]).update(activo=False, vigente_hasta=date.today())
     return bloques
 
 
 def _reactivar(bloques):
-    Bloque.objects.filter(id__in=[b.id for b in bloques]).update(activo=True)
+    Bloque.objects.filter(id__in=[b.id for b in bloques]).update(activo=True, vigente_hasta=None)
 
 
 def _limites():
