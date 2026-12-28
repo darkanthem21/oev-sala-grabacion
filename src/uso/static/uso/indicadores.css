@@ -172,13 +172,18 @@
 
 /* Tooltip: el valor primero. Ayuda, no es la única vía: el mismo dato está en
  * el texto oculto de la celda y en las listas. */
-.dato {
-  display: none; position: absolute; z-index: 5; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+.dato, .dato-flotante {
   padding: var(--esp-1) var(--esp-2); border-radius: var(--radio); white-space: nowrap;
   background: var(--tinta); color: var(--superficie); font-size: var(--txt-xs); line-height: 1.4; pointer-events: none;
 }
-.dato strong { font-size: var(--txt-sm); }
+.dato strong, .dato-flotante strong { font-size: var(--txt-sm); }
+/* Sin JavaScript, el tooltip sale de la celda y el marco del mapa puede
+ * recortarlo. Con js, uso/indicadores.js lo muestra fijo y dentro de la ventana. */
+.dato { display: none; position: absolute; z-index: 5; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%); }
 .celda:hover .dato { display: block; }
+.con-dato-flotante .celda:hover .dato { display: none; }
+.dato-flotante { position: fixed; z-index: 50; }
+.dato-flotante[hidden] { display: none; }
 
 /* --- AC2: unidades --- */
 .ranking tbody th { white-space: nowrap; }
