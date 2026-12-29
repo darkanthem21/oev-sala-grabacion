@@ -47,6 +47,7 @@
   - **[005]:** Prevención de registros duplicados por reenvío (evitar que un doble clic, una recarga o un reenvío del formulario generen más de una solicitud)
   - **[006]:** Solicitud pendiente propia repetida para el mismo bloque (impedir que el mismo usuario registre otra solicitud pendiente para un bloque y fecha que ya tiene pedidos)
   - **[007]:** Doble envío simultáneo (garantizar que dos envíos del paso 3 que llegan al mismo tiempo, desde la misma sesión, registran una sola solicitud)
+  - **[008]:** Envío de veinte solicitudes a la vez (garantizar que, cuando muchos solicitantes envían juntos, cada solicitud queda registrada una sola vez, pendiente y con los datos de su dueño)
 - **AC6: Identificación de las personas en sala:** Identificación de las personas en sala.
   - **[001]:** Identificación completa de las personas en sala (confirmar que al declarar varias personas se registran el nombre y el correo de cada acompañante junto con el solicitante)
   - **[002]:** Solicitante como única persona en sala (verificar que con una sola persona no se exigen acompañantes y la solicitud se registra correctamente)
@@ -80,6 +81,7 @@
   - **[006]:** Día cuyos bloques libres ya fueron pedidos por el mismo usuario (verificar que no se ofrece como seleccionable un día en el que el usuario no tiene ningún bloque nuevo que pueda pedir)
   - **[007]:** Cambios de jornada reflejados en la selección (asegurar que los bloques agregados solo para una fecha y los bloques desactivados se reflejan correctamente en los días seleccionables)
   - **[008]:** Rechazo en servidor de fechas no seleccionables (impedir que mediante una dirección o un envío manipulado se consulten o soliciten bloques de un fin de semana, una fecha pasada, fuera de período, sin bloques o con formato inválido)
+  - **[009]:** Calendario consultado por muchas personas a la vez con muchas solicitudes registradas (asegurar que cada solicitante ve seleccionables los días que le corresponden a él, sin mezclar los pedidos de otra persona)
 - **AC10: Términos y condiciones de uso:** El sistema debe mostrar, en el formulario de solicitud, los términos y condiciones de uso del servicio. La solicitud solo puede ingresarse si los términos y condiciones han sido aceptados. Cada solicitud guarda cuándo se aceptaron y qué versión de los términos. El texto de los términos no puede quedar vacío (US-04 AC5).
   - **[001]:** Visualización de los términos y condiciones (confirmar que antes de enviar se muestran los términos vigentes completos, con la casilla de aceptación desmarcada y el envío deshabilitado)
   - **[002]:** Envío sin aceptar los términos (asegurar que el servidor rechaza la solicitud y no registra nada si no se aceptaron los términos, aunque se eluda el bloqueo del botón)
@@ -1111,6 +1113,42 @@
 >
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `memoria_peak_mb` +11 de los +25 KB (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). La etiqueta `memoria_peak_mb:sum_50` descuenta esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarla cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
+### [AC5-008]
+> **Firma Implementación:** `test_ac5_008_carga_veinte_envios_a_la_vez`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Área activa `"Comunicación Audiovisual"` y 20 solicitantes (`solicitante01@uach.cl` a `solicitante20@uach.cl`) asociados a ella.
+    - Un cliente HTTP del servidor simulado por solicitante, con sesión iniciada.
+    - Los 12 horarios de los dos primeros días pedibles, repartidos entre los 20 solicitantes: ocho horarios los piden dos personas.
+    - Cada asistente en el paso 3 con su horario, su propio motivo (`"Grabación de la clase 01"` a `"Grabación de la clase 20"`) y su propio acompañante.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar juntos los 20 pasos 3 con `acepta_terminos=1`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Los 20 envíos redirigen con `302`; ninguno falla ni responde `500`.
+    - Cada solicitante tiene exactamente una solicitud registrada.
+    - Cada envío redirige a la confirmación de su propia solicitud (`/solicitar/enviada/<id>/`).
+    - Todas quedan con estado de validación `PENDIENTE`.
+    - Cada solicitud guarda la fecha, el bloque, el motivo y el acompañante de su dueño.
+    - Cada envío termina en menos de `5` segundos, contando la espera.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de los 20 clientes HTTP.
+    - Eliminar las solicitudes, los usuarios y el área de prueba creados en base de datos.
+    - ===================
+
+#### Notas:
+> Es el criterio de AC5-001 en la hora de mayor uso, antes del corte semanal. Que dos personas pidan el mismo horario es normal: ambas solicitudes quedan pendientes y decide el validador (AC9). AC5-007 prueba otra situación, dos envíos de la misma persona.
+>
+> El máximo de `5` segundos lo fija ADR-G-40; ningún criterio lo pide.
+>
+> Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real.
+
 ### [AC6-001]
 > **Firma Implementación:** `test_ac6_001_identificacion_completa_de_las_personas`
 
@@ -1970,6 +2008,43 @@
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +11 de los +48 (`7770bef`), `memoria_peak_mb` +699 de los +753 KB (`7770bef` y `e61af05`) y `memoria_final_mb` +55 de los +95 KB (`7770bef` y `e61af05`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05; `e61af05`, la identidad visual). El tiempo que suma `7770bef` (+26 ms) queda sin ajuste. Las etiquetas `consultas_db:sum_20`, `consultas_lectura:sum_20`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
 > Costo explicado: `consultas_lectura` +15 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +5 en `5f55e1f` (el calendario descuenta los bloques que el usuario ya pidió, AC9-006). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001.
+
+### [AC9-009]
+> **Firma Implementación:** `test_ac9_009_carga_calendario_con_muchas_solicitudes`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Reloj fijado en el lunes 2027-03-01 a las 10:00.
+    - Área activa `"Comunicación Audiovisual"` y 16 solicitantes (`solicitante01@uach.cl` a `solicitante16@uach.cl`) asociados a ella.
+    - Cada solicitante ya tiene pendientes los seis bloques de un día propio, uno por solicitud: 96 solicitudes entre el lunes 2027-04-05 y el lunes 2027-04-26.
+    - Otro solicitante tiene aceptados los seis bloques del martes 2027-04-27, uno por solicitud.
+    - Un cliente HTTP del servidor simulado por cada uno de los 16 solicitantes, con sesión iniciada.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Realizar juntos los 16 `GET` al calendario de abril de 2027 (`/solicitar/?year=2027&month=4`).
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Los 16 calendarios retornan `200 OK`; ninguno falla ni responde `500`.
+    - En el calendario de cada solicitante, el día cuyos bloques ya pidió él no es seleccionable.
+    - Los 15 días pedidos por los demás, con solo solicitudes pendientes, sí son seleccionables.
+    - El martes 2027-04-27, con todo reservado, no es seleccionable para nadie.
+    - Cada calendario llega en menos de `5` segundos, contando la espera.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de los 16 clientes HTTP.
+    - Restaurar el reloj.
+    - Eliminar las solicitudes, los usuarios y el área de prueba creados en base de datos.
+    - ===================
+
+#### Notas:
+> Une AC9-003 y AC9-006 bajo carga. Los 16 miran el mismo mes y a cada uno le corresponde un calendario distinto: si el sistema entregara a uno la respuesta de otro, el día no seleccionable sería el equivocado. El reloj está fijo para que todos los días caigan en el mismo mes.
+>
+> El máximo de `5` segundos lo fija ADR-G-40; ningún criterio lo pide.
+>
+> Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real.
 
 ### [AC10-001]
 > **Firma Implementación:** `test_ac10_001_visualizacion_de_los_terminos`

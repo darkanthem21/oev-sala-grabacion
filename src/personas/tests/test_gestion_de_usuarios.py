@@ -13,6 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.http import urlsafe_base64_decode
 
+from oev.tests.servidor_simulado import base_restaurada, servidor  # noqa: F401
 from personas import services
 from configuracion.models import Parametros
 from personas.models import Rol, Sancion, Usuario
@@ -1623,3 +1624,71 @@ def test_ac9_002_cuenta_existente_solo_suma(fases):
             cerrar(client)
             # Eliminar las cuentas y las unidades creadas en base de datos.
             eliminar(usuarios=[admin, rosa, luis], areas=[decanatura, continua])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_ac9_003_carga_planilla_de_120_cuentas(fases, servidor):
+    """[AC9-003] Planilla de 120 cuentas confirmada de una vez."""
+    with fases.setup():
+        # Administrador con sesión iniciada en un cliente HTTP del servidor simulado y unidades activas `"Decanatura"` y `"Educación Continua"`.
+        admin = _admin()
+        client = servidor.cliente(admin)
+        unidades = [crear_area("Decanatura"), crear_area("Educación Continua")]
+        # 20 validadores que ya existen (`antigua01@uach.cl` a `antigua20@uach.cl`), con nombre `"Antigua 01"` a `"Antigua 20"`.
+        antiguas = [crear_usuario(f"antigua{n:02d}@uach.cl", roles=[Rol.VALIDADOR], nombre=f"Antigua {n:02d}",
+                                  apellido="Prueba") for n in range(1, 21)]
+        # Planilla de 120 filas: 100 solicitantes nuevos (`docente001@uach.cl` a `docente100@uach.cl`), 50 de cada unidad, y otro nombre (`"Otra"`) y el rol Personal de apoyo para las 20 cuentas que ya existen.
+        nuevas = {f"docente{n:03d}@uach.cl": (f"Docente {n:03d}", ("Decanatura", "Educación Continua")[n % 2])
+                  for n in range(1, 101)}
+        planilla = _planilla(
+            *[(correo, nombre, "Prueba", "Solicitante", unidad) for correo, (nombre, unidad) in nuevas.items()],
+            *[(u.email, "Otra", "Persona", "Personal de apoyo", "") for u in antiguas])
+        # Planilla ya revisada, sin errores, y bandeja de correo vacía.
+        revision = _revisar(client, planilla)
+        assert dom(revision).buscar("button", value="confirmar"), "La preparación no llegó a la confirmación"
+        mail.outbox.clear()
+
+    try:
+        with fases.ejecucion():
+            # Enviar `accion=confirmar`.
+            carga, = servidor.atender([lambda: _confirmar(client)])
+
+        with fases.verificacion():
+            # La carga termina con `200 OK`, sin fallar ni responder `500`.
+            assert carga.estado == 200, f"La confirmación de 120 filas terminó así: {carga}"
+            # Se crean las 100 cuentas nuevas, cada una activa, con su nombre, solo el rol Solicitante y su unidad.
+            cuentas = {u.email: u for u in _cuentas(*nuevas)}
+            creadas = {correo: (u.is_active, u.first_name, list(u.groups.values_list("name", flat=True)),
+                                list(u.areas.values_list("nombre", flat=True))) for correo, u in cuentas.items()}
+            malas = [(correo, creadas.get(correo)) for correo, (nombre, unidad) in nuevas.items()
+                     if creadas.get(correo) != (True, nombre, ["Solicitante"], [unidad])]
+            assert not malas, f"{len(malas)} de 100 cuentas nuevas faltan o tienen otros datos: {malas[:3]}"
+            # Las 20 cuentas que ya existían conservan su nombre y el rol Validador, y suman Personal de apoyo.
+            cambiadas = []
+            for antigua in antiguas:
+                actual = Usuario.objects.get(pk=antigua.pk)
+                roles = sorted(actual.groups.values_list("name", flat=True))
+                if actual.first_name != antigua.first_name or roles != ["Personal de apoyo", "Validador"]:
+                    cambiadas.append((actual.email, actual.first_name, roles))
+            assert not cambiadas, f"{len(cambiadas)} de 20 cuentas existentes con otro nombre u otros roles: {cambiadas[:3]}"
+            # Salen exactamente 100 correos: uno a cada cuenta nueva y ninguno a las que ya existían.
+            destinos = sorted(m.to for m in mail.outbox)
+            assert destinos == sorted([correo] for correo in nuevas), (
+                f"Salieron {len(destinos)} correos a {len({tuple(d) for d in destinos})} destinatarios, no uno a cada una de las 100 cuentas nuevas")
+            # Cada correo trae el enlace para crear la contraseña de su propia cuenta.
+            ajenos = []
+            for mensaje in mail.outbox:
+                cuenta = cuentas[mensaje.to[0]]
+                enlace = re.search(r"/clave/([^/\s]+)/([^/\s]+)/", mensaje.body)
+                if (enlace is None or urlsafe_base64_decode(enlace.group(1)).decode() != str(cuenta.pk)
+                        or not default_token_generator.check_token(cuenta, enlace.group(2))):
+                    ajenos.append(cuenta.email)
+            assert not ajenos, f"{len(ajenos)} correos sin un enlace válido para su propia cuenta: {ajenos[:5]}"
+            # La carga termina en menos de `5` segundos.
+            assert carga.segundos < 5, f"Confirmar la planilla de 120 filas tardó {carga.segundos:.2f} s"
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            cerrar(client)
+            # Eliminar las cuentas y las unidades creadas en base de datos.
+            eliminar(usuarios=[admin, *antiguas, *_cuentas(*nuevas)], areas=unidades)

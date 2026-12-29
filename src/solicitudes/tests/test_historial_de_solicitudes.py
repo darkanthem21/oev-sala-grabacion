@@ -9,6 +9,7 @@ import pytest
 from django.test import Client
 from django.utils import timezone
 
+from oev.tests.servidor_simulado import base_restaurada, clave_de_produccion, servidor  # noqa: F401
 from personas.models import Rol
 from solicitudes.models import Solicitud
 from utiles_pruebas import (
@@ -414,6 +415,86 @@ def test_ac1_006_pestana_o_pagina_manipuladas(fases):
             reloj.stop()
             # Eliminar la solicitud, el usuario y el área de prueba.
             eliminar(usuarios=[solicitante], areas=[area])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_ac1_007_carga_historiales_mientras_otros_ingresan(fases, servidor, request):
+    """[AC1-007] Historial consultado por doce solicitantes mientras otros cuatro ingresan."""
+    from configuracion.models import Parametros
+
+    with fases.setup():
+        # Reloj fijado en el miércoles 2027-03-10 a las 15:00.
+        reloj = _reloj()
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        Parametros.cargar()
+        # Un área activa y 12 solicitantes de esa área, cada uno con la sesión iniciada en un cliente HTTP del servidor simulado.
+        area = crear_area("Decanatura")
+        solicitantes = [crear_usuario(f"solicitante{n:02d}@uach.cl", areas=[area]) for n in range(1, 13)]
+        clientes = [servidor.cliente(s) for s in solicitantes]
+        # 10 solicitudes por solicitante, 120 en total, una por día hábil desde el lunes 2027-04-05: cinco en revisión y cinco rechazadas.
+        dias = [d for d in (date(2027, 4, 5) + timedelta(days=n) for n in range(12)) if d.weekday() < 5]
+        nombres = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes")
+        horarios = (("08:10", "08:10 – 09:40"), ("09:40", "09:40 – 11:10"), ("11:10", "11:10 – 12:40"),
+                    ("14:10", "14:10 – 15:40"), ("15:40", "15:40 – 17:10"), ("17:10", "17:10 – 18:40"))
+        esperados = []
+        for i, solicitante in enumerate(solicitantes):
+            hora, horario = horarios[i % 6]
+            suyas = {}
+            for n, dia in enumerate(dias):
+                if n % 2:
+                    s = _solicitud(solicitante, area, dia, EstadoV.RECHAZADA, horas=(hora,),
+                                   motivo_resolucion="La sala está ocupada.", resuelta_en=timezone.now())
+                else:
+                    s = _solicitud(solicitante, area, dia, horas=(hora,))
+                suyas[f"#{s.pk}"] = (f"{nombres[dia.weekday()]} {dia:%d/%m/%Y}", [horario],
+                                     "Rechazada" if n % 2 else "En revisión por la Oficina")
+            esperados.append(suyas)
+        # Otros 4 solicitantes (`ingreso1@uach.cl` a `ingreso4@uach.cl`, clave `"ClaveValida123"`), cuya contraseña se calcula como en producción (`clave_de_produccion`).
+        request.getfixturevalue("clave_de_produccion")  # recién aquí, para que las 12 cuentas anteriores no paguen ese cálculo
+        ingresantes = [crear_usuario(f"ingreso{n}@uach.cl", areas=[area], clave="ClaveValida123") for n in range(1, 5)]
+        # Un cliente HTTP del servidor simulado, sin sesión, para cada uno de los 4.
+        puertas = [servidor.cliente() for _ in ingresantes]
+
+    try:
+        with fases.ejecucion():
+            # Enviar juntos los 4 `POST` a `/solicitante/entrar/` y, detrás de ellos, los 12 `GET` a `/solicitar/mis-solicitudes/`.
+            atenciones = servidor.atender([
+                *[lambda c=c, correo=u.email: c.post(url("login_solicitante"), {"username": correo, "password": "ClaveValida123"})
+                  for c, u in zip(puertas, ingresantes)],
+                *[lambda c=c: c.get(url("mis_solicitudes")) for c in clientes],
+            ])
+            ingresos, consultas = atenciones[:4], atenciones[4:]
+
+        with fases.verificacion():
+            # Los 12 historiales retornan `200 OK`; ninguno falla ni responde `500`.
+            distintos = [a for a in consultas if a.estado != 200]
+            assert len(consultas) == 12 and not distintos, f"{len(distintos)} de 12 historiales no respondieron 200: {distintos}"
+            historiales = [_filas(a.respuesta) for a in consultas]
+            # Cada historial tiene exactamente las 10 solicitudes de su dueño.
+            ajenos = [(s.email, sorted(filas)) for s, filas, suyas in zip(solicitantes, historiales, esperados)
+                      if set(filas) != set(suyas)]
+            assert not ajenos, f"{len(ajenos)} de 12 historiales no muestran justo las solicitudes de su dueño: {ajenos[:2]}"
+            # Cada fila muestra la fecha, el bloque y el estado de esa solicitud.
+            malas = [(numero, suyas[numero], (_fecha(tr), _bloques(tr), _estado(tr)))
+                     for filas, suyas in zip(historiales, esperados) for numero, tr in filas.items()
+                     if (_fecha(tr), _bloques(tr), _estado(tr)) != suyas[numero]]
+            assert not malas, f"{len(malas)} de 120 filas con otros datos (número, esperado, mostrado): {malas[:2]}"
+            # Los 4 ingresos retornan `204 No Content` y cada uno abre la sesión de su propia persona.
+            assert [a.estado for a in ingresos] == [204] * 4, f"Ingresos: {ingresos}"
+            cruzadas = [u.email for c, u in zip(puertas, ingresantes) if c.session.get("_auth_user_id") != str(u.pk)]
+            assert not cruzadas, f"Quedaron sin sesión o con la de otra persona: {cruzadas}"
+            # Cada petición termina en menos de `5` segundos, contando la espera.
+            demora_ingreso, demora_consulta = max(a.segundos for a in ingresos), max(a.segundos for a in consultas)
+            assert max(demora_ingreso, demora_consulta) < 5, (
+                f"El ingreso más lento tardó {demora_ingreso:.2f} s y el historial más lento, {demora_consulta:.2f} s")
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies de los 16 clientes HTTP.
+            cerrar(*clientes, *puertas)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar las solicitudes, los usuarios y el área de prueba.
+            eliminar(usuarios=[*solicitantes, *ingresantes], areas=[area])
 
 
 # ---------------------------------------------------------------------------

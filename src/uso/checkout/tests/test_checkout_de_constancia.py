@@ -13,6 +13,7 @@ from django.utils import timezone
 from PIL import Image
 
 from agenda.models import Bloque
+from oev.tests.servidor_simulado import base_restaurada, servidor  # noqa: F401
 from personas.models import Rol
 from solicitudes.models import Solicitud, SolicitudBloque
 from uso.checkout.models import Checkout, FormularioCheckout, FotoIntegridad
@@ -67,6 +68,23 @@ def _imagen_de(tamano, nombre="final.png"):
     relleno = b"Comment\x00" + b"x" * (tamano - len(png) - 12 - 8)
     bloque = struct.pack(">I", len(relleno)) + b"tEXt" + relleno + struct.pack(">I", zlib.crc32(b"tEXt" + relleno))
     return SimpleUploadedFile(nombre, png[:fin] + bloque + png[fin:], content_type="image/png")
+
+
+def _foto_de_camara(fondo, color, nombre):
+    """Una foto JPEG con `fondo` y un cuadrado de `color` en el centro, para reconocerla después."""
+    imagen = fondo.copy()
+    ancho, alto = imagen.size
+    imagen.paste(color, (ancho // 2 - 300, alto // 2 - 300, ancho // 2 + 300, alto // 2 + 300))
+    datos = io.BytesIO()
+    imagen.save(datos, format="JPEG", quality=85)
+    return SimpleUploadedFile(nombre, datos.getvalue(), content_type="image/jpeg")
+
+
+def _es_la_foto(archivo, color):
+    """Si la foto guardada tiene ese color en el centro, con el margen que deja la compresión."""
+    with Image.open(archivo.path) as foto:
+        centro = foto.convert("RGB").getpixel((foto.width // 2, foto.height // 2))
+    return all(abs(a - b) <= 20 for a, b in zip(centro, color))
 
 
 def _errores(nodo):
@@ -731,6 +749,73 @@ def test_ac3_005_robustez_ante_caracteres_maliciosos(fases, settings, tmp_path):
             _limpiar([apoyo, rosa], [area])
 
 
+@pytest.mark.django_db(transaction=True)
+def test_ac3_006_carga_doce_checkouts_con_fotos(fases, servidor, settings, tmp_path):
+    """[AC3-006] Doce check-outs con fotografías enviados a la vez."""
+    with fases.setup():
+        # Archivos subidos en una carpeta temporal.
+        settings.MEDIA_ROOT = str(tmp_path)
+        # Área `"Decanatura"`, la solicitante `"Rosa Pérez"` y cuatro cuentas de apoyo.
+        area = crear_area("Decanatura")
+        rosa = crear_usuario("rosa@uach.cl", areas=[area], nombre="Rosa", apellido="Pérez")
+        apoyos = [crear_usuario(f"apoyo{n}@uach.cl", roles=[Rol.APOYO], nombre=f"Apoyo {n}") for n in range(1, 5)]
+        # 12 reservas confirmadas y sin check-out, una por cada bloque de los dos días hábiles anteriores.
+        ultimo = _dia_habil_anterior()
+        previo = ultimo - timedelta(days=3 if ultimo.weekday() == 0 else 1)
+        reservas = [_reserva(rosa, area, fecha=dia, horas=(hora,)) for dia in (previo, ultimo)
+                    for hora in ("08:10", "09:40", "11:10", "14:10", "15:40", "17:10")]
+        # 24 fotografías JPEG de 2000 × 1500 píxeles, dos por check-out, cada una con un color distinto en el centro.
+        fondo = Image.effect_noise((2000, 1500), 30).convert("RGB")
+        colores = [((40 + 60 * (i % 4), 40 + 80 * (i // 4), 50), (40 + 60 * (i % 4), 40 + 80 * (i // 4), 200)) for i in range(12)]
+        fotos = [(_foto_de_camara(fondo, final, "final.jpg"), _foto_de_camara(fondo, falta, "basura.jpg"))
+                 for final, falta in colores]
+        # 12 envíos completos, tres por cuenta de apoyo, cada uno con sus propias observaciones finales y foto final, y con un `"No"` en `"¿La sala está sin basura ni objetos personales?"` con su propia observación y foto.
+        salidas = ("09:45", "11:15", "12:45", "15:45", "17:15", "18:45")
+        envios = [_envio(hora_salida=salidas[i % 6], observaciones=f"Cierre {i:02d}: sala ordenada y equipos apagados.",
+                         foto_final=final, respuesta_basura="no", observacion_basura=f"Basura en el piso, cierre {i:02d}",
+                         foto_basura=falta)
+                  for i, (final, falta) in enumerate(fotos)]
+        # Un cliente HTTP del servidor simulado por envío, con la sesión de su cuenta de apoyo.
+        clientes = [servidor.cliente(apoyos[i % 4]) for i in range(12)]
+        direcciones = [url("checkout_apoyo", _codigo(r)) for r in reservas]
+
+    try:
+        with fases.ejecucion():
+            # Enviar juntos los 12 check-outs.
+            respuestas = servidor.atender([lambda c=c, d=d, datos=datos: c.post(d, datos)
+                                           for c, d, datos in zip(clientes, direcciones, envios)])
+
+        with fases.verificacion():
+            # Los 12 envíos redirigen con `302`; ninguno falla ni responde `500`.
+            distintos = [a for a in respuestas if a.estado != 302]
+            assert len(respuestas) == 12 and not distintos, f"{len(distintos)} de 12 envíos no respondieron 302: {distintos}"
+            # Cada bloque queda con exactamente un check-out.
+            por_reserva = [list(Checkout.objects.filter(ticket__solicitud=r)) for r in reservas]
+            cantidades = [len(c) for c in por_reserva]
+            assert cantidades == [1] * 12, f"Check-outs registrados por bloque: {cantidades}"
+            registros = [c[0] for c in por_reserva]
+            # Cada check-out guarda las observaciones finales y la observación del incumplimiento que se enviaron para ese bloque.
+            guardado = [(r.observaciones, r.respuestas["basura"]["observacion"]) for r in registros]
+            enviado = [(f"Cierre {i:02d}: sala ordenada y equipos apagados.", f"Basura en el piso, cierre {i:02d}") for i in range(12)]
+            assert guardado == enviado, f"Observaciones distintas (enviado, guardado): {[p for p in zip(enviado, guardado) if p[0] != p[1]][:2]}"
+            # La foto final guardada es la que se envió para ese bloque,
+            cruzadas = [i for i, r in enumerate(registros) if not _es_la_foto(r.foto_final, colores[i][0])]
+            assert not cruzadas, f"Check-outs con la foto final de otro (posición de 0 a 11): {cruzadas}"
+            # y la foto del incumplimiento también.
+            faltas = [FotoIntegridad.objects.get(checkout=r) for r in registros]
+            cruzadas = [i for i, f in enumerate(faltas) if not _es_la_foto(f.archivo, colores[i][1])]
+            assert not cruzadas, f"Check-outs con la foto del incumplimiento de otro (posición de 0 a 11): {cruzadas}"
+            # Cada envío termina en menos de `5` segundos, contando la espera.
+            demora = max(a.segundos for a in respuestas)
+            assert demora < 5, f"El envío más lento tardó {demora:.2f} s"
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies de los 12 clientes HTTP.
+            cerrar(*clientes)
+            # Eliminar los check-outs, las reservas, los usuarios, el área de prueba y los archivos temporales.
+            _limpiar([*apoyos, rosa], [area])
+
+
 # ---------------------------------------------------------------------------
 # AC4 — Registro asociado al bloque y no editable
 # ---------------------------------------------------------------------------
@@ -896,6 +981,63 @@ def test_ac4_004_conservacion_del_checklist_respondido(fases, settings, tmp_path
             listado.revision -= 1
             listado.save()
             _limpiar([apoyo, rosa], [area])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_ac4_005_concurrencia_dos_envios_en_el_mismo_instante(fases, servidor, settings, tmp_path):
+    """[AC4-005] Dos personas de apoyo envían el check-out del mismo bloque en el mismo instante."""
+    with fases.setup():
+        # Archivos subidos en una carpeta temporal.
+        settings.MEDIA_ROOT = str(tmp_path)
+        # Área `"Decanatura"`, la solicitante `"Rosa Pérez"` y las cuentas de apoyo de Pedro y Paula, cada una con sesión iniciada en su propio cliente HTTP.
+        area = crear_area("Decanatura")
+        rosa = crear_usuario("rosa@uach.cl", areas=[area], nombre="Rosa", apellido="Pérez")
+        apoyos = {nombre: crear_usuario(f"{nombre.lower()}@uach.cl", roles=[Rol.APOYO], nombre=nombre)
+                  for nombre in ("Pedro", "Paula")}
+        clientes = {nombre: servidor.cliente(apoyo) for nombre, apoyo in apoyos.items()}
+        # Cinco reservas confirmadas del día hábil anterior, una por ronda, cada una en un bloque distinto.
+        reservas = [_reserva(rosa, area, horas=(hora,)) for hora in ("08:10", "09:40", "11:10", "14:10", "15:40")]
+        direcciones = [url("checkout_apoyo", _codigo(r)) for r in reservas]
+        # Para cada ronda, un envío de Pedro y otro de Paula, cada uno con sus propias observaciones finales y con un `"No"` en `"¿La sala está sin basura ni objetos personales?"` con su propia observación y una foto.
+        envios = [{nombre: _envio(hora_salida=salida, observaciones=f"Cierre revisado por {nombre}.", respuesta_basura="no",
+                                  observacion_basura=f"Basura que encontró {nombre}", foto_basura=_imagen("basura.png"))
+                   for nombre in apoyos} for salida in ("09:45", "11:15", "12:45", "15:45", "17:15")]
+
+    try:
+        with fases.ejecucion():
+            # En cada ronda, Pedro y Paula envían en el mismo instante el check-out del mismo bloque.
+            rondas = [
+                servidor.a_la_vez(*[lambda c=clientes[nombre], d=direccion, datos=datos: c.post(d, datos)
+                                    for nombre, datos in de_la_ronda.items()])
+                for direccion, de_la_ronda in zip(direcciones, envios)
+            ]
+
+        with fases.verificacion():
+            # Ninguno de los envíos falla ni responde `500`.
+            malos = [a for ronda in rondas for a in ronda if a.estado is None or a.estado >= 500]
+            assert not malos, f"{len(malos)} de 10 envíos fallaron: {malos}"
+            # Cada bloque queda con exactamente un check-out.
+            por_reserva = [list(Checkout.objects.filter(ticket__solicitud=r)) for r in reservas]
+            cantidades = [len(c) for c in por_reserva]
+            assert cantidades == [1] * 5, f"Check-outs registrados por bloque: {cantidades}"
+            registros = [c[0] for c in por_reserva]
+            # Las observaciones finales y la del incumplimiento son las de la persona que figura como autora, sin mezclarse con las de la otra.
+            autores = {apoyo.pk: nombre for nombre, apoyo in apoyos.items()}
+            mezclados = [
+                (autor, r.observaciones, r.respuestas["basura"]["observacion"])
+                for r, autor in ((r, autores.get(r.registrado_por_id)) for r in registros)
+                if (r.observaciones, r.respuestas["basura"]["observacion"]) != (f"Cierre revisado por {autor}.", f"Basura que encontró {autor}")
+            ]
+            assert not mezclados, f"Check-outs con datos de otra persona (autor, observaciones, incumplimiento): {mezclados}"
+            # Cada check-out tiene una sola foto del incumplimiento.
+            fotos = [FotoIntegridad.objects.filter(checkout=r).count() for r in registros]
+            assert fotos == [1] * 5, f"Fotos del incumplimiento por check-out: {fotos}"
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies de ambos clientes HTTP.
+            cerrar(*clientes.values())
+            # Eliminar los check-outs, las reservas, los usuarios, el área de prueba y los archivos temporales.
+            _limpiar([*apoyos.values(), rosa], [area])
 
 
 # ---------------------------------------------------------------------------

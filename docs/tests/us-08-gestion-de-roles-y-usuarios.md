@@ -62,6 +62,7 @@
 - **AC9: Cuentas nuevas y existentes de la planilla:** Cada cuenta nueva de la planilla recibe un correo para crear su contraseña. A una cuenta que ya existe solo se le suman los roles y las unidades de la planilla: nunca se le quita nada ni cambia su nombre (ADR-08-03).
   - **[001]:** Correo para crear la contraseña a cada cuenta nueva (confirmar que cada persona nueva recibe el enlace de su propia cuenta y que las cuentas que ya existían no reciben ninguno)
   - **[002]:** Cuenta existente (verificar que una cuenta que ya existe conserva sus roles, sus unidades y su nombre, y que una sin nada que sumar queda igual)
+  - **[003]:** Planilla de 120 cuentas confirmada de una vez (garantizar que, con la planilla de una unidad completa, cada persona nueva recibe un solo correo con su propio enlace y las cuentas que ya existían solo suman)
 
 ---
 
@@ -1251,3 +1252,39 @@
 
 #### Notas:
 > «Unidad» y «área» son lo mismo (US-05): la pantalla y la planilla dicen «unidad». Que la planilla reconozca las unidades por su nombre lo prueba US-05 AC5-003.
+
+### [AC9-003]
+> **Firma Implementación:** `test_ac9_003_carga_planilla_de_120_cuentas`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada en un cliente HTTP del servidor simulado y unidades activas `"Decanatura"` y `"Educación Continua"`.
+    - 20 validadores que ya existen (`antigua01@uach.cl` a `antigua20@uach.cl`), con nombre `"Antigua 01"` a `"Antigua 20"`.
+    - Planilla de 120 filas: 100 solicitantes nuevos (`docente001@uach.cl` a `docente100@uach.cl`), 50 de cada unidad, y otro nombre (`"Otra"`) y el rol Personal de apoyo para las 20 cuentas que ya existen.
+    - Planilla ya revisada, sin errores, y bandeja de correo vacía.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar `accion=confirmar`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La carga termina con `200 OK`, sin fallar ni responder `500`.
+    - Se crean las 100 cuentas nuevas, cada una activa, con su nombre, solo el rol Solicitante y su unidad.
+    - Las 20 cuentas que ya existían conservan su nombre y el rol Validador, y suman Personal de apoyo.
+    - Salen exactamente 100 correos: uno a cada cuenta nueva y ninguno a las que ya existían.
+    - Cada correo trae el enlace para crear la contraseña de su propia cuenta.
+    - La carga termina en menos de `5` segundos.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar las cuentas y las unidades creadas en base de datos.
+    - ===================
+
+#### Notas:
+> Une AC9-001 y AC9-002 con una planilla de tamaño real, por ejemplo todos los docentes al empezar el semestre. La revisión previa va en Setup, porque AC9 trata de lo que pasa al confirmar.
+>
+> El máximo de `5` segundos lo fija ADR-G-40; ningún criterio lo pide.
+>
+> Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real. Los correos quedan en memoria: el tiempo no incluye lo que tarda un servidor de correo real en recibir 100 mensajes.

@@ -30,11 +30,13 @@
   - **[003]:** Imagen que excede el tamaño máximo (verificar que una imagen mayor al límite permitido se rechaza con un mensaje claro)
   - **[004]:** Acceso restringido a la evidencia (comprobar que las imágenes adjuntas solo pueden verse con una sesión del personal de apoyo o de administración)
   - **[005]:** Robustez ante caracteres especiales o maliciosos (proteger la consulta del registro frente a observaciones con código HTML o JavaScript, mostrándolas como texto)
+  - **[006]:** Doce check-outs con fotografías enviados a la vez (garantizar que, al registrar juntos los bloques de dos días, cada check-out guarda sus propias observaciones y fotografías, sin perderlas ni cruzarlas)
 - **AC4: Registro asociado al bloque y no editable:** Una vez enviado, el registro debe quedar asociado al bloque y no debe ser editable por otras personas ni pasados 10 minutos desde su registro. Dentro de ese plazo, su autor puede corregirlo; editar no reinicia el plazo.
   - **[001]:** Registro asociado al bloque (confirmar que el check-out enviado queda vinculado al bloque y la fecha de la reserva y se consulta desde ese bloque)
   - **[002]:** Segundo envío para el mismo bloque (asegurar que un bloque con check-out registrado no admite otro envío, aunque se repita la petición o se envíe dos veces a la vez)
   - **[003]:** Edición de un check-out enviado (verificar que solo su autor puede corregir el check-out durante los 10 minutos siguientes a su registro, y que pasado ese plazo, o por otra persona, se rechaza sin cambios)
   - **[004]:** Conservación del checklist respondido (comprobar que el registro conserva las preguntas tal como se respondieron, aunque el administrador cambie después el listado)
+  - **[005]:** Dos personas de apoyo envían el check-out del mismo bloque en el mismo instante (garantizar que el choque real deja un solo registro, completo y de una sola persona)
 - **AC5: Autor y fecha registrados automáticamente:** El check-out debe registrar automáticamente quién lo completó y la fecha y hora de envío.
   - **[001]:** Autor, fecha y hora del envío (confirmar que el registro guarda automáticamente quién completó el check-out y cuándo lo envió)
   - **[002]:** Autor y hora no falsificables (asegurar que el autor y la hora se toman de la sesión y del servidor, ignorando valores enviados en la petición)
@@ -495,6 +497,44 @@
 #### Notas:
 >
 
+### [AC3-006]
+> **Firma Implementación:** `test_ac3_006_carga_doce_checkouts_con_fotos`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Archivos subidos en una carpeta temporal.
+    - Área `"Decanatura"`, la solicitante `"Rosa Pérez"` y cuatro cuentas de apoyo.
+    - 12 reservas confirmadas y sin check-out, una por cada bloque de los dos días hábiles anteriores.
+    - 24 fotografías JPEG de 2000 × 1500 píxeles, dos por check-out, cada una con un color distinto en el centro.
+    - 12 envíos completos, tres por cuenta de apoyo, cada uno con sus propias observaciones finales y foto final, y con un `"No"` en `"¿La sala está sin basura ni objetos personales?"` con su propia observación y foto.
+    - Un cliente HTTP del servidor simulado por envío, con la sesión de su cuenta de apoyo.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar juntos los 12 check-outs.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Los 12 envíos redirigen con `302`; ninguno falla ni responde `500`.
+    - Cada bloque queda con exactamente un check-out.
+    - Cada check-out guarda las observaciones finales y la observación del incumplimiento que se enviaron para ese bloque.
+    - La foto final guardada es la que se envió para ese bloque,
+    - y la foto del incumplimiento también.
+    - Cada envío termina en menos de `5` segundos, contando la espera.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de los 12 clientes HTTP.
+    - Eliminar los check-outs, las reservas, los usuarios, el área de prueba y los archivos temporales.
+    - ===================
+
+#### Notas:
+> Cada envío lleva dos fotos del tamaño de las de una cámara. Cada foto se reconoce por el color de su centro, que se conserva aunque el sistema la guarde con otro tamaño u otra calidad. El tiempo no incluye la subida por internet, que en la sala puede ser la parte más lenta.
+>
+> El máximo de `5` segundos lo fija ADR-G-40; ningún criterio lo pide.
+>
+> Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real.
+
 ### [AC4-001]
 > **Firma Implementación:** `test_ac4_001_registro_asociado_al_bloque`
 
@@ -605,6 +645,40 @@
 
 #### Notas:
 >
+
+### [AC4-005]
+> **Firma Implementación:** `test_ac4_005_concurrencia_dos_envios_en_el_mismo_instante`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Archivos subidos en una carpeta temporal.
+    - Área `"Decanatura"`, la solicitante `"Rosa Pérez"` y las cuentas de apoyo de Pedro y Paula, cada una con sesión iniciada en su propio cliente HTTP.
+    - Cinco reservas confirmadas del día hábil anterior, una por ronda, cada una en un bloque distinto.
+    - Para cada ronda, un envío de Pedro y otro de Paula, cada uno con sus propias observaciones finales y con un `"No"` en `"¿La sala está sin basura ni objetos personales?"` con su propia observación y una foto.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - En cada ronda, Pedro y Paula envían en el mismo instante el check-out del mismo bloque.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Ninguno de los envíos falla ni responde `500`.
+    - Cada bloque queda con exactamente un check-out.
+    - Las observaciones finales y la del incumplimiento son las de la persona que figura como autora, sin mezclarse con las de la otra.
+    - Cada check-out tiene una sola foto del incumplimiento.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
+    - Eliminar los check-outs, las reservas, los usuarios, el área de prueba y los archivos temporales.
+    - ===================
+
+#### Notas:
+> AC4-002 reproduce el segundo envío en secuencia, cuando el primero ya terminó. Aquí los dos parten juntos, que es cuando ambos podrían ver el bloque sin check-out. El criterio no dice cuál de los dos queda: el caso acepta a cualquiera, siempre que el registro sea entero de esa persona.
+>
+> Son cinco rondas en bloques distintos, porque en una sola los envíos podrían no coincidir y el caso pasaría por azar. Un resultado que cambia entre repeticiones indica el defecto, no un error de la prueba.
+>
+> Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real.
 
 ### [AC5-001]
 > **Firma Implementación:** `test_ac5_001_autor_y_fecha_del_envio`

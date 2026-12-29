@@ -13,8 +13,10 @@ from django.utils import timezone
 from django.utils.html import escape
 
 from configuracion.models import Parametros
+from oev.tests.servidor_simulado import base_restaurada, servidor  # noqa: F401
 from personas.models import Area, Rol, Usuario
 from utiles_pruebas import cliente, crear_usuario
+from utiles_pruebas import cerrar, eliminar
 
 pytestmark = [pytest.mark.django_db, pytest.mark.us01]
 
@@ -918,6 +920,50 @@ def test_ac3_007_redireccion_coherente_multiples_roles(fases):
             multirol.delete()
             val_sol.delete()
             apoyo_sol.delete()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_ac3_008_carga_veinte_ingresos_a_la_vez(fases, servidor):
+    """[AC3-008] Ingreso de veinte solicitantes a la vez."""
+    with fases.setup():
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        Parametros.cargar()
+        # Área académica activa (`"Informática"`).
+        area = Area.objects.create(nombre="Informática", activa=True)
+        # 20 usuarios registrados activos (`solicitante01@uach.cl` a `solicitante20@uach.cl`) con rol `Solicitante` asociados al área activa, cada uno con su propia clave (`"ClaveValida01"` a `"ClaveValida20"`).
+        personas = [(f"solicitante{n:02d}@uach.cl", f"ClaveValida{n:02d}") for n in range(1, 21)]
+        usuarios = [crear_usuario(correo, clave=clave, roles=[Rol.SOLICITANTE], areas=[area]) for correo, clave in personas]
+        # 20 clientes HTTP del servidor simulado, sin sesión autenticada, uno por persona.
+        clientes = [servidor.cliente() for _ in personas]
+
+    try:
+        with fases.ejecucion():
+            # Enviar juntas las 20 peticiones `POST` a `/solicitante/entrar/`, cada una con el correo y la clave de su persona.
+            url = reverse("login_solicitante")
+            ingresos = servidor.atender([
+                lambda c=c, correo=correo, clave=clave: c.post(url, {"username": correo, "password": clave})
+                for c, (correo, clave) in zip(clientes, personas)
+            ])
+
+        with fases.verificacion():
+            # Los 20 ingresos retornan código HTTP `204 No Content`; ninguno falla ni responde `500`.
+            distintos = [a for a in ingresos if a.estado != 204]
+            assert len(ingresos) == 20 and not distintos, f"{len(distintos)} de 20 ingresos no respondieron 204: {distintos}"
+            # Todos llevan la cabecera `HX-Redirect: /solicitar/`.
+            destinos = [a.respuesta.get("HX-Redirect") for a in ingresos]
+            assert destinos == ["/solicitar/"] * 20, f"Destinos tras el ingreso: {destinos}"
+            # Cada cliente HTTP queda con la sesión de su propia persona (`_auth_user_id`).
+            cruzadas = [u.email for c, u in zip(clientes, usuarios) if c.session.get("_auth_user_id") != str(u.pk)]
+            assert not cruzadas, f"Quedaron sin sesión o con la de otra persona: {cruzadas}"
+            # Cada ingreso termina en menos de `5` segundos, contando la espera.
+            demora = max(a.segundos for a in ingresos)
+            assert demora < 5, f"El ingreso más lento tardó {demora:.2f} s"
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies de los 20 clientes HTTP.
+            cerrar(*clientes)
+            # Eliminar los usuarios y el área de prueba creados en base de datos.
+            eliminar(usuarios=usuarios, areas=[area])
 
 
 def test_ac4_001_contrasena_incorrecta_correo_registrado(fases):
@@ -1873,6 +1919,58 @@ def test_ac5_011_respeto_parametros_configurables_seguridad(fases):
             client.cookies.clear()
             # Eliminar el usuario de prueba creado en base de datos.
             usuario.delete()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_ac5_012_concurrencia_fallos_en_el_mismo_instante(fases, servidor):
+    """[AC5-012] Intentos fallidos de ingreso en el mismo instante."""
+    with fases.setup():
+        # Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+        Parametros.cargar()
+        # 5 usuarios registrados activos (`cuenta1@uach.cl` a `cuenta5@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`, uno por ronda.
+        usuarios = [crear_usuario(f"cuenta{n}@uach.cl", clave="ClaveCorrecta123", roles=[Rol.SOLICITANTE]) for n in range(1, 6)]
+        # 4 clientes HTTP sin sesión, uno por cada equipo que prueba claves.
+        equipos = [servidor.cliente() for _ in range(4)]
+        # Otros 5 clientes HTTP sin sesión, uno por cada dueño de cuenta.
+        duenos = [servidor.cliente() for _ in usuarios]
+
+    try:
+        with fases.ejecucion():
+            url = reverse("login_solicitante")
+            rondas = []
+            for usuario, dueno in zip(usuarios, duenos):
+                erroneo = {"username": usuario.email, "password": "ClaveErronea"}
+                # En cada ronda, enviar en el mismo instante 4 peticiones `POST` a `/solicitante/entrar/` con `password="ClaveErronea"` para la cuenta de esa ronda.
+                simultaneos = servidor.a_la_vez(*[lambda c=c, datos=erroneo: c.post(url, datos) for c in equipos])
+                # Enviar después el 5.º intento con `password="ClaveErronea"`.
+                quinto = equipos[0].post(url, erroneo)
+                # Intentar el ingreso del dueño con la contraseña correcta `"ClaveCorrecta123"`.
+                correcto = dueno.post(url, {"username": usuario.email, "password": "ClaveCorrecta123"})
+                rondas.append((simultaneos, quinto, correcto))
+
+        with fases.verificacion():
+            # Los 5 intentos fallidos de cada cuenta retornan código HTTP `200 OK`; ninguno falla ni responde `500`.
+            distintos = [a for simultaneos, _, _ in rondas for a in simultaneos if a.estado != 200]
+            assert not distintos, f"{len(distintos)} de 20 intentos simultáneos no respondieron 200: {distintos}"
+            quintos = [quinto.status_code for _, quinto, _ in rondas]
+            assert quintos == [200] * 5, f"Códigos del 5.º intento de cada cuenta: {quintos}"
+            # Todos muestran el mensaje genérico.
+            mensajes = {_mensaje_error(r) for simultaneos, quinto, _ in rondas
+                        for r in (*(a.respuesta for a in simultaneos), quinto)}
+            assert mensajes == {MENSAJE_GENERICO}, f"Mensajes de los intentos fallidos: {mensajes}"
+            # Tras el 5.º fallo ninguna cuenta se abre con la contraseña correcta: la respuesta es `200 OK` sin cabecera `HX-Redirect`
+            abiertas = [u.email for u, (_, _, correcto) in zip(usuarios, rondas)
+                        if correcto.status_code != 200 or correcto.has_header("HX-Redirect")]
+            assert not abiertas, f"{len(abiertas)} de 5 cuentas no quedaron bloqueadas tras 5 fallos, 4 de ellos simultáneos: {abiertas}"
+            # y no se crea ninguna sesión autenticada.
+            con_sesion = [u.email for u, dueno in zip(usuarios, duenos) if "_auth_user_id" in dueno.session]
+            assert not con_sesion, f"Cuentas bloqueadas que igual abrieron sesión: {con_sesion}"
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies de los clientes HTTP.
+            cerrar(*equipos, *duenos)
+            # Eliminar los usuarios de prueba creados en base de datos.
+            eliminar(usuarios=usuarios)
 
 
 def test_ac6_001_visibilidad_opcion_cambio_contrasena(fases):

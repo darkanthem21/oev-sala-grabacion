@@ -18,6 +18,7 @@
   - **[003]:** Resoluciones hechas por un administrador (garantizar que el historial incluye las solicitudes que resolvió un administrador, y no solo las de cuentas con el rol Validador)
   - **[004]:** Historial con más resoluciones de las que caben en una página (asegurar que al recorrer las páginas cada resolución aparece exactamente una vez, aunque varias tengan la misma hora)
   - **[005]:** Acceso sin sesión o con una cuenta que no valida (impedir que un visitante, un solicitante o el personal de apoyo vean el historial de resoluciones)
+  - **[006]:** Historial de 150 resoluciones recorrido por tres validadores a la vez (asegurar que, con los meses acumulados, cada validador llega a todas las resoluciones, cada una una sola vez y sin demoras largas)
 - **AC2: Datos de cada registro:** Cada registro debe mostrar la solicitud, el bloque, la decisión tomada, el motivo y la fecha y hora de la resolución.
   - **[001]:** Registro de una solicitud rechazada con dos bloques (confirmar el flujo principal en que el registro muestra la solicitud, todos sus bloques, la decisión, el motivo y la fecha y hora de la resolución)
   - **[002]:** Registros de una aprobación y de un rechazo (asegurar que cada registro muestra su propia decisión y su propio motivo, y que una aprobación sin motivo no muestra el de otra)
@@ -219,6 +220,42 @@
 
 #### Notas:
 > Riesgo de seguridad del mismo flujo: el historial expone los motivos y los nombres de todas las resoluciones. El criterio no fija la respuesta (redirección a la entrada o `403`), solo que no se vea el historial.
+
+### [AC1-006]
+> **Firma Implementación:** `test_ac1_006_carga_historial_de_150_resoluciones`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Reloj fijado en el lunes 2027-03-01 a las 10:00.
+    - Un área activa `"Decanatura"`, la solicitante Sofía Solicitante de esa área y tres validadores.
+    - 150 solicitudes de Sofía rechazadas, 50 por cada validador, una por minuto desde las 10:00, para los seis bloques de 25 días hábiles desde el lunes 2027-04-05.
+    - Reloj movido al martes 2027-03-02 a las 10:00.
+    - Las direcciones de todas las páginas del historial, siguiendo el enlace a la página siguiente.
+    - Un cliente HTTP del servidor simulado por cada validador y cada página, con la sesión iniciada.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Realizar juntos los `GET` de los tres validadores a todas las páginas de `/validacion/historial/`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Todas las páginas retornan código HTTP `200 OK`; ninguna falla ni responde `500`.
+    - Entre sus páginas, cada validador ve las 150 resoluciones, cada una exactamente una vez.
+    - Cada página llega en menos de `5` segundos, contando la espera.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar la sesión de los clientes HTTP.
+    - Restaurar el reloj.
+    - Eliminar las solicitudes, los usuarios y el área de prueba.
+    - ===================
+
+#### Notas:
+> AC1-004 prueba la paginación con 25 resoluciones y una sola persona. Aquí el historial tiene el tamaño de varios meses de uso y tres personas lo recorren a la vez. Con páginas de 20 filas (docs/diagramas/us-11) son 8 páginas y 24 peticiones.
+>
+> El máximo de `5` segundos lo fija ADR-G-40; ningún criterio lo pide.
+>
+> Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real.
 
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_registro_de_un_rechazo_con_dos_bloques`

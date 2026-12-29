@@ -19,6 +19,7 @@
   - **[004]:** Estado actual de cada solicitud próxima (verificar que cada estado posible de una solicitud se muestra con su nombre, sin confundirlo con otro)
   - **[005]:** Historial con más solicitudes de las que caben en una página (asegurar que al paginar cada solicitud propia aparece exactamente una vez)
   - **[006]:** Pestaña o página manipuladas en la dirección (prevenir errores del servidor cuando la pestaña o el número de página no son válidos)
+  - **[007]:** Historial consultado por doce solicitantes mientras otros cuatro ingresan (garantizar que cada persona ve completas sus solicitudes, y solo las suyas, aunque el servidor esté ocupado con los ingresos)
 - **AC2: Motivo de una solicitud rechazada:** Una solicitud rechazada debe mostrar el motivo que dejó el validador.
   - **[001]:** Motivo de una solicitud rechazada por el validador (confirmar el flujo principal en que el solicitante ve, en la fila de la solicitud rechazada, el motivo exacto que escribió el validador)
   - **[002]:** Motivos de varias solicitudes con distinto resultado (asegurar que cada motivo aparece solo en la fila de su solicitud y que las no rechazadas no muestran ninguno)
@@ -268,6 +269,44 @@
 > La pestaña y la página van en la dirección y se pueden editar a mano. docs/diagramas.md dice que una pestaña desconocida cae en Próximas y una página inválida o fuera de rango, en la primera o la última: con una sola solicitud, todas muestran `#A`.
 >
 > Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias: los avisos flotantes (`09db5d1`), el aviso de sanción de US-10 (`2865189`), la franja de reservas por confirmar de US-03 (`da01bef`), la identidad visual (`e61af05`) y la puesta en producción (`9d2b77c`). `memoria_peak_mb` queda 34,8 KB sobre su objetivo y `memoria_final_mb`, 33,5 KB. Todos los saltos positivos mayores que la tolerancia son de esos commits, en KB: +17,9 (`09db5d1`), +31,9 (`2865189`), +44,7 (`da01bef`), +38,2 (`e61af05`) y +10,2 (`9d2b77c`) en el pico y +17,3 (`09db5d1`), +31,4 (`2865189`), +43,3 (`da01bef`), +37,8 (`e61af05`) y +9,6 (`9d2b77c`) en la final; suman más que la subida porque el objetivo es una mediana. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+
+### [AC1-007]
+> **Firma Implementación:** `test_ac1_007_carga_historiales_mientras_otros_ingresan`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Reloj fijado en el miércoles 2027-03-10 a las 15:00.
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+    - Un área activa y 12 solicitantes de esa área, cada uno con la sesión iniciada en un cliente HTTP del servidor simulado.
+    - 10 solicitudes por solicitante, 120 en total, una por día hábil desde el lunes 2027-04-05: cinco en revisión y cinco rechazadas.
+    - Otros 4 solicitantes (`ingreso1@uach.cl` a `ingreso4@uach.cl`, clave `"ClaveValida123"`), cuya contraseña se calcula como en producción (`clave_de_produccion`).
+    - Un cliente HTTP del servidor simulado, sin sesión, para cada uno de los 4.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar juntos los 4 `POST` a `/solicitante/entrar/` y, detrás de ellos, los 12 `GET` a `/solicitar/mis-solicitudes/`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Los 12 historiales retornan `200 OK`; ninguno falla ni responde `500`.
+    - Cada historial tiene exactamente las 10 solicitudes de su dueño.
+    - Cada fila muestra la fecha, el bloque y el estado de esa solicitud.
+    - Los 4 ingresos retornan `204 No Content` y cada uno abre la sesión de su propia persona.
+    - Cada petición termina en menos de `5` segundos, contando la espera.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de los 16 clientes HTTP.
+    - Restaurar el reloj.
+    - Eliminar las solicitudes, los usuarios y el área de prueba.
+    - ===================
+
+#### Notas:
+> Es el caso de carga mixta: personas que hacen cosas distintas a la vez. En producción cada ingreso ocupa el procesador cerca de medio segundo por el cálculo de la contraseña. Cuatro ingresos ocupan los cuatro hilos del servidor, y quienes consultan su historial esperan detrás. Son solo 4 porque ese cálculo también alarga la prueba.
+>
+> El máximo de `5` segundos lo fija ADR-G-40; ningún criterio lo pide.
+>
+> Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real.
 
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_motivo_de_la_solicitud_rechazada`

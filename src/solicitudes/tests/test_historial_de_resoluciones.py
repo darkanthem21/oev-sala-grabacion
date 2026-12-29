@@ -7,6 +7,7 @@ from unittest import mock
 import pytest
 from django.utils import timezone
 
+from oev.tests.servidor_simulado import base_restaurada, servidor  # noqa: F401
 from utiles_pruebas import cerrar, cliente, control_de, crear_area, crear_usuario, dom, eliminar, solicitud_directa, url
 from utiles_pruebas import bloque as _bloque
 
@@ -426,6 +427,67 @@ def test_ac1_005_acceso_sin_sesion_o_sin_rol(fases):
             reloj.stop()
             # Eliminar las solicitudes, los usuarios y el área de prueba.
             eliminar(usuarios=[sofia, valeria, pablo], areas=[area])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_ac1_006_carga_historial_de_150_resoluciones(fases, servidor):
+    """[AC1-006] Historial de 150 resoluciones recorrido por tres validadores a la vez."""
+    from solicitudes.models import Solicitud
+
+    with fases.setup():
+        # Reloj fijado en el lunes 2027-03-01 a las 10:00.
+        reloj = _Reloj()
+        # Un área activa `"Decanatura"`, la solicitante Sofía Solicitante de esa área y tres validadores.
+        area = crear_area("Decanatura")
+        sofia = crear_usuario("sofia@uach.cl", areas=[area], nombre="Sofía", apellido="Solicitante")
+        validadores = [_validador("valeria@uach.cl", "Valeria", "Vidal"), _validador("victor@uach.cl", "Víctor", "Lagos"),
+                       _validador("violeta@uach.cl", "Violeta", "Mora")]
+        # 150 solicitudes de Sofía rechazadas, 50 por cada validador, una por minuto desde las 10:00, para los seis bloques de 25 días hábiles desde el lunes 2027-04-05.
+        horas = ("08:10", "09:40", "11:10", "14:10", "15:40", "17:10")
+        pedidos = [(dia, hora) for dia in _dias_habiles(date(2027, 4, 5), 25) for hora in horas]
+        inicio = timezone.now()
+        solicitudes = [
+            _solicitud(sofia, area, dia, horas=(hora,), estado=Solicitud.EstadoValidacion.RECHAZADA, motivo_resolucion=MOTIVO,
+                       resuelta_por=validadores[n % 3], resuelta_en=inicio + timedelta(minutes=n))
+            for n, (dia, hora) in enumerate(pedidos)
+        ]
+        # Reloj movido al martes 2027-03-02 a las 10:00.
+        reloj.mover(date(2027, 3, 2), time(10, 0))
+        # Las direcciones de todas las páginas del historial, siguiendo el enlace a la página siguiente.
+        guia, direcciones, direccion = cliente(validadores[0]), [], _historial()
+        while direccion and len(direcciones) < 10:
+            direcciones.append(direccion)
+            siguiente = dom(guia.get(direccion)).primero("a", rel="next")
+            direccion = siguiente.attrs.get("href") if siguiente is not None else None
+        # Un cliente HTTP del servidor simulado por cada validador y cada página, con la sesión iniciada.
+        clientes = [[servidor.cliente(v) for _ in direcciones] for v in validadores]
+
+    try:
+        with fases.ejecucion():
+            # Realizar juntos los `GET` de los tres validadores a todas las páginas de `/validacion/historial/`.
+            consultas = servidor.atender([lambda c=c, d=d: c.get(d) for suyos in clientes for c, d in zip(suyos, direcciones)])
+
+        with fases.verificacion():
+            # Todas las páginas retornan código HTTP `200 OK`; ninguna falla ni responde `500`.
+            distintos = [a for a in consultas if a.estado != 200]
+            assert not distintos, f"{len(distintos)} de {len(consultas)} páginas no respondieron 200: {distintos}"
+            # Entre sus páginas, cada validador ve las 150 resoluciones, cada una exactamente una vez.
+            paginas = len(direcciones)
+            for i, validador in enumerate(validadores):
+                numeros = [numero for a in consultas[i * paginas:(i + 1) * paginas] for numero, _ in _filas(a.respuesta)]
+                assert sorted(numeros) == _numeros(solicitudes), (
+                    f"{validador.email} ve {len(numeros)} registros de {len(set(numeros))} resoluciones en {paginas} páginas, no 150")
+            # Cada página llega en menos de `5` segundos, contando la espera.
+            demora = max(a.segundos for a in consultas)
+            assert demora < 5, f"La página más lenta tardó {demora:.2f} s"
+    finally:
+        with fases.teardown():
+            # Cerrar la sesión de los clientes HTTP.
+            cerrar(guia, *[c for suyos in clientes for c in suyos])
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar las solicitudes, los usuarios y el área de prueba.
+            eliminar(usuarios=[sofia, *validadores], areas=[area])
 
 
 # ---------------------------------------------------------------------------

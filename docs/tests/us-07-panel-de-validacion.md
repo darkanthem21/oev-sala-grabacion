@@ -19,6 +19,7 @@
   - **[004]:** Acceso restringido al validador y al administrador (impedir que usuarios sin sesión o sin esos roles vean el panel o los datos de las solicitudes)
   - **[005]:** Robustez ante caracteres especiales o maliciosos (proteger el panel frente a motivos o nombres con código HTML o JavaScript, mostrándolos como texto)
   - **[006]:** Panel en fin de semana con una pendiente de ese fin de semana (impedir que una solicitud pendiente fechada en sábado o domingo deje al validador sin panel)
+  - **[007]:** Panel con 120 solicitudes pendientes abierto por seis validadores a la vez (garantizar que, con mucho por resolver, el panel sigue mostrando a cada validador todas las solicitudes con sus datos y sin demoras largas)
 - **AC2: Solicitudes en competencia mostradas juntas:** Cuando dos o más solicitudes pidan el mismo bloque en la misma fecha, la vista debe mostrarlas juntas para poder compararlas
   - **[001]:** Dos o más solicitudes por el mismo bloque y fecha (confirmar que se muestran juntas, con los datos de cada una para compararlas)
   - **[002]:** Mismo bloque en fechas distintas (verificar que las solicitudes de un mismo bloque en fechas diferentes no se agrupan)
@@ -31,6 +32,7 @@
   - **[003]:** Aprobaciones simultáneas de dos validadores (garantizar que si dos validadores aprueban a la vez solicitudes que compiten, solo una queda aceptada)
   - **[004]:** Solicitud ya resuelta o retirada (verificar que resolver una solicitud que otro validador ya resolvió, o que el solicitante retiró, se rechaza con un aviso y sin cambios)
   - **[005]:** Bloque liberado por una cancelación (comprobar que si la reserva aprobada se cancela, el bloque puede aprobarse de nuevo para otra solicitud de esa fecha)
+  - **[006]:** Cuatro validadores aprueban en el mismo instante solicitudes que compiten (garantizar que el choque real entre validadores deja una sola reserva por bloque y fecha)
 - **AC4: Rechazo con motivo comunicado al solicitante:** Rechazar debe exigir un motivo (puede ser que la sala esta ocupada), de al menos 10 caracteres, y ese motivo debe llegarle al solicitante.
   - **[001]:** Rechazo con motivo (confirmar que al rechazar con un motivo válido la solicitud queda rechazada con ese motivo guardado)
   - **[002]:** Rechazo sin motivo o con un motivo insuficiente (asegurar que se rechaza la acción si el motivo está vacío, tiene solo espacios o no alcanza el largo mínimo, sin cambiar la solicitud)
@@ -233,6 +235,39 @@
 
 #### Notas:
 > El asistente no deja pedir sábados ni domingos y `Solicitud.clean` valida la fecha solo al crear, pero la administración de Django permite cambiar la fecha de una pendiente sin validarla. El caso arma ese estado con `update()`.
+
+### [AC1-007]
+> **Firma Implementación:** `test_ac1_007_carga_panel_con_120_pendientes`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Áreas activas `"Decanatura"` y `"Educación Continua"` y 40 solicitantes (`"Persona 01"` a `"Persona 40"`), 20 de cada área.
+    - 120 solicitudes pendientes, tres por solicitante, en los diez días hábiles de las dos primeras semanas pedibles: cada uno de los 60 horarios lo piden dos personas. Cada solicitud tiene su propio motivo (`"Motivo 001"` a `"Motivo 120"`) y de 1 a 5 personas.
+    - Seis validadores, cada uno con sesión iniciada en un cliente HTTP del servidor simulado.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Realizar juntos los seis `GET` a `/validador/`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Los seis paneles retornan `200 OK`; ninguno falla ni responde `500`.
+    - Cada panel trae exactamente 120 solicitudes por resolver.
+    - En cada panel, cada solicitud lleva su propio solicitante, área, fecha, bloque, motivo y cantidad de personas.
+    - Cada panel llega en menos de `5` segundos, contando la espera.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de los clientes HTTP.
+    - Eliminar las solicitudes, los usuarios y las áreas de prueba.
+    - ===================
+
+#### Notas:
+> Es el criterio de AC1-001 con mucho volumen, como un lunes después del corte. 120 solicitudes son dos por cada horario de dos semanas completas. Si el panel hiciera una consulta por cada solicitud, el tiempo crecería con ellas.
+>
+> El máximo de `5` segundos lo fija ADR-G-40; ningún criterio lo pide.
+>
+> Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real.
 
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_competencia_por_el_mismo_bloque`
@@ -509,6 +544,39 @@
 
 #### Notas:
 > Costo explicado: `consultas_db` y `consultas_lectura` +1 en `fe9d8f1` (US-08), porque cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces. No lleva ajuste: es la lectura que elimina la corrección de la Observación QA de AC3-001, y descontarla ocultaría ese costo evitable.
+
+### [AC3-006]
+> **Firma Implementación:** `test_ac3_006_concurrencia_aprobaciones_en_el_mismo_instante`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Cuatro validadores, cada uno con sesión iniciada en su propio cliente HTTP.
+    - Área activa `"Decanatura"` y cuatro solicitantes.
+    - Cinco rondas, una por cada día de la primera semana pedible: en cada una, los cuatro solicitantes tienen una solicitud pendiente por el bloque de las 08:10.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - En cada ronda, los cuatro validadores aprueban en el mismo instante una solicitud distinta, con el motivo `"La sala está ocupada por otra actividad."` para las otras.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Ninguna aprobación falla ni responde `500`.
+    - En cada ronda, exactamente una aprobación responde `200 OK`.
+    - En cada ronda queda aceptada una sola solicitud: la que aprobó el validador que recibió el `200 OK`.
+    - Las otras tres de cada ronda quedan rechazadas.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de los cuatro clientes HTTP.
+    - Eliminar las solicitudes, los usuarios y el área de prueba.
+    - ===================
+
+#### Notas:
+> AC3-003 reproduce la misma situación en secuencia: el segundo validador aprueba cuando la primera aprobación ya terminó. Aquí las cuatro parten juntas, que es cuando dos podrían ver el bloque libre a la vez y quedar ambas aceptadas.
+>
+> Son cinco rondas con solicitudes distintas, porque en una sola las aprobaciones podrían no coincidir y el caso pasaría por azar. Un resultado que cambia entre repeticiones indica el defecto, no un error de la prueba.
+>
+> Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real.
 
 ### [AC4-001]
 > **Firma Implementación:** `test_ac4_001_rechazo_con_motivo`

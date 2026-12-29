@@ -112,7 +112,7 @@ El contexto y las opciones anteriores se conservan, aunque ya no describan el si
 | ADR-G-09 | Plazo de confirmación: fijo o configurable | US-03, US-04 | Valor sin criterio | Aceptado |
 | ADR-G-10 | Puerta de ingreso frente a roles de la cuenta | US-01, US-07, US-08 | Interpretación | Aplicado |
 | ADR-G-11 | Qué es la prioridad de una solicitud | US-02, US-05, US-06, US-07 | Interpretación | Aplicado |
-| ADR-G-12 | Concurrencia en las pruebas | US-02, US-03, US-07, US-08, US-09, US-12, US-15, US-20 | Alcance de las pruebas | Aplicado |
+| ADR-G-12 | Concurrencia en las pruebas | US-01, US-02, US-03, US-07, US-08, US-09, US-11, US-12, US-15, US-20 | Alcance de las pruebas | Aplicado |
 | ADR-G-13 | Pruebas de comportamiento en el navegador | US-01, US-02, US-06, US-07, US-09, US-13, US-14, US-15, US-16, US-20 | Alcance de las pruebas | Aceptado |
 | ADR-G-14 | Textos de funcionalidades no implementadas | US-01, US-02, US-03, US-13, US-15, US-16, US-18, US-19 | Alcance de las pruebas | Aceptado |
 | ADR-G-15 | Ítems mínimos del listado de check-out | US-15, US-20 | Alcance de las pruebas | Aplicado |
@@ -137,6 +137,7 @@ El contexto y las opciones anteriores se conservan, aunque ya no describan el si
 | ADR-G-35 | Consultas del check-out que ningún criterio pide | US-20, US-16, US-13, US-15 | Criterio abierto | Propuesto |
 | ADR-G-38 | Defectos conocidos: CI los omite y se vigilan en producción | US-02 a US-08, US-12 a US-17, US-20 | Alcance de las pruebas | Aplicado |
 | ADR-G-39 | Con qué número se cita un criterio en el código, los diagramas y los documentos | Todas; corrige US-01 a US-03, US-05, US-07, US-08, US-10 a US-12 y US-15 | Interpretación | Aplicado |
+| ADR-G-40 | Tiempo máximo de respuesta en las pruebas de carga | US-01, US-02, US-07, US-08, US-09, US-11, US-15 | Valor sin criterio | Aplicado |
 
 ## Números retirados
 
@@ -483,8 +484,8 @@ La distribución por estado de US-18 muestra las inasistencias. Si reutiliza `So
 | Estado | Aplicado |
 | Tipo | Alcance de las pruebas |
 | Propone | QA |
-| Criterios | US-02 AC5, US-03 AC4, US-07 AC3, US-08 AC2 y AC6, US-09 AC3, US-12 AC3 y AC5, US-15 AC4, US-20 AC1 |
-| Casos afectados | US-02 AC5-007 (con hilos), US-03 AC4-005, US-07 AC3-003, US-08 AC2-004, US-08 AC6-004, US-09 AC3-002, US-12 AC3-005 y AC5-004, US-15 AC4-002, US-20 AC1-006 |
+| Criterios | US-01 AC3 y AC5, US-02 AC5 y AC9, US-03 AC4, US-07 AC1 y AC3, US-08 AC2, AC6 y AC9, US-09 AC1 y AC3, US-11 AC1, US-12 AC3 y AC5, US-15 AC3 y AC4, US-20 AC1 |
+| Casos afectados | En secuencia: US-03 AC4-005, US-07 AC3-003, US-08 AC2-004, US-08 AC6-004, US-09 AC3-002, US-12 AC3-005 y AC5-004, US-15 AC4-002, US-20 AC1-006. Con hilos, de concurrencia: US-02 AC5-007, US-01 AC5-012, US-07 AC3-006 y US-15 AC4-005. Con hilos, de carga: US-01 AC3-008, US-02 AC5-008 y AC9-009, US-07 AC1-007, US-08 AC9-003, US-09 AC1-007, US-11 AC1-006 y US-15 AC3-006 |
 
 **Contexto.** Los casos de "dos acciones a la vez" las reproducen en secuencia: el segundo actor usa la pantalla de antes. El código bloquea filas en la base (`SELECT … FOR UPDATE`), pero las pruebas no fuerzan el choque real. El doble envío simultáneo del paso 3 de US-02 lo cubre AC5-007 con hilos. De `8d11c4c` a `50acfac` fallaba de forma intermitente: dos envíos simultáneos registraban dos solicitudes. Desde `63c714a` (PR #60, auditoría de US-10) pasa siempre, porque `guardar_solicitud_completa` bloquea la cuenta (`Usuario.objects.select_for_update()`) para que una sanción y un envío no se crucen, y ese bloqueo también serializa dos envíos de la misma cuenta. La protección depende de esa línea: si se quita, la carrera vuelve y solo AC5-007 la detecta (en PostgreSQL; en SQLite se salta). Conviene un comentario en el código que diga que el bloqueo también protege US-02 AC5. Con concurrencia real en US-08 AC6-004, cada transacción bloquea a un administrador y espera al otro: PostgreSQL podría cortarlo como *deadlock*, con un error 500 en vez del mensaje; probarlo requiere la opción 2.
 
@@ -495,7 +496,7 @@ La distribución por estado de US-18 muestra las inasistencias. Si reutiliza `So
 
 **Propuesta.** Opción 1 para los casos actuales y un caso con hilos solo para el doble envío de US-02 (AC5-007), cuya protección depende de un bloqueo escrito para otra historia.
 
-**Decisión.** Aceptada (2026-12-18): opción 1 para todos los casos, menos el doble envío de US-02 (AC5-007), que usa hilos.
+**Decisión.** Aceptada (2026-12-29), a pedido de QA: opción 1 para los casos que ya existían y opción 2 para once casos nuevos, tres de concurrencia y ocho de carga. Con US-02 AC5-007, que ya usaba hilos, son doce.
 
 **Historial.**
 
@@ -504,6 +505,7 @@ La distribución por estado de US-18 muestra las inasistencias. Si reutiliza `So
 - **2026-12-29. Aplicado.** US-02 AC5-007 existe desde `c8f2537` y usa hilos; los demás casos reproducen el choque en secuencia. Los que corren en SQLite pasan. AC5-007 solo corre en PostgreSQL: su último resultado es el de la medición en `de79529`, y pasa.
 
   El comentario en el código que recomienda el contexto no se escribió: el de `guardar_solicitud_completa` (`src/solicitudes/services.py`) explica el bloqueo solo por la sanción de US-10. No era parte de la decisión, pero la recomendación sigue vigente.
+- **2026-12-29. Decisión cambiada.** Hasta hoy valía la opción 1 para todos los casos, menos US-02 AC5-007. QA pidió pruebas de carga y de concurrencia, que no se pueden reproducir en secuencia. Los casos en secuencia no cambian. Los nuevos están escritos, pero todavía no se han ejecutado: se miden en el ciclo QA siguiente.
 
 ---
 
@@ -1575,3 +1577,40 @@ Quien seguía una de esas citas llegaba a otra regla o a ninguna.
 **Historial.**
 
 - **2026-12-29. Aplicado.** Se decidió y se aplicó el mismo día. Solo cambian comentarios, documentos y diagramas, salvo la ayuda del comando `crear_administrador`, que citaba «US-08 AC11». Los tres criterios de US-08 que no existían se deciden en ADR-08-03.
+
+---
+
+## ADR-G-40. Tiempo máximo de respuesta en las pruebas de carga
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Aplicado |
+| Tipo | Valor sin criterio |
+| Propone | QA |
+| Criterios | Ninguno fija un tiempo. Lo usan casos de US-01 AC3, US-02 AC5 y AC9, US-07 AC1, US-08 AC9, US-09 AC1, US-11 AC1 y US-15 AC3 |
+| Casos afectados | US-01 AC3-008, US-02 AC5-008 y AC9-009, US-07 AC1-007, US-08 AC9-003, US-09 AC1-007, US-11 AC1-006 y US-15 AC3-006. Los casos de concurrencia no miden el tiempo (ADR-G-12) |
+
+**Contexto.** Las pruebas de carga comprueban que un criterio se cumple igual con muchas personas a la vez o con muchos registros. También tienen que decir cuánto es demasiado esperar, y ningún criterio ni requisito del cliente lo dice.
+
+La única referencia del proyecto es la revisión de salud del servidor del cliente (`docker-compose.produccion.yml`): abre la página de ingreso y tiene 5 segundos en total para terminar, 4 de ellos para que la página responda. Si no alcanza, cuenta como fallida.
+
+**Opciones.**
+
+1. **5 segundos por petición**, contando la espera en la cola del servidor. Es el plazo total de esa revisión.
+2. **Un tiempo menor**, por ejemplo 2 segundos. Es más cercano a lo que espera una persona, pero nadie lo pidió y tendría más fallos por la velocidad del equipo que mide.
+3. **Sin máximo.** Los casos solo comprueban que nada se pierde ni da error, y el tiempo queda en las métricas de la herramienta QA. Una página que tarda un minuto pasaría.
+
+**Propuesta.** Opción 1: es el único plazo que ya existe en el proyecto.
+
+**Decisión.** Aceptada (2026-12-29), a pedido de QA: opción 1.
+
+- Vale para cada petición por separado, no para el promedio. El tiempo corre desde que se envía hasta que llega la respuesta completa.
+- El `5` va escrito en el guion y en la prueba, y la Nota del caso cita este ADR.
+- Si el cliente fija otro tiempo, se cambia aquí y en todos los casos a la vez.
+
+*Consecuencia.* Las pruebas corren en local con un servidor simulado (`src/oev/tests/servidor_simulado.py`): 1 CPU, un worker y 4 hilos. No imita la velocidad de la CPU del cliente, ni que la comparten PostgreSQL y el WordPress. Pasar no garantiza 5 segundos en el servidor real; fallar en un equipo más rápido sí es una señal clara. La excepción es la primera repetición de la herramienta QA, que mide la memoria y es más lenta: si solo falla esa, hay que mirar las otras antes de anotar un defecto.
+
+**Historial.**
+
+- **2026-12-29. Aceptado.** Se decidió al escribir las primeras pruebas de carga.
+- **2026-12-29. Aplicado.** Los ocho casos comprueban los 5 segundos. Todavía no se han ejecutado: se miden en el ciclo QA siguiente.

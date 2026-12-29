@@ -30,6 +30,7 @@
   - **[005]:** Protección contra redirección abierta (evitar que el parámetro de retorno pueda explotarse para desviar a usuarios autenticados hacia sitios externos maliciosos)
   - **[006]:** Acceso a la puerta de inicio de sesión con una sesión ya activa (verificar un comportamiento seguro y sin elevación de privilegios cuando ya existe una sesión abierta del mismo rol o de otro)
   - **[007]:** Redirección coherente para usuarios con múltiples roles (asegurar que el panel de destino respeta la puerta de entrada utilizada y la jerarquía de roles al entrar por la raíz)
+  - **[008]:** Ingreso de veinte solicitantes a la vez (garantizar que, cuando muchas personas ingresan juntas, cada una entra a su propia cuenta y llega al panel de reservas, sin errores ni esperas largas)
 - **AC4: Mensaje de error genérico:** Si el correo o la contraseña son incorrectos, el sistema debe mostrar un mensaje de error genérico.
   - **[001]:** Contraseña incorrecta con correo registrado (confirmar que ante una clave errónea se rechaza el acceso y se informa el fallo sin revelar cuál campo fue incorrecto)
   - **[002]:** Sensibilidad a mayúsculas y minúsculas en la contraseña (garantizar que la validación de la clave distingue exactamente la capitalización sin filtrar pistas en el error)
@@ -52,6 +53,7 @@
   - **[009]:** Prevención de evasión del bloqueo mediante variaciones del correo (evitar que diferencias de mayúsculas o espacios permitan eludir el conteo de fallos o el bloqueo vigente)
   - **[010]:** No filtración de existencia de cuentas ante múltiples intentos fallidos (mantener la protección contra enumeración incluso bajo intentos repetidos que superan el umbral de bloqueo)
   - **[011]:** Respeto a parámetros configurables de seguridad (comprobar que la política de bloqueo responde dinámicamente a las reglas configuradas por administración y no a valores fijos)
+  - **[012]:** Intentos fallidos de ingreso en el mismo instante (impedir que quien prueba claves desde varios equipos a la vez gane intentos extra porque los fallos simultáneos no se cuentan todos)
 - **AC6: Solicitud de cambio de contraseña:** Se ofrece la posibilidad de solicitar un cambio de contraseña. El cambio se hace con el código de 6 dígitos de AC7, que se envía por correo y reemplaza al enlace de recuperación.
   - **[001]:** Visibilidad de la opción de cambio de contraseña (confirmar que cualquier usuario sin sesión puede encontrar fácilmente el acceso a la recuperación desde el inicio de sesión)
   - **[002]:** Navegación y estructura del formulario de solicitud (verificar que el flujo de recuperación está accesible y ofrece los controles necesarios para solicitar el restablecimiento y volver atrás)
@@ -652,6 +654,40 @@
 
 #### Notas:
 > Fiscaliza la separación entre destino de puerta al autenticarse y prioridad de redirección desde la raíz `/`. La regla está escrita en US-08 AC5 (ADR-G-10).
+
+### [AC3-008]
+> **Firma Implementación:** `test_ac3_008_carga_veinte_ingresos_a_la_vez`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+    - Área académica activa (`"Informática"`).
+    - 20 usuarios registrados activos (`solicitante01@uach.cl` a `solicitante20@uach.cl`) con rol `Solicitante` asociados al área activa, cada uno con su propia clave (`"ClaveValida01"` a `"ClaveValida20"`).
+    - 20 clientes HTTP del servidor simulado, sin sesión autenticada, uno por persona.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar juntas las 20 peticiones `POST` a `/solicitante/entrar/`, cada una con el correo y la clave de su persona.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Los 20 ingresos retornan código HTTP `204 No Content`; ninguno falla ni responde `500`.
+    - Todos llevan la cabecera `HX-Redirect: /solicitar/`.
+    - Cada cliente HTTP queda con la sesión de su propia persona (`_auth_user_id`).
+    - Cada ingreso termina en menos de `5` segundos, contando la espera.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de los 20 clientes HTTP.
+    - Eliminar los usuarios y el área de prueba creados en base de datos.
+    - ===================
+
+#### Notas:
+> Es el criterio de AC3-001 con muchas personas a la vez, por ejemplo un viernes antes del corte de las 10:00. Cada persona tiene su propia clave para que un cruce entre peticiones no pase inadvertido.
+>
+> El máximo de `5` segundos lo fija ADR-G-40; ningún criterio lo pide.
+>
+> Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real. Las contraseñas usan el cálculo rápido de las pruebas; el ingreso con el cálculo de producción está en US-09 AC1-007.
 
 ### [AC4-001]
 > **Firma Implementación:** `test_ac4_001_contrasena_incorrecta_correo_registrado`
@@ -1379,6 +1415,42 @@
 
 #### Notas:
 > Verifica la integración entre US-01 y US-04 (`configuracion.models.Parametros`) sin valores fijos en el código. El usuario tras el 3.º fallo y la sesión durante el bloqueo se leen en Ejecución porque el paso siguiente los cambia; suman lecturas constantes.
+
+### [AC5-012]
+> **Firma Implementación:** `test_ac5_012_concurrencia_fallos_en_el_mismo_instante`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - 5 usuarios registrados activos (`cuenta1@uach.cl` a `cuenta5@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`, uno por ronda.
+    - 4 clientes HTTP sin sesión, uno por cada equipo que prueba claves.
+    - Otros 5 clientes HTTP sin sesión, uno por cada dueño de cuenta.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - En cada ronda, enviar en el mismo instante 4 peticiones `POST` a `/solicitante/entrar/` con `password="ClaveErronea"` para la cuenta de esa ronda.
+    - Enviar después el 5.º intento con `password="ClaveErronea"`.
+    - Intentar el ingreso del dueño con la contraseña correcta `"ClaveCorrecta123"`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Los 5 intentos fallidos de cada cuenta retornan código HTTP `200 OK`; ninguno falla ni responde `500`.
+    - Todos muestran el mensaje genérico.
+    - Tras el 5.º fallo ninguna cuenta se abre con la contraseña correcta: la respuesta es `200 OK` sin cabecera `HX-Redirect`
+    - y no se crea ninguna sesión autenticada.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de los clientes HTTP.
+    - Eliminar los usuarios de prueba creados en base de datos.
+    - ===================
+
+#### Notas:
+> AC5-001 prueba los 5 fallos uno tras otro. Aquí los primeros 4 llegan en el mismo instante: si dos se cuentan como uno, el 5.º no bloquea la cuenta y la contraseña correcta entra. Los cinco fallos siguen siendo consecutivos, porque no hay ningún ingreso correcto entre medio.
+>
+> Son 5 rondas con una cuenta distinta en cada una, porque en una sola ronda los 4 fallos podrían no coincidir y el caso pasaría por azar. El choque depende del momento exacto: un resultado que cambia entre repeticiones indica el defecto, no un error de la prueba.
+>
+> Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real.
 
 ### [AC6-001]
 > **Firma Implementación:** `test_ac6_001_visibilidad_opcion_cambio_contrasena`

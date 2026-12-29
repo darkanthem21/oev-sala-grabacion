@@ -198,6 +198,19 @@ En integración continua (`.github/workflows/imagen.yml`), cada pull request y p
 
 > **Casos omitidos (`SKIPPED`):** las pruebas decoradas con `@pytest.mark.decision_pendiente` se saltan automáticamente salvo que se indique `--run-decision-pendiente`. Asimismo, los casos documentados pendientes de implementación mantienen su estructura de 4 fases con `pytest.skip("Pendiente de implementación")` dentro de `fases.ejecucion()`.
 
+## Pruebas de carga y de concurrencia
+
+Comprueban que un criterio se cumple igual con muchas personas a la vez, con muchos registros o con dos acciones en el mismo instante. Son casos de su historia, con su marcador, y su nombre lleva `carga` o `concurrencia` después del número del caso.
+
+- **Servidor simulado:** corren en local con `src/oev/tests/servidor_simulado.py`, que imita el [servidor propio](despliegue.md#servidor-propio): 1 CPU, un worker y 4 hilos. No se conectan a ningún servidor real, y no deben hacerlo: la máquina se comparte con el WordPress de la profesora.
+- **Tiempo máximo:** cada petición de un caso de carga debe responder en menos de 5 segundos, contando la espera. Ningún criterio lo pide: lo fija [ADR-G-40](adr/adr-general.md).
+- **Base de datos:** requieren PostgreSQL. Con `DB_ENGINE=sqlite3` se saltan.
+
+```sh
+# También toma US-08 AC8-001 y AC8-004, que hablan de la carga de una planilla
+pytest -k "_carga_ or _concurrencia_"
+```
+
 ## Medición por commit (`medicion/`)
 
 `pytest` a secas dice si las pruebas pasan en tu copia. Los CSV con que se evalúa el rendimiento de cada historia se generan con [`medicion/pytest_history_oev.sh`](../medicion/pytest_history_oev.sh): ejecuta las pruebas **actuales** sobre el código de uno o varios commits, repite cada una y guarda los resultados en `docs/tests/1-us-XX.csv`, en el orden de la rama. No cambia de rama ni toca tus archivos: cada commit se extrae en una carpeta temporal.
