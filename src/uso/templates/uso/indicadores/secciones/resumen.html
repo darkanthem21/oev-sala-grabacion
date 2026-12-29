@@ -49,8 +49,8 @@
                   {# Cómo se calcula, con las cifras de la tasa (ADR-18-09, 18-16, 18-02). #}
                   <span class="explicacion" role="tooltip" id="explica-{{ e.clave }}">
                     {% if e.clave == "solicitud" %}
-                      <strong>Aprobadas sobre resueltas{% if e.tasa %}: {{ e.tasa.parte }} de {{ e.tasa.n }}{% endif %}</strong>
-                      Resueltas son las aprobadas y las rechazadas, también las rechazadas por conflicto. No cuentan las pendientes ni las retiradas.
+                      <strong>Aprobadas sobre resueltas y vencidas{% if e.tasa %}: {{ e.tasa.parte }} de {{ e.tasa.n }}{% endif %}</strong>
+                      Resueltas son las aprobadas y las rechazadas, también las rechazadas por conflicto. Vencidas son las que llegaron a su fecha sin resolverse: ya no se pueden aprobar. No cuentan las pendientes ni las retiradas.
                     {% elif e.clave == "compromiso" %}
                       <strong>Confirmadas sobre aprobadas con el plazo vencido{% if e.tasa %}: {{ e.tasa.parte }} de {{ e.tasa.n }}{% endif %}</strong>
                       El plazo vence cuando llega la fecha de la reserva. La cancelada, a tiempo o tarde, cuenta como no confirmada. No cuentan las canceladas por la administración ni las que todavía pueden confirmarse.

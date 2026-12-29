@@ -15,7 +15,7 @@ derivada llena una sección del dashboard (ADR-18-14):
 | US-18 núcleo | Resumen, Demanda, Unidades | Cabecera y filtros, flujo de solicitudes, ocupación, mapa de presión de demanda, tabla de Unidades, acceso | AC1 a AC7 |
 | US-18b compromiso y uso | Compromiso y uso, Unidades, Resumen | Tasa de confirmación, tasa de no asistencia, capacidad desperdiciada, anticipación de la cancelación; columnas de confirmación y no asistencia en Unidades; comparación con el período anterior en el Resumen | Por definir |
 | US-18c demanda | Demanda, Unidades | Tasa de conflicto, series semanales y mensuales, anticipación del envío; columna de solicitudes emitidas en Unidades | Por definir |
-| US-18d asignación | Asignación | Tasa de aprobación, mapa de horas aprobadas, tiempo de respuesta, rechazos por conflicto y arrastre, cola, pendientes vencidas, capacidad perdida por bloqueos | Por definir |
+| US-18d validación | Validación de solicitudes | Tiempo de respuesta. Los rechazos por conflicto en horas, la cola, las pendientes vencidas y la capacidad perdida por bloqueos se descartaron (ADR-18-06). La tasa de aprobación está en el flujo y no se repite; el mapa de horas aprobadas se descartó por repetir el de presión (ADR-18-11) | Por definir |
 | US-18e incidentes | Compromiso y uso | Incidentes por cada 100 usos, usos con incidente, desglose por sección y pregunta | Por definir |
 | US-18f proyección | Demanda | Ocupación y demanda comprometidas; pronóstico con 12 meses de datos reales | Por definir |
 
@@ -67,6 +67,7 @@ avanza, sale o sigue en curso (ADR-18-10).
 
 | Estado | Condición | Etapa | En la etapa |
 |---|---|---|---|
+| Vencida sin resolver | `PENDIENTE` y `fecha ≤ hoy`: ya no se puede aprobar | Solicitud | Sale |
 | Pendiente | `estado_validacion = PENDIENTE` | Solicitud | Sigue en curso |
 | Retirada | `RETIRADA` | Solicitud | Sale |
 | Rechazada por conflicto | `RECHAZADA` y `asignada_a` no nulo | Solicitud | Sale |
@@ -92,7 +93,7 @@ curso, y lo que avanza entra a la etapa siguiente (ADR-18-10).
 
 | Etapa | Entran | Avanzan | Salen | Siguen en curso | Tasa de paso, con su n |
 |---|---|---|---|---|---|
-| Solicitud | Creadas: todas las del período | Aprobadas | Rechazada, rechazada por conflicto, retirada | Pendiente | Tasa de aprobación |
+| Solicitud | Creadas: todas las del período | Aprobadas | Rechazada, rechazada por conflicto, retirada, vencida sin resolver | Pendiente | Tasa de aprobación |
 | Compromiso | Aprobadas | Confirmadas | No confirmada, cancelada a tiempo, cancelada tarde, cancelada por la administración | Por confirmar | Tasa de confirmación |
 | Uso | Confirmadas | Usadas | No asistió | Por venir, confirmada sin check-out aún | 1 − tasa de no asistencia |
 
@@ -118,18 +119,12 @@ curso, y lo que avanza entra a la etapa siguiente (ADR-18-10).
 | Ocupación y demanda comprometidas | Por semana, desde hoy hasta el límite de la ventana de reserva: horas asignadas y horas pendientes, sobre las horas ofrecidas | Reserva, desde hoy | Sí, en el numerador | 18f | 18-05 |
 | Pronóstico | Pospuesto hasta tener 12 meses de datos reales, con un rango de incertidumbre | — | — | 18f | 18-05 |
 
-## Asignación
+## Validación de solicitudes
 
 | Indicador | Fórmula | Fecha | Filtro por área | Historia | AC, ADR |
 |---|---|---|---|---|---|
-| Tasa de aprobación | Aprobadas / resueltas, en solicitudes, con su n | Reserva | Sí | 18d | 18-09 |
-| Mapa de horas aprobadas | Por celda: horas aprobadas / horas ofrecidas | Reserva | Sí, en el numerador | 18d | 18-11 |
+| Tasa de aprobación | Aprobadas / (resueltas + vencidas sin resolver), en solicitudes, con su n. Se muestra como tasa de paso del flujo, en el Resumen | Reserva | Sí | Núcleo | 18-09, 18-10 |
 | Tiempo de respuesta | Mediana de `resuelta_en − creado_en` en las resueltas, sin las rechazadas por conflicto, con su n. Incluye los rechazos por corte de horario | Creación | Sí | 18d | 18-06 |
-| Rechazos por conflicto | Horas de tickets de rechazadas por conflicto cuyo bloque y fecha coinciden con los de su `asignada_a`, frente a las horas aprobadas de esos mismos pares | Reserva | Sí | 18d | 18-06 |
-| Horas perdidas por arrastre | Horas de tickets de rechazadas por conflicto que no chocaban con su `asignada_a` | Reserva | Sí | 18d | 18-06 |
-| Antigüedad de la cola | Pendientes ahora, con su antigüedad (`ahora − creado_en`) | — | Sí | 18d | — |
-| Pendientes vencidas | Pendientes con `fecha ≤ hoy`: ya no se pueden aprobar | Reserva | Sí | 18d | — |
-| Capacidad perdida por bloqueos | Horas de la jornada vigente cubiertas por bloqueos efectivos, por motivo | Reserva | No: no es de un área | 18d | 18-01 |
 
 ## Compromiso y uso
 
@@ -155,8 +150,8 @@ defecto, por horas aprobadas (ADR-18-19).
 |---|---|---|---|---|---|---|
 | Horas solicitadas | Solicitud | Horas de todos los tickets, en cualquier estado | Reserva | No se filtra | Núcleo | AC2, 18-09 |
 | Solicitudes | Solicitud | Solicitudes emitidas, en cualquier estado. Es la única columna que no es en horas: un conteo, sin "h" | Reserva | No se filtra | 18c | 18-19 |
-| Horas aprobadas | Asignación | Horas de tickets de solicitudes aprobadas | Reserva | No se filtra | Núcleo | AC2, 18-09 |
-| % h aprobadas | Asignación | Horas de las aprobadas / horas de las resueltas (aprobadas y rechazadas, también por conflicto) | Reserva | No se filtra | 18b | 18-09, 18-19 |
+| Horas aprobadas | Validación de solicitudes | Horas de tickets de solicitudes aprobadas | Reserva | No se filtra | Núcleo | AC2, 18-09 |
+| % h aprobadas | Validación de solicitudes | Horas de las aprobadas / horas de las resueltas (aprobadas y rechazadas, también por conflicto) y de las vencidas sin resolver | Reserva | No se filtra | 18b | 18-09, 18-19 |
 | % h confirmadas | Compromiso y uso | Horas de las confirmadas / horas de las solicitudes del denominador de la tasa de confirmación. Se muestra "89 % de 28,5 h" | Reserva | No se filtra | 18b | 18-16, 18-19 |
 | Horas de uso | Compromiso y uso | Horas de usos | Reserva | No se filtra | Núcleo | AC2, 18-09 |
 | % h no asistidas | Compromiso y uso | Horas de tickets con `asistio=False` / horas de tickets con check-out, en solicitudes confirmadas | Reserva | No se filtra | 18b | 18-02, 18-19 |

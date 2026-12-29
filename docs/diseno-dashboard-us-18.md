@@ -51,7 +51,7 @@ más claro va para la salida menos frecuente o menos grave.
 | | Rechazada por conflicto | `--salida-conflicto` | `--rol-validacion` (320 C): la resuelve la validación al aprobar otra solicitud del bloque | `#0097a6` |
 | Liberó la sala a tiempo | Retirada, cancelada a tiempo | `--salida-liberada` | `--azul-profundo` (manual) | `#006699` |
 | | Cancelada por la administración | `--salida-administracion` | `--info` | `#68abc2` |
-| Desperdició la sala (ADR-18-17) | Cancelada tarde, no asistió | `--salida-desperdicio` | `--marca` (021 C), como la presión alta | `#e15200` |
+| Desperdició la sala | Cancelada tarde, no asistió (ADR-18-17); vencida sin resolver, que no cuenta en la capacidad desperdiciada porque no llegó a aprobarse | `--salida-desperdicio` | `--marca` (021 C), como la presión alta | `#e15200` |
 | | No confirmada | `--salida-no-confirmada` | `--precaucion` | `#e3994c` |
 | En curso | Pendiente, por confirmar, por venir | `--flujo-en-curso` | 55 % `--borde`, 45 % `--tinta` | `#8b9497` |
 | | Confirmada sin check-out aún | `--flujo-sin-registro` | el gris con trama: no se sabe cómo terminó | |
@@ -73,7 +73,10 @@ Por qué cambió la primera paleta:
 Validación con el script de la paleta, por vecinos y en el orden de cada fila
 (el de `ESTADOS`):
 
-- **Solicitud** (conflicto, rechazada, retirada, pendiente): pasa con visión
+- **Solicitud** (conflicto, rechazada, retirada, vencida sin resolver,
+  pendiente): la vencida va en naranjo porque es demanda que se perdió sin
+  que nadie decidiera; entre el azul profundo y el gris no forma un par débil.
+  Pasa con visión
   normal (peor ΔE 18,0). Con daltonismo, el ciruela y el azul profundo quedan
   a ΔE 6,3 (protan), en la banda de 6 a 8 que se admite con un segundo
   código: los separa un hueco y cada uno lleva su nombre en la lista.
@@ -302,6 +305,18 @@ Resumen, Demanda y Unidades.
 
 ## Fuera de esta fase
 
-La sección Asignación, los incidentes y la proyección son de las historias
-derivadas US-18d a 18f. Cuando lleguen, usan esta misma paleta: las salidas conservan su color en
+Los incidentes y la proyección son de las historias derivadas US-18e y 18f.
+Cuando lleguen, usan esta misma paleta: las salidas conservan su color en
 cualquier gráfico.
+
+## Sección Validación de solicitudes (US-18d)
+
+| Fila | Tarjetas |
+|---|---|
+| 1 | Tiempo de respuesta, a todo el ancho: la cifra a la izquierda y los tramos a la derecha, como Ocupación (`.cifra-al-lado`) |
+
+- La tasa de aprobación no se repite: está en el flujo. Tampoco hay mapa de
+  horas aprobadas, que repetiría el de presión (ADR-18-11), ni la cola, los
+  bloqueos o los rechazos por conflicto en horas (ADR-18-06).
+- **Tiempo de respuesta:** tramos de 1, 3 y 7 días, los mismos de la
+  cancelación.

@@ -115,7 +115,7 @@
 
 /* --- AC1: ocupación. A todo el ancho, la cifra a la izquierda y la barra a
  * la derecha; en el celular, una debajo de la otra. --- */
-.ocupacion { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--esp-2) var(--esp-6); align-items: center; }
+.ocupacion, .cifra-al-lado { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--esp-2) var(--esp-6); align-items: center; }
 .ocupacion .leyenda { margin-top: var(--esp-2); }
 .cifra-principal {
   margin: var(--esp-2) 0 0; font-family: var(--fuente-titulo); font-weight: 700;
@@ -327,7 +327,7 @@
 
 @media (max-width: 48rem) {
   .rejilla { grid-template-columns: minmax(0, 1fr); }
-  .ocupacion { grid-template-columns: minmax(0, 1fr); }
+  .ocupacion, .cifra-al-lado { grid-template-columns: minmax(0, 1fr); }
   /* Una tarjeta por unidad. Los encabezados quedan como una fila de enlaces
    * para ordenar. */
   .unidades .columnas .barra-celda { display: none; }

@@ -168,6 +168,11 @@ def test_pendiente_y_retirada(persona, area):
     assert _estado(retirada) == "retirada"
 
 
+def test_la_pendiente_que_llega_a_su_fecha_vence(persona, area):
+    assert _estado(_solicitud(persona, area, HOY)) == "vencida"
+    assert _estado(_solicitud(persona, area, LUNES_PASADO, horas=(time(9, 40),))) == "vencida"
+
+
 def test_rechazada_y_rechazada_por_conflicto(persona, area):
     ganadora = _solicitud(persona, area, LUNES_PROXIMO, estado_validacion=V.ACEPTADA)
     perdio = _solicitud(persona, area, LUNES_PROXIMO, horas=(time(9, 40),),
@@ -298,7 +303,7 @@ def test_cada_etapa_cuadra_y_lo_que_avanza_entra_a_la_siguiente(todos_los_estado
 def test_cada_estado_cae_en_su_etapa(todos_los_estados):
     solicitud, compromiso, uso = _flujo(todos_los_estados)["etapas"]
     assert (solicitud["entran"], solicitud["avanzan"]) == (15, 11)
-    assert _por_estado(solicitud) == {"retirada": 1, "rechazada": 1, "rechazada-conflicto": 1, "pendiente": 1}
+    assert _por_estado(solicitud) == {"retirada": 1, "rechazada": 1, "rechazada-conflicto": 1, "vencida": 0, "pendiente": 1}
     assert (compromiso["entran"], compromiso["avanzan"]) == (11, 5)
     assert _por_estado(compromiso) == {"cancelada-a-tiempo": 2, "cancelada-administracion": 1, "no-confirmada": 1,
                                        "cancelada-tarde": 1, "por-confirmar": 1}
@@ -322,6 +327,18 @@ def test_la_tasa_de_paso_de_cada_etapa(todos_los_estados):
     assert (compromiso["tasa"]["valor"], compromiso["tasa"]["n"]) == (4 / 7, 7)
     # Asistencia (ADR-18-02): usadas sobre usadas y no asistió.
     assert (uso["tasa"]["valor"], uso["tasa"]["n"]) == (2 / 3, 3)
+
+
+def test_la_vencida_sale_del_flujo_y_cuenta_en_la_aprobacion(todos_los_estados, persona, area):
+    _solicitud(persona, area, LUNES_PASADO, horas=(time(9, 40),))
+    todas = list(indicadores.solicitudes(LUNES_PASADO, LUNES_PROXIMO))
+    solicitud = _flujo(todas)["etapas"][0]
+    assert _por_estado(solicitud)["vencida"] == 1
+    assert (solicitud["salen"], solicitud["siguen"]) == (4, 1)
+    assert solicitud["entran"] == solicitud["avanzan"] + solicitud["salen"] + solicitud["siguen"]
+    assert (solicitud["tasa"]["parte"], solicitud["tasa"]["n"]) == (11, 14)
+    # La tasa en horas de Unidades usa el mismo denominador.
+    assert indicadores.unidades(todas)["filas"][0]["aprobacion"]["n"] == 14
 
 
 def test_sin_solicitudes_el_flujo_queda_en_cero():
@@ -459,3 +476,27 @@ def test_la_serie_va_por_mes_en_periodos_largos():
 
 def test_unidades_cuenta_las_solicitudes_emitidas(todos_los_estados):
     assert indicadores.unidades(todos_los_estados)["filas"][0]["emitidas"] == 15
+
+
+# --- US-18d: asignación ---
+
+
+def test_el_tiempo_de_respuesta_va_por_fecha_de_envio_y_sin_los_rechazos_por_conflicto(persona, area):
+    desde = HOY - timedelta(days=7)
+    enviada = _a_las(HOY - timedelta(days=3), time(10))
+
+    def _resuelta(horas, creado=enviada, **campos):
+        s = _solicitud(persona, area, LUNES_PROXIMO, horas=(), **campos)
+        Solicitud.objects.filter(pk=s.pk).update(creado_en=creado, resuelta_en=creado + timedelta(hours=horas))
+        return s
+    ganadora = _resuelta(2, estado_validacion=V.ACEPTADA)
+    _resuelta(6, estado_validacion=V.RECHAZADA)
+    _resuelta(30, estado_validacion=V.ACEPTADA)
+    _resuelta(1, estado_validacion=V.RECHAZADA, asignada_a=ganadora)                      # por conflicto: no
+    _resuelta(1, creado=_a_las(desde - timedelta(days=1), time(10)), estado_validacion=V.ACEPTADA)  # antes: no
+    _solicitud(persona, area, LUNES_PROXIMO, horas=())                                    # pendiente: no
+
+    r = indicadores.tiempo_respuesta(desde, HOY)
+
+    assert (r["n"], r["mediana"], r["en_dias"], r["atenuada"]) == (3, 6, False, True)
+    assert [t["cantidad"] for t in r["tramos"]] == [2, 1, 0, 0]

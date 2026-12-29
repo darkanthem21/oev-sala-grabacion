@@ -180,7 +180,7 @@ def test_presion_dos_pedidas_sobre_una_ofrecida(escenario):
 def test_una_celda_sin_oferta_no_tiene_presion(escenario):
     p = indicadores.calcular(LUNES, DOMINGO)["presion"]
     martes = next(c for f in p["filas"] if f["hora"] == "09:00" for c in f["celdas"] if c["dia"] == "martes")
-    assert martes == {"dia": "martes", "sin_oferta": True, "pedidas": 0}
+    assert martes == {"dia": "martes", "sin_oferta": True}
     assert p["dias"][:5] == ["lunes", "martes", "miércoles", "jueves", "viernes"]
     assert [f["hora"] for f in p["filas"]][0] == "08:00"
 
@@ -260,16 +260,15 @@ def test_las_secciones_sin_indicadores_no_se_muestran(client):
     client.force_login(_usuario("admin@uach.cl", Rol.ADMINISTRADOR))
     html = client.get(PANEL).content.decode()
     titulos = [s["titulo"] for s in indicadores.secciones()]
-    assert titulos == ["Resumen", "Demanda", "Compromiso y uso", "Unidades"]
+    assert titulos == ["Resumen", "Demanda", "Validación de solicitudes", "Compromiso y uso", "Unidades"]
     posiciones = [html.index(f'class="titulo-seccion">{t}<') for t in titulos]
     assert posiciones == sorted(posiciones)
-    assert "Asignación<" not in html
 
 
-def test_una_seccion_se_muestra_cuando_tiene_indicadores(monkeypatch):
-    secciones = [(c, t, ["x"] if c == "asignacion" else i) for c, t, i in indicadores.SECCIONES]
+def test_una_seccion_sin_indicadores_no_se_muestra(monkeypatch):
+    secciones = [(c, t, [] if c == "asignacion" else i) for c, t, i in indicadores.SECCIONES]
     monkeypatch.setattr(indicadores, "SECCIONES", secciones)
-    assert [s["clave"] for s in indicadores.secciones()] == ["resumen", "demanda", "asignacion", "compromiso", "unidades"]
+    assert [s["clave"] for s in indicadores.secciones()] == ["resumen", "demanda", "compromiso", "unidades"]
 
 
 def test_sin_datos_la_pantalla_lo_dice(client, bloque):
@@ -278,6 +277,7 @@ def test_sin_datos_la_pantalla_lo_dice(client, bloque):
     # Flujo, serie, anticipación del envío y Unidades.
     assert html.count("Sin solicitudes en el período.") == 4
     assert "Sin reservas confirmadas terminadas" in html
+    assert "Sin solicitudes resueltas enviadas en el período." in html
 
 
 def test_la_pantalla_no_hace_consultas_por_solicitud(client, escenario, bloque, informatica, django_assert_max_num_queries):

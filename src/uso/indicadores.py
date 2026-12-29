@@ -143,6 +143,7 @@ ESTADOS = {
     "rechazada-conflicto": ("Rechazada por conflicto", "solicitud", "sale", "conflicto"),
     "rechazada": ("Rechazada", "solicitud", "sale", "rechazo"),
     "retirada": ("Retirada", "solicitud", "sale", "liberada"),
+    "vencida": ("Vencida sin resolver", "solicitud", "sale", "desperdicio"),
     "pendiente": ("Pendiente", "solicitud", "curso", None),
     "cancelada-tarde": ("Cancelada tarde", "compromiso", "sale", "desperdicio"),
     "no-confirmada": ("No confirmada", "compromiso", "sale", "no-confirmada"),
@@ -161,7 +162,7 @@ ESTADOS = {
 # son un resultado de la etapa: la retirada no llegó a decidirse y la
 # cancelada por la administración no dependió del solicitante.
 TASA_DE_PASO = {
-    "solicitud": ({"rechazada", "rechazada-conflicto"}, False),
+    "solicitud": ({"rechazada", "rechazada-conflicto", "vencida"}, False),
     "compromiso": ({"no-confirmada", "cancelada-a-tiempo", "cancelada-tarde"}, True),
     "uso": ({"no-asistio"}, False),
 }
@@ -201,7 +202,9 @@ def estado(solicitud, ahora=None):
     ahora = ahora or timezone.now()
     clave = solicitud.estado_clave
     if clave == "revision":
-        return "pendiente"
+        # Llegó su fecha sin resolverse: ya no se puede aprobar
+        # (`solicitudes.services.resolver`), así que salió del flujo.
+        return "vencida" if solicitud.fecha <= timezone.localdate(ahora) else "pendiente"
     if clave in ("retirada", "no-confirmada"):
         return clave
     if clave == "rechazada":
@@ -389,32 +392,47 @@ def poca_oferta(fechas, fechas_del_dia):
     return fechas < min(N_MINIMO, fechas_del_dia)
 
 
-def presion(propias, ofrecido):
-    """AC4, ADR-18-11: horas pedidas sobre horas ofrecidas en cada celda de la
-    grilla, con las de mayor y menor presión. Una celda sin oferta no tiene
-    presión, aunque se hayan pedido horas en ella, y una con poca oferta se
-    muestra atenuada y no entra en las listas.
+def _mapa(numerador, ofrecido):
+    """ADR-18-11: la base de un mapa por franja. `numerador` son minutos por
+    celda; el denominador, los ofrecidos. Devuelve los días y horas que se
+    dibujan y la medida de cada celda con oferta: una celda sin oferta no
+    tiene medida aunque tenga numerador.
 
     Las filas cubren la jornada mínima, la misma de la Jornada semanal, y toda
-    hora con oferta o demanda en el período (US-06 AC6: hay bloques fuera del
-    horario laboral)."""
-    pedido = grilla(franja(t) for s in propias for t in s.solicitudes_bloques.all())
+    hora con oferta o numerador en el período (US-06 AC6: hay bloques fuera
+    del horario laboral)."""
     ofertado = grilla(franjas_ofrecidas(ofrecido))
     fechas, fechas_del_dia = fechas_por_celda(ofrecido)
-    celdas = set(pedido) | set(ofertado)
+    celdas = set(numerador) | set(ofertado)
     dias = sorted({0, 1, 2, 3, 4} | {d for d, _ in celdas})
     piso, techo = JORNADA_MINIMA
     primera = min([piso // 60, *(h for _, h in celdas)])
     ultima = max([(techo - 1) // 60, *(h for _, h in celdas)])
+    medidas = {
+        celda: {"valor": numerador[celda] / ofertado[celda], "parte": numerador[celda] / 60,
+                "ofrecidas": ofertado[celda] / 60, "fechas": fechas[celda],
+                "poca_oferta": poca_oferta(fechas[celda], fechas_del_dia[celda[0]])}
+        for celda in celdas if ofertado[celda]
+    }
+    return dias, range(primera, ultima + 1), medidas
 
-    medidas = {}
-    for celda in celdas:
-        if ofertado[celda]:
-            valor = pedido[celda] / ofertado[celda]
-            medidas[celda] = {"valor": valor, "clase": _clase(valor),
-                              "pedidas": pedido[celda] / 60, "ofrecidas": ofertado[celda] / 60,
-                              "fechas": fechas[celda],
-                              "poca_oferta": poca_oferta(fechas[celda], fechas_del_dia[celda[0]])}
+
+def _filas_mapa(dias, horas, medidas, destacadas=()):
+    return [{"hora": f"{hora:02d}:00", "celdas": [
+        {"dia": DIAS[dia], **medidas[(dia, hora)], "destacada": (dia, hora) in destacadas}
+        if (dia, hora) in medidas else {"dia": DIAS[dia], "sin_oferta": True}
+        for dia in dias
+    ]} for hora in horas]
+
+
+def presion(propias, ofrecido):
+    """AC4, ADR-18-11: horas pedidas sobre horas ofrecidas en cada celda de la
+    grilla, con las de mayor y menor presión. Una celda con poca oferta se
+    muestra atenuada y no entra en las listas."""
+    pedido = grilla(franja(t) for s in propias for t in s.solicitudes_bloques.all())
+    dias, horas, medidas = _mapa(pedido, ofrecido)
+    for medida in medidas.values():
+        medida.update(clase=_clase(medida["valor"]), pedidas=medida["parte"])
 
     def _lugar(celda):
         dia, hora = celda
@@ -424,15 +442,7 @@ def presion(propias, ofrecido):
     orden = sorted(fiables, key=lambda c: (medidas[c]["valor"], c))
     mayores = list(reversed(orden))[:DESTACADAS]
     menores = [c for c in orden if c not in mayores][:DESTACADAS]
-    destacadas = set(mayores) | set(menores)
-
-    filas = []
-    for hora in range(primera, ultima + 1):
-        filas.append({"hora": f"{hora:02d}:00", "celdas": [
-            {"dia": DIAS[dia], **medidas[(dia, hora)], "destacada": (dia, hora) in destacadas}
-            if (dia, hora) in medidas else {"dia": DIAS[dia], "sin_oferta": True, "pedidas": pedido[(dia, hora)] / 60}
-            for dia in dias
-        ]})
+    filas = _filas_mapa(dias, horas, medidas, set(mayores) | set(menores))
     return {
         "dias": [DIAS[d] for d in dias],
         "filas": filas,
@@ -531,8 +541,9 @@ def unidades(todas, orden=ORDEN_UNIDADES, claves=None, ahora=None):
             fila["aprobadas"] += m if aceptada else 0
             fila["usadas"] += m if _usado(t) else 0
         horas_de = sum(_minutos(t) for t in tickets)
-        # Aprobación (ADR-18-09), en horas: sobre las resueltas, también por conflicto.
-        if s.estado_validacion in (Validacion.ACEPTADA, Validacion.RECHAZADA):
+        # Aprobación (ADR-18-09), en horas: sobre las resueltas, también por
+        # conflicto, y las vencidas sin resolver, como la tasa de paso.
+        if s.estado_validacion in (Validacion.ACEPTADA, Validacion.RECHAZADA) or claves.get(s.pk) == "vencida":
             fila["apro"][0] += horas_de if aceptada else 0
             fila["apro"][1] += horas_de
             fila["apro"][2] += 1
@@ -809,10 +820,49 @@ def cobertura(propias, ahora):
 SECCIONES = [
     ("resumen", "Resumen", ["flujo", "ocupacion"]),
     ("demanda", "Demanda", ["serie", "presion", "conflicto", "envio"]),
-    ("asignacion", "Asignación", []),
+    ("asignacion", "Validación de solicitudes", ["respuesta"]),
     ("compromiso", "Compromiso y uso", ["desperdicio", "cancelacion"]),
     ("unidades", "Unidades", ["unidades"]),
 ]
+
+
+# --- US-18d: validación de solicitudes ---
+
+INF = float("inf")
+# El tiempo de respuesta, en horas: los mismos tramos de la cancelación.
+TRAMOS_RESPUESTA = [(24, "Menos de 1 día"), (72, "1 a 3 días"), (168, "3 a 7 días"), (INF, "7 días o más")]
+def _tramos(valores, tramos):
+    """Cuántos valores caen en cada tramo (límite superior excluido), con el
+    ancho de su barra relativo al tramo mayor."""
+    cuenta = Counter(next(i for i, (tope, _) in enumerate(tramos) if v < tope) for v in valores)
+    mayor = max(cuenta.values(), default=0)
+    return [{"nombre": nombre, "cantidad": cuenta[i], "ancho": _ancho(cuenta[i], mayor)}
+            for i, (_, nombre) in enumerate(tramos)]
+
+
+def tiempo_respuesta(desde, hasta, area=None):
+    """ADR-18-06: la mediana de `resuelta_en - creado_en` en las resueltas
+    creadas en el período (fecha de Chile), sin las rechazadas por conflicto,
+    que heredan el momento en que se aprobó la ganadora."""
+    filas = Solicitud.objects.filter(
+        estado_validacion__in=(Validacion.ACEPTADA, Validacion.RECHAZADA),
+        asignada_a__isnull=True, resuelta_en__isnull=False,
+        creado_en__date__range=(desde, hasta),
+    )
+    if area is not None:
+        filas = filas.filter(area=area)
+    horas_ = [max(0, (r - c).total_seconds() / 3600) for c, r in filas.values_list("creado_en", "resuelta_en")]
+    if not horas_:
+        return {"n": 0, "mediana": None, "tramos": []}
+    mediana = median(horas_)
+    return {
+        "n": len(horas_),
+        "mediana": mediana,
+        "en_dias": mediana >= 48,
+        "mediana_dias": mediana / 24,
+        "atenuada": len(horas_) < N_MINIMO,
+        "tramos": _tramos(horas_, TRAMOS_RESPUESTA),
+    }
 
 
 def secciones():
@@ -850,6 +900,7 @@ def calcular(desde, hasta, area=None, ahora=None, orden=ORDEN_UNIDADES):
         "desperdicio": desperdicio(propias, claves, ahora),
         "cancelacion": anticipacion_cancelacion(propias, claves),
         "comparacion": comparada,
+        "respuesta": tiempo_respuesta(desde, hasta, area),
         "secciones": secciones(),
     }
 
