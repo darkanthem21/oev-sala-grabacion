@@ -274,6 +274,27 @@
 .barra-pista { display: block; height: .625rem; border-radius: var(--radio); background: var(--etapa-pista); overflow: hidden; }
 .barra-relleno { display: block; height: 100%; width: var(--ancho); background: var(--color); }
 
+/* --- US-18c: demanda y uso en el tiempo. Columnas anidadas, como la barra de
+ * etapas de Unidades: la de uso, oscura, dentro de la solicitada, clara. Un
+ * tramo incompleto (que el período corta o que no ha terminado) va más tenue
+ * y con borde punteado: su uso todavía puede crecer. --- */
+.serie { position: relative; margin-top: var(--esp-3); padding-top: 1.25rem; }
+.serie-tope { position: absolute; top: 0; left: 0; font-size: var(--txt-xs); color: var(--tinta-suave); }
+.serie-tramos { display: flex; gap: var(--separacion); height: 10rem; margin: 0; padding: 0; list-style: none; }
+.tramo { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.tramo-pista { position: relative; flex: 1; border-bottom: 1px solid var(--borde); }
+.tramo-barra {
+  position: absolute; left: 12%; right: 12%; bottom: 0; height: var(--alto);
+  border-radius: 2px 2px 0 0; background: var(--color);
+}
+.tramo-rotulo {
+  padding-top: var(--esp-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  text-align: center; font-size: var(--txt-xs); color: var(--tinta-suave);
+}
+.incompleto .tramo-barra { opacity: .55; }
+.incompleto .tramo-barra.etapa-1, .muestra.incompleta { outline: 1px dashed var(--tinta); outline-offset: -1px; }
+.muestra.incompleta { background: var(--etapa-1); opacity: .55; }
+
 /* --- AC2: tabla de Unidades (ADR-18-19). Las horas de cada etapa;
  * cada encabezado es un enlace que ordena. --- */
 /* Un nombre largo pasa a la línea siguiente en vez de ensanchar la página. */
@@ -313,6 +334,9 @@
   .unidades .columnas { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-4); padding-bottom: var(--esp-2); border-bottom: 1px solid var(--borde); }
   .unidades .columnas th { border: 0; padding: 0; text-align: left; }
   .barras li { grid-template-columns: 8.5rem minmax(0, 1fr) 4rem; gap: var(--esp-2); }
+  /* La serie: un rótulo de cada tres, entero, sobre el espacio de los vecinos. */
+  .tramo-rotulo { overflow: visible; text-overflow: clip; visibility: hidden; }
+  .tramo:nth-child(3n + 1) .tramo-rotulo { visibility: visible; }
   .unidades tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-1) var(--esp-2); padding: var(--esp-2) 0; border-bottom: 1px solid var(--borde); }
   .unidades tbody th, .unidades tbody td { border: 0; padding: 0; }
   .unidades tbody th, .unidades tbody .barra-celda { grid-column: 1 / -1; width: auto; }

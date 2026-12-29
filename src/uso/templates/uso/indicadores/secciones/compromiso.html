@@ -14,7 +14,7 @@
         <p class="bajo-cifra"><span class="con-explicacion" tabindex="0" aria-describedby="explica-desperdicio">{{ d.horas|floatformat:"-1" }} h de {{ d.aprobadas|floatformat:"-1" }} h aprobadas
           <span class="explicacion" role="tooltip" id="explica-desperdicio">
             <strong>Horas desperdiciadas sobre horas aprobadas</strong>
-            Desperdiciadas son las horas aprobadas que no se usaron ni se liberaron a tiempo. No cuentan las canceladas por la administración. Las confirmadas sin check-out aún van aparte: no se sabe si se usaron.
+            Desperdiciadas son las horas aprobadas que no se usaron ni se liberaron a tiempo. No cuentan las canceladas por la administración.{% if d.sin_checkout %} Tampoco las {{ d.sin_checkout|floatformat:"-1" }} h confirmadas sin check-out aún: no se sabe si se usaron, así que el desperdicio puede ser mayor.{% endif %}
           </span></span></p>
         <ul class="barras">
           {% for c in d.causas %}
@@ -24,13 +24,6 @@
               <span class="valor">{{ c.horas|floatformat:"-1" }} h</span>
             </li>
           {% endfor %}
-          {% if d.sin_checkout %}
-            <li class="suave">
-              <span><span class="muestra en-curso sin-registro"></span>Sin check-out aún</span>
-              <span></span>
-              <span class="valor">{{ d.sin_checkout|floatformat:"-1" }} h</span>
-            </li>
-          {% endif %}
         </ul>
       {% else %}
         <p class="vacio">Sin horas aprobadas en el período.</p>

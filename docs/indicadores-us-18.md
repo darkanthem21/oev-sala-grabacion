@@ -113,8 +113,8 @@ curso, y lo que avanza entra a la etapa siguiente (ADR-18-10).
 | Presión de demanda | Por celda: horas solicitadas / horas ofrecidas. Puede superar 1. Una celda sin oferta no tiene valor | Reserva | Sí, en el numerador | Núcleo | AC4, 18-11 |
 | Franjas de mayor y menor demanda | Las tres celdas con oferta de mayor y de menor presión | Reserva | Sí | Núcleo | AC4, 18-11 |
 | Tasa de conflicto | Pares bloque-fecha pedidos por dos o más solicitudes / pares bloque-fecha pedidos. Sin retiradas | Reserva | Pares que pidió el área, en conflicto con cualquier área | 18c | 18-15 |
-| Series de demanda y uso | Horas solicitadas y horas de uso por semana o por mes, sin hitos del calendario académico | Reserva | Sí | 18c | — |
-| Anticipación del envío | Distribución de `fecha − creado_en` (fecha de Chile), en días, con la mediana y su n | Reserva | Sí | 18c | 18-20 |
+| Series de demanda y uso | Horas solicitadas y horas de uso por semana (de lunes a domingo) si el período dura menos de 92 días, y por mes si dura más. Sin hitos del calendario académico. Un tramo que el período corta o que no ha terminado se marca como incompleto | Reserva | Sí | 18c | — |
+| Anticipación del envío | Distribución de `fecha − creado_en` (fecha de Chile), en días, en seis tramos (0 a 1, 2 a 3, 4 a 7, 8 a 14, 15 a 30, más de 30), con la mediana y su n. Una solicitud creada después de su fecha no puede ocurrir y queda fuera | Reserva | Sí | 18c | 18-20 |
 | Ocupación y demanda comprometidas | Por semana, desde hoy hasta el límite de la ventana de reserva: horas asignadas y horas pendientes, sobre las horas ofrecidas | Reserva, desde hoy | Sí, en el numerador | 18f | 18-05 |
 | Pronóstico | Pospuesto hasta tener 12 meses de datos reales, con un rango de incertidumbre | — | — | 18f | 18-05 |
 
@@ -137,7 +137,7 @@ curso, y lo que avanza entra a la etapa siguiente (ADR-18-10).
 |---|---|---|---|---|---|
 | Tasa de confirmación | Confirmadas / aprobadas con el plazo de confirmación vencido, sin las canceladas por la administración. Las canceladas a tiempo y tarde cuentan como no confirmadas. En solicitudes, con su n. Se muestra una sola vez, como tasa de paso del compromiso en el flujo | Reserva | Sí | 18b | 18-16 |
 | Tasa de no asistencia | No asistió / (no asistió + usadas), en solicitudes, con su n. Se muestra como su complemento, la asistencia, tasa de paso del uso en el flujo | Reserva | Sí | 18b | 18-02 |
-| Capacidad desperdiciada | Horas de no confirmadas + canceladas tarde + tickets con `asistio=False`, por causa y sobre las horas aprobadas sin las canceladas por la administración. Las horas de confirmada sin check-out aún van aparte | Reserva | Sí | 18b | 18-17 |
+| Capacidad desperdiciada | Horas de no confirmadas + canceladas tarde + tickets con `asistio=False`, por causa y sobre las horas aprobadas sin las canceladas por la administración. Las horas de confirmada sin check-out aún no se cuentan y se nombran en el recuadro de la proporción: el desperdicio puede ser mayor | Reserva | Sí | 18b | 18-17 |
 | Anticipación de la cancelación | Mediana del inicio del primer bloque − `cancelada_en`, con su n, en horas o en días desde las 48 h. Con su distribución en cuatro tramos: menos de 1 día, 1 a 3, 3 a 7 y 7 días o más. Sin las canceladas por la administración | Reserva | Sí | 18b | 18-20 |
 | Incidentes por cada 100 usos | 100 × incidentes / usos, por mes, con su n | Reserva | Sí | 18e | 18-18 |
 | Usos con incidente | Usos con al menos un incidente / usos, por mes, con su n | Reserva | Sí | 18e | 18-18 |
@@ -154,7 +154,7 @@ defecto, por horas aprobadas (ADR-18-19).
 | Columna | Etapa | Fórmula | Fecha | Filtro por área | Historia | AC, ADR |
 |---|---|---|---|---|---|---|
 | Horas solicitadas | Solicitud | Horas de todos los tickets, en cualquier estado | Reserva | No se filtra | Núcleo | AC2, 18-09 |
-| Solicitudes emitidas | Solicitud | Solicitudes creadas, en cualquier estado | Reserva | No se filtra | 18c | 18-19 |
+| Solicitudes | Solicitud | Solicitudes emitidas, en cualquier estado. Es la única columna que no es en horas: un conteo, sin "h" | Reserva | No se filtra | 18c | 18-19 |
 | Horas aprobadas | Asignación | Horas de tickets de solicitudes aprobadas | Reserva | No se filtra | Núcleo | AC2, 18-09 |
 | % h aprobadas | Asignación | Horas de las aprobadas / horas de las resueltas (aprobadas y rechazadas, también por conflicto) | Reserva | No se filtra | 18b | 18-09, 18-19 |
 | % h confirmadas | Compromiso y uso | Horas de las confirmadas / horas de las solicitudes del denominador de la tasa de confirmación. Se muestra "89 % de 28,5 h" | Reserva | No se filtra | 18b | 18-16, 18-19 |

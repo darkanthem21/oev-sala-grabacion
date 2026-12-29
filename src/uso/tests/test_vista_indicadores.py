@@ -275,7 +275,8 @@ def test_una_seccion_se_muestra_cuando_tiene_indicadores(monkeypatch):
 def test_sin_datos_la_pantalla_lo_dice(client, bloque):
     client.force_login(_usuario("admin@uach.cl", Rol.ADMINISTRADOR))
     html = client.get(PANEL, {"desde": LUNES.isoformat(), "hasta": DOMINGO.isoformat()}).content.decode()
-    assert html.count("Sin solicitudes en el período.") == 2
+    # Flujo, serie, anticipación del envío y Unidades.
+    assert html.count("Sin solicitudes en el período.") == 4
     assert "Sin reservas confirmadas terminadas" in html
 
 

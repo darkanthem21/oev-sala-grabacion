@@ -448,6 +448,7 @@ def presion(propias, ofrecido):
 # también son en horas y lo dicen en el rótulo, para no confundirse con las
 # del flujo, que son en solicitudes.
 COLUMNAS_UNIDADES = [
+    ("emitidas", "Solicitudes"),
     ("solicitadas", "Horas solicitadas"),
     ("aprobadas", "Horas aprobadas"),
     ("aprobacion", "% h aprobadas"),
@@ -516,12 +517,13 @@ def unidades(todas, orden=ORDEN_UNIDADES, claves=None, ahora=None):
     for s in todas:
         fila = por_area.setdefault(s.area_id, {
             "area_id": s.area_id, "nombre": s.area.nombre,
-            "solicitadas": 0, "aprobadas": 0, "usadas": 0, "aceptadas": 0,
+            "emitidas": 0, "solicitadas": 0, "aprobadas": 0, "usadas": 0, "aceptadas": 0,
             # Minutos que pasan, minutos del total y solicitudes, por tasa.
             "apro": [0, 0, 0], "conf": [0, 0, 0], "asist": [0, 0, 0],
         })
         aceptada = s.estado_validacion == Validacion.ACEPTADA
         fila["aceptadas"] += aceptada
+        fila["emitidas"] += 1
         tickets = list(s.solicitudes_bloques.all())
         for t in tickets:
             m = _minutos(t)
@@ -637,6 +639,102 @@ def anticipacion_cancelacion(propias, claves):
     }
 
 
+# --- US-18c: demanda ---
+
+# Hasta este largo, la serie va por semana; más largo, por mes.
+DIAS_SERIE_SEMANAL = 92
+MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+
+
+def serie(propias, desde, hasta, ahora):
+    """Horas solicitadas y horas de uso por semana (de lunes a domingo) o por
+    mes, según la fecha de reserva. Un tramo que el período corta, o que no ha
+    terminado, va marcado como incompleto: su uso todavía puede crecer o no
+    cubre el tramo entero."""
+    hoy = timezone.localdate(ahora)
+    semanal = (hasta - desde).days < DIAS_SERIE_SEMANAL
+
+    def inicio_de(fecha):
+        return fecha - timedelta(days=fecha.weekday()) if semanal else fecha.replace(day=1)
+
+    def fin_de(inicio):
+        if semanal:
+            return inicio + timedelta(days=6)
+        return (inicio + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+
+    tramos = {}
+    inicio = inicio_de(desde)
+    while inicio <= hasta:
+        tramos[inicio] = {"solicitadas": 0, "usadas": 0}
+        inicio = fin_de(inicio) + timedelta(days=1)
+    for s in propias:
+        tramo = tramos[inicio_de(s.fecha)]
+        for t in s.solicitudes_bloques.all():
+            tramo["solicitadas"] += _minutos(t)
+            tramo["usadas"] += _minutos(t) if _usado(t) else 0
+    tope = max((t["solicitadas"] for t in tramos.values()), default=0)
+    filas = []
+    for inicio, t in tramos.items():
+        fin = fin_de(inicio)
+        rotulo = (f"{inicio.day} {MESES[inicio.month - 1]}" if semanal
+                  else f"{MESES[inicio.month - 1]}{'' if inicio.year == hoy.year else f' {inicio.year % 100:02d}'}")
+        filas.append({
+            "inicio": inicio, "fin": fin, "rotulo": rotulo,
+            "solicitadas": t["solicitadas"] / 60, "usadas": t["usadas"] / 60,
+            "alto_solicitadas": _ancho(t["solicitadas"], tope), "alto_usadas": _ancho(t["usadas"], tope),
+            "incompleto": inicio < desde or fin > hasta or fin >= hoy,
+        })
+    return {"semanal": semanal, "tope": tope / 60, "tramos": filas, "hay": tope > 0}
+
+
+def conflicto(todas, area=None):
+    """ADR-18-15: pares bloque-fecha pedidos por dos o más solicitudes, sobre
+    los pares pedidos, sin las retiradas. Con el filtro de área, los pares que
+    pidió el área, en conflicto con cualquier área."""
+    pedidos, del_area = defaultdict(int), set()
+    for s in todas:
+        if s.estado_validacion == Validacion.RETIRADA:
+            continue
+        for t in s.solicitudes_bloques.all():
+            pedidos[(t.bloque_id, s.fecha)] += 1
+            if area is None or s.area_id == area.pk:
+                del_area.add((t.bloque_id, s.fecha))
+    cuentas = [pedidos[par] for par in del_area]
+    grupos = [("1 solicitud", sum(c == 1 for c in cuentas)), ("2 solicitudes", sum(c == 2 for c in cuentas)),
+              ("3 o más", sum(c >= 3 for c in cuentas))]
+    mayor = max((n for _, n in grupos), default=0)
+    return {
+        "tasa": _tasa(sum(c >= 2 for c in cuentas), len(cuentas)),
+        "grupos": [{"nombre": nombre, "cantidad": n, "ancho": _ancho(n, mayor), "conflicto": i > 0}
+                   for i, (nombre, n) in enumerate(grupos)],
+    }
+
+
+# ADR-18-20: los tramos de la anticipación del envío, en días, con su rótulo.
+# El límite superior se excluye.
+TRAMOS_ENVIO = [(2, "0 a 1 día"), (4, "2 a 3 días"), (8, "4 a 7 días"), (15, "8 a 14 días"),
+                (31, "15 a 30 días"), (float("inf"), "Más de 30 días")]
+
+
+def anticipacion_envio(propias):
+    """ADR-18-20: días entre la creación (fecha de Chile) y la reserva, con la
+    mediana y su distribución. Una solicitud creada después de su fecha no
+    puede ocurrir (no se reserva hacia atrás) y queda fuera: solo aparece en
+    datos cargados a mano."""
+    valores = [d for s in propias if (d := (s.fecha - timezone.localdate(s.creado_en)).days) >= 0]
+    if not valores:
+        return {"n": 0, "mediana": None, "tramos": []}
+    cuenta = Counter(next(i for i, (tope, _) in enumerate(TRAMOS_ENVIO) if v < tope) for v in valores)
+    mayor = max(cuenta.values())
+    return {
+        "n": len(valores),
+        "mediana": median(valores),
+        "atenuada": len(valores) < N_MINIMO,
+        "tramos": [{"nombre": nombre, "cantidad": cuenta[i], "ancho": _ancho(cuenta[i], mayor)}
+                   for i, (_, nombre) in enumerate(TRAMOS_ENVIO)],
+    }
+
+
 def periodo_anterior(desde, hasta):
     """El período de igual duración inmediatamente antes. Si el período son
     meses enteros, los mismos meses de antes: noviembre para diciembre, y no
@@ -710,7 +808,7 @@ def cobertura(propias, ahora):
 # su historia (US-18b a 18f).
 SECCIONES = [
     ("resumen", "Resumen", ["flujo", "ocupacion"]),
-    ("demanda", "Demanda", ["presion"]),
+    ("demanda", "Demanda", ["serie", "presion", "conflicto", "envio"]),
     ("asignacion", "Asignación", []),
     ("compromiso", "Compromiso y uso", ["desperdicio", "cancelacion"]),
     ("unidades", "Unidades", ["unidades"]),
@@ -745,6 +843,9 @@ def calcular(desde, hasta, area=None, ahora=None, orden=ORDEN_UNIDADES):
         "ocupacion": ocupacion(propias, ofrecido),
         "flujo": del_flujo,
         "presion": presion(propias, ofrecido),
+        "serie": serie(propias, desde, hasta, ahora),
+        "conflicto": conflicto(todas, area),
+        "envio": anticipacion_envio(propias),
         "unidades": unidades(todas, orden, claves, ahora),
         "desperdicio": desperdicio(propias, claves, ahora),
         "cancelacion": anticipacion_cancelacion(propias, claves),

@@ -346,7 +346,7 @@ def test_la_capacidad_desperdiciada_suma_sus_tres_causas(todos_los_estados):
     assert {c["clave"]: c["horas"] for c in d["causas"]} == {
         "no-confirmada": horas, "cancelada-tarde": horas, "no-asistio": horas}
     assert (d["tasa"]["porcentaje"], d["tasa"]["n"]) == (30, 10)
-    # La confirmada sin check-out aún no es desperdicio: va aparte.
+    # La confirmada sin check-out aún no es desperdicio: no se cuenta, y el recuadro la nombra.
     assert d["sin_checkout"] == horas
 
 
@@ -396,3 +396,66 @@ def test_sin_casos_suficientes_no_hay_diferencia():
 
 def test_el_signo_de_una_diferencia():
     assert [indicadores._con_signo(n) for n in (3, -3, 0)] == ["+3", "−3", "0"]
+
+
+# --- US-18c: demanda ---
+
+from types import SimpleNamespace as _N  # noqa: E402
+
+
+def _sol(fecha, bloques=(1,), area=1, estado=V.ACEPTADA, creado=None, usados=()):
+    """Una solicitud mínima para las funciones de demanda: cada bloque dura una hora."""
+    tickets = [_N(bloque_id=b, bloque=_N(inicio=time(8), termino=time(9)),
+                  reporte_checkout=_N(asistio=True) if b in usados else None) for b in bloques]
+    creado = creado or timezone.make_aware(datetime.combine(fecha, time(12)))
+    return _N(fecha=fecha, area_id=area, estado_validacion=estado, creado_en=creado,
+              solicitudes_bloques=_N(all=lambda: tickets))
+
+
+def test_la_tasa_de_conflicto_cuenta_pares_bloque_fecha():
+    lunes, martes = date(2026, 12, 7), date(2026, 12, 8)
+    todas = [
+        _sol(lunes, (1, 2), area=1), _sol(lunes, (1,), area=2),  # bloque 1 el lunes: conflicto
+        _sol(martes, (1,), area=1),                               # el mismo bloque otro día: no
+        _sol(lunes, (2,), area=2, estado=V.RETIRADA),             # la retirada no cuenta
+    ]
+    c = indicadores.conflicto(todas)
+    assert (c["tasa"]["parte"], c["tasa"]["n"]) == (1, 3)
+    assert [g["cantidad"] for g in c["grupos"]] == [2, 1, 0]
+    # Con un área: los pares que pidió, en conflicto con cualquier otra.
+    c2 = indicadores.conflicto(todas, _N(pk=2))
+    assert (c2["tasa"]["parte"], c2["tasa"]["n"]) == (1, 1)
+
+
+def test_la_anticipacion_del_envio_cuenta_dias_de_chile():
+    fecha = date(2026, 12, 10)
+    # Creada a las 23:30 de Chile del 9: un día antes, aunque en UTC ya sea el 10.
+    noche = timezone.make_aware(datetime(2026, 12, 9, 23, 30))
+    e = indicadores.anticipacion_envio([_sol(fecha, creado=noche), _sol(fecha, creado=noche - timedelta(days=20))])
+    assert e["n"] == 2 and e["mediana"] == (1 + 21) / 2
+    assert [t["cantidad"] for t in e["tramos"]] == [1, 0, 0, 0, 1, 0]
+    # Creada después de su fecha: no puede ocurrir y no se cuenta.
+    assert indicadores.anticipacion_envio([_sol(fecha, creado=noche + timedelta(days=5))])["n"] == 0
+
+
+def test_la_serie_va_por_semana_y_marca_los_tramos_incompletos():
+    desde, hasta = date(2026, 11, 4), date(2026, 11, 30)  # empieza un miércoles
+    ahora = timezone.make_aware(datetime(2026, 12, 20, 12))
+    r = indicadores.serie([_sol(date(2026, 11, 5), (1, 2), usados=(1,)), _sol(date(2026, 11, 16))], desde, hasta, ahora)
+    assert r["semanal"]
+    assert [t["inicio"] for t in r["tramos"]] == [date(2026, 11, 2), date(2026, 11, 9), date(2026, 11, 16),
+                                                 date(2026, 11, 23), date(2026, 11, 30)]
+    assert (r["tramos"][0]["solicitadas"], r["tramos"][0]["usadas"]) == (2, 1)
+    # La primera semana empieza antes del período y la última termina después.
+    assert [t["incompleto"] for t in r["tramos"]] == [True, False, False, False, True]
+
+
+def test_la_serie_va_por_mes_en_periodos_largos():
+    ahora = timezone.make_aware(datetime(2026, 12, 20, 12))
+    r = indicadores.serie([], date(2026, 1, 1), date(2026, 12, 31), ahora)
+    assert not r["semanal"] and len(r["tramos"]) == 12 and not r["hay"]
+    assert r["tramos"][-1]["incompleto"]  # diciembre no ha terminado
+
+
+def test_unidades_cuenta_las_solicitudes_emitidas(todos_los_estados):
+    assert indicadores.unidades(todos_los_estados)["filas"][0]["emitidas"] == 15

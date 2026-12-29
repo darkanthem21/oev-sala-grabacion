@@ -37,7 +37,8 @@
                     <span class="etapa etapa-1" style="--ancho: {{ f.ancho_solicitadas }}"></span><span class="etapa etapa-2" style="--ancho: {{ f.ancho_aprobadas }}"></span><span class="etapa etapa-3" style="--ancho: {{ f.ancho_usadas }}"></span>
                   </span>
                 </td>
-                <td class="numero" data-titulo="Solicitadas">{{ f.solicitadas|floatformat:"-1" }} h</td>
+                <td class="numero" data-titulo="Solicitudes">{{ f.emitidas }}</td>
+                <td class="numero" data-titulo="Horas solicitadas">{{ f.solicitadas|floatformat:"-1" }} h</td>
                 <td class="numero" data-titulo="Aprobadas">{{ f.aprobadas|floatformat:"-1" }} h</td>
                 {% include "uso/indicadores/secciones/_tasa_horas.html" with tasa=f.aprobacion titulo="% h aprobadas" %}
                 {% include "uso/indicadores/secciones/_tasa_horas.html" with tasa=f.confirmacion titulo="% h confirmadas" %}
