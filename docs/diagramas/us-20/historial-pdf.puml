@@ -1,31 +1,32 @@
 @startuml historial-pdf
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Consultar el historial de check-outs y su PDF (US-20)
 
 actor "Administrador" as A
 participant "<b>uso.checkout.views</b>\n<size:11>uso/checkout/views.py</size>" as N <<presentación>>
-participant "<b>uso.checkout.pdf</b>\n<size:11>uso/checkout/pdf.py</size>" as F <<presentación>>
 participant "<b>uso.checkout.historial</b>\n<size:11>uso/checkout/historial.py</size>" as H <<dominio>>
 participant "<b>uso.checkout</b>\n<size:11>uso/checkout/services.py</size>\n<size:11>uso/checkout/models.py</size>" as V <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
-database "<b>MEDIA_ROOT</b>\n<size:11>fotos del check-out</size>" as S <<persistencia>>
 
-== Historial ==
-A -> N ++ : $comentario("Configuración → Check-out → Historial")\nGET /configuracion/checkout/historial/?semana=AAAA-MM-DD → historial_checkout(request)
+$etapa("Elegir la semana")
+A -> N ++ : $comentario("Configuración / Check-out / Historial")\nGET /configuracion/checkout/historial/?semana=AAAA-MM-DD → historial_checkout(request)
 N -> H ++ : historial_semanal(request.GET.get("semana"), request.GET.get("pagina"))
 H -> H : $comentario("dos meses calendario hacia atrás")\ndesde = inicio_historial(hoy)
 H -> H : $comentario("de lunes a domingo, la más reciente primero")\nsemanas.append({"lunes": lunes, "desde": …, "hasta": …})
 H -> H : $comentario("la que viene en la dirección; si falta o no es de esas, la actual")\nseleccionada = next((s for s in semanas if s["lunes"] == elegida), semanas[0])
+
+$etapa("Consultar la semana")
 H -> H ++ : registros_recientes(ahora)
 H -> V ++ : RespuestaCheckout.objects.faltas_integridad()
 return casos
 H -> H : $comentario("si tiene incumplimientos, para «Con reporte»")\nCheckout.objects.filter(…).annotate(tiene_reporte=Exists(casos))
 return registros
-H -> D ++ : $comentario("Paginator: cuántos hay en esa semana")\nSELECT COUNT uso_checkout
+
+$etapa("Agrupar por día")
+H -> D ++ : $comentario("Paginator: cuántos hay en esa semana")\n$sql("SELECT COUNT uso_checkout")
 return fila
-H -> D ++ : $comentario("los 30 de la página, el más reciente primero")\nSELECT uso_checkout ⋈ solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque ⋈ personas_usuario ⋈ personas_area
+H -> D ++ : $comentario("los 30 de la página, el más reciente primero")\n$sql("SELECT uso_checkout ⋈ solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque ⋈ personas_usuario ⋈ personas_area")
 return filas
 H -> H : $comentario("por día de registro, en hora de Santiago")\ndias = groupby(resultados.object_list, …)
 return {semanas, semana, pagina, dias, …}
@@ -37,34 +38,5 @@ note right of N
 end note
 deactivate N
 
-== PDF de un check-out ==
-A -> N ++ : $comentario("«PDF», en otra pestaña")\nGET /configuracion/checkout/historial/<id>/pdf/ → pdf_checkout(request, pk)
-N -> H ++ : registros_recientes()
-return registros
-N -> D ++ : $comentario("entre los de los dos meses, con sus fotos")\nSELECT uso_checkout ⋈ solicitudes_solicitudbloque ⋈ solicitudes_solicitud, uso_fotointegridad
-return filas
-break no existe o es más antiguo
-  N --> A : 404
-end
-N -> V ++ : registro.cerrado
-V -> V : timezone.now() > self.limite_edicion
-return cerrado
-break no han pasado los 10 minutos de corrección
-  N --> A : 403
-  note right of N : El reporte todavía\npuede cambiar.
-end
-N -> F ++ : generar_pdf(registro)
-F -> F : $comentario("las fuentes y los colores de la marca, desde el propio código")\npaleta = _marca()
-opt asistió
-  F -> V ++ : $comentario("la misma representación que usa la pantalla")\nresumen_respuestas(registro)
-  return secciones
-  loop cada foto de un «No» y la fotografía final
-    F -> S ++ : $comentario("reducida a 1600 px por lado")\nfotografia(campo, leyenda)
-    return archivo
-  end
-end
-F -> F : $comentario("en memoria: no queda copia en el servidor")\ndoc.build(contenido, …)
-return pdf
-N --> A : 200 · application/pdf, checkout-T-….pdf
-deactivate N
+ref over A, D : $diagrama("Descargar el PDF del historial", "descargar-pdf")
 @enduml

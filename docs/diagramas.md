@@ -2,9 +2,9 @@
 
 ## Cómo se dibujan y se compilan
 
-La secuencia de [indicadores](#consultar-indicadores-de-ocupación-us-18) está escrita en Mermaid y se visualiza directamente en GitHub. Los demás diagramas se mantienen en archivos PlantUML (`.puml`) en `docs/diagramas/<historia>/`,
-con la imagen (`.png`) del mismo nombre. La fuente `.puml` se edita a mano, salvo el modelo completo de
-la base, que lo escribe un script (ver [Modelo completo](#modelo-completo)).
+Los diagramas son archivos PlantUML, con extensión `.puml`, en `docs/diagramas/<historia>/`.
+Cada uno tiene al lado su imagen `.png` con el mismo nombre. La fuente se edita
+a mano, salvo el modelo completo de la base, que lo escribe un script (ver [Modelo completo](#modelo-completo)).
 
 En la carpeta de cada historia hay dos tipos de diagrama:
 
@@ -26,7 +26,11 @@ el estilo en cada archivo. `docs/diagramas/estilo.iuml` define:
 | Resolución | `skinparam dpi 200`, para que el texto se lea al ampliar |
 | Fuentes | **Noto Sans** para todo y **JetBrainsMono NF** para el código de las flechas y los encabezados de `alt`, `opt` y `loop` |
 | Color por capa | Los estereotipos `<<presentación>>` (azul), `<<dominio>>` (morado) y `<<persistencia>>` (verde) colorean al participante. `hide stereotype` los oculta: se ve el color, no la palabra |
-| Comentarios | `$comentario("texto")` antepone `# texto` en gris a una línea de código larga, separado con `\n` |
+| Secuencia | `$secuencia()` numera los pasos, corta los textos largos y quita la fila de participantes del pie. Lo llaman todos los de secuencia |
+| Comentarios | `$comentario("texto")` pone el texto en cursiva gris sobre una línea de código larga, separado con `\n` |
+| SQL | `$sql("SELECT tabla")` le da fondo blanco a la operación, para que no la tachen las líneas de vida que cruza |
+| Etapas | `$etapa("Nombre")` dibuja una franja que separa las partes del flujo |
+| Otro diagrama | `ref over A, B : $diagrama("Título", "archivo")` remite a un recorrido que se dibuja aparte. Si está en la carpeta de otra historia, lleva la carpeta: `us-14/buscar-bloque` |
 | Casos de uso | `$casos_de_uso()` agrega la dirección de izquierda a derecha, los colores de actores y casos, los estereotipos `<<externo>>` y `<<oculto>>` y el icono `<$varios>`. Solo lo llaman los diagramas de casos de uso |
 | Lo demás | Sin sombras, mensajes alineados a la izquierda, retornos bajo la flecha y notas en amarillo claro |
 
@@ -35,8 +39,7 @@ Un diagrama de secuencia nuevo parte así:
 ```plantuml
 @startuml nombre-del-archivo
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Lo que hace el escenario (US-XX)
 
 actor "Solicitante" as S
@@ -45,7 +48,7 @@ participant "<b>solicitudes.services</b>\n<size:11>solicitudes/services.py</size
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 S -> N ++ : GET /ruta/ → vista(request)
-N -> D ++ : $comentario("qué busca, en palabras")\nSELECT tabla
+N -> D ++ : $comentario("qué busca, en palabras")\n$sql("SELECT tabla")
 return fila
 N --> S : 200 · app/plantilla.html
 deactivate N
@@ -137,32 +140,6 @@ código.
 
 Las secciones siguientes describen los escenarios con diagramas de secuencia de US-01 a US-18 y US-20. Los [casos de uso](tests/casos-de-uso.md#diagramas-de-casos-de-uso) también incluyen US-19.
 
-### Consultar indicadores de ocupación (US-18)
-
-El panel está implementado en el repositorio. Su disponibilidad depende de la versión desplegada. El [diagrama de casos de uso](diagramas/us-18/casos-de-uso.png) describe su alcance. Esta secuencia resume la consulta en la [vista de administración](../src/uso/views.py) y el cálculo de la oferta en [franjas](../src/uso/indicadores/franjas.py).
-
-```mermaid
-sequenceDiagram
-    actor A as Administrador
-    participant P as Panel de indicadores
-    participant V as panel_indicadores
-    participant I as indicadores
-    A->>P: Elegir período y unidad opcional
-    P->>V: GET /configuracion/indicadores/
-    V->>V: Verificar rol y procesar filtros
-    V->>I: calcular(desde, hasta, area, orden)
-    I->>I: Determinar oferta según vigencia y bloqueos
-    I-->>V: Indicadores del período
-    alt Cambio de filtros con HTMX
-        V-->>P: Contenido actualizado
-    else Ingreso o restauración del historial
-        V-->>P: Página completa
-    end
-    P-->>A: Mostrar período, cobertura y resultados
-```
-
-Consulta el [glosario de indicadores](indicadores-us-18.md) para interpretar las tasas. La exportación de calendario y métricas (US-19) es una historia distinta.
-
 ### Cómo leerlos
 
 | Elemento | Qué representa |
@@ -171,12 +148,15 @@ Consulta el [glosario de indicadores](indicadores-us-18.md) para interpretar las
 | Color | La capa: azul es presentación, morado es dominio y verde es persistencia. |
 | Flecha | Una llamada, escrita como en su línea de código. Hacia la base, solo la operación SQL y la tabla. |
 | Flecha a sí mismo | Una línea de código que esa parte ejecuta por dentro. |
-| Comentario (`#`, en gris) | Lo que hace la línea de código de abajo, en palabras. Va en las más largas. |
+| Comentario (cursiva gris) | Lo que hace la línea de código de abajo, en palabras. Va en las más largas. |
 | Barra de activación | La llamada en curso. Toda llamada abre una, también las internas. |
 | Retorno (punteado) | La variable donde queda el resultado. Lo que vuelve de la base es `fila` o `filas`. Lo que no devuelve nada, como `save()`, no tiene retorno. |
 | Respuesta al actor | El código HTTP y la plantilla o la dirección, como `200 · uso/bloques.html`. |
 | `alt`, `opt`, `loop` | Ramas, pasos opcionales y repeticiones, con la condición entre corchetes. Si un retorno decide la rama, cada rama lleva el suyo. |
 | `break` | Una salida anticipada, como un `400` o un `404`. |
+| Número | El orden del paso dentro del diagrama. |
+| Franja con título | Una etapa del flujo. |
+| `ref` | Un recorrido que se dibuja aparte, con su título y su archivo. |
 | Nota | Por qué el código hace ese paso. |
 
 Los argumentos se acortan cuando no cambian lo que pasa, y dentro de un
@@ -206,7 +186,8 @@ sumar un intento, porque la clave era correcta (AC4).
 `django.contrib.auth` busca la cuenta y revisa la clave a través de
 `personas`, porque `Usuario` es el modelo de usuario del proyecto. La busca sin
 distinguir mayúsculas (`get_by_natural_key`), igual que la vista que cuenta los
-intentos: así un correo escrito con otras mayúsculas no suma fallos.
+intentos. La vista toma el correo de `form.cleaned_data` para que los espacios
+al principio o al final tampoco alteren el conteo.
 
 Si el ingreso lo pidió otra página, como el enlace de confirmación del correo de
 aceptación (US-03), la puerta vuelve a ella (`next`) y no al panel del rol.
@@ -215,7 +196,7 @@ descarta cualquier otra, así el formulario no sirve para mandar a alguien reci�
 autenticado a una página ajena.
 
 Con la cuenta bloqueada la clave se revisa igual y la respuesta es el mismo
-aviso que una clave mala: ni el texto ni la demora dicen que la cuenta existe.
+aviso que con una clave incorrecta. El contador queda igual.
 
 ![Clave incorrecta y bloqueo](diagramas/us-01/intento-fallido.png)
 
@@ -224,10 +205,10 @@ aviso que una clave mala: ni el texto ni la demora dicen que la cuenta existe.
 Cuando la respuesta es 200, htmx reemplaza solo el formulario y conserva el
 correo escrito.
 
-La recuperación de clave (AC6) no tiene diagrama propio: son las cuatro vistas
-que trae Django (`PasswordReset`, `Done`, `Confirm` y `Complete`), con enlace
-firmado y sin tabla nuestra. El proyecto pone las plantillas, y `ClaveNueva`
-extiende `Confirm` para levantar el bloqueo al guardar la contraseña.
+La recuperación de clave (AC6) usa las vistas de Django y un enlace firmado
+por correo. En [las rutas de recuperación](../src/oev/urls.py), la confirmación
+pasa por [`ClaveNueva`](../src/personas/views.py). Al guardar la contraseña,
+la misma operación reinicia el contador de intentos y levanta el bloqueo.
 
 ### Ir al panel desde la raíz (US-08)
 
@@ -267,6 +248,11 @@ lee las unidades activas del usuario y `SolicitudWizard.ajustar_area` fija la
 activa. Después `validar_acceso` decide el paso: si la sesión no completó los
 anteriores, se atiende el primero que falta.
 
+![Comprobar el acceso a un paso del asistente](diagramas/us-02/comprobar-acceso.png)
+
+En el paso 1, el formulario comprueba que todos los bloques elegidos sigan
+disponibles antes de guardar el horario en la sesión.
+
 ![Elegir el día y los bloques](diagramas/us-02/elegir-horario.png)
 
 La fecha y los bloques los valida `SeleccionHorarioForm`, que es la misma regla
@@ -275,6 +261,17 @@ y los bloques, que sigan libres para ese usuario y que su unidad los pueda pedir
 (US-05). Un bloque que el usuario ya tiene pendiente se rechaza aquí, igual que la
 pantalla lo deshabilita. Si todo es válido queda en la sesión y se pasa al paso 2;
 si no, vuelve el calendario con el error y lo que ya tenía elegido.
+
+El calendario y el formulario calculan el mismo período de reserva. Empieza el
+primer lunes que se puede pedir y termina el último día del mes que resulta de
+sumar la anticipación máxima a ese lunes.
+
+![Calcular los límites de reserva](diagramas/us-02/limites-reserva.png)
+
+Al recuperar una fecha de la sesión o de la dirección, `fecha_de` devuelve
+`None` si el formato es inválido o el día queda fuera del período.
+
+![Validar la fecha elegida](diagramas/us-02/validar-fecha.png)
 
 ### Ver los bloques de un día (US-02)
 
@@ -288,6 +285,21 @@ solo para otras unidades (US-05), y con lo que el usuario ya pidió marcado y si
 poder elegirse.
 
 ![Ver los bloques de un día](diagramas/us-02/consultar-bloques.png)
+
+Al consultar un día o cambiar de mes, el asistente comprueba que la unidad
+de la sesión siga activa y pertenezca al usuario.
+
+![Consultar la unidad del asistente](diagramas/us-02/unidad-del-asistente.png)
+
+Para un día o un mes, `disponibilidad` reúne la plantilla semanal y los bloques
+propios de cada fecha. Después descuenta los bloqueos vigentes.
+
+![Descontar los bloqueos de la jornada](diagramas/us-02/jornada-disponible.png)
+
+El formulario, la lista del día y el calendario usan el mismo servicio para
+contar solicitantes y marcar los bloques que el usuario ya pidió.
+
+![Buscar bloques para el usuario](diagramas/us-02/bloques-del-dia.png)
 
 ### Cambiar de mes en el calendario (US-02)
 
@@ -306,13 +318,24 @@ cambia. El `POST` de esa vista, con su propio botón de confirmar, no tiene
 diagrama: no es parte del asistente y solo se alcanza sin JavaScript, desde el
 selector rápido.
 
+Al abrir el paso 1 o navegar entre meses, el calendario ajusta el mes al
+período permitido y recupera los bloques de la fecha elegida si sigue vigente.
+
+![Preparar el calendario del paso 1](diagramas/us-02/preparar-calendario.png)
+
+Para habilitar un día basta un bloque que la unidad pueda pedir, sin reserva
+aceptada ni solicitud pendiente del propio usuario.
+
+![Buscar días disponibles del mes](diagramas/us-02/dias-disponibles.png)
+
 ### Completar los datos de la actividad (US-02)
 
 `SolicitudForm` se usa sin el campo de términos (`exigir_terminos=False`),
 porque se aceptan en el paso 3. La cantidad de personas y las filas de
 acompañante están en formularios distintos, así que la regla que las cruza
-(AC6) vive en `services.revisar_acompanantes`. Todo envío guarda antes lo escrito
-como borrador, y por eso se puede cambiar de horario sin volver a llenar el paso.
+(AC6) vive en `services.revisar_acompanantes`. En el paso 2, el asistente guarda
+lo escrito como borrador antes de ajustar la unidad y revisar el horario.
+Así se puede cambiar de horario sin volver a llenar el paso.
 Un borrador no pasa al paso 3.
 
 Desde el paso 2, `motivo_horario_invalido` revisa en cada envío que el horario
@@ -321,6 +344,12 @@ le cambiaron la hora, se borra solo el horario y se vuelve al paso 1 con el
 motivo y «Elige otro horario.»
 
 ![Completar los datos de la actividad](diagramas/us-02/datos-actividad.png)
+
+Los pasos 2 y 3 y el guardado comprueban la fecha máxima, los bloques y las
+solicitudes que podrían impedir la reserva. Al crear la solicitud, el modelo
+también comprueba la fecha mínima.
+
+![Comprobar que el horario todavía se pueda pedir](diagramas/us-02/horario-invalido.png)
 
 ### Enviar una solicitud de reserva (US-02)
 
@@ -341,11 +370,24 @@ paso 3 lo avisa y la solicitud queda marcada (`sobre_tope_mensual`,
 
 ![Enviar una solicitud de reserva](diagramas/us-02/enviar-solicitud.png)
 
-Al guardar se limpia la sesión del asistente y se redirige a
-`/solicitar/enviada/<id>/`: recargar no reenvía el formulario. La confirmación
-lee la solicitud de la base, solo si es del usuario, y muestra su estado actual.
+Con los términos aceptados, el servicio bloquea la cuenta, revisa de nuevo la
+sanción y el horario, calcula los topes y guarda la solicitud.
+
+![Guardar la solicitud completa](diagramas/us-02/guardar-solicitud.png)
+
+Dentro de la misma transacción, el servicio valida y guarda cada bloque y
+registra a los acompañantes. Si falla una validación, se deshace todo el envío.
+
+![Guardar los bloques y acompañantes](diagramas/us-02/guardar-bloques.png)
+
 `SolicitudBloque.save()` vuelve a llamar a `clean()` después de `full_clean()`,
 así que las consultas de validación de cada bloque se hacen dos veces.
+
+Al guardar, la vista limpia la sesión del asistente y redirige a
+`/solicitar/enviada/<id>/`. La confirmación consulta el estado actual de la
+solicitud y solo la muestra a quien la envió.
+
+![Ver la solicitud recién enviada](diagramas/us-02/solicitud-enviada.png)
 
 ### Abrir el panel del validador (US-07)
 
@@ -362,6 +404,11 @@ misma vista con otro envoltorio: `panel_validacion_admin` incluye
 `_validacion.html` dentro de `panel.html`.
 
 ![Abrir el panel del validador](diagramas/us-07/ver-panel.png)
+
+Al abrir cualquiera de los dos paneles, `validacion.cargar()` calcula el rango
+de semanas y reúne los datos que necesita la agenda.
+
+![Cargar los datos de la agenda](diagramas/us-07/cargar-agenda.png)
 
 El resto ocurre en el navegador. `panelValidador`, el componente de Alpine de
 `_validacion.html`, arma cada día de la semana con sus bloques y, en cada uno,
@@ -387,6 +434,11 @@ confirmarse (US-03), y una con un bloque quitado, bloqueado o ya aprobado a otra
 persona.
 
 ![Resolver una solicitud con tope](diagramas/us-07/resolver-tope.png)
+
+Con o sin tope, el servicio comprueba que la solicitud siga pendiente. Al
+aprobar, también revisa la fecha y la disponibilidad de cada bloque.
+
+![Guardar la resolución y avisar](diagramas/us-07/guardar-resolucion.png)
 
 La pantalla cambia solo si el servidor respondió `{"ok": true}`. Si la sesión
 venció, la respuesta es la página de ingreso y no JSON, y el panel avisa que no
@@ -519,9 +571,9 @@ Nueva cuenta y Editar comparten la vista y el formulario. `UsuarioForm` revisa
 que el correo no se repita sin distinguir mayúsculas y que haya al menos un rol.
 `guardar_usuario` aplica las reglas que no son de un campo (el rol Administrador
 lo da solo el superusuario, un solicitante necesita una unidad activa) y guarda la
-cuenta, sus roles y su registro en una transacción. La contraseña es una al azar
-que nadie conoce: la persona crea la suya con el enlace del correo, el mismo de
-recuperar la clave (US-01 AC6).
+cuenta, sus roles y su registro en una transacción. Si la cuenta no tiene el
+rol Solicitante, se quitan sus unidades. La contraseña inicial se genera al
+azar y la persona crea la suya con un enlace de recuperación (US-01 AC6).
 
 ![Crear una cuenta](diagramas/us-08/crear-cuenta.png)
 
@@ -554,34 +606,38 @@ En la vista semanal, «Siguientes semanas» cambia la plantilla. Con «Solo esta
 semana», agregar crea un bloque con fecha. Quitar uno de la plantilla lo deja
 fuera de jornada con un bloqueo para esa fecha.
 
-La hora de un bloque nunca se edita en el lugar: `services.cambiar` saca el
-original y crea otro con la hora nueva, con fecha si es solo esa semana. Así las
-reservas que ya pasaron siguen diciendo la hora que tuvieron. Si cambian solo las
-unidades, el bloque sí se edita en el lugar.
-
-«Solo para» limita el bloque a las unidades que se marquen. Si no se marca
-ninguna, lo pueden pedir todas las unidades.
-
-Agregar, cambiar, quitar y reponer comparten vista porque las cuatro devuelven
-la misma rejilla. Quitar y reponer llegan con su `accion`; agregar y cambiar son
-el mismo botón, y los distingue si viene o no el `pk` del bloque. Un alta con un
-día fuera de lunes a viernes no llega al formulario: la vista contesta 400.
+El botón Guardar agrega un bloque si el formulario viene sin identificador y
+edita el bloque indicado en caso contrario. Al agregar, la vista rechaza con
+400 los días fuera de lunes a viernes. «Solo para» limita el bloque a las
+unidades marcadas. Si se deja vacío, cualquiera puede pedirlo.
 
 ![Agregar o cambiar un bloque](diagramas/us-04/bloque-guardar.png)
 
-Cada respuesta es la rejilla completa: htmx reemplaza `#calendario` entero y
-Alpine arranca de nuevo sobre el fragmento. Sin htmx el formulario se envía
-normal y `_responder` contesta con una redirección a
-`/configuracion/bloques/?vista=semana&desde=…`. Ese camino no lleva el bloque
-elegido, y el error, que con htmx va dentro del pop-up, llega como aviso
-flotante.
+Al cambiar la hora, el sistema crea un bloque con `vigente_desde` igual a hoy.
+Si reemplaza al original, lo desactiva y fija su `vigente_hasta` en hoy. Así las
+reservas anteriores conservan su hora. Una excepción semanal hereda las unidades
+de la plantilla. Si solo cambian las unidades de la plantilla, se actualizan en
+el mismo bloque.
+
+![Cambiar la hora o las unidades](diagramas/us-04/bloque-cambiar.png)
+
+Antes de quitar un bloque, el administrador confirma las solicitudes y reservas
+afectadas, si las hay. Reponer el bloque después no recupera las solicitudes
+rechazadas ni las reservas canceladas.
 
 ![Quitar y reponer un bloque](diagramas/us-04/bloque-quitar.png)
 
-Sin solicitudes ni reservas afectadas, Quitar no pide confirmación y, si fue para
-todas las semanas, ofrece deshacer después, que es más rápido y no se pierde
-nada. Si las hay, primero las muestra y pide confirmación porque reponer el
-bloque no recupera las solicitudes rechazadas ni las reservas canceladas.
+Para reponer una fecha omitida se levanta el bloqueo de esa semana. Al reponer
+un bloque desactivado se crea una copia vigente desde hoy con las mismas
+unidades, siempre que el horario siga libre.
+
+![Reponer un bloque](diagramas/us-04/bloque-reponer.png)
+
+Con htmx, el editor reemplaza la rejilla completa. Sin htmx, la lista por
+confirmar requiere la página completa y las demás respuestas redirigen a
+la semana elegida, con los errores como avisos flotantes.
+
+![Responder al editor semanal](diagramas/us-04/responder-semana.png)
 
 Cambiar la hora y quitar un bloque avisan a `solicitudes` igual que un bloqueo,
 con las señales `pedidos_vivos` y `horario_quitado` (ver
@@ -615,11 +671,23 @@ toca los bloques.
 
 ![Ver mis solicitudes](diagramas/us-09/ver-mis-solicitudes.png)
 
-La página trae 20 solicitudes y hace las mismas consultas tenga las filas que
-tenga: tres `COUNT` (el paginador y las dos pestañas), la página con su unidad y
-los bloques de esa página. Próximas suma la de `Parametros`, para calcular el
-plazo de los horarios en disputa (US-06), que viene marcada en la misma consulta
-de la página. Cambiar de pestaña o de página es el mismo `GET` con htmx, que
+Al consultar el historial o retirar una solicitud con htmx, `_contexto_historial`
+prepara la pestaña, la página y los totales.
+
+![Preparar la página de solicitudes](diagramas/us-09/preparar-historial.png)
+
+Cada página muestra hasta 20 solicitudes. El paginador y las dos pestañas
+hacen tres consultas de conteo. La tabla obtiene las solicitudes con su unidad
+y luego sus bloques. En Próximas, la primera consulta de filas también marca
+las disputas y la vista calcula el plazo para cada solicitud (US-06).
+
+La página completa y las respuestas parciales usan la misma tabla. En
+Anteriores, la plantilla consulta las filas al recorrer la página. En Próximas,
+la vista ya las cargó para calcular los plazos.
+
+![Dibujar la tabla de solicitudes](diagramas/us-09/dibujar-tabla.png)
+
+Cambiar de pestaña o de página es el mismo `GET` con htmx, que
 recibe solo `_tabla_historial.html` y actualiza la dirección. Si htmx restaura
 el historial sin tenerlo en caché, pide la página entera, y `Vary: HX-Request`
 evita que el navegador confunda una respuesta con la otra.
@@ -653,6 +721,11 @@ después de entrar (`next`, ver Clave correcta).
 
 ![Confirmar la asistencia](diagramas/us-03/confirmar-asistencia.png)
 
+Tanto al confirmar como al cancelar, la vista busca la reserva al abrir el
+enlace y de nuevo al enviar el formulario. Si es ajena o no existe, responde 404.
+
+![Buscar una reserva propia](diagramas/us-03/buscar-reserva.png)
+
 Se confirma hasta el día anterior, y solo una aceptada que no esté confirmada ni
 cancelada. La regla está dos veces: `Solicitud.puede_confirmarse` decide si la
 página muestra el botón, y el `UPDATE` condicionado de `confirmar_solicitud` es
@@ -685,6 +758,11 @@ cancelar una aceptada, confirmada o no, hasta que empiece su primer bloque.
 
 ![Cancelar la reserva](diagramas/us-03/cancelar-reserva.png)
 
+Al recibir el formulario, el servicio vuelve a comprobar la hora de inicio.
+Si la reserva tiene un validador registrado, le avisa tras guardar el cambio.
+
+![Guardar la cancelación y avisar](diagramas/us-03/guardar-cancelacion.png)
+
 La regla del primer bloque no cabe en un `UPDATE` condicionado, así que
 `cancelar_solicitud` bloquea la fila (`select_for_update`) y la revisa: si en
 otra pestaña confirma al mismo tiempo, una espera a la otra. Desde el lunes de
@@ -714,6 +792,11 @@ misma dirección muestra el reporte.
 
 ![Entrar al check-out](diagramas/us-14/checkout-entrar.png)
 
+Al abrir, registrar o corregir un check-out, la búsqueda exige el código completo
+del bloque. El reporte de incidencias usa la misma búsqueda.
+
+![Buscar un bloque por código](diagramas/us-14/buscar-bloque.png)
+
 Lo primero que se registra es si el solicitante asistió. Si no asistió, el
 check-out queda guardado ahí mismo, sin preguntas ni fotos. Si asistió, todavía
 no se guarda nada: la página pasa al checklist de cierre (US-15).
@@ -731,6 +814,11 @@ de salida, las observaciones finales y la fotografía final de la sala.
 
 ![Completar el checklist de cierre de la sala](diagramas/us-15/completar-checklist.png)
 
+El navegador conserva las respuestas en la pestaña e intenta reducir las fotos
+de más de 5 MB. Cuando el formulario es válido, el servidor guarda el cierre y sus evidencias.
+
+![Guardar el checklist y las fotos](diagramas/us-15/guardar-checklist.png)
+
 Todo se valida en el servidor y se guarda en una transacción, con el ticket y el
 listado bloqueados: dos envíos del mismo bloque no crean dos reportes, y si el
 listado cambió mientras se respondía se pide volver a revisarlo. El reporte guarda
@@ -747,6 +835,11 @@ cualquier autor, y el reporte de cada uno muestra las preguntas incumplidas con
 su observación y su foto. Se puede ver una sola con «Seleccionar incidencia».
 
 ![Reporte de incidencias de un check-out](diagramas/us-16/ver-incidencias.png)
+
+El personal de apoyo y el administrador usan la misma vista para descargar
+la foto de una incidencia.
+
+![Descargar una foto de integridad](diagramas/us-16/descargar-foto.png)
 
 Las fotos no tienen dirección pública: se descargan por una vista que pide sesión
 de apoyo o de administración (`puede_consultar`).
@@ -778,10 +871,17 @@ guarda nada si hay afectadas (AC4): se muestran, y al confirmar el navegador
 devuelve sus códigos. Si ya no coinciden, se vuelven a mostrar antes de avisar a
 nadie.
 
+![Revisar las solicitudes afectadas](diagramas/us-17/revisar-afectadas.png)
+
 Al guardar, agenda anuncia lo confirmado con la señal `horario_quitado`, dentro de
 la misma transacción, y `services.liberar` de `solicitudes` rechaza las pendientes
 y cancela las aceptadas. Los correos salen con `transaction.on_commit`, así un
 bloqueo que no alcanzó a guardarse no avisa.
+
+Cada rechazo genera un correo. Las reservas canceladas se agrupan en un
+correo por persona.
+
+![Liberar las solicitudes y avisar](diagramas/us-17/liberar-solicitudes.png)
 
 ### Levantar un bloqueo (US-17)
 
@@ -861,6 +961,11 @@ y se busca con `Exists`: una reserva de varios bloques es una sola inasistencia.
 
 ![Ver el historial de sanciones e incidentes](diagramas/us-12/ver-historial.png)
 
+Al abrir el detalle, la vista comprueba que la persona tenga historial de solicitante
+y ordena sus incidentes, inasistencias y sanciones por fecha.
+
+![Consultar los antecedentes de una persona](diagramas/us-12/detalle-persona.png)
+
 La página es una sola consulta, tenga las filas que tenga: los conteos, la
 sanción vigente, su estado y las unidades son subconsultas correlacionadas y no
 JOIN. Filtrar por unidad sí hace JOIN con `personas_usuario_areas`, pero una
@@ -892,6 +997,11 @@ también las cumple: motivo, término no anterior al inicio, inicio no futuro
 los dos extremos incluidos.
 
 ![Aplicar una sanción](diagramas/us-12/aplicar-sancion.png)
+
+Antes de enviar el aviso, el servicio comprueba las fechas y guarda la sanción
+dentro de la transacción.
+
+![Validar y guardar la sanción](diagramas/us-12/guardar-sancion.png)
 
 Revisar el cruce y guardar son dos pasos, y dos administradores a la vez
 pasarían los dos la revisión. Por eso `guardar_sancion` bloquea primero la fila
@@ -953,6 +1063,11 @@ Editado, autor y fecha. El plazo no se reinicia al modificar.
 
 ![Corregir un check-out durante 10 minutos](diagramas/us-20/asistencia-edicion.png)
 
+Al guardar, el servicio vuelve a comprobar el plazo y conserva el estado anterior,
+incluso si la corrección cambia la asistencia.
+
+![Guardar la corrección del check-out](diagramas/us-20/guardar-correccion.png)
+
 Dentro de Configuración → Check-out, Formulario, Historial e Incidencias separan
 la edición del listado, la consulta de registros completados y la revisión de los
 que tienen incumplimientos (US-13). El historial muestra dos
@@ -965,6 +1080,16 @@ en memoria; no se borran registros ni se crea una copia pública del documento.
 
 ![Consultar el historial de check-outs y su PDF](diagramas/us-20/historial-pdf.png)
 
+Al pedir el PDF desde el historial, la vista vuelve a revisar la antigüedad
+del registro y el plazo de corrección.
+
+![Descargar el PDF del historial](diagramas/us-20/descargar-pdf.png)
+
+El historial y la vista de incidencias usan el mismo generador. Desde Incidencias
+se omiten el autor y la fecha de la corrección.
+
+![Generar el PDF del check-out](diagramas/us-20/generar-pdf.png)
+
 La preparación de preguntas y evidencias para pantalla y PDF se comparte en
 `resumen_respuestas()`. La condición de incumplimiento reside en
 `RespuestaCheckoutQuerySet.faltas_integridad()` y los permisos de consulta
@@ -973,6 +1098,16 @@ detalla las duplicaciones retiradas, las referencias verificadas y los elementos
 de compatibilidad que se conservan.
 
 ![Editar, probar y publicar el listado](diagramas/us-20/editar-checkout.png)
+
+Antes de publicar, el administrador puede probar la asistencia y las preguntas
+con las mismas validaciones del check-out.
+
+![Probar el listado sin publicar](diagramas/us-20/probar-listado.png)
+
+Al confirmar la publicación, la vista compara la revisión del borrador con la
+guardada para evitar que un administrador sobrescriba los cambios de otro.
+
+![Publicar el listado](diagramas/us-20/publicar-listado.png)
 
 Este diagrama llega hasta que el listado queda publicado. Lo que hace después el
 personal de apoyo con él está en
@@ -1029,7 +1164,7 @@ dominio y persistencia. Cada app tiene su vista en presentación y sus modelos y
 servicios en dominio, y cada vista queda sobre su app. MTV cruza dos capas: la
 View y la Template están en presentación, y el Model en dominio. Entre las apps,
 cada flecha es un import que está en el código, y su rótulo dice qué se usa del
-otro lado. Lo punteado está planificado: el feed iCal (US-19) y el aviso a Teams.
+otro lado. Lo punteado está planificado: el feed iCal y el aviso a Teams.
 
 ![Arquitectura](diagramas/estructura/arquitectura.png)
 

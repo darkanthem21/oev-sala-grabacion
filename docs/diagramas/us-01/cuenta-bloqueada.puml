@@ -1,48 +1,50 @@
 @startuml cuenta-bloqueada
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Cuenta bloqueada (US-01)
 
 actor "Solicitante" as P
 participant "<b>personas.views</b>\n<size:11>personas/views.py</size>" as N <<presentación>>
-participant "<b>django.contrib.auth</b>\n<size:11>framework</size>" as A <<presentación>>
+participant "<b>django.contrib.auth</b>\n<size:11>auth/forms.py · auth/~__init~__.py</size>" as A <<presentación>>
 participant "<b>personas</b>\n<size:11>personas/models.py</size>" as V <<dominio>>
 participant "<b>configuracion</b>\n<size:11>configuracion/models.py</size>" as C <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
-P -> N ++ : POST /solicitante/entrar/\n→ entrar(request, rol=Rol.SOLICITANTE, destino="solicitar")
+$etapa("Comprobar la clave")
+P -> N ++ : POST /solicitante/entrar/ → entrar(request, rol=Rol.SOLICITANTE, destino="solicitar")
 N -> N : $comentario("el formulario de ingreso de Django, con lo enviado")\nform = AuthenticationForm(request, data=request.POST)
 N -> A ++ : $comentario("revisa la clave aunque la cuenta esté bloqueada")\nvalido = form.is_valid()
 note right of A
   El mismo recorrido de «Clave incorrecta»:
   get_by_natural_key y check_password.
 end note
-return valido
-alt la clave es correcta
-  N -> A ++ : form.get_user()
-  return usuario
-else la clave no es correcta
+alt clave incorrecta
+  A --> N -- : False
+  N -> N : correo = form.cleaned_data.get("username")
   N -> V ++ : $comentario("la cuenta con ese correo, sin distinguir mayúsculas")\nUsuario.objects.filter(email__iexact=correo).first()
-  V -> D ++ : SELECT personas_usuario
+  V -> D ++ : $sql("SELECT personas_usuario")
   return fila
   return usuario
+else <back:#FFFFFF>clave correcta</back>
+  A --> N : True
+  N -> N : correo = form.cleaned_data.get("username")
+  N -> A ++ : form.get_user()
+  return usuario
 end
+$etapa("Rechazar el ingreso")
 N -> V ++ : usuario.esta_bloqueado
 return True
 N -> N ++ : _con_error(request, form, ruta)
 N -> C ++ : Parametros.cargar()
-C -> D ++ : SELECT configuracion_parametros
+C -> D ++ : $sql("SELECT configuracion_parametros")
 return fila
 return parametros
-N -> N : $comentario("el aviso genérico, con la regla del bloqueo (AC5)")\nmensaje = f"Correo o contraseña incorrectos. Tras {intentos_maximos}\nintentos seguidos la cuenta se bloquea {minutos_bloqueo} minutos."
+N -> N : $comentario("el aviso genérico, con la regla del bloqueo (AC5)")\nmensaje = f"Correo o contraseña incorrectos. Tras {parametros.intentos_maximos} intentos seguidos la cuenta se bloquea {parametros.minutos_bloqueo} minutos."
 deactivate N
 N --> P : 200 · personas/_formulario_ingreso.html con el aviso
 note left of N
   Ni suma intentos ni abre sesión, aunque
-  la clave sea correcta. Mismo texto y misma
-  demora que una clave mala (AC4): la
-  respuesta no dice que la cuenta existe.
+  la clave sea correcta (AC4).
 end note
 deactivate N
 @enduml

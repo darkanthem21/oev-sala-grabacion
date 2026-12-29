@@ -16,6 +16,6 @@ note as REF
 end note
 
 S --> VER
-VER <. DIS : <<extend>>
+VER <. DIS : <back:#FFFFFF>«extend»</back>
 DIS .. REF
 @enduml

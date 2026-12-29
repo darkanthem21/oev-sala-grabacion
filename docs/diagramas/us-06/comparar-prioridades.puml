@@ -1,7 +1,6 @@
 @startuml comparar-prioridades
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Comparar las prioridades de un horario en disputa (US-06)
 
 actor "Validador" as A
@@ -12,14 +11,15 @@ note over A, P
   cada unidad con su prioridad y su nota, y el corte de cada fecha
   con pendientes (ver Abrir el panel del validador, US-07).
 end note
+$etapa("Ordenar las solicitudes")
 A -> P ++ : clic en un bloque que piden dos o más → abrir(d, b)
 P -> P ++ : pedidos(fecha, id)
-P -> P : $comentario("AC1: 1 es la prioridad más alta; a igual prioridad, el orden de envío")\nsort((a, b) => area(a).prioridad - area(b).prioridad)
+P -> P : $comentario("AC1: 1 es la prioridad más alta; a igual prioridad, el orden de envío")\nsort((a, b) => this.area(a).prioridad - this.area(b).prioridad)
 return lista
 P -> P : $comentario("la primera queda elegida, pero se puede elegir otra")\nelegir({tipo: "tope", clave, foco: vivas[0].id})
 P -> P ++ : porque(tope.lista)
 alt las dos primeras tienen la misma prioridad
-  P --> P : «Dos solicitudes piden este bloque y empatan en prioridad: decides tú.»
+  P --> P : «… solicitudes piden este bloque y empatan en prioridad: decides tú.»
 else una tiene más prioridad
   P --> P -- : «… tiene la prioridad más alta; la decisión es tuya.»
 end
@@ -29,10 +29,11 @@ return «Se puede pedir hasta el …» o «El plazo para pedir esta fecha cerró
 P --> A : cada solicitud con su unidad, su prioridad, la nota de la unidad y cuándo se envió
 deactivate P
 
+$etapa("Avisar antes de aprobar")
 A -> P ++ : clic «Aprobar a …» → confirmar("aprobar")
 opt el plazo sigue abierto (AC5)
   P -> P ++ : puedeLlegar(tope.foco, tope.id)
-  P -> P : $comentario("las unidades activas que pueden pedir ese bloque: ¿alguna con más prioridad")\n$comentario("que la elegida?")\npiden.some(a => a.prioridad < area(s).prioridad)
+  P -> P : $comentario("¿puede pedir el bloque una unidad activa con más prioridad?")\npiden.some(a => a.prioridad < this.area(s).prioridad)
   return «Hasta el … todavía puede llegar otra solicitud (con más prioridad).»
 end
 P --> A : el aviso, junto al motivo del rechazo para las demás

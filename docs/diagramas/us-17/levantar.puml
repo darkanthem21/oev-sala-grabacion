@@ -1,7 +1,6 @@
 @startuml levantar
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Levantar un bloqueo (US-17)
 
 actor "Administrador" as A
@@ -11,30 +10,35 @@ participant "<b>agenda</b>\n<size:11>agenda/services.py</size>" as V <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 A -> N ++ : POST /configuracion/bloqueos/ (accion=levantar) → editar_bloqueo(request)
-N -> D ++ : SELECT agenda_bloqueo
+
+$etapa("Comprobar el motivo")
+N -> D ++ : $sql("SELECT agenda_bloqueo")
 return fila
 N -> F ++ : LevantarForm(request.POST)
 return formulario
 N -> F ++ : formulario.is_valid()
 return valido
-break falta el motivo del levantamiento
+break motivo inválido
+  note right of N : Sin htmx, los errores se muestran\nen agenda/bloques.html.
   N -> N : $comentario("el error va dentro del pop-up del bloqueo, que sigue abierto")\n_responder_mes(request, levantando=bloqueo.pk, error_levantar=_mensaje(formulario))
   N --> A : 200 · agenda/_calendario.html con el pop-up y su error
 end
+
+$etapa("Levantar una sola vez")
 N -> V ++ : services.levantar(bloqueo, request.user, motivo)
 break el bloqueo ya pasó
   V --> N : ValidationError("Ese bloqueo ya pasó: no hay horario que devolver.")
   N -> N : messages.error(request, " ".join(error.messages))
   N --> A : 200 · agenda/_calendario.html con el aviso flotante
 end
-V -> D ++ : $comentario("condicionado: dos administradores a la vez no se pisan")\nUPDATE agenda_bloqueo
+V -> D ++ : $comentario("condicionado: dos administradores a la vez no se pisan")\n$sql("UPDATE agenda_bloqueo")
 return filas
 break no actualizó ninguna fila
   V --> N : ValidationError("Ese bloqueo ya estaba levantado.")
   N -> N : messages.error(request, " ".join(error.messages))
   N --> A : 200 · agenda/_calendario.html con el aviso flotante
 end
-V -> D ++ : SELECT agenda_bloqueo
+V -> D ++ : $sql("SELECT agenda_bloqueo")
 return fila
 return bloqueo
 note right of V
@@ -42,9 +46,15 @@ note right of V
   en el registro con quién, cuándo y por qué (AC6),
   y vigentes() ya no lo cuenta.
 end note
+
+$etapa("Volver al mes")
 N -> N : messages.success(request, "Levantaste el bloqueo por …. La sala vuelve a estar disponible …")
 N -> N ++ : _responder_mes(request, listo=True)
 return respuesta
-N --> A : 200 · agenda/_calendario.html (mensual) + HX-Push-Url, con el aviso flotante
+alt con htmx
+  N --> A : 200 · agenda/_calendario.html (mensual) + HX-Push-Url, con el aviso flotante
+else sin htmx
+  N --> A : 302 · /configuracion/bloques/?vista=mes&desde=…
+end
 deactivate N
 @enduml

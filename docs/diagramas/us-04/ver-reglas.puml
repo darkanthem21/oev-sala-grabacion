@@ -1,7 +1,6 @@
 @startuml ver-reglas
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Ver los parámetros y los últimos cambios (US-04)
 
 actor "Administrador" as A
@@ -10,24 +9,28 @@ participant "<b>configuracion</b>\n<size:11>configuracion/models.py</size>" as C
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 A -> N ++ : GET /configuracion/reglas/ → reglas(request)
+
+$etapa("Cargar la configuración")
 N -> C ++ : Parametros.cargar()
-C -> C : $comentario("la única fila; si no existe, la crea con los valores del cliente (AC2)")\ncls.objects.get_or_create(pk=1)
-C -> D ++ : SELECT configuracion_parametros
+C -> C : $comentario("la única fila, si no existe, la crea con los valores del cliente (AC2)")\ncls.objects.get_or_create(pk=1)
+C -> D ++ : $sql("SELECT configuracion_parametros")
 return fila
 opt primera vez: la fila no existe
-  C -> D ++ : INSERT configuracion_parametros
+  C -> D ++ : $sql("INSERT configuracion_parametros")
   deactivate D
 end
 return parametros
 N -> N : $comentario("el formulario con los valores vigentes")\nformulario = ParametrosForm(instance=parametros)
 N -> C ++ : $comentario("los últimos cambios de la bitácora, con quién los hizo")\nCambioParametro.objects.select_related("quien")[:ULTIMOS]
 return historial
+
+$etapa("Mostrar historial y avisos")
 N -> N ++ : render(request, "configuracion/reglas.html", {formulario, historial})
 N -> C ++ : $comentario("la plantilla recorre el historial")\nhistorial
-C -> D ++ : SELECT configuracion_cambioparametro ⋈ personas_usuario
+C -> D ++ : $sql("SELECT configuracion_cambioparametro ⋈ personas_usuario")
 return filas
 return cambios
-N -> N : $comentario("base.html dibuja los mensajes pendientes, como el de Guardar, como avisos flotantes")\n{% include "_avisos.html" %}
+N -> N : $comentario("base.html dibuja los mensajes pendientes, como avisos flotantes")\n{% include "_avisos.html" %}
 return respuesta
 N --> A : 200 · configuracion/reglas.html
 note right of N

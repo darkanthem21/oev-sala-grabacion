@@ -1,0 +1,21 @@
+@startuml jornada-disponible
+!include ../estilo.iuml
+$secuencia()
+title Descontar los bloqueos de la jornada (US-02)
+
+participant "<b>solicitudes.services</b>\n<size:11>solicitudes/services.py</size>" as V <<dominio>>
+participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as A <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+V -> A ++ : disponibilidad(desde, hasta)
+A -> A ++ : $comentario("los bloqueos vigentes de esas fechas (US-17)")\nbloqueos_por_fecha(desde, hasta)
+A -> D ++ : $sql("SELECT agenda_bloqueo ⋈ agenda_bloque")
+return filas
+return bloqueos
+A -> A ++ : $comentario("la plantilla de cada día más los bloques que son solo de esa fecha")\njornada(desde, hasta)
+A -> D ++ : $comentario("los de plantilla y los de esas fechas, con sus unidades (prefetch)")\n$sql("SELECT agenda_bloque, agenda_bloque_areas ⋈ personas_area")
+return filas
+return jornada
+A -> A : $comentario("sin los que un bloqueo deja fuera")\n[b for b in bloques if not any(x.cubre(fecha, b.inicio, b.pk) for x in del_dia)]
+return dias
+@enduml

@@ -1,0 +1,66 @@
+@startuml comprobar-acceso
+!include ../estilo.iuml
+$secuencia()
+title Comprobar el acceso a un paso del asistente (US-02)
+
+actor "Solicitante" as S
+participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as N <<presentación>>
+participant "<b>solicitudes.wizard</b>\n<size:11>solicitudes/wizard.py</size>" as W <<presentación>>
+participant "<b>personas</b>\n<size:11>personas/models.py</size>" as U <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+S -> N ++ : GET o POST /solicitar/ → solicitar(request)
+
+$etapa("Sin sanción vigente (US-10)")
+N -> N ++ : $comentario("antes que la unidad: con una sanción vigente no se puede pedir")\n_sancionado(request)
+N -> U ++ : request.user.sancion_vigente
+U -> D ++ : $sql("SELECT personas_sancion")
+return fila
+return sancion
+break tiene una sanción vigente
+  N --> N : respuesta
+  N --> S : 200 · solicitudes/sancionado.html
+end
+return None
+
+$etapa("Con una unidad activa")
+N -> D ++ : $comentario("las unidades activas del usuario")\n$sql("SELECT personas_area ⋈ personas_usuario_areas")
+return filas
+break no pertenece a ninguna unidad activa
+  N --> S : 200 · solicitudes/sin_area.html
+end
+N -> W ++ : SolicitudWizard(request.session)
+return wizard
+N -> W ++ : PasoSolicitud.resolver(paso_param)
+return paso_solicitado
+opt POST del paso 2
+  N -> N ++ : $comentario("antes de revisar unidad y horario: si dejaron de valer, lo escrito no se pierde")\n_guardar_borrador(request.POST, wizard)
+  N -> W ++ : $comentario("lo escrito, sin validar: no deja pasar al paso 3")\nwizard.guardar_datos_actividad(..., borrador=True)
+  deactivate W
+  deactivate N
+end
+break cambio solicitado con varias unidades
+  N -> W ++ : wizard.limpiar_horario()
+  deactivate W
+  N --> S : 302 · /solicitar/area/?cambiar=1
+end
+N -> W ++ : wizard.ajustar_area(areas)
+opt tiene una sola unidad activa y la sesión no la trae
+  W -> W : $comentario("nada que elegir; si era otra, borra el horario elegido")\nself.guardar_area(unica.id, unica.nombre)
+end
+break falta elegir unidad
+  W --> N : "elegir"
+  N --> S : 302 · /solicitar/area/
+end
+break unidad inactiva
+  W --> N : "cambiar"
+  N --> S : 302 · /solicitar/area/?cambiar=1
+end
+$etapa("En el paso que corresponde")
+N -> W ++ : $comentario("el paso pedido, o el primero que la sesión aún no completó")\npaso_solicitado.validar_acceso(wizard.datos)
+return paso_actual
+break paso distinto en GET o envío del paso 3
+  N --> S : 302 · /solicitar/?paso=… (el primero que falta)
+end
+deactivate N
+@enduml

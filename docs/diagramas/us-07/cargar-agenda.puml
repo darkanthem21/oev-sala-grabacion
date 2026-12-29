@@ -1,0 +1,53 @@
+@startuml cargar-agenda
+!include ../estilo.iuml
+$secuencia()
+title Cargar los datos de la agenda (US-07)
+
+participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as N <<presentación>>
+participant "<b>solicitudes.validacion</b>\n<size:11>solicitudes/validacion.py</size>" as V <<dominio>>
+participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as G <<dominio>>
+participant "<b>configuracion</b>\n<size:11>configuracion/models.py</size>" as C <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+N -> V ++ : validacion.cargar()
+
+$etapa("Determinar las semanas")
+V -> V : $comentario("la semana actual, o la que viene si hoy es sábado o domingo")\nprimera = _lunes(hoy) + timedelta(weeks=1 if hoy.weekday() >= 5 else 0)
+V -> D ++ : $comentario("las pendientes desde hoy que tienen bloques, con unidad y solicitante")\n$sql("SELECT solicitudes_solicitud ⋈ personas_area ⋈ personas_usuario")
+return filas
+V -> D ++ : $comentario("prefetch: sus bloques con la hora y sus acompañantes")\n$sql("SELECT solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout, solicitudes_acompanante")
+return filas
+V -> V : $comentario("de la semana actual a la última con pendientes")\nsemanas = [primera + timedelta(weeks=n) for n in …]
+
+$etapa("Calcular disponibilidad y plazos")
+V -> G ++ : $comentario("lo que se puede pedir cada fecha: sin lo quitado ni lo bloqueado, con lo que es solo de esa semana")\ndisponibilidad(primera, hasta)
+G -> D ++ : $sql("SELECT agenda_bloqueo, agenda_bloque, agenda_bloque_areas ⋈ personas_area")
+return filas
+return {fecha: bloques}
+V -> C ++ : Parametros.cargar()
+C -> D ++ : $sql("SELECT configuracion_parametros")
+return fila
+return parametros
+loop cada fecha con pendientes
+  V -> G ++ : $comentario("US-06 AC3: hasta cuándo puede llegar otra solicitud para esa fecha")\ncorte_de(fecha, parametros)
+  return corte
+end
+V -> V ++ : $comentario("los días bloqueados enteros, con su razón para la cabecera de la columna (US-17)")\n_dias_bloqueados(primera, hasta)
+V -> G ++ : bloqueos_por_fecha(desde, hasta)
+G -> D ++ : $sql("SELECT agenda_bloqueo ⋈ agenda_bloque")
+return filas
+return bloqueos
+return dias_bloqueados
+
+$etapa("Completar los datos del panel")
+V -> D ++ : $comentario("todos los bloques, también los quitados: una resuelta de hoy puede apuntar a uno")\n$sql("SELECT agenda_bloque, agenda_bloque_areas ⋈ personas_area")
+return filas
+V -> D ++ : $comentario("las unidades, con su prioridad y su nota (US-06 AC1)")\n$sql("SELECT personas_area")
+return filas
+V -> V : $comentario("si al enviarla superaba el tope mensual o el máximo por solicitud")\nmarcas = ["Supera el tope mensual", "Supera el máximo por solicitud"]
+V -> D ++ : $comentario("las aceptadas y no canceladas de esas semanas, con sus bloques")\n$sql("SELECT solicitudes_solicitud ⋈ personas_area ⋈ personas_usuario, solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout")
+return filas
+V -> D ++ : $comentario("lo resuelto hoy, con quién lo resolvió y a quién se asignó (AC5)")\n$sql("SELECT solicitudes_solicitud ⋈ personas_area ⋈ personas_usuario, solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout")
+return filas
+return datos
+@enduml

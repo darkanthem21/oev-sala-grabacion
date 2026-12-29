@@ -21,7 +21,7 @@ end note
 V --> PAN
 V --> APR
 V --> REC
-APR .> COM : <<include>>
+APR .> COM : <back:#FFFFFF>«include»</back>
 COM --> S
 REC --> S
 APR .. NAPR

@@ -1,7 +1,6 @@
 @startuml ir-al-panel
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Ir al panel desde la raíz (US-08)
 
 actor "Usuario" as U
@@ -9,6 +8,7 @@ participant "<b>personas.views</b>\n<size:11>personas/views.py</size>" as N <<pr
 participant "<b>personas</b>\n<size:11>personas/models.py</size>" as V <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
+$etapa("Comprobar la sesión")
 U -> N ++ : GET / → panel(request)
 break sin sesión
   N --> U : 302 · /solicitante/entrar/?next=/
@@ -17,30 +17,25 @@ break sin sesión
     que es la puerta del solicitante.
   end note
 end
+$etapa("Buscar el primer rol")
 N -> N ++ : destino_tras_login(request.user)
 N -> V ++ : usuario.tiene_rol(Rol.ADMINISTRADOR)
-V -> D ++ : SELECT EXISTS personas_usuario_groups ⋈ auth_group
+V -> D ++ : $sql("SELECT EXISTS personas_usuario_groups ⋈ auth_group")
 return fila
 return True o False
 opt no es administrador
   N -> V ++ : usuario.tiene_rol(Rol.VALIDADOR)
-  V -> D ++ : SELECT EXISTS personas_usuario_groups ⋈ auth_group
+  V -> D ++ : $sql("SELECT EXISTS personas_usuario_groups ⋈ auth_group")
   return fila
   return True o False
 end
-opt tampoco es validador
+opt sin administración ni validación
   N -> V ++ : usuario.tiene_rol(Rol.APOYO)
-  V -> D ++ : SELECT EXISTS personas_usuario_groups ⋈ auth_group
+  V -> D ++ : $sql("SELECT EXISTS personas_usuario_groups ⋈ auth_group")
   return fila
   return True o False
 end
-note right of V
-  Los roles son grupos y una persona puede
-  tener varios (AC1). Se pregunta en orden de
-  prioridad y se deja de preguntar en el
-  primero que tiene. Sin ninguno, la cuenta
-  técnica (is_staff) va a /admin/.
-end note
+
 return $comentario("el panel del primer rol que tiene; sin ninguno, /admin/ o el formulario de reserva")\nreverse("panel_bloques" | "panel_validador" | "panel_apoyo" | "admin:index" | "solicitar")
 N -> N : redirect(…)
 N --> U : 302 · /configuracion/bloques/, /validador/, /apoyo/, /admin/ o /solicitar/

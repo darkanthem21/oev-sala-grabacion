@@ -1,0 +1,41 @@
+@startuml liberar-solicitudes
+!include ../estilo.iuml
+$secuencia()
+title Liberar las solicitudes y avisar (US-04 y US-17)
+
+participant "<b>agenda</b>\n<size:11>agenda/services.py</size>\n<size:11>agenda/models.py</size>" as V <<dominio>>
+participant "<b>solicitudes</b>\n<size:11>solicitudes/services.py</size>" as U <<dominio>>
+participant "<b>notificaciones</b>\n<size:11>notificaciones/services.py</size>" as M <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+activate V
+V -> V : _anunciar(afectadas, razon, quien)
+V -> U ++ : $comentario("la segunda señal, dentro de la misma transacción")\nhorario_quitado.send(sender=Bloque, afectadas, razon, quien) → liberar(…)
+U -> D ++ : $comentario("las solicitudes afectadas, en orden de id, como al validar")\n$sql("SELECT solicitudes_solicitud ⋈ personas_usuario FOR UPDATE OF solicitudes_solicitud")
+return filas
+loop cada solicitud completa
+  alt está pendiente
+    U -> D ++ : $comentario("RECHAZADA, con la razón y a nombre del administrador")\n$sql("UPDATE solicitudes_solicitud")
+    deactivate D
+    U -> U : _avisar_resolucion(s)
+    U -> M ++ : avisar_al_confirmar(correo, …, "notificaciones/resolucion.txt", …)
+    deactivate M
+  else <back:white>aceptada sin cancelar</back>
+    U -> U : estado_confirmacion = CANCELADA
+    U -> D ++ : $sql("UPDATE solicitudes_solicitud")
+    deactivate D
+    U -> U : canceladas[s.solicitante].append(s)
+  end
+end
+loop cada persona con reservas canceladas
+  U -> M ++ : $comentario("un correo por persona, con todas sus reservas")\navisar_al_confirmar(correo, …, "notificaciones/bloqueo.txt", …)
+  deactivate M
+end
+deactivate U
+note over U, D
+  Los correos salen al confirmarse la transacción
+  (transaction.on_commit). Si uno falla, los
+  demás salen y el cambio de horario queda igual.
+end note
+deactivate V
+@enduml

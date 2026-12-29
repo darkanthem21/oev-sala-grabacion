@@ -1,0 +1,53 @@
+@startuml guardar-correccion
+!include ../estilo.iuml
+$secuencia()
+title Guardar la corrección del check-out (US-20)
+
+participant "<b>uso.checkout.views</b>\n<size:11>uso/checkout/views.py</size>" as N <<presentación>>
+participant "<b>uso.checkout</b>\n<size:11>uso/checkout/services.py</size>\n<size:11>uso/checkout/models.py</size>" as V <<dominio>>
+database "<b>MEDIA_ROOT</b>\n<size:11>fotos del check-out</size>" as S <<persistencia>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+N -> V ++ : guardar_reporte(ticket, listado, datos, usuario, …, registro=registro)
+group @transaction.atomic
+
+$etapa("Comprobar el plazo")
+  V -> D ++ : $sql("SELECT uso_checkout FOR UPDATE")
+  return fila
+  V -> V : $comentario("otra vez: el plazo pudo vencer; si venció, PermissionDenied y 403")\nregistro.puede_editar(usuario)
+  break plazo vencido
+    V --> N : PermissionDenied (403)
+  end
+
+$etapa("Conservar la versión anterior")
+  V -> D ++ : $comentario("las fotos de antes, para anotar cuáles eran")\n$sql("SELECT uso_fotointegridad")
+  return filas
+  V -> D ++ : $comentario("cómo estaba el reporte, con la dirección de sus fotos")\n$sql("INSERT uso_edicioncheckout")
+  deactivate D
+  V -> D ++ : $comentario("las respuestas se vuelven a escribir enteras")\n$sql("DELETE uso_fotointegridad, uso_respuestacheckout")
+  deactivate D
+
+$etapa("Actualizar el reporte")
+  V -> V : $comentario("registrado_en no cambia: corregir no da más plazo")\neditado_en = timezone.now(); editado_por = usuario
+  opt se reemplazó la fotografía final
+    V -> V : $comentario("intenta reducirla a 1920 px si ahorra espacio")\noptimizar_foto_general(datos["foto_final"])
+    V -> S ++ : checkout/cierre/AAAA/MM/DD/
+    deactivate S
+  end
+  V -> D ++ : $sql("UPDATE uso_checkout")
+  deactivate D
+  loop cada pregunta si asistió
+    V -> D ++ : $sql("INSERT uso_respuestacheckout")
+    deactivate D
+    opt respondida «No»
+      opt con una foto nueva
+        V -> S ++ : checkout/AAAA/MM/DD/
+        deactivate S
+      end
+      V -> D ++ : $sql("INSERT uso_fotointegridad")
+      deactivate D
+    end
+  end
+end
+return registro
+@enduml

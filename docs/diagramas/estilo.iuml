@@ -16,7 +16,9 @@ sequenceDiagram {
   arrow { FontName "JetBrainsMono NF"; FontSize 11; LineColor #123F6D; LineThickness 1 }
   group { LineColor #9AA5B1; LineThickness 1; BackGroundColor transparent }
   groupHeader { FontName "JetBrainsMono NF"; FontSize 11; FontColor #123F6D; BackGroundColor #EEF2F6; LineColor #9AA5B1 }
-  separator { LineColor #9AA5B1 }
+  separator { FontSize 12; FontStyle bold; FontColor #123F6D; BackGroundColor #EEF2F6; LineColor #C3CDD8; LineThickness 1 }
+  reference { LineColor #9AA5B1; LineThickness 1; FontSize 11 }
+  referenceHeader { FontName "JetBrainsMono NF"; FontSize 11; FontColor #123F6D; BackGroundColor #EEF2F6; LineColor #9AA5B1; LineThickness 1 }
   note { FontSize 11; BackGroundColor #FDF8E7; LineColor #CDBB7A }
   .presentación { BackGroundColor #E6EEF7; LineColor #123F6D }
   .dominio { BackGroundColor #EFEBF5; LineColor #4C3F78 }
@@ -25,8 +27,32 @@ sequenceDiagram {
 </style>
 
 ' Lo que hace una línea de código larga, en palabras, arriba de ella.
+' El subíndice vacío baja la línea siguiente: sin él, el fondo de $sql recorta las letras con cola.
 !function $comentario($texto)
-!return "<color:#616E7C># " + $texto + "</color>"
+!return "<font:Noto Sans><color:#616E7C><i>" + $texto + "</i></color></font><sub> </sub>"
+!endfunction
+
+' SQL: con fondo blanco, para que las líneas de vida que cruza no tachen el texto.
+!function $sql($texto)
+!return "<back:#FFFFFF>" + $texto + "</back>"
+!endfunction
+
+' Secuencia: los diagramas de secuencia llaman a $secuencia() después del !include.
+' Numera los pasos y corta las líneas largas, para que quepan en una página.
+!procedure $secuencia()
+hide footbox
+autonumber "<color:SlateGray><size:9>0"
+skinparam maxMessageSize 250
+!endprocedure
+
+' Una etapa del flujo, para ubicarse al leer.
+!procedure $etapa($texto)
+== $texto ==
+!endprocedure
+
+' Otro diagrama que se ejecuta entero en ese punto: su título y su archivo.
+!function $diagrama($titulo, $archivo)
+!return "<b>" + $titulo + "</b>\n<size:10><color:#616E7C>" + $archivo + "</color></size>"
 !endfunction
 
 ' Casos de uso: los diagramas casos-de-uso*.puml llaman a $casos_de_uso() después del
@@ -62,7 +88,6 @@ skinparam noteFontSize 11
 
 skinparam nodesep 35
 skinparam ranksep 70
-skinparam padding 2
 
 ' <<oculto>>: separador invisible para ubicar elementos en filas y columnas.
 skinparam usecaseBackgroundColor<<oculto>> transparent

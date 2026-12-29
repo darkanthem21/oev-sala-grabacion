@@ -1,0 +1,52 @@
+@startuml guardar-cancelacion
+!include ../estilo.iuml
+$secuencia()
+title Guardar la cancelación y avisar (US-03)
+
+participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as N <<presentación>>
+participant "<b>solicitudes.services</b>\n<size:11>solicitudes/services.py</size>" as V <<dominio>>
+participant "<b>solicitudes.models</b>\n<size:11>solicitudes/models.py</size>\n<size:11>Solicitud</size>" as M <<dominio>>
+participant "<b>notificaciones</b>\n<size:11>notificaciones/services.py</size>" as A <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+N -> V ++ : cancelar_solicitud(request.user, solicitud_id)
+group @transaction.atomic
+  V -> D ++ : $comentario("la fila queda bloqueada hasta el final: confirmar en otra pestaña espera")\n$sql("SELECT solicitudes_solicitud FOR UPDATE")
+  return fila
+  $etapa("Comprobar si aún puede cancelarse")
+  break solicitud ausente o ajena
+    V --> N : False
+  end
+  V -> M ++ : solicitud.puede_cancelarse
+  opt aceptada y sin cancelar
+    M -> D ++ : $comentario("la hora del primer bloque")\n$sql("SELECT solicitudes_solicitudbloque, agenda_bloque")
+    return filas
+  end
+  return puede
+  break no se puede cancelar
+    V --> N : False
+  end
+  V -> V : estado_confirmacion = CANCELADA; cancelada_en = ahora
+  V -> D ++ : $sql("UPDATE solicitudes_solicitud")
+  deactivate D
+
+  $etapa("Avisar a quien aprobó")
+  V -> V ++ : _avisar_cancelacion(solicitud)
+  opt la aprobó alguien registrado
+    V -> D ++ : $comentario("quien la aprobó (resuelta_por)")\n$sql("SELECT personas_usuario")
+    return fila
+    V -> D ++ : $comentario("quien la pidió y los bloques que se liberan, para el correo")\n$sql("SELECT personas_usuario, solicitudes_solicitudbloque ⋈ agenda_bloque")
+    return filas
+    V -> A ++ : avisar_al_confirmar(validador.email, asunto, "notificaciones/cancelacion.txt", contexto)
+    A -> A : $comentario("el correo sale solo si la cancelación quedó guardada")\ntransaction.on_commit(lambda: avisar(…), robust=True)
+    deactivate A
+  end
+  deactivate V
+end
+opt la aprobó alguien registrado
+  V -> A ++ : $comentario("al confirmarse la transacción")\navisar(validador.email, …)
+  A -> A : send_mail(asunto, render_to_string(plantilla, contexto), …)
+  deactivate A
+end
+V --> N -- : True
+@enduml

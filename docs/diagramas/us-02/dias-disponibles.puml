@@ -1,0 +1,30 @@
+@startuml dias-disponibles
+!include ../estilo.iuml
+$secuencia()
+title Buscar días disponibles del mes (US-02)
+
+participant "<b>solicitudes.calendar</b>\n<size:11>solicitudes/calendar.py</size>" as K <<presentación>>
+participant "<b>solicitudes.services</b>\n<size:11>solicitudes/services.py</size>" as V <<dominio>>
+participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as A <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+K -> V ++ : $comentario("qué días del mes tienen algún bloque que este usuario pueda pedir")\nobtener_dias_con_\ndisponibilidad(year, month, area_id, usuario)
+V -> A ++ : disponibilidad(desde, hasta)
+ref over V, A : $diagrama("Descontar los bloqueos de la jornada", "jornada-disponible")
+return jornada_mes
+break sin jornada disponible
+  V --> K : set()
+end
+V -> D ++ : $comentario("los bloques aceptados del mes, sin los cancelados")\n$sql("SELECT solicitudes_solicitudbloque ⋈ solicitudes_solicitud")
+return filas
+opt usuario autenticado
+V -> D ++ : $comentario("los que el usuario ya tiene pendientes: tampoco cuentan")\n$sql("SELECT solicitudes_solicitudbloque ⋈ solicitudes_solicitud")
+return filas
+end
+loop cada fecha con jornada
+  opt hay un bloque libre para la unidad
+    V -> V : dias_disponibles.add(fecha.day)
+  end
+end
+return dias_disponibles
+@enduml

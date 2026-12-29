@@ -1,7 +1,6 @@
 @startuml datos-actividad
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Completar los datos de la actividad: paso 2 (US-02)
 
 actor "Solicitante" as S
@@ -9,63 +8,20 @@ participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as 
 participant "<b>solicitudes.forms</b>\n<size:11>solicitudes/forms.py</size>" as F <<presentación>>
 participant "<b>solicitudes.wizard</b>\n<size:11>solicitudes/wizard.py</size>" as W <<presentación>>
 participant "<b>solicitudes.services</b>\n<size:11>solicitudes/services.py</size>" as V <<dominio>>
-participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as A <<dominio>>
-participant "<b>personas</b>\n<size:11>personas/models.py</size>" as U <<dominio>>
-participant "<b>configuracion</b>\n<size:11>configuracion/models.py</size>" as C <<dominio>>
-database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 S -> N ++ : POST /solicitar/ (paso=2) → solicitar(request)
-N -> N ++ : $comentario("antes que la unidad: con una sanción vigente no se puede pedir (US-10)")\n_sancionado(request)
-N -> U ++ : request.user.sancion_vigente
-U -> D ++ : SELECT personas_sancion
-return fila
-return sancion
-return respuesta o None
-break tiene una sanción vigente
-  N --> S : 200 · solicitudes/sancionado.html
-end
-N -> D ++ : $comentario("las unidades activas del usuario")\nSELECT personas_area ⋈ personas_usuario_areas
-return filas
-break no pertenece a ninguna unidad activa
-  N --> S : 200 · solicitudes/sin_area.html
-end
-N -> W ++ : SolicitudWizard(request.session)
-return wizard
-N -> N ++ : $comentario("antes de revisar unidad y horario: si dejaron de valer, lo escrito no se")\n$comentario("pierde")\n_guardar_borrador(request.POST, wizard)
-N -> W ++ : $comentario("lo escrito, sin validar: no deja pasar al paso 3")\nwizard.guardar_datos_actividad(..., borrador=True)
-deactivate W
-deactivate N
-N -> W ++ : wizard.ajustar_area(areas)
-return falta_area
-break falta_area es "elegir" o "cambiar"
-  N --> S : 302 · /solicitar/area/
-end
-N -> W ++ : PasoSolicitud.DATOS.validar_acceso(wizard.datos)
-return paso_actual
+$etapa("Conservar lo escrito")
+ref over S, W : $diagrama("Comprobar el acceso a un paso del asistente", "comprobar-acceso")
 note right of N
-  Sin fecha ni bloques en la sesión,
-  validar_acceso devuelve el paso 1.
+  El POST guarda el borrador antes de ajustar
+  la unidad. Si falta horario, atiende el paso 1.
 end note
-N -> V ++ : $comentario("el horario de la sesión puede haber cambiado mientras se completa la solicitud")\nmotivo_horario_invalido(request.user, fecha, wizard.bloques_ids,\n                        bloques_texto, area_id=wizard.area_id)
-V -> W ++ : obtener_limites_reserva()
-W -> C ++ : $comentario("primera fecha pedible y anticipación máxima")\nParametros.cargar()
-C -> D ++ : SELECT configuracion_parametros
-return fila
-return parametros
-return fecha_minima, fecha_maxima
-V -> D ++ : $comentario("los bloques elegidos, con sus unidades")\nSELECT agenda_bloque, agenda_bloque_areas ⋈ personas_area
-return filas
-V -> V : $comentario("siguen activos y a la hora que marcó")\nbloque.activo, actual == bloques_texto
-loop cada bloque elegido
-  V -> A ++ : $comentario("quitado, de otra fecha o bloqueado")\nimpedimento(bloque, fecha)
-  A -> D ++ : SELECT agenda_bloqueo ⋈ agenda_bloque
-  return filas
-  return razon o None
-  V -> A ++ : bloque.admite(area_id)
-  return admite
+break paso_actual es HORARIO
+  N -> N : _manejar_paso_horario(request, wizard, puede_cambiar_area)
+  N --> S : 200 · solicitudes/solicitar.html (paso 1)
 end
-V -> D ++ : $comentario("¿alguien ya lo tiene aceptado?, ¿el usuario ya lo pidió? Son dos consultas")\nSELECT solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque
-return filas
+N -> V ++ : $comentario("el horario de la sesión puede haber cambiado mientras se completa la solicitud")\nmotivo_horario_invalido(request.user, fecha, wizard.bloques_ids, bloques_texto, area_id=wizard.area_id)
+ref over N, V : $diagrama("Comprobar que el horario todavía se pueda pedir", "horario-invalido")
 return motivo o None
 break el horario ya no se puede pedir
   N -> W ++ : wizard.limpiar_horario()
@@ -73,7 +29,8 @@ break el horario ya no se puede pedir
   N -> N : messages.error(request, f"{motivo} Elige otro horario.")
   N --> S : 302 · /solicitar/?year=…&month=…&fecha=… (paso 1)
 end
-N -> N ++ : _manejar_paso_datos(request, wizard)
+$etapa("Validar la actividad")
+N -> N ++ : _manejar_paso_datos(request, wizard, puede_cambiar_area)
 break pulsó «Cambiar horario» o «Volver al calendario»
   N --> S : 302 · /solicitar/?paso=1
 end
@@ -87,14 +44,19 @@ note right of F
   entre 1 y 5. AcompananteForm.clean() exige
   nombre y correo juntos en cada fila.
 end note
-return valido
-break algún campo no es válido
+break campos inválidos
+  F --> N : False
   N --> S : 200 · solicitudes/solicitar.html (paso 2) con los errores
 end
-N -> V ++ : revisar_acompanantes(formset, esperados=personas - 1, correo_solicitante=request.user.email)
+return True
+$etapa("Revisar los acompañantes")
+N -> N : esperados = personas_declaradas - 1
+N -> V ++ : revisar_acompanantes(formset, esperados=esperados, correo_solicitante=request.user.email)
 V -> V : llenos = [f for f in formset.forms if f.esta_lleno]
-opt len(llenos) != esperados
+alt faltan acompañantes
   V -> V : errores.append("faltan los datos de … acompañante(s)")
+else sobran acompañantes
+  V -> V : errores.append("Sobra 1 acompañante." …)
 end
 opt dos filas con el mismo correo
   V -> V : errores.append("Hay un correo repetido entre los acompañantes.")
@@ -102,10 +64,11 @@ end
 opt una fila trae el correo del solicitante
   V -> V : errores.append("Tu propio correo ya está incluido …")
 end
-return llenos, errores
-break hay errores en los acompañantes (AC6)
+break errores de acompañantes (AC6)
+  V --> N : llenos, errores_acompanantes
   N --> S : 200 · solicitudes/solicitar.html (paso 2) con los errores
 end
+return llenos, errores_acompanantes
 N -> N : $comentario("nombres sin espacios sobrantes y correos en minúscula")\nacompanantes_data = [{"nombre": ..., "correo": ...} for f in llenos]
 N -> W ++ : wizard.guardar_datos_actividad(motivo, observaciones, personas, acompanantes_data)
 W -> W : self._session[CLAVE_SESION] = reserva

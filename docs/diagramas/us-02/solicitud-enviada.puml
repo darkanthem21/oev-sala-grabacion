@@ -1,0 +1,30 @@
+@startuml solicitud-enviada
+!include ../estilo.iuml
+$secuencia()
+title Ver la solicitud recién enviada (US-02)
+
+actor "Solicitante" as S
+participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as N <<presentación>>
+participant "<b>solicitudes.models</b>\n<size:11>solicitudes/models.py</size>" as M <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+S -> N ++ : $comentario("el navegador sigue la redirección del paso 3")\nGET /solicitar/enviada/<id>/ → enviada(request, solicitud_id)
+N -> M ++ : $comentario("SolicitudQuerySet: solo las del usuario, con área y bloques")\nget_object_or_404(Solicitud.objects.de(request.user).con_detalle() .prefetch_related("acompanantes"), pk=solicitud_id)
+M -> D ++ : $sql("SELECT solicitudes_solicitud ⋈ personas_area")
+return fila
+break no existe o es de otra persona
+  M --> N : Http404
+  N --> S : 404
+end
+M -> D ++ : $comentario("los bloques, con su hora")\n$sql("SELECT solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout")
+return filas
+M -> D ++ : $sql("SELECT solicitudes_acompanante")
+return filas
+return solicitud
+N --> S : 200 · solicitudes/enviada.html
+note right of N
+  Se lee de la base: si se vuelve a esta
+  dirección más tarde, muestra el estado actual.
+end note
+deactivate N
+@enduml

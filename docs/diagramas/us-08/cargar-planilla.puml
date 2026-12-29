@@ -1,7 +1,6 @@
 @startuml cargar-planilla
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Cargar cuentas desde una planilla (US-08)
 
 actor "Administrador" as A
@@ -10,58 +9,82 @@ participant "<b>personas.carga</b>\n<size:11>personas/carga.py</size>" as K <<do
 participant "<b>personas.services</b>\n<size:11>personas/services.py</size>" as V <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
+$etapa("Leer la planilla")
 A -> N ++ : $comentario("«Revisar» con el CSV")\nPOST /configuracion/usuarios/cargar/ (accion=revisar) → cargar_usuarios(request)
+break falta el archivo
+  N --> A : 200 · personas/cargar_usuarios.html con el error
+end
 N -> K ++ : leer(archivo.read(MAX_BYTES + 1))
 K -> K : $comentario("UTF-8 con o sin BOM, si no Windows-1252; separador ; o ,")\ncsv.reader(…, delimiter=separador)
-return crudas
-break falta una columna, no hay filas o pesa más de 1 MB
+break archivo inválido o mayor a 1 MB
+  K --> N : ValidationError
   N --> A : 200 · personas/cargar_usuarios.html, con el error
 end
+return crudas
+$etapa("Revisar cada fila")
 N -> K ++ : revisar(crudas, request.user)
-K -> D ++ : SELECT personas_area
+K -> D ++ : $sql("SELECT personas_area")
 return filas
-K -> D ++ : $comentario("las que ya existen, con sus roles y unidades")\nSELECT personas_usuario
+K -> D ++ : $comentario("las que ya existen, con sus roles y unidades")\n$sql("SELECT personas_usuario")
 return filas
 loop cada fila
   K -> K : $comentario("se crea, se le suma, sin cambios o error")\nFila(…).accion
 end
 return filas
-opt ninguna fila con error
+opt hay filas con error
+  N -> N : request.session.pop(SESION_CARGA, None)
+end
+opt sin errores
   N -> N : request.session["carga_de_usuarios"] = crudas
 end
 N --> A : 200 · personas/cargar_usuarios.html (vista previa)
 deactivate N
 
+$etapa("Confirmar la carga")
 A -> N ++ : $comentario("«Confirmar la carga»")\nPOST /configuracion/usuarios/cargar/ (accion=confirmar)
-N -> N : crudas = request.session.pop("carga_de_usuarios")
+N -> N : crudas = request.session.pop(SESION_CARGA, None)
+break sin vista previa
+  N --> A : 302 · /configuracion/usuarios/cargar/
+end
 N -> K ++ : aplicar(crudas, request.user)
 group @transaction.atomic
   K -> K : $comentario("otra vez contra la base, por si algo cambió desde la vista previa")\nfilas = revisar(crudas, quien)
+  break hay errores
+    K --> N : ValidationError
+    N --> A : 302 · /configuracion/usuarios/cargar/
+  end
+  K -> D ++ : $sql("SELECT auth_group")
+  return filas
   loop cada fila que se crea o se actualiza
     opt se crea
-      K -> D ++ : INSERT personas_usuario
+      K -> K : cuenta.set_password(secrets.token_urlsafe(32))
+      K -> D ++ : $sql("INSERT personas_usuario")
       deactivate D
     end
+    opt se actualiza
+      K -> V ++ : foto_de_cuenta(cuenta.pk)
+      return antes
+    end
     K -> K : $comentario("AC9: solo suma, nunca quita")\ncuenta.groups.add(…), cuenta.areas.add(…)
-    K -> D ++ : INSERT personas_usuario_groups, personas_usuario_areas
+    K -> D ++ : $sql("INSERT personas_usuario_groups, personas_usuario_areas")
     deactivate D
     K -> V ++ : registrar_cambios_de_cuenta(cuenta, antes, quien)
-    V -> D ++ : INSERT personas_cambiousuario
+    V -> D ++ : $sql("INSERT personas_cambiousuario")
     deactivate D
     deactivate V
   end
 end
+$etapa("Enviar los accesos")
 loop cada cuenta nueva
   K -> V ++ : enviar_acceso(cuenta)
   return salió
 end
 return resultado
 N -> N : messages.success(request, "Creaste 2 cuentas y actualizaste 1.")
+opt resultado["sin_correo"]
+  N -> N : messages.error(request, …)
+end
 N --> A : 302 · /configuracion/usuarios/
 deactivate N
-note right of K
-  Con una fila mala no hay confirmación (AC8),
-  y aplicar no guarda nada si aparece una:
-  todo o nada, en una transacción.
-end note
+
 @enduml

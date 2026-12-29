@@ -1,7 +1,6 @@
 @startuml ver-semana
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Ver una semana con sus bloqueos (US-17)
 
 actor "Administrador" as A
@@ -10,6 +9,8 @@ participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as V <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 A -> N ++ : GET /configuracion/bloques/?vista=semana&desde=AAAA-MM-DD → bloques(request)
+
+$etapa("Elegir la semana")
 N -> N ++ : _contexto(request.GET)
 N -> N : hoy = timezone.localdate()
 opt falta la fecha y hoy es sábado o domingo
@@ -17,40 +18,51 @@ opt falta la fecha y hoy es sábado o domingo
 end
 N -> N : foco = _fecha(datos.get("desde"), por_defecto)
 N -> V ++ : plantilla_semanal()
-V -> D ++ : SELECT agenda_bloque
+V -> D ++ : $sql("SELECT agenda_bloque")
+return filas
+V -> D ++ : $sql("SELECT personas_area ⋈ agenda_bloque_areas")
 return filas
 return plantilla
 N -> N : fechas = _semana(foco)
+
+$etapa("Armar la jornada")
 N -> V ++ : bloqueos_por_fecha(fechas[0], fechas[-1])
-V -> D ++ : SELECT agenda_bloqueo ⋈ agenda_bloque
+V -> D ++ : $sql("SELECT agenda_bloqueo ⋈ agenda_bloque")
 return filas
 return bloqueos
 N -> V ++ : $comentario("la plantilla más los bloques que son solo de esa semana")\njornada(fechas[0], fechas[-1])
-V -> D ++ : SELECT agenda_bloque
+V -> D ++ : $sql("SELECT agenda_bloque")
 return filas
-return {fecha: bloques}
+V -> D ++ : $sql("SELECT personas_area ⋈ agenda_bloque_areas")
+return filas
+return del_rango
+N -> N : rejilla = {f.weekday(): del_rango.get(f, []) for f in fechas}
 loop cada bloque de la semana
   N -> N : $comentario("si se sacó solo de esa semana, para ofrecer «Reponer esta semana»")\nb.omitido = el bloqueo «fuera de jornada» que lo saca, o None
 end
 loop cada día de lunes a viernes
   N -> N ++ : _dia(fecha, rejilla, None, bloqueos, hoy)
-  N -> N : $comentario("los bloques que el bloqueo deja fuera en esa fecha")\nbloqueados = {b.pk for b in bloques if any(x.cubre(fecha, b.inicio, b.pk) for x in del_dia)}
+  N -> N : $comentario("se excluyen los omitidos de la lista de bloqueados")\nbloqueados = {b.pk for b in bloques if not getattr(b, "omitido", None) and any(x.cubre(fecha, b.inicio, b.pk) for x in del_dia)}
   return dia
 end
 N -> N : $comentario("«Semana del 5 al 9 de octubre de 2026»")\ntitulo = _titulo("semana", foco)
+
+$etapa("Preparar la navegación")
 N -> N ++ : _mini(foco, hoy)
 return mes con la semana elegida y hoy marcados
 N -> N : anterior, siguiente = _correr(foco, "semana", ∓1)
 N -> V ++ : $comentario("las próximas 12 semanas de cada día, para bloquear un bloque desde aquí")\n_proximas(hoy, fechas) → bloqueos_por_fecha(hoy, hasta)
-V -> D ++ : SELECT agenda_bloqueo ⋈ agenda_bloque
+V -> D ++ : $sql("SELECT agenda_bloqueo ⋈ agenda_bloque")
 return filas
 return proximas
-N -> D ++ : $comentario("las unidades activas, para decir quién puede pedir cada bloque (US-05)")\nSELECT personas_area
-return filas
 return contexto
+
+$etapa("Mostrar la semana")
+N -> D ++ : $comentario("las unidades activas, para decir quién puede pedir cada bloque (US-05)")\n$sql("SELECT personas_area")
+return filas
 alt htmx (‹ Hoy › o un día del mini calendario)
   N --> A : 200 · agenda/_calendario.html
-else navegador sin htmx
+else sin htmx o al restaurar el historial
   N --> A : 200 · agenda/bloques.html
 end
 note right of N

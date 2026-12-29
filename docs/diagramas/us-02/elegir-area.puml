@@ -1,73 +1,48 @@
 @startuml elegir-area
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Elegir la unidad académica (US-02)
 
 actor "Solicitante" as S
 participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as N <<presentación>>
 participant "<b>solicitudes.forms</b>\n<size:11>solicitudes/forms.py</size>" as F <<presentación>>
 participant "<b>solicitudes.wizard</b>\n<size:11>solicitudes/wizard.py</size>" as W <<presentación>>
-participant "<b>personas</b>\n<size:11>personas/models.py</size>" as U <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
-== Entrar al formulario ==
+$etapa("Entrar al formulario")
 S -> N ++ : GET /solicitar/ → solicitar(request)
-N -> N ++ : $comentario("antes que la unidad: con una sanción vigente no se puede pedir (US-10)")\n_sancionado(request)
-N -> U ++ : request.user.sancion_vigente
-U -> D ++ : SELECT personas_sancion
-return fila
-return sancion
-return respuesta o None
-break tiene una sanción vigente
-  N --> S : 200 · solicitudes/sancionado.html
-end
-N -> D ++ : $comentario("las unidades activas del usuario")\nSELECT personas_area ⋈ personas_usuario_areas
-return filas
-break no pertenece a ninguna unidad activa
-  N --> S : 200 · solicitudes/sin_area.html
-  note right of N
-    Toda solicitud se vincula a una unidad
-    (AC3): sin unidad no hay formulario.
-  end note
-end
-N -> W ++ : SolicitudWizard(request.session)
-return wizard
-N -> W ++ : wizard.ajustar_area(areas)
-opt tiene una sola unidad activa y la sesión no la trae
-  W -> W : $comentario("nada que elegir; si era otra, borra el horario elegido")\nself.guardar_area(unica.id, unica.nombre)
-end
-return falta_area
-break falta_area es "elegir": tiene varias y no ha elegido
-  N --> S : 302 · /solicitar/area/
-end
-break falta_area es "cambiar": la elegida ya no está activa
-  N --> S : 302 · /solicitar/area/?cambiar=1
-end
+ref over S, D : $diagrama("Comprobar el acceso a un paso del asistente", "comprobar-acceso")
 N --> S : 200 · solicitudes/solicitar.html (paso 1)
 deactivate N
 
-== Elegir entre varias unidades ==
+$etapa("Elegir entre varias unidades")
 S -> N ++ : POST /solicitar/area/ → solicitar_area(request)
 note right of N
   Primero revisa lo mismo que arriba: la
   sanción y las unidades activas. Con una
   sola unidad vuelve a /solicitar/.
 end note
-N -> D ++ : SELECT personas_sancion, personas_area ⋈ personas_usuario_areas
+N -> D ++ : $sql("SELECT personas_sancion, personas_area ⋈ personas_usuario_areas")
 return filas
 N -> W ++ : SolicitudWizard(request.session)
 return wizard
+break queda una sola unidad
+  N -> W ++ : wizard.ajustar_area(areas)
+  deactivate W
+  N --> S : 302 · /solicitar/
+end
 N -> N : $comentario("viene de «Cambiar unidad» en el paso 1")\nes_cambio = bool(request.GET.get("cambiar"))
 N -> F ++ : SeleccionAreaForm(request.POST, usuario=request.user)
 return form
 N -> F ++ : form.is_valid()
-F -> D ++ : SELECT personas_area ⋈ personas_usuario_areas
+F -> D ++ : $sql("SELECT personas_area ⋈ personas_usuario_areas")
 return fila
-return valido
-break no eligió una unidad de su lista
+break unidad inválida
+  F --> N : False
   N --> S : 200 · solicitudes/seleccionar_area.html con el error
 end
+return True
+$etapa("Guardar la unidad")
 N -> W ++ : wizard.guardar_area(area.id, area.nombre, reset_horario=es_cambio)
 opt es otra unidad o viene de «Cambiar unidad»
   W -> W : $comentario("el horario elegido era para la anterior")\nreserva.pop("fecha"), reserva.pop("bloques_ids"), reserva.pop("bloques_texto")

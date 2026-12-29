@@ -1,129 +1,68 @@
 @startuml bloque-quitar
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Quitar y reponer un bloque (US-04)
 
 actor "Administrador" as A
 participant "<b>agenda.views</b>\n<size:11>agenda/views.py</size>" as N <<presentación>>
 participant "<b>agenda</b>\n<size:11>agenda/services.py</size>\n<size:11>agenda/models.py</size>" as V <<dominio>>
-participant "<b>solicitudes</b>\n<size:11>solicitudes/services.py</size>" as U <<dominio>>
-participant "<b>notificaciones</b>\n<size:11>notificaciones/services.py</size>" as M <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 A -> N ++ : POST /configuracion/bloques/editar/ → editar_bloque(request)
 N -> N : accion = request.POST.get("accion", "guardar")
 
-alt accion = quitar
+break accion = reponer o reponer_semana
+  ref over A, D : $diagrama("Reponer un bloque", "bloque-reponer")
+end
+
+$etapa("Confirmar a quién afecta")
 N -> V ++ : $comentario("el bloque elegido, o 404 si no existe")\nget_object_or_404(Bloque, pk=request.POST.get("bloque"))
-V -> D ++ : SELECT agenda_bloque
+V -> D ++ : $sql("SELECT agenda_bloque")
 return fila
 return bloque
 N -> N : $comentario("solo esta semana (la fecha en que cae el bloque) o todas las siguientes (None)")\nfecha = _semana_de(request, bloque)
 break esa fecha ya pasó
-  N --> A : 200 · la rejilla con «Esa fecha ya pasó: elige «Siguientes semanas» u otra semana.»
+  N -> N : _responder(request, error="Esa fecha ya pasó: elige «Siguientes semanas» u otra semana.", elegido=bloque)
+  ref over A, D : $diagrama("Responder al editor semanal", "responder-semana")
 end
-N -> V ++ : _afectadas(bloque, fecha) → afectadas_bloque(…) o, si es una sola fecha, afectadas(…)
-V -> U ++ : $comentario("agenda pregunta por señal, sin depender de quien tiene las solicitudes")\npedidos_vivos.send(sender=Bloque, desde, hasta, bloque)
-U -> D ++ : $comentario("las pendientes y las aprobadas sin cancelar de esas fechas")\nSELECT solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque ⋈ personas_usuario
-return filas
-return [Pedido(solicitud, codigo, fecha, bloque, pendiente, correo, …)]
-V -> V : $comentario("solo las que todavía no empiezan, por fecha y hora")\n_orden(…)
-return afectadas
-break hay afectadas y no son las que el administrador ya vio
-  N --> A : 200 · agenda/_calendario.html con la lista: cuáles se rechazan y cuáles se cancelan
-  note right of N
-    Quitar con solicitudes encima va en dos
-    tiempos: la primera vez no se guarda nada.
-    Al confirmar vuelven los códigos mostrados;
-    si ya no son los mismos, se muestra otra vez.
-  end note
+N -> N : afectadas = _afectadas(bloque, fecha)
+ref over N, D : $diagrama("Revisar las solicitudes afectadas", "us-17/revisar-afectadas")
+break falta confirmar
+  N --> A : 200 · agenda/_calendario.html o agenda/bloques.html con la lista
 end
+
+$etapa("Retirar el bloque")
 N -> V ++ : services.quitar(bloque, request.user, afectadas, fecha)
 group @transaction.atomic
-  alt solo esta semana, y el bloque es de todas
-    V -> D ++ : $comentario("un bloqueo «fuera de jornada» saca el bloque de esa fecha; si ya estaba")\n$comentario("bloqueada, ValidationError")\nSELECT, INSERT agenda_bloqueo
+  alt plantilla por una semana
+    V -> D ++ : $sql("SELECT agenda_bloqueo ⋈ agenda_bloque")
+    return filas
+    break ya estaba bloqueado
+      V --> N : ValidationError
+      N -> N : _responder(request, error=" ".join(error.messages), elegido=bloque)
+      ref over A, D : $diagrama("Responder al editor semanal", "responder-semana")
+    end
+    V -> V : bloquear(fuera_de_jornada(bloque, fecha), quien, afectadas)
+    V -> D ++ : $sql("INSERT agenda_bloqueo")
     deactivate D
-  else todas las semanas siguientes, o un bloque que ya era de una fecha
+  else <back:white>plantilla completa o bloque con fecha</back>
     V -> V : $comentario("no se borra: las solicitudes que lo apuntan siguen resolviendo")\nbloque.activo = False
-    V -> D ++ : UPDATE agenda_bloque
+    V -> V : bloque.vigente_hasta = timezone.localdate()
+    V -> D ++ : $sql("UPDATE agenda_bloque")
     deactivate D
   end
   opt hay afectadas
-    V -> U ++ : $comentario("la segunda señal, dentro de la misma transacción")\nhorario_quitado.send(sender=Bloque, afectadas, razon, quien) → liberar(…)
-    U -> D ++ : $comentario("las solicitudes afectadas, en orden de id, como al validar")\nSELECT solicitudes_solicitud FOR UPDATE
-    return filas
-    loop cada solicitud
-      alt está pendiente
-        U -> D ++ : $comentario("RECHAZADA, con la razón y a nombre del administrador")\nUPDATE solicitudes_solicitud
-        deactivate D
-        U -> M ++ : avisar_al_confirmar(correo, …, "notificaciones/resolucion.txt", …)
-        deactivate M
-      else estaba aprobada
-        U -> U : estado_confirmacion = CANCELADA
-        U -> D ++ : UPDATE solicitudes_solicitud
-        deactivate D
-      end
-    end
-    loop cada persona con reservas canceladas
-      U -> M ++ : $comentario("un correo por persona, con todas sus reservas")\navisar_al_confirmar(correo, …, "notificaciones/bloqueo.txt", …)
-      deactivate M
-    end
-    deactivate U
+    ref over V, D : $diagrama("Liberar las solicitudes y avisar", "us-17/liberar-solicitudes")
   end
 end
-V --> N -- : None
-note right of M
-  Los correos salen al confirmarse la transacción
-  (transaction.on_commit). Si uno falla, los
-  demás salen y el cambio de horario queda igual.
-end note
-alt hubo afectadas, fue solo esta semana o no hay htmx
+V --> N -- : bloqueo o None
+alt se omitió una fecha de plantilla
+  N -> N : messages.success(request, "Sacaste …, solo esa semana.…")
+else <back:white>con afectadas o sin htmx</back>
   N -> N : messages.success(request, "Quitaste el bloque de los …. Se rechazó 1 solicitud y se canceló 1 reserva; se les avisó por correo.")
-else se quitó de todas las semanas sin afectar a nadie
+else <back:white>con htmx y sin afectadas</back>
   N -> N : $comentario("el aviso con «Reponerlo» lo dibuja la rejilla, porque lleva un formulario")\n_responder(request, quitado=bloque)
 end
-else accion = reponer (el aviso para deshacer)
-  N -> D ++ : $comentario("el bloque elegido, o 404 si no existe")\nSELECT agenda_bloque
-  return fila
-  N -> V ++ : $comentario("mientras estuvo fuera alguien pudo ocupar esa hora")\nbloque.activo = True; bloque.full_clean(exclude=["dia"])
-  V -> D ++ : SELECT agenda_bloque
-  return filas
-  return valido o ValidationError
-  alt se cruza con otro bloque
-    N -> N : messages.error(request, "Se cruza con …"); _responder(request, quitado=bloque, choca=bloque.cruce())
-  else no se cruza
-    N -> D ++ : UPDATE agenda_bloque
-    deactivate D
-    N -> N : messages.success(request, "Repusiste el bloque de los ….")
-  end
-  note right of N
-    Lo que se rechazó o se canceló al quitarlo no
-    vuelve: por eso, con afectadas, no se ofrece.
-  end note
-else accion = reponer_semana (se había sacado solo de esa semana)
-  N -> D ++ : $comentario("el bloqueo «fuera de jornada» que lo sacó, o 404 si no existe")\nSELECT agenda_bloqueo
-  return fila
-  N -> V ++ : services.reponer_semana(bloqueo, request.user)
-  V -> D ++ : $comentario("¿otro bloque ocupa esas horas esa semana?")\nSELECT agenda_bloque
-  return filas
-  V -> D ++ : $comentario("si no choca, levanta el bloqueo")\nUPDATE agenda_bloqueo
-  deactivate D
-  return bloqueo o ValidationError
-  N -> N : messages.success(request, "Repusiste el bloque del ….")
-end
-
-N -> N ++ : _responder(request, …)
-alt pedido con htmx
-  N -> V ++ : $comentario("la semana otra vez, ya con el cambio (ver Ver una semana con sus bloqueos)")\n_contexto(request.POST, …) → plantilla_semanal(), bloqueos_por_fecha(…), jornada(…)
-  V -> D ++ : SELECT agenda_bloque, agenda_bloqueo
-  return filas
-  return plantilla, bloqueos, jornada
-  N --> A : 200 · agenda/_calendario.html, con el aviso flotante fuera de banda (hx-swap-oob)
-else sin htmx
-  N --> A : 302 · /configuracion/bloques/?vista=semana&desde=…
-  note left of N : Así recargar no\nreenvía el POST.
-end
-deactivate N
+ref over A, D : $diagrama("Responder al editor semanal", "responder-semana")
 deactivate N
 @enduml

@@ -1,0 +1,26 @@
+@startuml unidad-del-asistente
+!include ../estilo.iuml
+$secuencia()
+title Consultar la unidad del asistente (US-02)
+
+participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as N <<presentación>>
+participant "<b>solicitudes.calendar</b>\n<size:11>solicitudes/calendar.py</size>" as K <<presentación>>
+participant "<b>solicitudes.wizard</b>\n<size:11>solicitudes/wizard.py</size>" as W <<presentación>>
+participant "<b>personas</b>\n<size:11>personas/models.py</size>" as U <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+N -> K ++ : area_del_asistente(request)
+break sin usuario autenticado o sesión
+  K --> N : None
+end
+K -> W ++ : SolicitudWizard(request.session).area_id
+return area_id
+break sin unidad en la sesión
+  K --> N : None
+end
+K -> U ++ : usuario.areas.filter(id=area_id, activa=True).first()
+U -> D ++ : $sql("SELECT personas_area ⋈ personas_usuario_areas")
+return fila
+return area
+return area_unidad
+@enduml

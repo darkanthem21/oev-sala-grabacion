@@ -1,0 +1,30 @@
+@startuml guardar-checklist
+!include ../estilo.iuml
+$secuencia()
+title Guardar el checklist y las fotos (US-15)
+
+participant "<b>uso.checkout.views</b>\n<size:11>uso/checkout/views.py</size>" as N <<presentación>>
+participant "<b>uso.checkout</b>\n<size:11>uso/checkout/services.py</size>\n<size:11>uso/checkout/models.py</size>" as V <<dominio>>
+database "<b>MEDIA_ROOT</b>\n<size:11>fotos del check-out</size>" as S <<persistencia>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+N -> V ++ : guardar_reporte(ticket, listado, formulario.cleaned_data, request.user)
+
+V -> V : $comentario("intenta reducir la foto general a 1920 px si ahorra espacio")\noptimizar_foto_general(datos["foto_final"])
+V -> S ++ : checkout/cierre/AAAA/MM/DD/
+deactivate S
+V -> D ++ : $comentario("con una copia del listado, para que publicar otro no cambie este reporte")\n$sql("INSERT uso_checkout")
+deactivate D
+
+loop cada pregunta
+  V -> D ++ : $sql("INSERT uso_respuestacheckout")
+  deactivate D
+  opt respondida «No»
+    V -> S ++ : checkout/AAAA/MM/DD/
+    deactivate S
+    V -> D ++ : $sql("INSERT uso_fotointegridad")
+    deactivate D
+  end
+end
+V --> N -- : registro
+@enduml

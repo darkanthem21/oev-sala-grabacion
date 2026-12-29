@@ -1,41 +1,51 @@
 @startuml bloque-guardar
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Agregar o cambiar un bloque (US-04)
 
 actor "Administrador" as A
 participant "<b>agenda.views</b>\n<size:11>agenda/views.py</size>" as N <<presentación>>
 participant "<b>agenda.forms</b>\n<size:11>agenda/forms.py</size>" as F <<presentación>>
 participant "<b>agenda</b>\n<size:11>agenda/services.py</size>\n<size:11>agenda/models.py</size>" as V <<dominio>>
-participant "<b>solicitudes</b>\n<size:11>solicitudes/services.py</size>" as U <<dominio>>
-participant "<b>notificaciones</b>\n<size:11>notificaciones/services.py</size>" as M <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 A -> N ++ : POST /configuracion/bloques/editar/ → editar_bloque(request)
+$etapa("Identificar el bloque y la fecha")
 N -> N : $comentario("qué se pide; si no viene, es guardar")\naccion = request.POST.get("accion", "guardar")
-break agregar uno nuevo con un día fuera de lunes a viernes
+break alta fuera de lunes a viernes
   N --> A : 400 · "Día fuera de la semana laboral"
 end
 alt cambiar un bloque existente
   N -> V ++ : get_object_or_404(Bloque, pk=pk)
-  V -> D ++ : SELECT agenda_bloque
+  V -> D ++ : $sql("SELECT agenda_bloque")
   return fila
   return bloque
-else agregar uno nuevo
-  N -> N : bloque = Bloque(dia=int(dia))
+else <back:white>agregar uno nuevo</back>
+  N -> N : $comentario("vigente_desde toma la fecha de hoy")\nbloque = Bloque(dia=int(dia))
 end
 N -> N : $comentario("solo esta semana (la fecha en que cae el bloque) o todas las siguientes (None)")\nfecha = _semana_de(request, bloque)
 break esa fecha ya pasó
-  N --> A : 200 · la rejilla con «Esa fecha ya pasó: elige «Siguientes semanas» u otra semana.»
+  N -> N : _responder(request, error="Esa fecha ya pasó: elige «Siguientes semanas» u otra semana.", elegido=bloque)
+  ref over A, D : $diagrama("Responder al editor semanal", "responder-semana")
 end
 
-== Agregar uno nuevo ==
-N -> F ++ : $comentario("con fecha, el bloque es solo de esa semana; las unidades dicen quién lo puede")\n$comentario("pedir (US-05)")\nBloqueForm(request.POST, instance=bloque)
+break el bloque ya existe
+  ref over A, D : $diagrama("Cambiar la hora o las unidades", "bloque-cambiar")
+end
+
+$etapa("Validar el bloque nuevo")
+N -> N : bloque.fecha = fecha
+N -> F ++ : $comentario("con fecha, el bloque es solo de esa semana; las unidades dicen quién lo puede pedir (US-05)")\nBloqueForm(request.POST, instance=bloque)
+return formulario
+N -> F ++ : formulario.is_valid()
 F -> V ++ : self.instance.full_clean()
 V -> V ++ : $comentario("otro bloque activo que comparta horas ese día")\nself.cruce()
-V -> D ++ : SELECT agenda_bloque
+V -> D ++ : $sql("SELECT agenda_bloque")
 return filas
+opt se cruzan plantilla y fecha
+  V -> D ++ : $sql("SELECT agenda_bloqueo ⋈ agenda_bloque")
+  return filas
+end
 return otro
 note right of V
   El cruce se valida en el modelo:
@@ -43,116 +53,22 @@ note right of V
   una extensión de Postgres.
 end note
 return valido o ValidationError
-return formulario
 alt formulario con errores
+  F --> N : False
   N -> V ++ : $comentario("para marcar el otro bloque en la rejilla; si el error era otro, queda en None")\nbloque.cruce()
-  V -> D ++ : SELECT agenda_bloque
+  V -> D ++ : $sql("SELECT agenda_bloque")
   return filas
   return choca
   N -> N : _responder(request, error=…, elegido=bloque, choca=choca)
-else formulario válido
+else <back:white>formulario válido</back>
+  F --> N -- : True
   N -> F ++ : formulario.save()
-  F -> D ++ : INSERT agenda_bloque, agenda_bloque_areas
+  F -> D ++ : $sql("INSERT agenda_bloque, agenda_bloque_areas")
   deactivate D
   deactivate F
   N -> N : messages.success(request, "Agregaste el bloque de los …. Vale para las siguientes semanas.")
 end
 
-== Cambiar uno existente ==
-N -> F ++ : HorasForm(request.POST)
-return horas y unidades
-break las horas son las mismas
-  opt cambiaron las unidades que lo pueden pedir (US-05)
-    N -> N : $comentario("se cambia en el lugar: ninguna reserva dice otra hora")\nbloque.areas.set(areas)
-    N -> D ++ : INSERT, DELETE agenda_bloque_areas
-    deactivate D
-  end
-  N --> A : «Ahora … es solo para …» o «No había nada que cambiar.»
-end
-N -> V ++ : $comentario("hace el cambio y lo deshace, con las mismas reglas que al guardar")\nservices.validar_cambio(bloque, inicio, termino, fecha)
-V -> D ++ : SELECT, INSERT, UPDATE … ROLLBACK
-deactivate D
-deactivate V
-break se cruza con otro bloque o la hora no vale
-  N --> A : 200 · la rejilla con el error en el editor
-end
-N -> V ++ : _afectadas(bloque, fecha) → afectadas_bloque(…) o, si es una sola fecha, afectadas(…)
-V -> U ++ : $comentario("agenda pregunta por señal, sin depender de quien tiene las solicitudes")\npedidos_vivos.send(sender=Bloque, desde, hasta, bloque)
-U -> D ++ : $comentario("las pendientes y las aprobadas sin cancelar de esas fechas")\nSELECT solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque ⋈ personas_usuario
-return filas
-return [Pedido(solicitud, codigo, fecha, bloque, pendiente, correo, …)]
-V -> V : $comentario("solo las que todavía no empiezan, por fecha y hora")\n_orden(…)
-return afectadas
-break hay afectadas y no son las que el administrador ya vio
-  N --> A : 200 · agenda/_calendario.html con la lista: cuáles se rechazan y cuáles se cancelan
-  note right of N
-    Cambiar con solicitudes encima va en dos
-    tiempos: la primera vez no se guarda nada.
-    Al confirmar vuelven los códigos mostrados;
-    si ya no son los mismos, se muestra otra vez.
-  end note
-end
-N -> V ++ : services.cambiar(bloque, inicio, termino, request.user, afectadas, fecha, areas)
-group @transaction.atomic
-  alt solo esta semana, y el bloque es de todas
-    V -> D ++ : $comentario("esa fecha queda fuera de la jornada, con un bloqueo «fuera de jornada»")\nINSERT agenda_bloqueo
-    deactivate D
-  else todas las semanas siguientes, o un bloque que ya era de una fecha
-    V -> V : bloque.activo = False
-    V -> D ++ : UPDATE agenda_bloque
-    deactivate D
-  end
-  V -> V : nuevo = Bloque(dia, inicio, termino, fecha=semana); nuevo.full_clean()
-  V -> D ++ : INSERT agenda_bloque, agenda_bloque_areas
-  deactivate D
-  opt hay afectadas
-    V -> U ++ : $comentario("la segunda señal, dentro de la misma transacción")\nhorario_quitado.send(sender=Bloque, afectadas, razon, quien) → liberar(…)
-    U -> D ++ : $comentario("las solicitudes afectadas, en orden de id, como al validar")\nSELECT solicitudes_solicitud FOR UPDATE
-    return filas
-    loop cada solicitud
-      alt está pendiente
-        U -> D ++ : $comentario("RECHAZADA, con la razón y a nombre del administrador")\nUPDATE solicitudes_solicitud
-        deactivate D
-        U -> M ++ : avisar_al_confirmar(correo, …, "notificaciones/resolucion.txt", …)
-        deactivate M
-      else estaba aprobada
-        U -> U : estado_confirmacion = CANCELADA
-        U -> D ++ : UPDATE solicitudes_solicitud
-        deactivate D
-      end
-    end
-    loop cada persona con reservas canceladas
-      U -> M ++ : $comentario("un correo por persona, con todas sus reservas")\navisar_al_confirmar(correo, …, "notificaciones/bloqueo.txt", …)
-      deactivate M
-    end
-    deactivate U
-  end
-end
-V --> N -- : nuevo
-note right of M
-  Los correos salen al confirmarse la transacción
-  (transaction.on_commit). Si uno falla, los
-  demás salen y el cambio de horario queda igual.
-end note
-note right of V
-  Nunca se edita la hora en el lugar: se crea otro
-  bloque. Así las reservas que ya pasaron siguen
-  diciendo la hora que tuvieron.
-end note
-N -> N : messages.success(request, "Cambiaste el bloque de …: ahora es de … a …")
-
-== Responder ==
-N -> N ++ : _responder(request, …)
-alt pedido con htmx
-  N -> V ++ : $comentario("la semana otra vez, ya con el cambio (ver Ver una semana con sus bloqueos)")\n_contexto(request.POST, …) → plantilla_semanal(), bloqueos_por_fecha(…), jornada(…)
-  V -> D ++ : SELECT agenda_bloque, agenda_bloqueo
-  return filas
-  return plantilla, bloqueos, jornada
-  N --> A : 200 · agenda/_calendario.html, con el aviso flotante fuera de banda (hx-swap-oob)
-else sin htmx
-  N --> A : 302 · /configuracion/bloques/?vista=semana&desde=…
-  note left of N : Así recargar no\nreenvía el POST.
-end
-deactivate N
+ref over A, D : $diagrama("Responder al editor semanal", "responder-semana")
 deactivate N
 @enduml

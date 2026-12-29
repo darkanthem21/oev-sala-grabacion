@@ -1,46 +1,54 @@
 @startuml levantar-sancion
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Levantar una sanción (US-10, desde US-12 en uso)
 
 actor "Administrador" as A
 participant "<b>uso.views</b>\n<size:11>uso/views.py</size>" as N <<presentación>>
 participant "<b>personas.forms</b>\n<size:11>personas/forms.py</size>" as F <<presentación>>
-participant "<b>personas</b>\n<size:11>personas/services.py</size>" as V <<dominio>>
 participant "<b>personas.models</b>\n<size:11>personas/models.py</size>" as M <<dominio>>
+participant "<b>personas</b>\n<size:11>personas/services.py</size>" as V <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 A -> N ++ : POST /configuracion/sanciones/ → sanciones(request)
+
+$etapa("Revisar el motivo")
 N -> N ++ : _levantar(request)
-N -> D ++ : $comentario("la sanción del formulario, con su persona; si no existe, 404")\nSELECT personas_sancion ⋈ personas_usuario
+N -> D ++ : $comentario("la sanción del formulario, con su persona; si no existe, 404")\n$sql("SELECT personas_sancion ⋈ personas_usuario")
 return fila
 N -> F ++ : LevantarSancionForm(request.POST).is_valid()
 return valido
 break falta el motivo
   N -> N : messages.error(request, "Escribe por qué se levanta la sanción.")
+  N --> N : sancion.usuario
   N --> A : 302 · /configuracion/sanciones/?{volver} con el aviso flotante
 end
+
+$etapa("Levantar la sanción vigente")
 N -> V ++ : levantar(sancion, request.user, motivo)
-V -> D ++ : $comentario("condicionado a que siga vigente: dos administradores a la vez no se pisan")\nUPDATE personas_sancion
-return filas
+V -> D ++ : $comentario("condicionado a que siga vigente: dos administradores a la vez no se pisan")\n$sql("UPDATE personas_sancion")
+return levantadas
 break no actualizó ninguna fila
   V --> N : ValidationError("Esa sanción ya no está vigente: terminó o alguien la levantó.")
   N -> N : messages.error(request, " ".join(error.messages))
+  N --> N : sancion.usuario
   N --> A : 302 · /configuracion/sanciones/?{volver} con el aviso flotante
 end
-V -> D ++ : SELECT personas_sancion
+V -> D ++ : $sql("SELECT personas_sancion")
 return fila
 return sancion
-N -> D ++ : $comentario("sancion.usuario, para el aviso: refresh_from_db() soltó la relación")\nSELECT personas_usuario
+
+$etapa("Comprobar si puede solicitar")
+N -> D ++ : $comentario("sancion.usuario, para el aviso: refresh_from_db() soltó la relación")\n$sql("SELECT personas_usuario")
 return fila
 N -> M ++ : persona.sancion_vigente
-M -> D ++ : $comentario("¿le queda otra? la que termina más tarde")\nSELECT personas_sancion
+M -> D ++ : $comentario("¿le queda otra? la que termina más tarde")\n$sql("SELECT personas_sancion")
 return fila
-return otra
 alt le queda otra vigente
+  M --> N : otra
   N -> N : messages.warning(request, "Levantaste la sanción de …, pero tiene otra vigente: sigue sin poder solicitar la sala hasta el …")
 else no le queda ninguna
+  M --> N -- : None
   N -> N : messages.success(request, "Levantaste la sanción de …. Ya puede solicitar la sala.")
 end
 return persona

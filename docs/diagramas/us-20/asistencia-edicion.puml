@@ -1,47 +1,43 @@
 @startuml asistencia-edicion
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Corregir un check-out durante 10 minutos (US-20)
 
 actor "Personal de apoyo" as A
 participant "<b>uso.checkout.views</b>\n<size:11>uso/checkout/views.py</size>" as N <<presentación>>
 participant "<b>uso.checkout.forms</b>\n<size:11>uso/checkout/forms.py</size>" as F <<presentación>>
-participant "<b>uso</b>\n<size:11>uso/services.py</size>" as U <<dominio>>
 participant "<b>uso.checkout</b>\n<size:11>uso/checkout/services.py</size>\n<size:11>uso/checkout/models.py</size>" as V <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
-database "<b>MEDIA_ROOT</b>\n<size:11>fotos del check-out</size>" as S <<persistencia>>
 
-== Abrir la corrección ==
+$etapa("Abrir la corrección")
 A -> N ++ : $comentario("«Modificar check-out» en el reporte")\nGET /apoyo/checkout/<codigo>/editar/ → editar_checkout(request, codigo)
-N -> U ++ : bloques_services.buscar(codigo)
-U -> D ++ : SELECT uso_checkout, solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque
-return filas
-return bloque
-break no existe o su check-out no está completado
+ref over N, D : $diagrama("Buscar un bloque por código", "us-14/buscar-bloque")
+break sin cierre completo
   N --> A : 404
 end
 group transaction.atomic()
-  N -> D ++ : SELECT uso_checkout FOR UPDATE
+  N -> D ++ : $sql("SELECT uso_checkout FOR UPDATE")
   return fila
   N -> V ++ : registro.puede_editar(request.user)
   V -> V : $comentario("lo registró esta persona y no han pasado 10 minutos desde el registro")\nregistrado_por_id == usuario.pk and ahora <= limite_edicion
   return puede
-  break lo registró otra persona o el plazo venció
+  break sin permiso de edición
     N --> A : 403
   end
   N -> N : $comentario("las preguntas que se respondieron, aunque después se publicara otro listado")\nlistado = SimpleNamespace(secciones=registro.formulario, revision=registro.revision)
   N -> F ++ : AsistenciaForm(None, initial={"asistencia": "si" | "no"})
   return asistencia
   N -> F ++ : CheckoutForm(None, None, listado=listado, registro=registro)
-  F -> D ++ : $comentario("las fotos ya guardadas; no hace falta volver a adjuntarlas")\nSELECT uso_fotointegridad
-  return filas
+  opt el registro indica asistencia
+    F -> D ++ : $comentario("las fotos ya guardadas; no hace falta volver a adjuntarlas")\n$sql("SELECT uso_fotointegridad")
+    return filas
+  end
   return formulario
 end
 N --> A : 200 · uso/checkout/editar.html con lo ya respondido y la hora límite
 deactivate N
 
-== Guardar la corrección ==
+$etapa("Guardar la corrección")
 A -> N ++ : $comentario("«Guardar cambios»")\nPOST /apoyo/checkout/<codigo>/editar/ → editar_checkout(request, codigo)
 N -> N : $comentario("repite todo lo de arriba: haberlo abierto a tiempo no permite guardar tarde")\nbuscar(codigo), select_for_update(), puede_editar(request.user)
 break ya no existe o el plazo venció
@@ -49,12 +45,19 @@ break ya no existe o el plazo venció
 end
 N -> F ++ : AsistenciaForm(request.POST, …).is_valid()
 return valido
+break asistencia inválida
+  N --> A : 200 · uso/checkout/editar.html con el error
+end
 alt ahora dice que no asistió
-  N -> V ++ : $comentario("el mismo recorrido de abajo, sin respuestas, fotos ni hora de salida")\nguardar_reporte(registro.ticket, listado, {}, request.user, asistio=False, registro=registro)
+  N -> V ++ : $comentario("sin respuestas, fotos ni hora de salida")\nguardar_reporte(registro.ticket, listado, {}, request.user, asistio=False, registro=registro)
+  ref over V, D : $diagrama("Guardar la corrección del check-out", "guardar-correccion")
   return registro
   N -> N : messages.success(request, "Check-out editado: inasistencia registrada.")
   N --> A : 302 · /apoyo/checkout/<codigo>/
 else asistió
+  break accion=asistencia
+    N --> A : 200 · uso/checkout/editar.html con las preguntas
+  end
   N -> F ++ : CheckoutForm(request.POST, request.FILES, listado=listado, registro=registro).is_valid()
   F -> F : $comentario("las reglas del check-out (US-15); una foto que no se reemplaza se conserva")\nclean()
   return valido
@@ -63,37 +66,7 @@ else asistió
     N --> A : 200 · uso/checkout/editar.html con cada error junto a su campo
   end
   N -> V ++ : guardar_reporte(registro.ticket, listado, formulario.cleaned_data, request.user, registro=registro)
-  group @transaction.atomic
-    V -> D ++ : SELECT uso_checkout FOR UPDATE
-    return fila
-    V -> V : $comentario("otra vez: el plazo pudo vencer; si venció, PermissionDenied y 403")\nregistro.puede_editar(usuario)
-    V -> D ++ : $comentario("las fotos de antes, para anotar cuáles eran")\nSELECT uso_fotointegridad
-    return filas
-    V -> D ++ : $comentario("cómo estaba el reporte, con la dirección de sus fotos")\nINSERT uso_edicioncheckout
-    deactivate D
-    V -> D ++ : $comentario("las respuestas se vuelven a escribir enteras")\nDELETE uso_fotointegridad, uso_respuestacheckout
-    deactivate D
-    V -> V : $comentario("registrado_en no cambia: corregir no da más plazo")\neditado_en = timezone.now(); editado_por = usuario
-    opt se reemplazó la fotografía final
-      V -> V : $comentario("1920 px por lado como máximo")\noptimizar_foto_general(datos["foto_final"])
-      V -> S ++ : checkout/cierre/AAAA/MM/DD/
-      deactivate S
-    end
-    V -> D ++ : UPDATE uso_checkout
-    deactivate D
-    loop cada pregunta
-      V -> D ++ : INSERT uso_respuestacheckout
-      deactivate D
-      opt respondida «No»
-        opt con una foto nueva
-          V -> S ++ : checkout/AAAA/MM/DD/
-          deactivate S
-        end
-        V -> D ++ : INSERT uso_fotointegridad
-        deactivate D
-      end
-    end
-  end
+  ref over V, D : $diagrama("Guardar la corrección del check-out", "guardar-correccion")
   return registro
   N -> N : messages.success(request, "Check-out editado.")
   N --> A : 302 · /apoyo/checkout/<codigo>/
