@@ -36,6 +36,8 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 
 **Decisión.** Propuesta de QA - Aceptada.
 
+> `docs/casos-de-uso.md` y su ficha CU-05 ya no existen. ADR-G-22 las reemplazó por US-03a en `docs/tests/casos-de-uso.md`, que cita los criterios y no los repite: ese punto de la propuesta no tiene nada pendiente.
+
 ---
 
 ## ADR-03-02. Botones del mensaje y confirmación en dos pasos

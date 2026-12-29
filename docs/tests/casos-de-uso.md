@@ -2,6 +2,11 @@
 
 Sistema de gestión de horarios y uso de la sala de grabación.
 
+> **Versión 0.5 (27-12-2026).** Se agregan US-13, US-16, US-18 y US-19, que ya tienen documento
+> de casos. US-17 cita solo su AC4, que ahora dice que las reservas se cancelan. US-12, US-15a y
+> US-20 suman notas por las historias nuevas y por ADR posteriores a la versión 0.4 (ADR-G-29,
+> ADR-G-30, ADR-G-31 y ADR-G-35).
+>
 > **Versión 0.4 (22-12-2026).** Un diagrama dice solo lo que dicen los criterios: lo que un
 > criterio deja abierto, o un comportamiento que ningún criterio pide, va en una nota que
 > apunta a su ADR (ADR-G-24). Por eso US-12b se retira y US-12 vuelve a ser un solo caso de
@@ -81,8 +86,8 @@ código y los casos de prueba de la historia.
 | **Descripción** | Docente o funcionario que pide la sala para grabar una actividad de su área académica. | |
 | **Características** | Pertenece a una o más áreas académicas activas. Entra por `/solicitante/entrar/`. | |
 | **Relaciones** | Especialización de ACT-01. Recibe los correos que entrega ACT-08. | |
-| **Referencias** | Inicia US-02, US-03b, US-09 y US-10. Recibe el recordatorio de US-03a, la resolución de US-07a y US-07b, el aviso de su solicitud vencida (US-07c), la sanción de US-12, el bloqueo de fechas y su motivo (US-17 AC2, AC3 y AC7) y el aviso cuando un cambio de la jornada (US-04) o un bloqueo de fechas (US-17 AC4) le quita la sala, que se añadió tras el kickoff (ADR-G-18). | |
-| **Autor** | Equipo del proyecto | **Fecha** 22-12-2026 · **Versión** 0.4 |
+| **Referencias** | Inicia US-02, US-03b, US-09 y US-10. Recibe el recordatorio de US-03a, la resolución de US-07a y US-07b, el aviso de su solicitud vencida (US-07c), la sanción de US-12, también si se aplica desde un reporte (US-13 AC5), el bloqueo de fechas y su motivo (US-17 AC2, AC3 y AC7) y el aviso cuando un cambio de la jornada (US-04, ADR-G-18) o un bloqueo de fechas (US-17 AC4) le quita la sala. | |
+| **Autor** | Equipo del proyecto | **Fecha** 27-12-2026 · **Versión** 0.5 |
 
 | Atributos | | |
 |---|---|---|
@@ -114,11 +119,11 @@ código y los casos de prueba de la historia.
 | | | |
 |---|---|---|
 | **Actor** | Administrador | **ACT-04** |
-| **Descripción** | Persona de la Oficina que configura el sistema: reglas, jornada, áreas, cuentas, sanciones, fechas bloqueadas y el formulario de check-out. | |
+| **Descripción** | Persona de la Oficina que configura el sistema: reglas, jornada, áreas, cuentas, sanciones, fechas bloqueadas y el formulario de check-out. También revisa los reportes de incidentes y consulta y exporta la ocupación de la sala. | |
 | **Características** | Entra por `/configuracion/entrar/`. Siempre debe existir al menos uno activo. | |
 | **Relaciones** | Especialización de ACT-01. Inicia US-07b, US-11b y US-15b, partes de historias de otro rol (ADR-G-23): resuelve solicitudes desde su pestaña Validación, porque el panel del validador es solo del rol Validador; consulta el historial y abre cada resolución; ve los bloques sin check-out. Solo el Superusuario (ACT-06) le da o le quita el rol (ADR-08-01). | |
-| **Referencias** | Inicia US-04, US-05, US-08a, US-12, US-17 y US-20, y también US-07b, US-11b y US-15b (AC7, ADR-G-20). | |
-| **Autor** | Equipo del proyecto | **Fecha** 22-12-2026 · **Versión** 0.4 |
+| **Referencias** | Inicia US-04, US-05, US-08a, US-12, US-13, US-17, US-18, US-19 y US-20, y también US-07b, US-11b y US-15b (AC7, ADR-G-20). Recibe el reporte de cada incidente y su aviso (US-16 AC5 y AC7). | |
+| **Autor** | Equipo del proyecto | **Fecha** 27-12-2026 · **Versión** 0.5 |
 
 | Comentarios |
 |---|
@@ -129,15 +134,15 @@ código y los casos de prueba de la historia.
 | | | |
 |---|---|---|
 | **Actor** | Personal de apoyo | **ACT-05** |
-| **Descripción** | Personal técnico que recibe a los solicitantes en la sala y registra el check-out de cada bloque. | |
-| **Características** | Entra por `/apoyo/entrar/`. Hoy todo el personal de apoyo ve todos los bloques del día. | |
+| **Descripción** | Personal técnico que recibe a los solicitantes en la sala y registra el check-out de cada bloque, con el reporte de cada incidente. | |
+| **Características** | Entra por `/apoyo/entrar/`. Todo el personal de apoyo ve todos los bloques del día (US-14 AC7). | |
 | **Relaciones** | Especialización de ACT-01. | |
-| **Referencias** | Inicia US-14 y US-15a. Si su check-out puede gatillar una sanción sin el administrador está abierto (US-12 AC8, ADR-12-01). Ve los bloqueos de US-17 en los bloques del día (AC2) y recibe en el check-out la versión vigente del formulario de US-20 (AC3). | |
-| **Autor** | Equipo del proyecto | **Fecha** 22-12-2026 · **Versión** 0.4 |
+| **Referencias** | Inicia US-14, US-15a y US-16. Si puede abrir también los reportes del administrador está abierto (US-13, ADR-13-03). Si su check-out puede gatillar una sanción sin el administrador está abierto (US-12 AC8, ADR-12-01). Ve los bloqueos de US-17 en los bloques del día (AC2) y recibe en el check-out la versión vigente del formulario de US-20 (AC3). | |
+| **Autor** | Equipo del proyecto | **Fecha** 27-12-2026 · **Versión** 0.5 |
 
 | Comentarios |
 |---|
-| Si los bloques se asignan a una persona de apoyo en específico sigue sin decidirse y no está en el modelo de datos (US-14 AC7). |
+| Los bloques no se asignan a una persona de apoyo en específico (US-14 AC7, ADR-14-01). |
 
 ### ACT-06 Superusuario
 
@@ -147,8 +152,8 @@ código y los casos de prueba de la historia.
 | **Descripción** | Cuenta técnica de soporte con acceso a la administración de Django. | |
 | **Características** | Puede no tener ningún rol del sistema. Entra por `/soporte/entrar/`. Sin rol, no entra a ninguna pantalla de rol. | |
 | **Relaciones** | Actor iniciador de US-08b: da o quita el rol de administrador y edita la cuenta de otro administrador, que solo él puede hacer (AC6, ADR-08-01). | |
-| **Referencias** | US-08 AC5-006 y AC6-006. ADR-08-01. | |
-| **Autor** | Equipo del proyecto | **Fecha** 22-12-2026 · **Versión** 0.4 |
+| **Referencias** | US-08 AC5-006 y AC6-006. ADR-08-01. En `/admin/` también puede acortar una sanción sin pasar por US-12: si debe poder está abierto (ADR-12-02). | |
+| **Autor** | Equipo del proyecto | **Fecha** 27-12-2026 · **Versión** 0.5 |
 
 ### ACT-07 Planificador de tareas
 
@@ -168,9 +173,9 @@ código y los casos de prueba de la historia.
 | **Actor** | Servidor de correo | **ACT-08** |
 | **Descripción** | Sistema externo que entrega los correos que genera el sistema. | |
 | **Características** | El sistema le entrega el correo al confirmar la transacción que lo origina. | |
-| **Relaciones** | Actor secundario de US-01, US-03a, US-04, US-07a, US-07b, US-07c, US-08a, US-12 y US-17. | |
-| **Referencias** | US-01 AC6 (contraseña), US-03 AC2 (recordatorio), US-07 (rechazo y solicitud vencida), US-08 (bienvenida), US-12 (sanción), US-04 y US-17 (aviso de la sala quitada, ADR-G-18). Sin criterio: el aviso de la cancelación a quien aprobó la reserva (ADR-03-03) y el de la aprobación (ADR-07-04). | |
-| **Autor** | Equipo del proyecto | **Fecha** 22-12-2026 · **Versión** 0.4 |
+| **Relaciones** | Actor secundario de US-01, US-03a, US-04, US-07a, US-07b, US-07c, US-08a, US-12, US-13 (por la sanción de US-12) y US-17. | |
+| **Referencias** | US-01 AC6 (contraseña), US-03 AC2 (recordatorio), US-07 (rechazo y solicitud vencida), US-08 (bienvenida), US-12 (sanción), US-04 y US-17 (aviso de la sala quitada, ADR-G-18). Sin criterio: el aviso de la cancelación a quien aprobó la reserva (ADR-03-03) y el de la aprobación (ADR-07-04). Sin canal definido: el aviso de un incidente al administrador (US-16 AC7, ADR-16-01). | |
+| **Autor** | Equipo del proyecto | **Fecha** 27-12-2026 · **Versión** 0.5 |
 
 ## Casos de uso
 
@@ -192,10 +197,14 @@ código y los casos de prueba de la historia.
 | US-11a Historial de resoluciones (validador) | Validador | | `us-11-historial-de-solicitudes-validador.md` | `us-11/`: ver el historial |
 | US-11b Historial de resoluciones (administrador) | Administrador | | `us-11-historial-de-solicitudes-validador.md` | `us-11/`: ver el historial |
 | US-12 Historial de sanciones (administrador) | Administrador | Solicitante (recibe la sanción), Servidor de correo | `us-12-historial-de-sanciones-administrador.md`: AC1 a AC7. AC8 está abierto (ADR-12-01) | `us-12/`: ver el historial, aplicar y levantar una sanción |
+| US-13 Revisar reportes de incidentes (administrador) | Administrador | Solicitante (recibe la sanción de US-12), Servidor de correo | `us-13-revisar-reportes-de-incidentes-administrador.md`. Los filtros (AC4), la sanción desde el reporte (AC5) y su vínculo (AC7) no están implementados | Sin diagrama de secuencia |
 | US-14 Vista de bloques del personal de apoyo | Personal de apoyo | | `us-14-bloques-del-personal-de-apoyo.md` | `us-14/`: bloques del día. El check-out de `us-14/` es una referencia histórica, según `docs/diagramas.md` |
 | US-15a Registrar el check-out de un bloque | Personal de apoyo | | `us-15-checkout-de-constancia.md`: AC1 a AC8 | El flujo vigente está en `us-20/`: editar el listado y registrar un check-out. `us-15/` guarda el prototipo anterior, como referencia histórica |
 | US-15b Revisar los check-outs pendientes | Administrador | | `us-15-checkout-de-constancia.md`: AC7 (AC7-002 y AC7-003) | Sin diagrama de secuencia |
-| US-17 Bloquear fechas de la sala | Administrador | Solicitante (ve el bloqueo y su motivo, y recibe el aviso si el bloqueo le quita la sala, ADR-G-18), Validador y Personal de apoyo (ven el bloqueo, AC2 y AC3), Servidor de correo | `us-17-restringir-bloques.md` | `us-17/`: bloquear, levantar y ver la semana |
+| US-16 Generar reporte de incidentes (personal de apoyo) | Personal de apoyo | Administrador (recibe el reporte y el aviso; el canal del aviso está abierto, ADR-16-01) | `us-16-generar-reporte-de-incidentes-pa.md`. El tipo de incidente (AC3), el aviso (AC7) y el respaldo sin conexión (AC8) no están implementados | Sin diagrama propio: el reporte se envía con el check-out, en `us-20/`: registrar un check-out |
+| US-17 Bloquear fechas de la sala | Administrador | Solicitante (ve el bloqueo y su motivo, y recibe el aviso si el bloqueo le quita la sala, AC4), Validador y Personal de apoyo (ven el bloqueo, AC2 y AC3), Servidor de correo | `us-17-restringir-bloques.md` | `us-17/`: bloquear, levantar y ver la semana |
+| US-18 Indicador visual de ocupación | Administrador | | `us-18-indicador-visual-de-ocupacion.md`: AC1 a AC7. AC8 está abierto (ADR-G-33) | Sin diagrama de secuencia: no está implementado |
+| US-19 Exportar calendario y métricas | Administrador | | `us-19-exportar-calendario-y-metricas.md`: AC1 a AC6. AC7 está abierto (ADR-19-04) | Sin diagrama de secuencia: no está implementado |
 | US-20 Modificar el formulario de check-out | Administrador | Personal de apoyo (recibe la versión vigente en el check-out, AC3) | `us-20-modificar-el-formulario-de-check-out.md` | `us-20/`: editar el listado, la asistencia y el historial en PDF |
 
 Los documentos de casos están en `docs/tests/`. Las partes de una historia dividida comparten
@@ -210,8 +219,13 @@ diagramas (ADR-G-22 y ADR-G-23).
 | Precondición | US-01 Inicio de sesión | US-03b Confirmar o cancelar una reserva | Abrir la reserva pide una sesión de solicitante. El enlace del recordatorio se abre sin sesión: se pide ingresar y se vuelve a la acción (US-03 AC3-003). Desde la alerta, la sesión ya está abierta |
 | Precondición | US-03a Recordar la confirmación | US-03b Confirmar o cancelar | El recordatorio habilita la confirmación y trae los botones de la acción. El solicitante también puede confirmar o cancelar desde la alerta de la plataforma (US-03 AC2), que aparece tras el recordatorio |
 | `<<extend>>` | US-15a Registrar el check-out de un bloque | US-14 Vista de bloques | Desde la lista del día, en un bloque terminado sin check-out |
+| `<<extend>>` | US-16 Generar reporte de incidentes | US-15a Registrar el check-out de un bloque | Al marcar un ítem del checklist como problema. El check-out no se cierra con el reporte incompleto (US-16 AC1 y AC4). La descripción y la foto del reporte son las que US-15 AC3 pide por cada ítem incumplido |
+| `<<extend>>` | US-19 Exportar calendario y métricas | US-18 Indicador visual de ocupación | Desde los indicadores en pantalla, con sus filtros (US-19 AC1 y AC3). El calendario se exporta aparte |
+| `<<include>>` | US-13 Revisar reportes de incidentes | US-12 Historial de sanciones (administrador) | Sancionar desde el reporte (US-13 AC5) es aplicar una sanción de US-12: se registra y se avisa al solicitante igual (US-12 AC6 y AC7) |
+| Precondición | US-16 Generar reporte de incidentes | US-13 Revisar reportes de incidentes | El administrador revisa los reportes que el personal de apoyo envió con el check-out |
 | `<<extend>>` | US-10 Historial de sanciones (solicitante) | US-02 Solicitud de reserva | Con una sanción vigente, el formulario de solicitud se muestra bloqueado, con el motivo y la fecha en que se habilita (US-10 AC2) |
 | Dependencia | US-15a Registrar el check-out de un bloque | US-20 Modificar el formulario de check-out | El check-out muestra la versión vigente del formulario. Mientras el administrador no la cambie, es el listado inicial (US-15 AC1), así que US-20 no es precondición de US-15. US-20 AC3 a AC5 fijan reglas del check-out: versión vigente, campos obligatorios, observaciones, imagen de integridad y asistencia. Conflicto entre ambas: ADR-G-15 |
+| Dependencia | US-12 Historial de sanciones (administrador) | US-16 Generar reporte de incidentes | El listado y el detalle de US-12 cuentan los incidentes reportados en el check-out (US-12 AC1 y AC4). Qué cuenta como un incidente está abierto (ADR-G-29) |
 
 Los diagramas usan solo las relaciones de UML entre casos de uso: `<<include>>`, `<<extend>>`
 y la generalización. Una precondición o una dependencia entre historias no es una relación de
@@ -237,7 +251,8 @@ historia. Si la historia está dividida, el archivo lleva la letra de la parte: 
 adentro están los casos de uso con los que interactúan sus actores; debajo de cada uno, en
 gris, los criterios que lo respaldan. Todo criterio de la historia respalda al menos un caso de
 uso de su diagrama, salvo el que está abierto. Los casos de uso en blanco son de otra historia:
-están dentro del rectángulo porque esta historia los extiende.
+están dentro del rectángulo porque esta historia los extiende o los
+incluye.
 
 - **Lo abierto y lo que falta (ADR-G-24).** El diagrama dice solo lo que dicen los criterios.
   Lo que un criterio deja abierto (una pregunta, un pendiente con el cliente, dos lecturas
@@ -245,13 +260,23 @@ están dentro del rectángulo porque esta historia los extiende.
   ambigüedad. Lo mismo con un comportamiento que ningún criterio pide, aunque lo pida un caso
   de prueba o esté en el código. Si el ADR no existe, se crea. Son las notas de US-03b
   (ADR-03-03), US-04 (ADR-G-06 y ADR-04-01), US-07a y US-07b (ADR-07-04), US-10 (ADR-10-02),
-  US-12 (ADR-12-01) y US-15b (ADR-G-20).
+  US-12 (ADR-12-01 y ADR-G-29), US-13 (ADR-13-02, ADR-13-03, ADR-G-29 y ADR-G-30), US-15a
+  (ADR-G-30 y ADR-G-31), US-15b (ADR-G-20), US-16 (ADR-16-01, ADR-G-29, ADR-G-30 y ADR-G-31),
+  US-18 (ADR-G-33), US-19 (ADR-19-03 y ADR-19-04) y US-20 (ADR-G-35).
+- **ADR abiertos sin nota.** Los que solo fijan un detalle de un caso de uso ya dibujado (un
+  cálculo, un campo, un formato) quedan en el documento de su historia. En las historias nuevas
+  son ADR-13-01 (qué filtran la fecha y el área), ADR-13-04 (ver o descargar la evidencia),
+  ADR-G-32 y ADR-G-34 (cálculo de los indicadores), ADR-19-01 (contenido del calendario) y
+  ADR-19-02 (qué es «en pantalla»).
+- **Lo que todavía no está implementado.** Se dibuja igual: el diagrama dice lo que piden los
+  criterios, no lo que hace hoy el código. La tabla de [Casos de uso](#casos-de-uso-1) dice qué
+  falta en US-07c, US-13, US-16, US-18 y US-19.
 - **Decisiones posteriores a los criterios.** Un ADR aceptado que agrega o cambia un
   comportamiento antes de que se reescriba el criterio sí respalda un caso de uso, y el caso
   cita en gris el ADR en lugar del criterio. Son decisiones posteriores al kickoff, acordadas
-  con el cliente: la cancelación de las reservas que un cambio de la jornada o un bloqueo deja
-  sin sala (US-04 y US-17, ADR-G-18) y la carga de cuentas desde una planilla (US-08a,
-  ADR-08-04).
+  con el cliente: la cancelación de las reservas que un cambio de la jornada deja
+  sin sala (US-04, ADR-G-18) y la carga de cuentas desde una planilla (US-08a,
+  ADR-08-04). Cuando el criterio se reescribe, el caso vuelve a citar el criterio, como US-17 AC4.
 - **Actores.** Los que inician algún caso de uso están a la izquierda, con la flecha hacia el
   caso de uso. Cada diagrama tiene uno solo (ADR-G-23): por eso el administrador que resuelve
   está en US-07b, el planificador que vence las solicitudes en US-07c y el superusuario que da
@@ -260,15 +285,17 @@ están dentro del rectángulo porque esta historia los extiende.
 - **Actores apilados.** Dos o más actores secundarios que reciben de los mismos casos de uso
   se dibujan como un solo actor, con el icono de dos personas (`<$varios>`, definido en
   `estilo.iuml`) y un nombre por línea debajo, para que las flechas no se crucen:
-  Solicitante y Servidor de correo en US-04, US-07a, US-07b, US-07c y US-12; Validador y
+  Solicitante y Servidor de correo en US-04, US-07a, US-07b, US-07c, US-12 y US-13; Validador y
   Personal de apoyo en US-17. Si uno recibe de un
   caso de uso más que el otro, van por separado.
 - **Extensiones.** Un caso de uso que extiende a otro (`<<extend>>`) no tiene actor propio:
-  el actor se asocia con el caso base, aunque sea de otra historia (US-10 y US-15a).
+  el actor se asocia con el caso base, aunque sea de otra historia (US-10, US-15a, US-16 y US-19).
 - **Relaciones entre historias.** Un `<<extend>>` aparece en el diagrama de la historia que
-  extiende (US-10 y US-15a), con el caso base en blanco, en la misma columna que el caso que lo
-  extiende. Las precondiciones y las dependencias
-  aparecen como notas, en los diagramas de las dos historias: US-03a y US-03b, US-15a y US-20.
+  extiende (US-10, US-15a, US-16 y US-19), con el caso base en blanco, en la misma columna que el
+  caso que lo extiende. Un `<<include>>` aparece en el de la historia que incluye (US-13), con el
+  caso incluido en blanco. Las precondiciones y las dependencias
+  aparecen como notas, en los diagramas de las dos historias: US-03a y US-03b, US-15a y US-20,
+  US-16 y US-13, US-16 y US-12.
 - **Notas.** Explican lo que no es un caso de uso ni una relación de UML: las precondiciones,
   las dependencias y la lectura de algunos criterios, como el supuesto del vencimiento de
   US-07 AC6 o la rehabilitación de US-10 AC5, y lo que apunta a un ADR (ADR-G-24). Una nota
@@ -279,8 +306,11 @@ Cada imagen se compila desde su `.puml`, con el estilo común de `docs/diagramas
 y su procedimiento `$casos_de_uso()` (ver [Diagramas](../diagramas.md#el-estilo-común-estiloiuml)):
 
 ```sh
-plantuml -tpng docs/diagramas/us-*/casos-de-uso*.puml
+plantuml -Playout=smetana -tpng docs/diagramas/us-*/casos-de-uso*.puml
 ```
+
+`-Playout=smetana` usa el motor de disposición que trae PlantUML. Las imágenes están compiladas
+con él (PlantUML 1.2026.10): con Graphviz los elementos quedan en otras posiciones.
 
 Los elementos con el estereotipo `<<oculto>>` (definido en `estilo.iuml`) son separadores
 invisibles: sirven solo para ubicar los demás en filas y columnas, por ejemplo para que ningún
@@ -352,6 +382,10 @@ imagen.
 
 ![US-12 Historial de sanciones (administrador)](../diagramas/us-12/casos-de-uso.png)
 
+### US-13 Revisar reportes de incidentes (administrador)
+
+![US-13 Revisar reportes de incidentes (administrador)](../diagramas/us-13/casos-de-uso.png)
+
 ### US-14 Vista de bloques del personal de apoyo
 
 ![US-14 Vista de bloques del personal de apoyo](../diagramas/us-14/casos-de-uso.png)
@@ -364,9 +398,21 @@ imagen.
 
 ![US-15b Revisar los check-outs pendientes](../diagramas/us-15/casos-de-uso-b.png)
 
+### US-16 Generar reporte de incidentes (personal de apoyo)
+
+![US-16 Generar reporte de incidentes (personal de apoyo)](../diagramas/us-16/casos-de-uso.png)
+
 ### US-17 Bloquear fechas de la sala
 
 ![US-17 Bloquear fechas de la sala](../diagramas/us-17/casos-de-uso.png)
+
+### US-18 Indicador visual de ocupación
+
+![US-18 Indicador visual de ocupación](../diagramas/us-18/casos-de-uso.png)
+
+### US-19 Exportar calendario y métricas
+
+![US-19 Exportar calendario y métricas](../diagramas/us-19/casos-de-uso.png)
 
 ### US-20 Modificar el formulario de check-out
 
@@ -378,6 +424,10 @@ Todas las historias de la tabla de [Casos de uso](#casos-de-uso-1) tienen su doc
 en `docs/tests/`. Una historia sin documento de casos no tiene diagrama: su diagrama se dibuja
 cuando el documento existe, con un caso de uso por cada parte de la historia y todos sus
 criterios bajo esos casos.
+
+US-06 está en ese caso: la citan comentarios del código (`personas` y `agenda`), pero no tiene
+documento en `docs/tests/`. La prioridad del área, que esos comentarios le atribuyen, está en
+US-05 AC1.
 
 ## Casos de uso de la versión 0.1
 
@@ -397,7 +447,8 @@ criterios bajo esos casos.
 | CU-12 Consultar los bloques del día | US-14 |
 | CU-13 Registrar el check-out de un bloque | US-15a |
 
-Los seis temas abiertos de la versión 0.1 siguen en sus ADR: ADR-G-01 (cuenta desactivada),
-ADR-02-02 (rango de fechas con días no disponibles), ADR-G-04 y ADR-G-06 (límites y
-parámetros), ADR-08-01 (quién administra a los administradores), ADR-14-01 (asignación de los
-bloques al personal de apoyo) y ADR-15-03 (edición del check-out).
+Los seis temas abiertos de la versión 0.1 tienen su ADR. Están decididos ADR-G-01 (cuenta
+desactivada), ADR-02-02 (rango de fechas con días no disponibles), ADR-G-04 (límites), ADR-08-01
+(quién administra a los administradores), ADR-14-01 (asignación de los bloques al personal de
+apoyo) y ADR-15-03 (edición del check-out). Sigue abierto ADR-G-06 (parámetros). ADR-G-30 vuelve
+a abrir una parte de ADR-15-03: la corrección de un check-out con un incidente ya enviado.

@@ -121,7 +121,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Criterio abierto |
-| Criterios | US-01 AC3; caso de uso CU-01, curso 1b |
+| Criterios | US-01 AC3; caso de uso CU-01, curso 1b (versión 0.1, reemplazado por US-01 en ADR-G-22) |
 | Casos afectados | US-01 AC3-006 |
 
 **Contexto.** Cuando ya hay una sesión abierta del mismo rol, la puerta `/solicitante/entrar/` puede mostrar el formulario (`200`) o llevar al panel (`302`). Hoy muestra el formulario. El curso 1b del caso de uso solo dice que el sistema "no eleva sus privilegios y actúa de forma segura", y el oráculo de AC3-006 acepta las dos respuestas, así que en ese punto el test no puede fallar. ADR-G-10 resolvió la puerta frente a los roles, no la sesión del mismo rol. Viene de la auditoría de US-01 en `d9c19fc`.

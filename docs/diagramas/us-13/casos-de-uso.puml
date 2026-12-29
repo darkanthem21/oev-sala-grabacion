@@ -1,0 +1,51 @@
+@startuml casos-de-uso
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Administrador" as A
+
+rectangle "US-13 Revisar reportes de incidentes (administrador)" {
+  usecase "Consultar el listado de\nreportes de incidente\n<size:10><color:#616E7C>AC1</color></size>" as LIS
+  note as NPRE
+    Precondición: el personal de apoyo
+    envió el reporte con el check-out (US-16).
+    ADR-G-29: si hay un reporte por problema
+    o uno por check-out está abierto.
+  end note
+  usecase "Filtrar el listado\n<size:10><color:#616E7C>AC4</color></size>" as FIL
+  usecase "Abrir un reporte\nde incidente\n<size:10><color:#616E7C>AC2, AC6 y AC7</color></size>" as REP
+  usecase "Ver la evidencia\nfotográfica\n<size:10><color:#616E7C>AC3</color></size>" as EVI
+  usecase "Sancionar al responsable\ndesde el reporte\n<size:10><color:#616E7C>AC5</color></size>" as SAN
+  usecase "Aplicar una sanción\n<size:10><color:#616E7C>US-12</color></size>" as APL <<externo>>
+}
+
+label "<$varios>\nSolicitante\nServidor de correo" as S
+
+note as NAPO
+  ADR-13-03: si el personal de apoyo
+  también puede abrir estos reportes
+  no lo dice ningún criterio.
+end note
+
+note as NSAN
+  ADR-13-02: cuándo un reporte derivó
+  en una sanción (AC7) está abierto.
+  ADR-G-30: desde cuándo se puede
+  sancionar, también.
+end note
+
+A --> LIS
+A --> REP
+LIS <.. FIL : <<extend>>
+REP <.. EVI : <<extend>>
+REP <.. SAN : <<extend>>
+SAN ..> APL : <<include>>
+APL --> S
+LIS .. NPRE
+REP .. NAPO
+SAN .. NSAN
+' Orden de la columna central, de arriba abajo
+NPRE -[hidden]> FIL
+FIL -[hidden]> EVI
+EVI -[hidden]> SAN
+@enduml

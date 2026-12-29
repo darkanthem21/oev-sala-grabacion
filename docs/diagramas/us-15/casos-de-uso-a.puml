@@ -19,12 +19,18 @@ rectangle "US-15a Registrar el check-out de un bloque" {
   note as NCOR
     Precondición: el check-out
     del bloque ya está registrado.
+    ADR-G-30: si también se corrige con un
+    incidente ya enviado (US-16) está abierto.
   end note
   note as NINA
     AC6 también cuenta como inasistencia
     la reserva no confirmada a tiempo (US-03)
     y la cancelada en su misma semana
     (US-03b). ADR-G-05.
+  end note
+  note as NRES
+    ADR-G-31: cómo se envía después sin las
+    fotos, que son obligatorias, está abierto.
   end note
   usecase "Ver los bloques pendientes\nde check-out\n<size:10><color:#616E7C>AC7</color></size>" as PEN
 }
@@ -47,4 +53,5 @@ ASI -[hidden]> NCOR
 CHK .. NFOR
 ASI .. NINA
 COR .. NCOR
+RES .. NRES
 @enduml

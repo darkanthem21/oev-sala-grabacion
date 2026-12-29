@@ -6,7 +6,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-12
 | --- | --- |
 | Documento de casos | `docs/tests/us-12-historial-de-sanciones-administrador.md` |
 | Fecha | 2026-12-22 |
-| Decisiones generales que también la afectan | ADR-G-05 (inasistencia), ADR-G-23 (división de las historias), ADR-G-24 (lo abierto en los diagramas de casos de uso) |
+| Decisiones generales que también la afectan | ADR-G-05 (inasistencia), ADR-G-23 (división de las historias), ADR-G-24 (lo abierto en los diagramas de casos de uso), ADR-G-29 (qué es un incidente) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
