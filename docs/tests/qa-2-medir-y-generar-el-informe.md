@@ -121,7 +121,7 @@ Para escribir los cambios, la primera línea queda `python3 - --aplicar <<'EOF'`
 
 ### 2.3. La rama está al día
 
-- La rama local está rebasada sobre `main` actualizado (qa-5, 7.2).
+- La rama local está rebasada sobre `main` actualizado (qa-5, 7.2). La herramienta recorre el `main` **local**: si está atrasado, los commits nuevos no se miden y nada lo avisa. Para ponerlo al día sin cambiar de rama: `git fetch origin main:main`.
 - Todo lo que se quiere medir está commiteado: el hash de la rama documenta qué pruebas se midieron.
 - La interfaz `docker0` está activa: la base de datos del aislador se conecta por ella.
 
@@ -146,7 +146,15 @@ El script tiene más opciones (rangos de commits, `--listar`, variables de entor
 ### 3.2. Cuidados
 
 - **Ejecutar `pytest` a mano también escribe en el CSV.** `pytest_sessionfinish` conserva el historial, pero le agrega las filas de esa corrida, que no son de la medición. Antes de una prueba manual, respaldar `docs/tests/1-us-XX.csv` y restaurarlo después, o correr desde una copia del proyecto con `DB_ENGINE=sqlite3`.
-- **El CSV no se edita a mano**: no se borran filas, no se corrigen valores. Si está mal, se regenera.
+- **Qué filas son de la medición.** Por cada test y commit de `main`, la herramienta deja uno de estos grupos. Todo lo demás es de una corrida manual:
+
+  | Filas | Cuándo |
+  | --- | --- |
+  | 5 | El commit cambia algo de lo que el test depende |
+  | 2 y una copiada (`Muestra copiada de …`) | El commit no afecta al test: la herramienta repite menos para ahorrar tiempo |
+  | 2 | Lo mismo, pero el test no pasa en ese commit o no pasó en el anterior: no hay un resultado que copiar |
+
+- **El CSV no se edita a mano**: no se corrigen valores ni se borran filas sueltas. Si está mal, se regenera. La única excepción es quitar enteras las filas de una corrida manual (3.4).
 - Las filas generadas con otra configuración de `conftest.py` o con otra versión de una ayuda compartida que corre en Ejecución no son comparables con las nuevas. Por eso cada ciclo mide todos los commits desde cero.
 - **Un CSV con todas sus filas en `ERROR` y métricas en 0 no es una medición**: son filas que el runner escribe cuando pytest no llegó a ejecutar nada. Revisar el log del commit en `~/pytest_history_oev_*/logs/` (pytest corre con `--tb=no`; el detalle se ve ejecutando la colección a mano). Causas vistas: la base de datos del aislador sin conexión (interfaz `docker0` caída) y un import que no existe en los commits de `main` (por ejemplo, `utiles_pruebas.py` antes de ser ruta fija). No se puntúa: se corrige la causa y se vuelve a medir (3.3).
 
@@ -155,6 +163,38 @@ El script tiene más opciones (rangos de commits, `--listar`, variables de entor
 Si la medición de una historia o de unos tests falló por el entorno (3.2), se repite con los mismos valores, seleccionando solo esa historia o solo esos tests (con tests concretos, la consola toca solo sus filas).
 
 No se usa para medir dentro del ciclo una corrección del pipeline 4: esas se miden en el ciclo siguiente.
+
+### 3.4. Quitar las filas de una corrida manual
+
+Una corrida manual guarda sus filas con el commit de la rama, que no está en la primera línea de `main`. Este script, desde la raíz del repositorio y con `main` al día (2.3), las lista; con `--aplicar`, además las quita. Antes de aplicarlo, se copian los CSV fuera del repositorio.
+
+```sh
+python3 - <<'EOF'            # agregar --aplicar después de «-» para escribir los cambios
+import csv, subprocess, sys
+from collections import Counter
+from pathlib import Path
+
+aplicar = "--aplicar" in sys.argv
+main = set(subprocess.check_output(["git", "rev-list", "--first-parent", "main"], text=True).split())
+
+for ruta in sorted(Path("docs/tests").glob("*.csv")):
+    with open(ruta, encoding="utf-8", newline="") as f:
+        lector = csv.DictReader(f)
+        columnas, filas = lector.fieldnames, list(lector)
+    quedan = [f for f in filas if f["git_version"] in main]
+    copiada = lambda f: f["mensaje_error"].startswith("Muestra copiada de ")
+    propias = Counter((f["git_version"], f["ruta_completa"]) for f in quedan if not copiada(f))
+    raros = sum(1 for n in propias.values() if n not in (2, 5))
+    print(f"{ruta.name}: {len(filas) - len(quedan)} fila(s) de una corrida manual; {raros} grupo(s) de otro tamaño")
+    if aplicar and len(quedan) < len(filas):
+        with open(ruta, "w", encoding="utf-8", newline="") as f:
+            escritor = csv.DictWriter(f, fieldnames=columnas, quoting=csv.QUOTE_ALL)
+            escritor.writeheader()
+            escritor.writerows(quedan)
+EOF
+```
+
+Los grupos de otro tamaño son de una corrida manual hecha sobre un commit de `main`, o de una medición cortada. El script no los toca, porque sus filas no se distinguen de las buenas: se vuelve a medir ese commit (3.3).
 
 ---
 
@@ -339,13 +379,13 @@ Antes de medir:
 
 - [ ] El ciclo anterior está cerrado: en `docs/tests/` no hay informes de la herramienta ni de conclusiones.
 - [ ] El script de 2.2 da «Total: 0»: no quedan etiquetas ni ajustes del ciclo anterior, salvo `omitido`.
-- [ ] La rama local está rebasada sobre `main` actualizado y todo lo que se quiere medir está commiteado.
+- [ ] El `main` local está al día, la rama está rebasada sobre él y todo lo que se quiere medir está commiteado.
 - [ ] El aislador está instalado y `docker0` está activa.
 - [ ] La consola tiene Ejecuciones = 5, todas las historias, Todos los commits, Todos los tests y «Actualizar datos al terminar» marcado.
 
 Antes de descargar cada informe:
 
-- [ ] El CSV no tiene todas sus filas en `ERROR` (3.2).
+- [ ] El CSV no tiene todas sus filas en `ERROR` (3.2) ni filas de una corrida manual (3.4).
 - [ ] Los cambios de `sin_db` que hizo la herramienta están revisados.
 - [ ] La trazabilidad de cada caso está en ✓.
 - [ ] El informe está guardado como `informe_us-XX_<hash7>.md` con el hash del campo «Último commit».

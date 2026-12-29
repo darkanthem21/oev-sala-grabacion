@@ -97,7 +97,7 @@ Todo lo de QA vive en `docs/tests/` o en `docs/adr/`.
 | Instrumentación y métricas | `src/conftest.py` (fixture `fases`, exportación CSV) | Pipeline 4 (A.2) o el QA entre ciclos. Cambia lo que se mide en todas las historias | Sí | Persiste |
 | Marcador de la historia | `pytest.ini`, sección `markers` (ej. `us02: Pruebas de la Historia de Usuario US-02 (...)`) | Pipeline 1 | Sí | Persiste |
 | Índice de historias | `docs/pruebas.md`, tabla «Historias de Usuario y Suites» | Pipeline 1 | Sí | Persiste |
-| Resultados de la medición | `docs/tests/1-us-XX.csv` | Solo `conftest.py` y la herramienta. Nunca a mano | No (`*.csv` está en `.gitignore`) | Hasta la medición siguiente, que lo reemplaza entero |
+| Resultados de la medición | `docs/tests/1-us-XX.csv` | Solo `conftest.py` y la herramienta. A mano, solo para quitar enteras las filas de una corrida manual (qa-2, 3.4) | No (`*.csv` está en `.gitignore`) | Hasta la medición siguiente, que lo reemplaza entero |
 | Informe de la herramienta | `docs/tests/informe_us-XX_<hash7>.md` | Herramienta QA (descarga Markdown) | Sí, durante el ciclo | Lo borra el pipeline 4 al terminar |
 | Informe de conclusiones | `docs/tests/informe_us-XX_<hash7>_conclusiones.md` | Pipeline 3; el pipeline 4 lo vacía | Sí, durante el ciclo | Lo borra el pipeline 4 al terminar |
 | Plantilla de conclusiones | `docs/tests/plantilla_informe_conclusiones.md` | Nadie: es un ejemplo fijo | Sí | Persiste |

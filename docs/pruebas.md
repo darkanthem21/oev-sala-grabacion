@@ -295,4 +295,4 @@ Al finalizar la sesión (`pytest_sessionfinish`), los resultados se exportan aut
 - Pruebas con marcador `usXX` → `docs/tests/1-us-XX.csv` (ej. `@pytest.mark.us01` → `docs/tests/1-us-01.csv`).
 - Pruebas sin marcador de historia → `docs/tests/otros.csv`.
 
-Cada sesión agrega sus resultados al historial existente del archivo. Estos archivos CSV, junto con los documentos `docs/tests/*.md` y los comentarios en el código, sirven de entrada a la herramienta QA para auditar cobertura, trazabilidad y rendimiento histórico.
+Cada sesión agrega sus resultados al historial existente del archivo, así que una corrida manual de `pytest` se mezcla con la medición. Cómo reconocer y quitar esas filas está en [qa-2, 3.4](tests/qa-2-medir-y-generar-el-informe.md#34-quitar-las-filas-de-una-corrida-manual). Estos archivos CSV, junto con los documentos `docs/tests/*.md` y los comentarios en el código, sirven de entrada a la herramienta QA para auditar cobertura, trazabilidad y rendimiento histórico.
