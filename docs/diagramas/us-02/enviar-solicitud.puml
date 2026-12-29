@@ -10,13 +10,23 @@ participant "<b>solicitudes.wizard</b>\n<size:11>solicitudes/wizard.py</size>" a
 participant "<b>solicitudes.services</b>\n<size:11>solicitudes/services.py</size>" as V <<dominio>>
 participant "<b>solicitudes.models</b>\n<size:11>solicitudes/models.py</size>" as M <<dominio>>
 participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as A <<dominio>>
+participant "<b>personas</b>\n<size:11>personas/models.py</size>" as U <<dominio>>
 participant "<b>configuracion</b>\n<size:11>configuracion/models.py</size>" as C <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
-S -> N ++ : POST /solicitar/ (paso=confirmacion, acepta_terminos) → solicitar(request)
-N -> D ++ : $comentario("las áreas activas del usuario")\nSELECT personas_area, personas_usuario_areas
+S -> N ++ : POST /solicitar/ (paso=3, acepta_terminos) → solicitar(request)
+N -> N ++ : $comentario("antes que la unidad: con una sanción vigente no se puede pedir (US-10)")\n_sancionado(request)
+N -> U ++ : request.user.sancion_vigente
+U -> D ++ : SELECT personas_sancion
+return fila
+return sancion
+return respuesta o None
+break tiene una sanción vigente
+  N --> S : 200 · solicitudes/sancionado.html
+end
+N -> D ++ : $comentario("las unidades activas del usuario")\nSELECT personas_area ⋈ personas_usuario_areas
 return filas
-break no tiene áreas activas
+break no pertenece a ninguna unidad activa
   N --> S : 200 · solicitudes/sin_area.html
 end
 N -> W ++ : SolicitudWizard(request.session)
@@ -26,60 +36,103 @@ return falta_area
 break falta_area es "elegir" o "cambiar"
   N --> S : 302 · /solicitar/area/
 end
-N -> W ++ : $comentario("el paso pedido, o el primero que la sesión aún no completó")\nPasoSolicitud.resolver(paso_param).validar_acceso(wizard.datos)
+N -> W ++ : PasoSolicitud.CONFIRMACION.validar_acceso(wizard.datos)
 return paso_actual
-note right of N
-  Si la sesión no completó los pasos anteriores,
-  validar_acceso devuelve el primero que falta
-  y se atiende ese en lugar del paso 3.
-end note
-N -> N : manejar = {…, CONFIRMACION: _manejar_paso_confirmacion}[paso_actual]
-
+break la sesión no completó el paso 1 o el 2
+  N --> S : 302 · /solicitar/?paso=… (el primero que falta)
+end
+N -> V ++ : $comentario("el horario de la sesión puede haber cambiado mientras se completa la solicitud")\nmotivo_horario_invalido(request.user, fecha, wizard.bloques_ids,\n                        bloques_texto, area_id=wizard.area_id)
+V -> W ++ : obtener_limites_reserva()
+W -> C ++ : $comentario("primera fecha pedible y anticipación máxima")\nParametros.cargar()
+C -> D ++ : SELECT configuracion_parametros
+return fila
+return parametros
+return fecha_minima, fecha_maxima
+V -> D ++ : $comentario("los bloques elegidos, con sus unidades")\nSELECT agenda_bloque, agenda_bloque_areas ⋈ personas_area
+return filas
+V -> V : $comentario("siguen activos y a la hora que marcó")\nbloque.activo, actual == bloques_texto
+loop cada bloque elegido
+  V -> A ++ : $comentario("quitado, de otra fecha o bloqueado")\nimpedimento(bloque, fecha)
+  A -> D ++ : SELECT agenda_bloqueo ⋈ agenda_bloque
+  return filas
+  return razon o None
+  V -> A ++ : bloque.admite(area_id)
+  return admite
+end
+V -> D ++ : $comentario("¿alguien ya lo tiene aceptado?, ¿el usuario ya lo pidió? Son dos consultas")\nSELECT solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque
+return filas
+return motivo o None
+break el horario ya no se puede pedir
+  N -> W ++ : wizard.limpiar_horario()
+  deactivate W
+  N -> N : messages.error(request, f"{motivo} Elige otro horario.")
+  N --> S : 302 · /solicitar/?year=…&month=…&fecha=… (paso 1)
+end
 N -> N ++ : _manejar_paso_confirmacion(request, wizard, puede_cambiar_area)
 N -> W ++ : wizard.obtener_resumen()
 return resumen
-N -> C ++ : $comentario("el texto que se muestra si hay que volver a pedirlos")\nParametros.cargar().terminos
+N -> C ++ : Parametros.cargar().terminos.strip()
 C -> D ++ : SELECT configuracion_parametros
 return fila
 return terminos_texto
-N -> N : acepta_terminos = bool(request.POST.get("acepta_terminos"))
 
-alt no aceptó los términos
+alt la Oficina no ha publicado los términos
+  N -> N : error_terminos = "No puedes enviar la solicitud porque la OEV aún no ha publicado…"
+else no aceptó los términos
   N -> N : $comentario("AC10: sin aceptar no se registra nada")\nerror_terminos = "Tienes que aceptar los términos…"
 else aceptó los términos
   N -> V ++ : guardar_solicitud_completa(usuario=request.user, datos_reserva=wizard.datos)
   V -> V ++ : $comentario("lo de adentro se guarda junto o no se guarda")\nwith transaction.atomic():
+    V -> D ++ : $comentario("la fila de la cuenta: aplicar una sanción o un segundo envío a la vez esperan")\nSELECT personas_usuario FOR UPDATE
+    return fila
+    V -> U ++ : $comentario("se vuelve a revisar, ya con la cuenta bloqueada (US-10)")\nusuario.sancion_vigente
+    U -> D ++ : SELECT personas_sancion
+    return fila
+    return sancion o None
     V -> D ++ : SELECT personas_area
     return fila
-    V -> V : $comentario("con la fecha elegida y validación pendiente (AC5)")\nsolicitud = Solicitud(solicitante, area, fecha, motivo, observaciones, personas, …)
+    V -> V : $comentario("el mismo recorrido de arriba, ahora dentro de la transacción")\nmotivo_horario_invalido(usuario, fecha, bloques_ids, bloques_texto, area_id=area.id)
+    V -> V ++ : $comentario("si supera el tope mensual o el máximo por solicitud, se marca y no se impide")\nmarcas(usuario, fecha, len(bloques_ids))
+    V -> C ++ : Parametros.cargar()
+    C -> D ++ : SELECT configuracion_parametros
+    return fila
+    return parametros
+    V -> D ++ : $comentario("sus bloques pendientes y aceptados de ese mes")\nSELECT COUNT solicitudes_solicitudbloque ⋈ solicitudes_solicitud
+    return fila
+    return avisos
+    V -> V : $comentario("con la fecha elegida, las marcas y validación pendiente (AC5)")\nsolicitud = Solicitud(solicitante, area, fecha, motivo, …,\n  sobre_tope_mensual, sobre_bloques_por_solicitud)
     V -> M ++ : solicitud.full_clean()
-    M -> M ++ : clean()
     M -> A ++ : $comentario("la fecha no puede ser anterior a la primera pedible")\nprimera_fecha_pedible()
     A -> C ++ : Parametros.cargar()
     C -> D ++ : SELECT configuracion_parametros
     return fila
     return parametros
     return fecha_minima
-    return
-    return
+    deactivate M
     V -> M ++ : solicitud.save()
     M -> D ++ : INSERT solicitudes_solicitud
     deactivate D
     deactivate M
-    V -> D ++ : $comentario("Bloque.objects.filter(id__in=bloques_ids, activo=True)")\nSELECT agenda_bloque
+    V -> D ++ : $comentario("Bloque.objects.filter(id__in=bloques_ids)")\nSELECT agenda_bloque
     return filas
     loop cada bloque elegido
       V -> V : sol_bloque = SolicitudBloque(solicitud=solicitud, bloque=b)
-      V -> M ++ : sol_bloque.full_clean()
-      M -> M ++ : $comentario("activo, mismo día de la semana que la fecha, libre y no pedido ya")\nclean()
-      M -> D ++ : $comentario("¿otro lo tiene aceptado ese día?")\nSELECT solicitudes_solicitudbloque, solicitudes_solicitud
+      V -> M ++ : $comentario("full_clean() llama a clean()")\nsol_bloque.full_clean()
+      M -> A ++ : $comentario("activo, de esa fecha y sin bloqueo")\nimpedimento(self.bloque, fecha)
+      A -> D ++ : SELECT agenda_bloqueo ⋈ agenda_bloque
       return filas
-      M -> D ++ : $comentario("¿el usuario ya lo tiene pendiente ese día?")\nSELECT solicitudes_solicitudbloque, solicitudes_solicitud
+      return razon o None
+      M -> A ++ : $comentario("si es solo para otras unidades, no (US-05)")\nself.bloque.admite(solicitud.area_id)
+      A -> D ++ : SELECT agenda_bloque_areas ⋈ personas_area
       return filas
-      return
-      return
+      return admite
+      M -> D ++ : $comentario("¿otro lo tiene aceptado ese día?")\nSELECT EXISTS solicitudes_solicitudbloque ⋈ solicitudes_solicitud
+      return fila
+      M -> D ++ : $comentario("¿el usuario ya lo tiene pendiente ese día?")\nSELECT EXISTS solicitudes_solicitudbloque ⋈ solicitudes_solicitud
+      return fila
+      deactivate M
       V -> M ++ : sol_bloque.save()
-      M -> M : $comentario("save() vuelve a llamar a clean(): las mismas dos consultas")\nself.clean()
+      M -> M : $comentario("save() vuelve a llamar a clean(): las mismas consultas")\nself.clean()
       M -> D ++ : INSERT solicitudes_solicitudbloque
       deactivate D
       deactivate M
@@ -94,38 +147,39 @@ else aceptó los términos
     V --> N : solicitud
     N -> W ++ : wizard.limpiar()
     W -> W : $comentario("borra los datos temporales del asistente")\nself._session.pop(self.CLAVE_SESION, None)
-    return
+    deactivate W
     N --> S : 302 · /solicitar/enviada/<id>/
     note right of N
       Redirección y no la página directa:
       recargar no reenvía el formulario.
     end note
-  else un bloque inactivo, ocupado o ya pedido
+  else sancionado o con el horario tomado entre una revisión y la otra
     V --> N -- : ValidationError
     note right of V
-      La lanza clean() del modelo, o el servicio si un
-      bloque ya no está activo. La transacción se deshace
-      entera: no queda la solicitud sin sus bloques.
+      La transacción se deshace entera: no
+      queda la solicitud sin sus bloques.
     end note
     N -> N : error_terminos = "; ".join(e.messages)
   end
 end
 
-opt no aceptó los términos o hubo ValidationError
-  N --> S : 200 · solicitudes/solicitar.html con el error
+opt no hay términos, no los aceptó o hubo ValidationError
+  N -> V ++ : $comentario("los avisos de tope que muestra el paso 3")\nmarcas(request.user, fecha, cantidad)
+  return avisos
+  N --> S : 200 · solicitudes/solicitar.html (paso 3) con el error
 end
 deactivate N
 deactivate N
 
 S -> N ++ : $comentario("el navegador sigue la redirección")\nGET /solicitar/enviada/<id>/ → enviada(request, solicitud_id)
 N -> M ++ : $comentario("SolicitudQuerySet: solo las del usuario, con área y bloques")\nget_object_or_404(Solicitud.objects.de(request.user).con_detalle().prefetch_related("acompanantes"), pk=solicitud_id)
-M -> D ++ : SELECT solicitudes_solicitud, personas_area
+M -> D ++ : SELECT solicitudes_solicitud ⋈ personas_area
 return fila
 break no existe o es de otra persona
   M --> N : Http404
   N --> S : 404
 end
-M -> D ++ : $comentario("los bloques, con su hora")\nSELECT solicitudes_solicitudbloque, agenda_bloque
+M -> D ++ : $comentario("los bloques, con su hora")\nSELECT solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout
 return filas
 M -> D ++ : SELECT solicitudes_acompanante
 return filas

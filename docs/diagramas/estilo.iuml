@@ -1,3 +1,4 @@
+' Estilo de todos los diagramas de docs/diagramas/.
 ' Un color por capa: presentación, dominio y persistencia.
 skinparam dpi 200
 hide stereotype
@@ -27,3 +28,57 @@ sequenceDiagram {
 !function $comentario($texto)
 !return "<color:#616E7C># " + $texto + "</color>"
 !endfunction
+
+' Casos de uso: los diagramas casos-de-uso*.puml llaman a $casos_de_uso() después del
+' !include. Va aparte porque la dirección y los colores de actores, rectángulos y notas
+' cambiarían los diagramas de secuencia y de estructura.
+!procedure $casos_de_uso()
+left to right direction
+skinparam defaultFontName "Noto Sans"
+skinparam defaultFontColor #1F2933
+skinparam defaultFontSize 13
+skinparam ArrowColor #52606D
+skinparam ArrowThickness 1
+skinparam ArrowFontName "JetBrainsMono NF"
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #123F6D
+skinparam actorBorderColor #52606D
+skinparam actorBackgroundColor #FFFFFF
+skinparam actorFontSize 13
+skinparam usecaseBorderColor #123F6D
+skinparam usecaseBackgroundColor #E6EEF7
+skinparam usecaseBorderThickness 1
+skinparam usecaseBackgroundColor<<externo>> #FFFFFF
+skinparam usecaseBorderColor<<externo>> #9AA5B1
+skinparam usecaseFontColor<<externo>> #52606D
+skinparam rectangleBorderColor #9AA5B1
+skinparam rectangleBackgroundColor #FFFFFF
+skinparam rectangleFontColor #123F6D
+skinparam rectangleFontSize 15
+skinparam rectangleFontStyle bold
+skinparam noteBackgroundColor #FDF8E7
+skinparam noteBorderColor #CDBB7A
+skinparam noteFontSize 11
+
+skinparam nodesep 35
+skinparam ranksep 70
+skinparam padding 2
+
+' <<oculto>>: separador invisible para ubicar elementos en filas y columnas.
+skinparam usecaseBackgroundColor<<oculto>> transparent
+skinparam usecaseBorderColor<<oculto>> transparent
+skinparam usecaseFontColor<<oculto>> transparent
+skinparam actorBackgroundColor<<oculto>> transparent
+skinparam actorBorderColor<<oculto>> transparent
+skinparam actorFontColor<<oculto>> transparent
+
+' Actores apilados: dos actores secundarios que reciben de los mismos casos de uso.
+' Se dibujan con el icono de dos personas, un nombre por línea:
+'   label "<$varios>\nSolicitante\nServidor de correo" as S
+sprite $varios <svg viewBox="0 0 50 64"><circle cx="33" cy="9" r="8" fill="#FFFFFF" stroke="#52606D" stroke-width="0.5"/><path d="M33 17 L33 42 M20 25 L46 25 M21 56 L33 42 L45 56" fill="none" stroke="#52606D" stroke-width="0.5"/><path d="M15 24 L15 49 M2 32 L28 32 M3 63 L15 49 L27 63" fill="none" stroke="#FFFFFF" stroke-width="4"/><circle cx="15" cy="16" r="10.5" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1"/><circle cx="15" cy="16" r="8" fill="#FFFFFF" stroke="#52606D" stroke-width="0.5"/><path d="M15 24 L15 49 M2 32 L28 32 M3 63 L15 49 L27 63" fill="none" stroke="#52606D" stroke-width="0.5"/></svg>
+<style>
+label {
+  HorizontalAlignment center
+}
+</style>
+!endprocedure

@@ -1,0 +1,146 @@
+@startdot arquitectura
+digraph arquitectura {
+  // Las posiciones son fijas (pos, en puntos) para que cada vista quede sobre su app.
+  // Los nodos sin borde son rótulos; los de tipo point, las esquinas de una flecha.
+  graph [layout=neato, inputscale=72, splines=line, outputorder=nodesfirst, pad=0.15, dpi=150, bgcolor="white"]
+  node [shape=box, style=filled, fixedsize=true, width=2.15, height=0.8, margin=0, penwidth=1,
+        fontname="Noto Sans", fontsize=10, fontcolor="#1F2933"]
+  edge [color="#344E69", arrowsize=0.8, penwidth=1]
+
+  // Fondos: la aplicación y sus tres capas
+  node [label=""]
+  app [pos="600,216!", width=18.1, height=9.45, fillcolor="#FFFFFF", color="#52606D", penwidth=2]
+  capa_presentacion [pos="600,460!", width=17.6, height=1.75, fillcolor="#F4F8FC", color="#123F6D"]
+  capa_dominio [pos="600,214!", width=17.6, height=4.7, fillcolor="#F8F6FB", color="#4C3F78"]
+  capa_persistencia [pos="600,-46!", width=17.6, height=1.9, fillcolor="#F4F9F5", color="#2F5E3C"]
+
+  // Títulos
+  node [shape=plain, style="", fixedsize=false, width=0, height=0]
+  t_app [pos="600,543!", label=<<font face="Noto Sans Bold" point-size="13" color="#123F6D">APLICACIÓN DJANGO · monolito modular en capas</font>>]
+  t_presentacion [pos="600,510!", label=<<font face="Noto Sans Bold" point-size="11" color="#123F6D">PRESENTACIÓN · View y Template (MTV)</font>>]
+  t_dominio [pos="465,371!", label=<<font face="Noto Sans Bold" point-size="11" color="#4C3F78">DOMINIO · Model (MTV) y servicios</font>>]
+  t_persistencia [pos="600,8!", label=<<font face="Noto Sans Bold" point-size="11" color="#2F5E3C">PERSISTENCIA</font>>]
+
+  // Presentación
+  node [shape=box, style=filled, fixedsize=true, width=2.45, height=0.95, fillcolor="#E6EEF7", color="#123F6D"]
+  personas_v [pos="60,453!", label=<<font face="Noto Sans Bold" point-size="12">personas.views</font><br/><font point-size="5"> </font><br/>Puertas de ingreso.<br/>Administrador: unidades, usuarios>]
+  solicitudes_v [pos="330,453!", label=<<font face="Noto Sans Bold" point-size="12">solicitudes.views</font><br/><font point-size="5"> </font><br/>Solicitante: reserva, solicitudes<br/>y sanciones.<br/>Validador: panel e historial>]
+  agenda_v [pos="600,453!", label=<<font face="Noto Sans Bold" point-size="12">agenda.views</font><br/><font point-size="5"> </font><br/>Administrador:<br/>jornada y bloqueos>]
+  uso_v [pos="870,453!", label=<<font face="Noto Sans Bold" point-size="12">uso.views</font><br/><font point-size="5"> </font><br/>Apoyo: día, check-out, incidencias.<br/>Administrador: listado, sanciones>]
+  configuracion_v [pos="1140,453!", label=<<font face="Noto Sans Bold" point-size="12">configuracion.views</font><br/><font point-size="5"> </font><br/>Administrador: reglas>]
+
+  // Dominio
+  node [width=2.2, height=0.8, fillcolor="#EFEBF5", color="#4C3F78"]
+  personas [pos="60,270!", label=<<font face="Noto Sans Bold" point-size="12">personas</font><br/><font point-size="5"> </font><br/>Usuarios, unidades, roles<br/>y sanciones>]
+  solicitudes [pos="330,270!", label=<<font face="Noto Sans Bold" point-size="12">solicitudes</font><br/><font point-size="5"> </font><br/>Solicitudes, su resolución<br/>y su confirmación>]
+  agenda [pos="600,270!", label=<<font face="Noto Sans Bold" point-size="12">agenda</font><br/><font point-size="5"> </font><br/>Jornada semanal y bloqueos>]
+  uso [pos="870,270!", label=<<font face="Noto Sans Bold" point-size="12">uso</font><br/><font point-size="5"> </font><br/>Bloques del día, check-out<br/>e incidencias>]
+  configuracion [pos="1140,270!", label=<<font face="Noto Sans Bold" point-size="12">configuracion</font><br/><font point-size="5"> </font><br/>Parámetros y su bitácora>]
+  notificaciones [pos="330,125!", label=<<font face="Noto Sans Bold" point-size="12">notificaciones</font><br/><font point-size="5"> </font><br/>Correos desde plantillas>]
+
+  // Persistencia
+  node [fillcolor="#E8F2EB", color="#2F5E3C"]
+  base [pos="330,-65!", shape=cylinder, width=2.45, height=1.1, label=<<font face="Noto Sans Bold" point-size="12">PostgreSQL · base oev</font><br/><font point-size="5"> </font><br/>una tabla por modelo y las sesiones>]
+  fotos [pos="870,-65!", shape=folder, label=<<font face="Noto Sans Bold" point-size="12">Almacén de fotos</font><br/><font point-size="5"> </font><br/>MEDIA_ROOT: evidencias<br/>del check-out>]
+
+  // Fuera de la aplicación; con borde punteado, planificado
+  node [fillcolor="#FFFFFF", color="#52606D"]
+  navegador [pos="870,625!", label=<<font face="Noto Sans Bold" point-size="12">Navegador</font><br/><font point-size="5"> </font><br/>htmx, Alpine.js>]
+  correo [pos="1400,140!", label=<<font face="Noto Sans Bold" point-size="12">Correo institucional</font><br/><font point-size="5"> </font><br/>SMTP>]
+  tareas [pos="-185,185!", label=<<font face="Noto Sans Bold" point-size="12">Servicio tareas</font><br/><font point-size="5"> </font><br/>la misma imagen, cada hora:<br/>recordar_confirmaciones (US-03)>]
+  node [style="filled,dashed"]
+  calendarios [pos="330,625!", label=<<font face="Noto Sans Bold" point-size="12">Calendarios</font><br/><font point-size="5"> </font><br/>planificado: se suscriben<br/>al feed iCal (US-19)>]
+  teams [pos="1400,57!", label=<<font face="Noto Sans Bold" point-size="12">Webhook de Teams</font><br/><font point-size="5"> </font><br/>planificado>]
+
+  // Notas
+  node [shape=note, style=filled, fillcolor="#FDF8E7", color="#CDBB7A", width=2.45, height=2.55]
+  nota [pos="-185,430!", label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="1">
+    <tr><td align="left">Las vistas con sesión revisan el</td></tr>
+    <tr><td align="left">rol con <b>Usuario.tiene_rol()</b>.</td></tr>
+    <tr><td height="6"></td></tr>
+    <tr><td align="left">Además leen otras apps, sin</td></tr>
+    <tr><td align="left">flecha propia:</td></tr>
+    <tr><td align="left">· solicitudes.views y uso.views,</td></tr>
+    <tr><td align="left">  los bloqueos y los parámetros</td></tr>
+    <tr><td align="left">· agenda.views, las unidades</td></tr>
+    <tr><td align="left">· personas.views, los parámetros</td></tr></table>>]
+  senal [pos="850,98!", width=8.3, height=0.75, label=<<table border="0" cellborder="0" cellspacing="0" cellpadding="1">
+    <tr><td align="left"><b>Señales (Observer).</b> Para saber qué solicitudes pierden su horario, agenda pregunta por <b>pedidos_vivos</b>, y al quitarlo</td></tr>
+    <tr><td align="left">avisa con <b>horario_quitado</b>. Contesta solicitudes, que las conecta en apps.py y rechaza o cancela lo afectado.</td></tr>
+    <tr><td align="left">Así agenda no importa a solicitudes.</td></tr></table>>]
+
+  // Rótulos de las flechas
+  node [shape=plain, style="", fixedsize=false, width=0, height=0, fontname="JetBrainsMono NF", fontsize=9, fontcolor="#123F6D"]
+  r_ical [pos="365,580!", label="feed iCal"]
+  r_https [pos="985,580!", label="HTTPS: el URLconf despacha a la vista"]
+  r_personas [pos="465,344!", label=" Usuario, Sancion, Area "]
+  r_solicitud [pos="703,322!", label=" Solicitud, SolicitudBloque "]
+  r_area [pos="195,278!", label="Area, Usuario"]
+  r_agenda [pos="462,284!", label=<disponibilidad()<br/>impedimento()>]
+  r_bloqueos [pos="738,278!", label="bloqueos_por_fecha()"]
+  r_parametros [pos="870,207!", label=" Parametros.cargar() "]
+  r_avisar1 [pos="140,133!", label="avisar()"]
+  r_avisar2 [pos="358,180!", label="avisar()"]
+  r_orm [pos="344,30!", label="ORM"]
+  r_archivos [pos="897,30!", label="archivos"]
+
+  // Esquinas
+  node [shape=point, style=filled, fixedsize=true, width=0.001, height=0.001, color="#344E69", label=""]
+  a0 [pos="805,299!"]  a1 [pos="805,344!"]  a2 [pos="30,344!"]  a3 [pos="30,299!"]
+  b0 [pos="835,299!"]  b1 [pos="835,322!"]  b2 [pos="360,322!"]  b3 [pos="360,299!"]
+  p0 [pos="95,241!"]  p1 [pos="95,207!"]  p2 [pos="375,241!"]  p3 [pos="375,207!"]
+  p4 [pos="600,207!"]  p5 [pos="1140,207!"]
+  v1 [pos="25,241!"]  v2 [pos="25,125!"]
+  s1 [pos="285,185!"]  s2 [pos="285,241!"]
+  n1 [pos="409,140!"]  w0 [pos="360,96!"]  w1 [pos="360,57!"]
+  d1 [pos="330,45!"]  d2 [pos="870,45!"]
+  c1 [pos="330,523!"]  c2 [pos="870,523!"]
+
+  // Cada vista, sobre su app
+  navegador -> c2
+  personas_v -> personas
+  solicitudes_v -> solicitudes
+  agenda_v -> agenda
+  uso_v -> uso
+  configuracion_v -> configuracion
+
+  // Imports entre apps
+  solicitudes -> personas
+  solicitudes -> agenda
+  uso -> agenda
+  edge [dir=none]
+  a0 -> a1 -> r_personas -> a2
+  b0 -> b1 -> r_solicitud -> b2
+  p0 -> p1 -> p3 -> p4 -> r_parametros -> p5
+  p2 -> p3
+  agenda -> p4
+  v1 -> v2
+  tareas -> s1
+  edge [dir=forward]
+  a2 -> a3
+  b2 -> b3
+  p5 -> configuracion
+  v2 -> notificaciones
+  solicitudes -> notificaciones
+  s1 -> s2
+  n1 -> correo
+  d1 -> base
+  d2 -> fotos
+
+  // Planificado
+  edge [style=dashed]
+  calendarios -> c1
+  w0 -> w1 [dir=none]
+  w1 -> teams
+
+  // Leyenda
+  node [shape=plain, fixedsize=false, style="", width=0, height=0, fontname="Noto Sans", fontsize=10, fontcolor="#1F2933"]
+  l1 [pos="190,-150!", label="usa (import entre apps); el rótulo dice qué"]
+  l2 [pos="600,-150!", label="planificado"]
+  l3 [pos="905,-150!", label="blanco: fuera de la aplicación; borde punteado: planificado"]
+  node [shape=point, style=filled, fixedsize=true, width=0.001, height=0.001, label=""]
+  l1a [pos="10,-150!"]  l1b [pos="65,-150!"]  l2a [pos="500,-150!"]  l2b [pos="555,-150!"]
+  l1a -> l1b [style=solid]
+  l2a -> l2b
+}
+@enddot

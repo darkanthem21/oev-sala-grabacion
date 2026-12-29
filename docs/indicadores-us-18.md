@@ -2,7 +2,7 @@
 
 Dashboard de uso de la sala de grabación, visible solo para el administrador.
 Indicadores aprobados por el cliente el 28 de diciembre de 2026. Las decisiones
-de diseño e interpretación están en `docs/adr/US-18.md`; cada indicador cita su
+de diseño e interpretación están en `docs/adr/adr-us-18-indicador-visual-de-ocupacion.md`; cada indicador cita su
 ADR.
 
 ## Historias
@@ -50,7 +50,7 @@ cuentan `asistio=False`. Sus cifras no coinciden con las del dashboard
 | Franja de un ticket | Día de la semana de `solicitud.fecha`, con `bloque.inicio` y `bloque.termino`. Se deriva al consultar: un bloque no se edita en el lugar. |
 | Ticket terminado | Su `fecha` + `termino`, en hora de Chile, ya pasó. |
 | Plazo de confirmación vencido | `fecha ≤ hoy`: se podía confirmar hasta el día anterior (`confirmar_hasta`). |
-| Horas ofrecidas | Para cada fecha, las franjas de los bloques vigentes (`vigente_desde ≤ fecha < vigente_hasta`; los de una sola semana, solo en su `fecha`) menos los `Bloqueo` que la cubren y no se levantaron antes de ella (ADR-18-01). |
+| Horas ofrecidas | Para cada fecha, las franjas de los bloques vigentes (`vigente_desde ≤ fecha < vigente_hasta`; los de una sola semana, solo en su `fecha`) menos los `Bloqueo` que la cubren y no se levantaron antes de ella (ADR-G-34). |
 | Grilla | Día de la semana × hora. Las filas cubren la jornada mínima (`JORNADA_MINIMA`, hoy de 08:00 a 19:00) y toda hora con oferta o demanda en el período; las columnas, de lunes a viernes y todo otro día con oferta o demanda. Cada ticket y cada franja ofrecida aporta a una celda los minutos en que se superponen, divididos por 60 (ADR-18-04). |
 | Celda con poca oferta | Ofrecida en menos fechas que el menor entre 5 y las fechas de su día de la semana con alguna oferta en el período. Se muestra atenuada y no entra en las franjas de mayor y menor demanda (ADR-18-04). |
 | Par bloque-fecha | Un bloque en una fecha de reserva. Es pedido si alguna solicitud no retirada tiene un ticket con él (ADR-18-15). |

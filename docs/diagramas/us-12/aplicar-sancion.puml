@@ -13,8 +13,8 @@ participant "<b>notificaciones</b>\n<size:11>notificaciones/services.py</size>" 
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 A -> N ++ : POST /configuracion/sanciones/12/ accion=aplicar → sanciones_de(request, 12)
-N -> D ++ : $comentario("la persona; si no existe, 404")\nSELECT personas_usuario WHERE id = 12
-return persona
+N -> D ++ : $comentario("la persona; si no existe, 404")\nSELECT personas_usuario
+return fila
 N -> F ++ : AplicarSancionForm(request.POST).is_valid()
 return valido
 N -> V ++ : aplicar(persona, quien=request.user, motivo, inicio, termino)
@@ -25,32 +25,38 @@ note right of V
   término cuenta entero, hasta las 23:59.
 end note
 V -> D ++ : BEGIN
-return
-V -> D ++ : $comentario("bloquea a la persona: un segundo administrador espera aquí")\nSELECT personas_usuario WHERE id = 12 FOR UPDATE
+deactivate D
+V -> V ++ : $comentario("la misma función que usa /admin/")\nguardar_sancion(Sancion(usuario, motivo.strip(), inicio, termino, creada_por=quien))
+V -> D ++ : $comentario("bloquea a la persona: un segundo administrador, o ella enviando una solicitud,")\n$comentario("espera aquí")\nSELECT personas_usuario FOR UPDATE
 return fila
-V -> M ++ : Sancion(usuario, motivo.strip(), inicio, termino, creada_por=quien).full_clean()
+V -> M ++ : sancion.full_clean()
 M -> D ++ : $comentario("clean_fields: que existan la persona y quien la pone")\nSELECT personas_usuario
 return filas
 M -> M : $comentario("clean(): inicio no futuro (US-10) y término no anterior al inicio")\nif self.inicio > timezone.localdate(): …
-M -> D ++ : $comentario("clean(): otra no levantada que comparta un día, los extremos incluidos")\nSELECT personas_sancion WHERE usuario_id = 12 AND levantada_en IS NULL\nAND inicio <= termino AND termino >= inicio
-return otra
+M -> D ++ : $comentario("clean(): otra no levantada que comparta un día, los extremos incluidos")\nSELECT personas_sancion
+return fila
 break sin motivo, fechas inválidas o se cruza con otra
   M --> V : ValidationError
-  V -> D : ROLLBACK
+  V -> D ++ : ROLLBACK
+  deactivate D
   V --> N : ValidationError
-  N -> F : formulario.add_error(campo o None, errores)
+  N -> F ++ : formulario.add_error(campo o None, errores)
+  deactivate F
   N --> A : 200 · uso/sanciones/detalle.html con el error en el formulario
 end
-return
+deactivate M
 V -> D ++ : INSERT personas_sancion
 return fila
-V -> V : $comentario("el correo espera a que la sanción quede guardada")\ntransaction.on_commit(partial(_avisar_sancion, sancion), robust=True)
+V --> V -- : sancion
+V -> C ++ : _avisar_sancion(sancion) → avisar_al_confirmar(persona.email, …)
+C -> C : $comentario("el correo espera a que la sanción quede guardada")\ntransaction.on_commit(lambda: avisar(…), robust=True)
+deactivate C
 V -> D ++ : COMMIT
-return
-V -> C ++ : avisar(persona.email, "Tienes una sanción …", "notificaciones/sancion.txt", {nombre, sancion})
+deactivate D
+V -> C ++ : $comentario("al confirmarse la transacción")\navisar(persona.email, "Tienes una sanción …", "notificaciones/sancion.txt", {nombre, sancion})
 C -> C : $comentario("motivo, sancion.periodo, sancion.hasta y sancion.rehabilita")\nsend_mail(asunto, render_to_string(plantilla, contexto), None, [correo])
-return
-return sancion
+deactivate C
+V --> N -- : sancion
 N -> N : messages.success(request, "Sancionaste a … del … al …. Puede volver a solicitar desde el …")
 N --> A : 302 · /configuracion/sanciones/12/?{volver}
 deactivate N

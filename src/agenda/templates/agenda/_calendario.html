@@ -350,7 +350,7 @@
       </nav>
 
     <div class="marco">
-      {# La rejilla mide lo que mide la jornada, no una franja fija (US-06 AC6). #}
+      {# La rejilla mide lo que mide la jornada, no una franja fija: hay bloques fuera del horario laboral. #}
       <div class="semana" style="--horas: {{ altura }}">
         <div class="regla" aria-hidden="true">
           {% for hora in reloj %}

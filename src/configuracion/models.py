@@ -7,7 +7,8 @@ from django.db import models
 from django.utils.dates import WEEKDAYS
 
 # Los nombres ya traducidos que trae Django. Importar `agenda.Dia` sería una
-# dependencia al revés, y `configuracion` no depende de nadie (README.md).
+# dependencia al revés, y `configuracion` no depende de nadie (docs/diagramas.md,
+# Arquitectura).
 DIAS_HABILES = [(n, WEEKDAYS[n]) for n in range(5)]
 
 
@@ -43,7 +44,8 @@ class Parametros(models.Model):
         "plazo de confirmación previa", default=2,
         validators=[MinValueValidator(1), MaxValueValidator(30)],
     )
-    # Los dos topes marcan la solicitud, no la impiden (arquitectura.md §5.2).
+    # Los dos topes marcan la solicitud, no la impiden. ADR-G-04 aceptó rechazar la
+    # que pasa el máximo por solicitud, pero está por confirmar.
     tope_mensual = models.PositiveSmallIntegerField(
         "tope mensual por usuario", default=8,
         validators=[MinValueValidator(1), MaxValueValidator(40)],
@@ -53,7 +55,8 @@ class Parametros(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(10)],
     )
 
-    # Decisión 17: la sanción corre sola y el administrador la gestiona después.
+    # US-12: el umbral solo avisa en la pestaña Sanciones y sanciona el
+    # administrador. Si la sanción debe ser automática está sin decidir (ADR-12-01).
     inasistencias_para_sancion = models.PositiveSmallIntegerField(
         "inasistencias para penalizar", default=2,
         validators=[MinValueValidator(1), MaxValueValidator(10)],
@@ -63,7 +66,7 @@ class Parametros(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(365)],
     )
 
-    # Estaban en `settings`, pero el RNF 1 pide cambiarlos sin redesplegar.
+    # Estaban en `settings`. Acá se cambian desde Reglas, sin redesplegar.
     intentos_maximos = models.PositiveSmallIntegerField(
         "intentos antes de bloquear", default=5,
         validators=[MinValueValidator(3), MaxValueValidator(20)],

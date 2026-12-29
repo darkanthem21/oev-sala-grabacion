@@ -13,29 +13,29 @@ database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 A -> P ++ : clic en un bloque que pide una sola solicitud → abrir(d, b)
 P -> P : $comentario("la ficha de la solicitud en el panel lateral")\nelegir({tipo: "sol", id: vivas[0].id})
-P --> A : la ficha, con «Rechazar» y «Aprobar»
+P --> A : la ficha con la unidad, su prioridad y su nota, las marcas de tope\ny los botones «Rechazar» y «Aprobar»
 deactivate P
 A -> P ++ : clic «Rechazar»
 P -> P : $comentario("abre el campo del motivo y deja el cursor en él")\nrechazando = solicitud.id; enfocarMotivo()
-P --> A : el campo «Motivo del rechazo» en la ficha
+P --> A : el campo «Motivo del rechazo», con «Confirmar rechazo» apagado
+deactivate P
+A -> P ++ : escribe el motivo
+P -> P : $comentario("cuántos caracteres faltan; el botón se enciende al llegar a 10")\ncuenta(clave), corto(clave)
+P --> A : «6 de 10 caracteres como mínimo.» o «Largo suficiente.»
 deactivate P
 A -> P ++ : clic «Confirmar rechazo» → rechazar(solicitud, "s:" + solicitud.id)
 P -> P : motivo = (motivos[claveMotivo] || ~"~").trim()
-break el motivo tiene menos de 10 caracteres
-  P -> P : falla("Escribe el motivo del rechazo (mínimo 10 caracteres).")
-  P --> A : el aviso en la ficha, con el cursor en el motivo
-end
 P -> P ++ : enviar(s, "rechazar", motivo)
 P -> P : $comentario("apaga los botones mientras va el pedido: un doble clic mandaría dos")\nenviando = true
 P -> N ++ : fetch POST /validador/resolver/ → resolver_solicitud(request)
-N -> V ++ : $comentario("url_base: esquema y dominio del sitio, para el enlace del correo")\nresolver(solicitud_id, False, motivo, request.user, url_base=request.build_absolute_uri("/").rstrip("/"))
+N -> V ++ : $comentario("url_base: esquema y dominio del sitio, para el enlace del correo")\nresolver(solicitud_id, False, motivo, request.user,\n         url_base=request.build_absolute_uri("/").rstrip("/"))
 V -> D ++ : SELECT solicitudes_solicitud
 return fila
 V -> D ++ : $comentario("_rivales(solicitud): las pendientes del mismo día con algún bloque en común")\nSELECT solicitudes_solicitud ⋈ solicitudes_solicitudbloque
 return filas
-V -> D ++ : $comentario("la solicitud y sus rivales, en orden de id, para que nadie las resuelva a la vez")\nSELECT … FROM solicitudes_solicitud FOR UPDATE
+V -> D ++ : $comentario("la solicitud y sus rivales, en orden de id, para que nadie las resuelva a la vez")\nSELECT solicitudes_solicitud FOR UPDATE
 return filas
-alt ya no está pendiente (otro la resolvió o la retiraron)
+alt ya no está pendiente (otro la resolvió o la retiraron) o el motivo tiene menos de 10 caracteres
   V --> N -- : ValidationError
   N --> P -- : 400 · {"error": "Esta solicitud ya fue resuelta o retirada. Recarga la página …"}
   return error
@@ -47,10 +47,14 @@ else
   activate V
   V -> D ++ : $comentario("RECHAZADA, con motivo, resuelta_por y resuelta_en (AC5)")\nUPDATE solicitudes_solicitud
   deactivate D
-  V -> V : $comentario("el correo sale solo si la resolución quedó guardada (AC4)")\ntransaction.on_commit(partial(avisar, correo, …), robust=True)
-  V --> N : [solicitud]
-  V -> M ++ : avisar(correo, asunto, "notificaciones/resolucion.txt", contexto)
+  V -> V ++ : _avisar_resolucion(solicitud, asignada=None, url_base)
+  V -> D ++ : $comentario("quien la pidió y sus bloques, para el correo")\nSELECT personas_usuario, solicitudes_solicitudbloque ⋈ agenda_bloque
+  return filas
+  V -> M ++ : avisar_al_confirmar(correo, asunto, "notificaciones/resolucion.txt", contexto)
+  M -> M : $comentario("el correo sale solo si la resolución quedó guardada (AC4)")\ntransaction.on_commit(lambda: avisar(…), robust=True)
   deactivate M
+  deactivate V
+  V --> N : [solicitud]
   deactivate V
   N --> P -- : 200 · {"ok": true}
   P --> P -- : null
@@ -60,11 +64,12 @@ else
 end
 note right of P
   Aprobar es el mismo camino con aprobar(s, …):
-  sin rivales no pide motivo. Antes de enviar,
-  la pantalla avisa si un bloque está bloqueado
-  o ya no está en la jornada; el servidor lo
-  vuelve a revisar. El correo de la aprobada
-  trae el enlace para confirmar (US-03).
+  sin rivales no pide motivo. El servidor revisa
+  que la fecha no sea hoy ni haya pasado, que sus
+  bloques sigan disponibles y que nadie los tenga
+  aprobados (ver Resolver una solicitud con tope).
+  El correo de la aprobada trae el enlace para
+  confirmar (US-03).
 end note
 deactivate P
 @enduml

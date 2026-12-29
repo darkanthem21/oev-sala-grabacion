@@ -1,0 +1,21 @@
+@startuml casos-de-uso-b
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Solicitante" as S
+
+rectangle "US-06b Consultar la disputa de una solicitud" {
+  usecase "Ver mis solicitudes\ncon su estado\n<size:10><color:#616E7C>US-09</color></size>" as VER <<externo>>
+  usecase "Ver el detalle de la disputa\nde cada bloque\n<size:10><color:#616E7C>AC2, AC3, AC8 y AC9</color></size>" as DIS
+}
+
+note as REF
+  AC9: el orden es una referencia y decide
+  el validador (US-06a). El sistema no
+  ofrece intercambios entre solicitantes.
+end note
+
+S --> VER
+VER <. DIS : <<extend>>
+DIS .. REF
+@enduml

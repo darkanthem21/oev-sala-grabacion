@@ -143,6 +143,8 @@ package "solicitudes" {
     asignada_a_id : bigint → solicitudes_solicitud
     cancelada_en : timestamptz
     recordatorio_enviado_en : timestamptz
+    * sobre_bloques_por_solicitud : boolean
+    * sobre_tope_mensual : boolean
   }
   entity "solicitudes_solicitudbloque" as solicitudes_solicitudbloque {
     * <b>id</b> : bigint
@@ -231,6 +233,7 @@ package "configuracion" {
     * minutos_bloqueo : smallint
     * terminos : text
     * semanas_desfase : smallint
+    * meses_anticipacion : smallint
   }
 }
 

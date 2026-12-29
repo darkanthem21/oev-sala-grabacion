@@ -2,6 +2,12 @@
 
 Fecha: 10 de diciembre de 2026. Rama: `benrojasbarahona-auditoria-us-11-historial`.
 
+> **Rutas retiradas después.** La guía manual `1-us-11.md` se enlaza en la versión revisada:
+> hoy los casos están en [us-11-historial-de-solicitudes-validador.md](tests/us-11-historial-de-solicitudes-validador.md).
+> `test_historial_validacion.py` y `test_parametros.py` ya no existen: los reemplazan
+> `src/solicitudes/tests/test_historial_de_resoluciones.py` y
+> `src/configuracion/tests/test_panel_de_administrador.py`.
+
 ## Alcance y fuentes
 
 Se revisaron las vistas, consultas, formulario de filtros, permisos del

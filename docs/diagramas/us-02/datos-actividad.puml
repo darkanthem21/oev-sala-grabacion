@@ -9,20 +9,70 @@ participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as 
 participant "<b>solicitudes.forms</b>\n<size:11>solicitudes/forms.py</size>" as F <<presentación>>
 participant "<b>solicitudes.wizard</b>\n<size:11>solicitudes/wizard.py</size>" as W <<presentación>>
 participant "<b>solicitudes.services</b>\n<size:11>solicitudes/services.py</size>" as V <<dominio>>
+participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as A <<dominio>>
+participant "<b>personas</b>\n<size:11>personas/models.py</size>" as U <<dominio>>
+participant "<b>configuracion</b>\n<size:11>configuracion/models.py</size>" as C <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 S -> N ++ : POST /solicitar/ (paso=2) → solicitar(request)
+N -> N ++ : $comentario("antes que la unidad: con una sanción vigente no se puede pedir (US-10)")\n_sancionado(request)
+N -> U ++ : request.user.sancion_vigente
+U -> D ++ : SELECT personas_sancion
+return fila
+return sancion
+return respuesta o None
+break tiene una sanción vigente
+  N --> S : 200 · solicitudes/sancionado.html
+end
+N -> D ++ : $comentario("las unidades activas del usuario")\nSELECT personas_area ⋈ personas_usuario_areas
+return filas
+break no pertenece a ninguna unidad activa
+  N --> S : 200 · solicitudes/sin_area.html
+end
 N -> W ++ : SolicitudWizard(request.session)
 return wizard
-N -> N ++ : _guardar_borrador(request.POST, wizard)
+N -> N ++ : $comentario("antes de revisar unidad y horario: si dejaron de valer, lo escrito no se")\n$comentario("pierde")\n_guardar_borrador(request.POST, wizard)
 N -> W ++ : $comentario("lo escrito, sin validar: no deja pasar al paso 3")\nwizard.guardar_datos_actividad(..., borrador=True)
 deactivate W
 deactivate N
+N -> W ++ : wizard.ajustar_area(areas)
+return falta_area
+break falta_area es "elegir" o "cambiar"
+  N --> S : 302 · /solicitar/area/
+end
 N -> W ++ : PasoSolicitud.DATOS.validar_acceso(wizard.datos)
 return paso_actual
 note right of N
   Sin fecha ni bloques en la sesión,
   validar_acceso devuelve el paso 1.
 end note
+N -> V ++ : $comentario("el horario de la sesión puede haber cambiado mientras se completa la solicitud")\nmotivo_horario_invalido(request.user, fecha, wizard.bloques_ids,\n                        bloques_texto, area_id=wizard.area_id)
+V -> W ++ : obtener_limites_reserva()
+W -> C ++ : $comentario("primera fecha pedible y anticipación máxima")\nParametros.cargar()
+C -> D ++ : SELECT configuracion_parametros
+return fila
+return parametros
+return fecha_minima, fecha_maxima
+V -> D ++ : $comentario("los bloques elegidos, con sus unidades")\nSELECT agenda_bloque, agenda_bloque_areas ⋈ personas_area
+return filas
+V -> V : $comentario("siguen activos y a la hora que marcó")\nbloque.activo, actual == bloques_texto
+loop cada bloque elegido
+  V -> A ++ : $comentario("quitado, de otra fecha o bloqueado")\nimpedimento(bloque, fecha)
+  A -> D ++ : SELECT agenda_bloqueo ⋈ agenda_bloque
+  return filas
+  return razon o None
+  V -> A ++ : bloque.admite(area_id)
+  return admite
+end
+V -> D ++ : $comentario("¿alguien ya lo tiene aceptado?, ¿el usuario ya lo pidió? Son dos consultas")\nSELECT solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque
+return filas
+return motivo o None
+break el horario ya no se puede pedir
+  N -> W ++ : wizard.limpiar_horario()
+  deactivate W
+  N -> N : messages.error(request, f"{motivo} Elige otro horario.")
+  N --> S : 302 · /solicitar/?year=…&month=…&fecha=… (paso 1)
+end
 N -> N ++ : _manejar_paso_datos(request, wizard)
 break pulsó «Cambiar horario» o «Volver al calendario»
   N --> S : 302 · /solicitar/?paso=1

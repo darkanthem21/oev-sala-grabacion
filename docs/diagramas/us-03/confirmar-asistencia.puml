@@ -17,14 +17,14 @@ note right of N
   /solicitante/entrar/?next=…, y la puerta
   vuelve acá al entrar (ver Clave correcta).
 end note
-N -> M ++ : $comentario("solo entre las del usuario, con el área y los bloques")\nget_object_or_404(Solicitud.objects.de(request.user).con_detalle(), pk=solicitud_id)
+N -> M ++ : $comentario("solo entre las del usuario, con la unidad, los bloques y su check-out")\nget_object_or_404(Solicitud.objects.de(request.user).con_detalle(), pk=solicitud_id)
 M -> D ++ : SELECT solicitudes_solicitud ⋈ personas_area
 return fila
 break ajena o inexistente
   M --> N : Http404
   N --> S : 404
 end
-M -> D ++ : $comentario("los bloques con su hora (prefetch)")\nSELECT solicitudes_solicitudbloque ⋈ agenda_bloque
+M -> D ++ : $comentario("los bloques con su hora (prefetch)")\nSELECT solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout
 return filas
 return solicitud
 N -> N ++ : render(request, "solicitudes/confirmar.html", {"solicitud": solicitud})
@@ -49,7 +49,7 @@ S -> N ++ : clic «Confirmar asistencia»\nPOST /solicitar/mis-solicitudes/<id>/
 N -> M ++ : get_object_or_404(Solicitud.objects.de(request.user).con_detalle(), pk=solicitud_id)
 M -> D ++ : SELECT solicitudes_solicitud ⋈ personas_area
 return fila
-M -> D ++ : SELECT solicitudes_solicitudbloque ⋈ agenda_bloque
+M -> D ++ : SELECT solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout
 return filas
 return solicitud
 N -> V ++ : confirmar_solicitud(request.user, solicitud_id)

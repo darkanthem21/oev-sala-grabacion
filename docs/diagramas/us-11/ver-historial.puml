@@ -15,7 +15,7 @@ N -> F ++ : HistorialValidacionForm(request.GET)
 F -> F : $comentario("solo quien ha resuelto algo")\nfields["validador"].queryset = Usuario.objects.filter(pk__in=…resuelta_por)
 return filtros
 N -> M ++ : Solicitud.objects.resueltas()
-M -> M : $comentario("ni pendientes ni retiradas, la más reciente primero")\nfilter(resuelta_en__isnull=False).order_by("-resuelta_en", "-id")
+M -> M : $comentario("ni pendientes ni retiradas; sí las que rechazó un cambio de jornada o un bloqueo")\nfilter(resuelta_en__isnull=False).order_by("-resuelta_en", "-id")
 return resoluciones
 N -> F ++ : filtros.filtrar(resoluciones)
 F -> F : $comentario("desde > hasta marca el error en «Hasta» y esa fecha no filtra")\nself.is_valid()
@@ -24,11 +24,11 @@ return resoluciones
 N -> M ++ : resoluciones.con_detalle().select_related("solicitante", "resuelta_por")
 return resoluciones
 N -> N : $comentario("los filtros con la página vacía al final, para los enlaces Anterior y Siguiente")\nurl_pagina = f"{reverse('historial_validacion')}?{consulta.urlencode()}"
-N -> D ++ : $comentario("Paginator: cuántas hay con estos filtros")\nSELECT COUNT(*) FROM solicitudes_solicitud
-return total
-N -> D ++ : $comentario("la página, con área, solicitante y validador")\nSELECT solicitudes_solicitud ⋈ personas_area ⋈ personas_usuario … LIMIT 20 OFFSET 20
+N -> D ++ : $comentario("Paginator: cuántas hay con estos filtros")\nSELECT COUNT solicitudes_solicitud
+return fila
+N -> D ++ : $comentario("la página, con unidad, solicitante y validador")\nSELECT solicitudes_solicitud ⋈ personas_area ⋈ personas_usuario
 return filas
-N -> D ++ : $comentario("prefetch: los bloques de toda la página con su hora")\nSELECT solicitudes_solicitudbloque ⋈ agenda_bloque
+N -> D ++ : $comentario("prefetch: los bloques de toda la página, con su hora y su check-out")\nSELECT solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout
 return filas
 N -> D ++ : $comentario("las opciones de los filtros")\nSELECT personas_area, personas_usuario
 return filas
@@ -51,9 +51,9 @@ end note
 A -> N ++ : GET /validacion/historial/26/?decision=rechazada&pagina=2 → resolucion(request, 26)
 N -> M ++ : Solicitud.objects.resueltas().con_detalle()
 return resoluciones
-N -> D ++ : $comentario("solo si está resuelta; si no, 404")\nSELECT solicitudes_solicitud ⋈ personas_usuario ⋈ personas_area WHERE id = 26
+N -> D ++ : $comentario("solo si está resuelta; si no, 404")\nSELECT solicitudes_solicitud ⋈ personas_usuario ⋈ personas_area
 return fila
-N -> D ++ : $comentario("prefetch: sus bloques y sus acompañantes")\nSELECT solicitudes_solicitudbloque ⋈ agenda_bloque, solicitudes_acompanante
+N -> D ++ : $comentario("prefetch: sus bloques y sus acompañantes")\nSELECT solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout, solicitudes_acompanante
 return filas
 N --> A : 200 · solicitudes/resolucion.html con lo enviado y la resolución
 deactivate N

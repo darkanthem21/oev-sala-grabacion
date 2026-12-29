@@ -29,8 +29,8 @@ class AplicarSancionForm(forms.Form):
 
 
 class AreaForm(forms.ModelForm):
-    """US-05 AC2: crear un área o cambiarle el nombre y la nota.
-    US-06 AC1: y su prioridad, donde 1 es la más alta y se puede repetir."""
+    """US-05 AC1: crear un área o cambiarle el nombre, la nota y su
+    prioridad, donde 1 es la más alta y se puede repetir."""
 
     prioridad = forms.IntegerField(
         min_value=1, max_value=99, initial=3,
@@ -55,7 +55,7 @@ class AreaForm(forms.ModelForm):
 
 
 class UsuarioForm(forms.ModelForm):
-    """US-08 AC2: nombre, correo, al menos un rol y sus áreas. Los roles no son un
+    """US-08 AC1 y AC3: nombre, correo, al menos un rol y sus áreas. Los roles no son un
     campo del modelo (son grupos), así que los guarda el servicio."""
 
     roles = forms.MultipleChoiceField(choices=Rol.choices, widget=forms.CheckboxSelectMultiple, required=False)

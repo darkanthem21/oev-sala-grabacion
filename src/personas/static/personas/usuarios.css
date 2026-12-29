@@ -1,4 +1,4 @@
-/* Pestaña Usuarios (US-08). Tabla, barra y últimos cambios calcan los de Áreas;
+/* Pestaña Usuarios (US-08). Tabla, barra y últimos cambios calcan los de Unidades;
  * los campos, los de sus diálogos. Solo variables de marca.css (docs/estilo.md). */
 
 .usuarios, .cuenta, .acceso { padding: var(--esp-4); }
@@ -35,7 +35,7 @@
 /* La desactivada sigue en la lista, atenuada: su historial la usa. */
 .usuarios .inactiva td:not(:last-child) { color: var(--tinta-suave); }
 
-/* AC7: el ícono y el color de la puerta de cada rol. */
+/* El ícono y el color de la puerta de cada rol. */
 .roles { display: flex; flex-direction: column; gap: var(--esp-1); margin: 0; padding: 0; list-style: none; }
 .roles li { display: flex; align-items: center; gap: var(--esp-1); white-space: nowrap; }
 .roles .icono-rol { width: 1rem; height: 1rem; }

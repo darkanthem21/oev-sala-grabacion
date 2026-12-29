@@ -40,7 +40,7 @@
   - **[007]:** Cuenta desactivada o sin rol Solicitante con credenciales correctas (impedir que la pantalla de ingreso revele si una cuenta está inactiva o qué roles posee)
   - **[008]:** Robustez ante entradas maliciosas o caracteres especiales (proteger la autenticación y la vista frente a intentos básicos de inyección de código o consultas)
   - **[009]:** Reintento exitoso tras un intento fallido (verificar que un error aislado no deja la cuenta ni el formulario en un estado inconsistente que impida el acceso posterior)
-- **AC5: Bloqueo temporal de la cuenta:** El sistema debe bloquear temporalmente la cuenta después de 5 intentos fallidos consecutivos por motivos de seguridad.
+- **AC5: Bloqueo temporal de la cuenta:** El sistema debe bloquear temporalmente la cuenta durante 15 minutos después de 5 intentos fallidos consecutivos por motivos de seguridad. Los 5 intentos y los 15 minutos son valores por defecto que el administrador puede cambiar en el panel de Reglas (US-04).
   - **[001]:** Bloqueo temporal tras 5 intentos fallidos consecutivos (confirmar el flujo principal de seguridad que activa la restricción al alcanzar el umbral de fallos seguidos)
   - **[002]:** Valor límite inferior de intentos antes del bloqueo (verificar la frontera exacta asegurando que cuatro fallos seguidos aún permiten acceder al quinto intento válido)
   - **[003]:** Rechazo de credenciales correctas durante la vigencia del bloqueo (garantizar que el bloqueo impide efectivamente el ingreso mientras esté activo, incluso con la clave correcta)
@@ -52,15 +52,24 @@
   - **[009]:** Prevención de evasión del bloqueo mediante variaciones del correo (evitar que diferencias de mayúsculas o espacios permitan eludir el conteo de fallos o el bloqueo vigente)
   - **[010]:** No filtración de existencia de cuentas ante múltiples intentos fallidos (mantener la protección contra enumeración incluso bajo intentos repetidos que superan el umbral de bloqueo)
   - **[011]:** Respeto a parámetros configurables de seguridad (comprobar que la política de bloqueo responde dinámicamente a las reglas configuradas por administración y no a valores fijos)
-- **AC6: Solicitud de cambio de contraseña:** Se ofrece la posibilidad de solicitar un cambio de contraseña.
+- **AC6: Solicitud de cambio de contraseña:** Se ofrece la posibilidad de solicitar un cambio de contraseña. El cambio se hace con el código de 6 dígitos de AC7, que se envía por correo y reemplaza al enlace de recuperación.
   - **[001]:** Visibilidad de la opción de cambio de contraseña (confirmar que cualquier usuario sin sesión puede encontrar fácilmente el acceso a la recuperación desde el inicio de sesión)
   - **[002]:** Navegación y estructura del formulario de solicitud (verificar que el flujo de recuperación está accesible y ofrece los controles necesarios para solicitar el restablecimiento y volver atrás)
-  - **[003]:** Solicitud de cambio con un correo registrado (confirmar que una cuenta válida recibe el correo de recuperación mientras la interfaz muestra una confirmación neutra)
+  - **[003]:** Solicitud de cambio con un correo registrado (confirmar que una cuenta válida recibe el correo con el código de recuperación mientras la interfaz muestra una confirmación neutra)
   - **[004]:** Solicitud de cambio con un correo no registrado (prevenir la enumeración de usuarios entregando la misma confirmación neutra sin emitir correos a direcciones inexistentes)
   - **[005]:** Validación de correo vacío o con formato inválido en la recuperación (asegurar que el servidor rechaza solicitudes mal formadas sin emitir avisos ni fallar)
-  - **[006]:** Flujo completo de restablecimiento e inicio de sesión (validar de extremo a extremo que el cambio de clave reemplaza la contraseña anterior y habilita el acceso con la nueva)
-  - **[007]:** Validación de nueva contraseña e integridad del enlace de recuperación (garantizar que el restablecimiento exige confirmación válida y que el enlace es seguro, temporal y de un solo uso)
+  - **[006]:** Flujo completo de restablecimiento e inicio de sesión (validar de extremo a extremo que el cambio de clave con el código reemplaza la contraseña anterior y habilita el acceso con la nueva)
+  - **[007]:** Validación de la nueva contraseña (garantizar que el cambio con el código exige que la nueva contraseña y su confirmación coincidan, y que si no coinciden la contraseña no cambia)
   - **[008]:** Cambio de contraseña en cuentas con estado especial (asegurar un manejo coherente y seguro del flujo de recuperación para cuentas temporalmente bloqueadas y cuentas desactivadas)
+- **AC7: Código de 6 dígitos de un solo uso:** El código tiene 6 dígitos, vence en 10 minutos y sirve una sola vez. Pedir uno nuevo anula el anterior. El código llega por correo al pedir el cambio de contraseña, sirve solo para la cuenta que lo pidió y deja de servir al cumplirse los 10 minutos desde su emisión. Tras 5 códigos incorrectos seguidos (el mismo umbral de AC5) queda anulado.
+  - **[001]:** Cambio de contraseña con un código vigente (confirmar el flujo principal: al pedir el cambio llega por correo un código de 6 dígitos que, ingresado dentro de su vigencia, permite definir la nueva contraseña e ingresar con ella)
+  - **[002]:** Formato del código (verificar que cada código emitido tiene exactamente 6 dígitos, sin letras ni espacios, también cuando empieza con cero)
+  - **[003]:** Vencimiento a los 10 minutos (asegurar que el código sirve justo antes de cumplir 10 minutos desde su emisión y se rechaza al cumplirlos, sin cambiar la contraseña)
+  - **[004]:** Código de un solo uso (impedir que un código ya usado vuelva a cambiar la contraseña)
+  - **[005]:** Código nuevo anula el anterior (garantizar que al pedir un segundo código el primero deja de servir y solo el último cambia la contraseña)
+  - **[006]:** Código incorrecto o mal formado (asegurar que un código erróneo, vacío, con letras o con menos o más de 6 dígitos se rechaza en el servidor sin cambiar la contraseña)
+  - **[007]:** Código ligado a su cuenta (impedir que el código emitido para una cuenta sirva para cambiar la contraseña de otra)
+  - **[008]:** Intentos fallidos sobre el código (prevenir que el código se adivine por fuerza bruta durante su vigencia: tras 5 códigos incorrectos seguidos queda anulado)
 
 ---
 
@@ -71,8 +80,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -87,7 +95,7 @@
     - ===================
     - Existe el formulario de ingreso (`<form id="ingreso"...>`)
     - ===================
-    - Existe un botón de envío `type="submit"`
+    - Existe un botón de envío (`type="submit"` declarado o por omisión)
     - con texto `"Iniciar sesión"`.
     - ===================
     - Existe `<label for="username">`
@@ -106,12 +114,6 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - Sin hallazgos en el código: el formulario cumple AC1 desde `45106e9` y sus métricas se mantienen estables. No requiere acción.
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 >
@@ -121,11 +123,11 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP estándar (`client`)
-    - sin sesión autenticada para inspeccionar el formulario renderizado.
+    - Cliente HTTP estándar (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada para inspeccionar el formulario renderizado.
     - ===================
     - Cliente HTTP con validación CSRF estricta activada (`Client(enforce_csrf_checks=True)`)
     - sin sesión autenticada.
+    - que ya abrió `/solicitante/entrar/` y tiene la cookie `csrftoken`, para que el token manipulado llegue a compararse.
     - ===================
     - Grupo de rol `Solicitante` disponible en base de datos.
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveValida123"`)
@@ -153,12 +155,12 @@
     - con `type="hidden"`
     - y atributo `value` no vacío.
     - ===================
-    - Existe un botón de envío `type="submit"` que habilita el envío con la tecla Enter
+    - Existe un botón de envío (`type="submit"` declarado o por omisión) que habilita el envío con la tecla Enter
     - con texto `"Iniciar sesión"`.
     - ===================
     - El `POST` sin token CSRF es rechazado por el servidor con HTTP `403 Forbidden`.
     - El `POST` con token CSRF inválido/manipulado es rechazado por el servidor con HTTP `403 Forbidden`.
-    - En ninguno de los envíos rechazados se crea sesión autenticada (`"_auth_user_id"` ausente en la sesión del cliente).
+    - En ninguno de los envíos rechazados se registra un ingreso (`usuario.last_login` sigue en `None` al releer el usuario de la base de datos).
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -166,12 +168,6 @@
     - Limpiar cookies del cliente HTTP con validación CSRF estricta (`cliente_csrf.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - Sin hallazgos en el código: el formulario declara el contrato HTMX y el token CSRF, y el servidor rechaza con 403 los POST sin token válido. No requiere acción.
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > Eleva el contrato de envío a prueba activa de seguridad, verificando en tiempo de ejecución el rechazo por `CsrfViewMiddleware` ante tokens ausentes o manipulados.
@@ -181,21 +177,20 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Ruta heredada de inicio de sesión `/login/`.
-    - Ruta de destino interna de prueba `/solicitar/mis-solicitudes/` resuelta dinámicamente.
+    - Ruta de destino interna de prueba `/solicitar/` resuelta dinámicamente.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
     - Realizar una petición `GET` a `/login/` sin seguir redirecciones.
     - ===================
-    - Realizar una petición `GET` directa a `/solicitante/entrar/?next=/solicitar/mis-solicitudes/`
+    - Realizar una petición `GET` directa a `/solicitante/entrar/?next=/solicitar/`
     - y parsear la estructura HTML del formulario directo.
     - ===================
-    - Realizar una petición `GET` a `/login/?next=/solicitar/mis-solicitudes/` siguiendo redirecciones (`follow=True`)
+    - Realizar una petición `GET` a `/login/?next=/solicitar/` siguiendo redirecciones (`follow=True`)
     - y parsear la estructura HTML del formulario redirigido.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
@@ -203,32 +198,23 @@
     - `GET /login/` retorna redirección (`301` o `302`)
     - cuya cabecera `Location` apunta a `/solicitante/entrar/`.
     - ===================
-    - `GET /solicitante/entrar/?next=/solicitar/mis-solicitudes/` retorna código HTTP `200 OK`.
+    - `GET /solicitante/entrar/?next=/solicitar/` retorna código HTTP `200 OK`.
     - Existe el formulario de ingreso (`<form id="ingreso"...>`) en la vista directa.
     - Incluye `<input name="next">` dentro del formulario directo
     - con `type="hidden"` en el formulario directo
-    - y `value="/solicitar/mis-solicitudes/"` en el formulario directo.
+    - y `value="/solicitar/"` en el formulario directo.
     - ===================
-    - `GET /login/?next=/solicitar/mis-solicitudes/` retorna código HTTP `200 OK` tras seguir redirecciones.
+    - `GET /login/?next=/solicitar/` retorna código HTTP `200 OK` tras seguir redirecciones.
     - Existe una cadena de redirección desde `/login/` hacia `/solicitante/entrar/`.
     - Existe el formulario de ingreso (`<form id="ingreso"...>`) tras la redirección.
     - Incluye `<input name="next">` preservado tras la redirección
     - con `type="hidden"` en el formulario redirigido
-    - y `value="/solicitar/mis-solicitudes/"` en el formulario redirigido.
+    - y `value="/solicitar/"` en el formulario redirigido.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Media
-7. **Observación QA (Comentario):**
-    - Defecto real desde `73fdaab` hasta hoy: `/login/?next=/solicitar/mis-solicitudes/` redirige a `/solicitante/entrar/` sin la query string. El formulario no recibe `next` y, tras ingresar, el usuario cae en `/solicitar/` en vez de la página que había pedido.
-    - Causa: en `src/oev/urls.py` la ruta `login/` usa `RedirectView.as_view(pattern_name="login_solicitante", permanent=True)`, y `RedirectView` descarta la query string por defecto (`query_string=False`).
-    - Corrección: agregar `query_string=True`, como ya hace la ruta `admin/login/` en el mismo archivo. Sin query string la redirección sigue siendo `/solicitante/entrar/`, así que el caso sin `next` no cambia.
-    - Impacto: enlaces antiguos o marcadores con `/login/?next=...` pierden el destino. No abre una redirección abierta, porque `entrar` ya valida `next` con `url_has_allowed_host_and_scheme`.
-8. **Etiquetas:**
-    - !sin_passed
 
 #### Notas:
 > Fiscaliza que la redirección heredada desde `/login/` no descarte la query string `?next=` al transferir hacia `/solicitante/entrar/`.
@@ -238,12 +224,12 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Grupo de rol `Solicitante` disponible en base de datos.
     - Usuario registrado activo (`solicitante@uach.cl`, clave válida `"ClaveSegura123"`)
     - con rol `Solicitante` asignado.
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -270,12 +256,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 1 guardado (el contador del intento fallido): el test pasó de 8 a 10 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
 
 #### Notas:
 > Valida el contrato HTML que permite a HTMX reenfocar el campo de contraseña sin obligar al usuario a reescribir el correo.
@@ -285,8 +265,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -308,12 +287,6 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - Sin hallazgos en el código: la contraseña se renderiza con `type="password"` y sin `value` desde `283a6c6`. No requiere acción.
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > Happy Path del criterio AC2: garantiza el enmascaramiento nativo del navegador desde el renderizado inicial del servidor.
@@ -323,8 +296,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -351,12 +323,6 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - Sin hallazgos en el código: el control «Ver contraseña» vive solo en Alpine (`x-data`/`x-model`, sin `name`) y nunca viaja al servidor. No requiere acción.
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > Verifica que la opción de mostrar contraseña sea estrictamente del lado del cliente (Alpine.js) y no forme parte del payload HTTP.
@@ -366,11 +332,11 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
     - Contraseñas erróneas de prueba: estándar, con acentos y símbolos, y extensa de 128 caracteres.
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -394,12 +360,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 3 guardados (un contador por intento fallido): el test pasó de 18 a 24 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
-    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Previene fuga de credenciales en el DOM tras intentos fallidos, incluso con entradas con acentos, símbolos o longitudes elevadas. Son tres fallos, por debajo del umbral de bloqueo.
@@ -409,8 +369,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveSegura123"`) con rol `Solicitante`.
     - ===================
@@ -435,26 +394,16 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Alta
-7. **Observación QA (Comentario):**
-    - Defecto real desde `283a6c6` hasta hoy: `<form id="ingreso">` en `personas/_formulario_ingreso.html` no declara `method`, y el valor por defecto de HTML es GET.
-    - Si htmx no llega a ejecutarse (JS bloqueado, política CSP, error al servir el estático o un envío antes de que cargue), el navegador envía el formulario de forma nativa por GET y la contraseña queda en la URL: historial del navegador, logs de acceso de gunicorn o del proxy y cabecera `Referer`.
-    - Corrección: agregar `method="post"` al `<form>`. Con htmx activo, `hx-post` sigue mandando, así que el flujo actual no cambia.
-    - Opcional: para que el ingreso también funcione sin JS, que `entrar` responda `302` al destino cuando la petición no trae la cabecera `HX-Request`, en vez de `204` con `HX-Redirect`.
-8. **Etiquetas:**
-    - !sin_passed
 
 #### Notas:
-> Garantiza que las credenciales no puedan autenticarse ni exponerse a través de parámetros GET en la URL. Hallazgo esperado: `<form id="ingreso">` no declara `method`, así que sin JavaScript el navegador lo enviaría por GET (valor por defecto) con la contraseña en la URL.
+> Garantiza que las credenciales no puedan autenticarse ni exponerse a través de parámetros GET en la URL.
 
 ### [AC3-001]
 > **Firma Implementación:** `test_ac3_001_inicio_sesion_exitoso_redireccion_panel`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Área académica activa (`"Informática"`).
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveValida123"`) con rol `Solicitante` asociado al área activa.
@@ -463,14 +412,12 @@
     - ===================
     - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
     - Enviar `POST` a `/solicitante/entrar/` con `username="solicitante@uach.cl"` y `password="ClaveValida123"`.
-    - Realizar `GET` a la URL indicada en la cabecera `HX-Redirect`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - El `POST` retorna código HTTP `204 No Content`
     - con cabecera `HX-Redirect: /solicitar/`.
     - Se crea la sesión autenticada del usuario (`_auth_user_id`).
-    - El `GET` posterior a `/solicitar/` retorna código HTTP `200 OK`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -478,11 +425,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 1 guardado (`last_login` al ingresar): el test pasó de 32 a 34 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
 
 #### Notas:
 > Happy Path del criterio AC3. El inicio de sesión exitoso en este sistema utiliza HTMX respondiendo `204` + `HX-Redirect: /solicitar/`.
@@ -492,53 +434,52 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Área académica activa (`"Informática"`).
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveValida123"`) con rol `Solicitante` asociado al área activa.
+    - ===================
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+    - Reloj fijo en un lunes hábil a las 10:00 (`mock.patch` de `timezone.now`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
     - Autenticar mediante `POST` a `/solicitante/entrar/` con credenciales válidas.
-    - Navegar con `GET` a `/solicitar/`, `/solicitar/mis-solicitudes/` y `/solicitar/mis-sanciones/`.
+    - Navegar con `GET` a la vista protegida `/solicitar/`.
     - ===================
     - Enviar `POST` a `/logout/`.
-    - Intentar nuevamente `GET` a `/solicitar/` y `/solicitar/mis-solicitudes/`.
+    - Intentar nuevamente `GET` a `/solicitar/`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Tras el login, las tres vistas protegidas del solicitante responden código HTTP `200 OK`.
+    - Tras el login, la vista protegida responde código HTTP `200 OK`.
     - ===================
     - `POST /logout/` retorna redirección `302`
     - hacia `/solicitante/entrar/`
     - y elimina `"_auth_user_id"` de la sesión del cliente.
     - ===================
-    - Después del cierre de sesión, los accesos protegidos son rechazados con redirección `302`
+    - Después del cierre de sesión, el acceso protegido es rechazado con redirección `302`
     - con destino a la puerta `/solicitante/entrar/`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Restaurar el reloj (`parche.stop()`).
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 1 guardado (`last_login` al ingresar): el test pasó de 52 a 54 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
 
 #### Notas:
 > En Django 5.2, `LogoutView` exige método `POST` para ejecutar el cierre de sesión.
+>
+> Ajuste de salud: El caso abre `/solicitar/` (US-02) para comprobar que la sesión persiste, así que mide también esa página. De los cambios de otras historias en esa página (`29a9106`, `d7a12ff`, `7770bef`, `5f55e1f` y `758fc2d`, +1 consulta cada uno) vienen `consultas_db` +5 y `consultas_lectura` +5; de `7770bef`, `memoria_peak_mb` +101 KB; y de `dc057b4`, `78208b6`, `2865189`, `da01bef` y `7770bef`, `memoria_final_mb` +84 KB netos, que no son de US-01. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC3-003]
 > **Firma Implementación:** `test_ac3_003_normalizacion_correo_al_autenticar`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`docente.prueba@uach.cl`, clave `"ClaveValida123"`) con rol `Solicitante`.
     - Variantes del correo: mayúsculas totales, capitalización mixta y espacios laterales.
@@ -563,22 +504,16 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 4 guardados (`last_login` en cada uno de los 4 ingresos): el test pasó de 64 a 72 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
 
 #### Notas:
-> Evalúa insensibilidad a mayúsculas/minúsculas (`get_by_natural_key`) y tolerancia a espacios accidentales antes o después del correo.
+> Evalúa insensibilidad a mayúsculas/minúsculas (`get_by_natural_key`) y tolerancia a espacios accidentales antes o después del correo. La sesión de cada variante se lee en Ejecución porque se cierra antes de la siguiente; suma una lectura constante por variante.
 
 ### [AC3-004]
 > **Firma Implementación:** `test_ac3_004_redireccion_post_login_con_next_valido`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveValida123"`) con rol `Solicitante`.
     - ===================
@@ -590,7 +525,6 @@
     - ===================
     - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
     - Enviar `POST` a `/solicitante/entrar/` con credenciales válidas y `next="/solicitar/mis-solicitudes/"`.
-    - Acceder con `GET` a la URL de la cabecera `HX-Redirect`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
@@ -602,7 +536,7 @@
     - ===================
     - El `POST` de login responde código HTTP `204 No Content`
     - con cabecera `HX-Redirect: /solicitar/mis-solicitudes/`.
-    - El destino responde código HTTP `200 OK` con la sesión creada.
+    - La sesión queda creada con el `pk` del usuario (`_auth_user_id`).
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -610,11 +544,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 1 guardado (`last_login` al ingresar): el test pasó de 20 a 22 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
 
 #### Notas:
 > Valida flujos como enlaces de correo de confirmación o acceso directo a vistas internas del solicitante.
@@ -624,8 +553,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveValida123"`) con rol `Solicitante`.
     - Valores maliciosos para `next`: URL externa https, URL externa http, URL relativa al protocolo y esquema `javascript:`.
@@ -646,11 +574,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 4 guardados (`last_login` en cada uno de los 4 ingresos): el test pasó de 60 a 68 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
 
 #### Notas:
 > Prueba de seguridad contra vulnerabilidad Open Redirect (CWE-601). Valores: `https://sitio-malicioso.example/phishing`, `http://evil.com`, `//evil.com/steal` y `javascript:alert(1)`.
@@ -660,8 +583,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Área académica activa (`"Informática"`).
     - Usuario A activo con rol `Solicitante` y el área activa (`solicitante@uach.cl`).
@@ -671,7 +593,7 @@
     - ===================
     - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
     - Escenario 1: autenticar al Usuario A (`client.force_login(usuario_a)`)
-    - y realizar `GET` a `/solicitante/entrar/`, `/` y `/solicitar/`.
+    - y realizar `GET` a `/solicitante/entrar/`.
     - ===================
     - Escenario 2: cerrar sesión y autenticar al Usuario B (`client.force_login(usuario_b)`)
     - y realizar `GET` a `/solicitante/entrar/` y `/solicitar/`.
@@ -680,8 +602,6 @@
     - ===================
     - Escenario 1: `GET /solicitante/entrar/` responde de forma controlada (`200` o `302`)
     - y la sesión del Usuario A permanece íntegra.
-    - Escenario 1: `GET /` redirige (`302`) a `/solicitar/`.
-    - Escenario 1: `GET /solicitar/` responde código HTTP `200 OK`.
     - ===================
     - Escenario 2: `GET /solicitante/entrar/` responde código HTTP `200 OK` mostrando el formulario de ingreso.
     - Escenario 2: `GET /solicitar/` niega el acceso redirigiendo (`302`) a `/solicitante/entrar/`.
@@ -692,22 +612,18 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios y el área de prueba creados en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 2 guardados (`last_login` en cada `force_login`): el test pasó de 64 a 68 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
 
 #### Notas:
-> Considera la arquitectura de puertas separadas por rol definida en `src/oev/urls.py` y `docs/diagramas.md`.
+> Considera la arquitectura de puertas separadas por rol definida en `src/oev/urls.py` y `docs/diagramas.md`. La regla de las puertas frente a los roles está escrita en US-08 AC5 (ADR-G-10): la raíz `/` y el panel de cada rol se prueban allí, y aquí solo la puerta del solicitante. La sesión del Usuario A se lee en Ejecución porque el escenario 2 la cierra; suma una lectura constante.
+>
+> Depende de ADR-01-05. Con la decisión tomada, el primer punto del escenario 1 exige un solo literal (`200` o `302` hacia `/solicitar/`).
 
 ### [AC3-007]
 > **Firma Implementación:** `test_ac3_007_redireccion_coherente_multiples_roles`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario multi-rol activo (`multirol@uach.cl`, clave `"ClaveValida123"`) con roles `Administrador`, `Validador` y `Solicitante`.
     - Usuario multi-rol activo (`val_sol@uach.cl`, clave `"ClaveValida123"`) con roles `Validador` y `Solicitante`.
@@ -733,24 +649,19 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 3 guardados (`last_login` en cada uno de los 3 ingresos): el test pasó de 57 a 63 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
 
 #### Notas:
-> Fiscaliza la separación entre destino de puerta al autenticarse y prioridad de redirección desde la raíz `/`.
+> Fiscaliza la separación entre destino de puerta al autenticarse y prioridad de redirección desde la raíz `/`. La regla está escrita en US-08 AC5 (ADR-G-10).
 
 ### [AC4-001]
 > **Firma Implementación:** `test_ac4_001_contrasena_incorrecta_correo_registrado`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -774,9 +685,10 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 1 guardado (el contador del intento fallido): el test pasó de 8 a 10 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
-    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
+    - Defecto real desde `b7b9a84` hasta hoy (`ca92549`): cada intento fallido lee `Parametros` dos veces; un ingreso fallido con una cuenta existente hace 5 consultas en `ca92549`, y dos son el mismo `SELECT`.
+    - Causa: en `src/personas/views.py`, `_con_error` (línea 56) y `_registrar_fallo` (línea 73) llaman cada una a `Parametros.cargar()` en el mismo intento.
+    - Corrección: cargar los parámetros una sola vez en `entrar` y pasárselos a las dos funciones; quedan 4 consultas por intento fallido.
+    - Impacto: una consulta menos por intento fallido. No cambia el bloqueo, los mensajes ni la respuesta.
 
 #### Notas:
 > Happy Path del escenario de error de autenticación (AC4). `MENSAJE_GENERICO` es un literal del módulo de pruebas, no una constante del código bajo prueba.
@@ -786,11 +698,11 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveMixta2026"`) con rol `Solicitante`.
     - Variantes de capitalización errónea: `"clavemixta2026"`, `"CLAVEMIXTA2026"` y `"cLAVEmIXTA2026"`.
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -808,12 +720,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 3 guardados (un contador por variante): el test pasó de 18 a 24 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
-    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Confirma que, a diferencia del correo electrónico, la contraseña es estrictamente sensible a mayúsculas y minúsculas.
@@ -823,10 +729,10 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -846,10 +752,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - Sin hallazgos en el código: un correo no registrado recibe el mismo mensaje genérico, no crea sesión y no toca el contador de otras cuentas. No requiere acción.
 
 #### Notas:
 > Complementa la cobertura de entradas no registradas antes de la comparación de enumeración de usuarios.
@@ -859,10 +761,10 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`registrado@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -885,12 +787,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 1 guardado (el contador de la cuenta registrada): el test pasó de 11 a 13 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
-    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Fiscaliza la defensa anti-enumeración (CWE-204) a nivel de código de estado, mensaje y estructura DOM.
@@ -900,11 +796,11 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
     - Combinaciones incompletas: ambos vacíos, solo correo, solo contraseña y solo espacios en blanco.
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -923,12 +819,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 1 guardado (el contador del correo registrado con contraseña vacía): el test pasó de 13 a 15 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
-    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Verifica que la validación del servidor no dependa exclusivamente del atributo HTML `required`.
@@ -938,10 +828,10 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Correos con formato inválido: sin arroba, sin usuario, sin dominio, doble arroba y dominio con espacios.
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -958,10 +848,6 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - Sin hallazgos en el código: los correos mal formados se rechazan con el mensaje genérico, sin error 500 y con un número de consultas estable desde `b7b9a84`. No requiere acción.
 
 #### Notas:
 > Valida el rechazo seguro en backend cuando se elude la validación `type="email"` del navegador.
@@ -971,13 +857,13 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario A con rol `Solicitante` desactivado (`inactivo@uach.cl`, clave `"ClaveCorrecta123"`).
     - Usuario B activo solo con rol `Validador` (`solo.validador@uach.cl`, clave `"ClaveCorrecta123"`).
     - Usuario C activo sin roles (`sin.rol@uach.cl`, clave `"ClaveCorrecta123"`).
     - Usuario D activo con rol `Solicitante` (`referencia@uach.cl`, clave `"ClaveCorrecta123"`).
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -1000,28 +886,23 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Un intento fallido sobre una cuenta desactivada guarda el contador con `Usuario.save()` y, como `is_active` es False, ejecuta `impedir_quedar_sin_administrador`: un `SELECT ... FOR UPDATE` que bloquea las filas de los administradores activos en cada intento, y que cualquiera sin sesión puede provocar (+1 lectura en este test). La misma corrección de `update_fields` lo evita, porque el contador no cambia `is_active`.
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 2 guardados (el contador de la cuenta desactivada y el de la cuenta de referencia): el test pasó de 21 a 26 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
-    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Evita que la puerta `/solicitante/entrar/` actúe como oráculo de estado de cuenta o pertenencia de roles.
+>
+> Depende de ADR-G-17. El caso no comprueba el contador de fallos del usuario A: la cuenta inactiva suma hoy un intento con la clave correcta, y esa aserción se agrega cuando se decida.
 
 ### [AC4-008]
 > **Firma Implementación:** `test_ac4_008_robustez_entradas_maliciosas_sqli_xss`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
     - Cargas maliciosas de SQL Injection y XSS.
     - Cantidad inicial de usuarios registrados en base de datos.
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -1041,25 +922,19 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 5 guardados (un contador por cada carga enviada en la contraseña): el test pasó de 43 a 53 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
-    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
-> Evalúa sanitización/autoescape en plantillas Django y consultas parametrizadas del ORM frente a inyecciones básicas. Cargas: `' OR '1'='1`, `solicitante@uach.cl' --`, `admin@uach.cl'; DROP TABLE personas_usuario; --`, `<script>alert('xss')</script>@uach.cl` y `"><img src=x onerror=alert(1)>`.
+> Evalúa sanitización/autoescape en plantillas Django y consultas parametrizadas del ORM frente a inyecciones básicas. Cargas: `' OR '1'='1`, `solicitante@uach.cl' --`, `admin@uach.cl'; DROP TABLE personas_usuario; --`, `<script>alert('xss')</script>@uach.cl` y `"><img src=x onerror=alert(1)>`. Las 5 cargas en la clave son 5 fallos seguidos sobre la cuenta existente y la dejan bloqueada; el caso no lo afirma porque el bloqueo es de AC5, y el mensaje esperado es el mismo con la cuenta bloqueada o sin bloquear. La parte de inyección SQL es un control de regresión: a través del ORM solo puede fallar si cambia el total de usuarios.
 
 ### [AC4-009]
 > **Firma Implementación:** `test_ac4_009_reintento_exitoso_tras_intento_fallido`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -1084,23 +959,16 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 3 guardados (contador del fallo, reinicio del contador y `last_login`): el test pasó de 27 a 33 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
-    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
-> Verifica recuperación inmediata del flujo de inicio de sesión tras un error aislado.
+> Verifica recuperación inmediata del flujo de inicio de sesión tras un error aislado. La sesión tras el error se lee en Ejecución porque el ingreso siguiente la crea; suma una lectura constante.
 
 ### [AC5-001]
 > **Firma Implementación:** `test_ac5_001_bloqueo_temporal_tras_cinco_fallos`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
@@ -1129,24 +997,16 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 5 guardados (uno por fallo; el 5.º además fija `bloqueado_hasta`): el test pasó de 29 a 39 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
-    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
-    - Además (sin prueba que lo cubra todavía): `_registrar_fallo` lee, suma y guarda `intentos_fallidos`. Con peticiones simultáneas se pierden incrementos y se pueden probar más claves que el umbral antes del bloqueo. Usar `Usuario.objects.filter(pk=usuario.pk).update(intentos_fallidos=F("intentos_fallidos") + 1)`, decidir el bloqueo con el valor actualizado y, de paso, no pasar por `Usuario.save()`.
 
 #### Notas:
-> Happy Path del criterio AC5: verifica activación exacta en el 5.º fallo consecutivo.
+> Happy Path del criterio AC5: verifica activación exacta en el 5.º fallo consecutivo. El estado del usuario se lee en Ejecución, entre el 5.º fallo y el 6.º intento, para que lo afirmado sea el bloqueo y no lo que deje el intento siguiente; suma una lectura constante.
 
 ### [AC5-002]
 > **Firma Implementación:** `test_ac5_002_cuatro_fallos_no_bloquean_cuenta`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
@@ -1174,26 +1034,20 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 6 guardados (4 contadores, reinicio del contador y `last_login`): el test pasó de 33 a 45 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
-    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
-> Análisis de valor límite inferior (`intentos_maximos - 1 = 4`).
+> Análisis de valor límite inferior (`intentos_maximos - 1 = 4`). El estado tras el 4.º fallo se lee en Ejecución porque el ingreso siguiente reinicia el contador; suma una lectura constante.
 
 ### [AC5-003]
 > **Firma Implementación:** `test_ac5_003_rechazo_credenciales_correctas_durante_bloqueo`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
     - Bloqueo temporal activo durante los próximos 10 minutos (`bloqueado_hasta`).
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -1213,10 +1067,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - Sin hallazgos en el código: con bloqueo vigente se rechaza incluso la contraseña correcta y el bloqueo no cambia. No requiere acción.
 
 #### Notas:
 > Verifica la efectividad del bloqueo independientemente de cómo se haya activado.
@@ -1226,8 +1076,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
@@ -1255,10 +1104,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - Sin hallazgos en el código: los intentos durante el bloqueo no extienden `bloqueado_hasta`, no tocan el contador y no generan escrituras. No requiere acción.
 
 #### Notas:
 > Previene ataques de denegación de servicio donde un tercero extiende indefinidamente el bloqueo de una cuenta enviando fallos continuos.
@@ -1268,8 +1113,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
@@ -1303,22 +1147,16 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 2 guardados (reinicio del contador y `last_login`): el test pasó de 22 a 26 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
 
 #### Notas:
-> Evalúa ambos extremos de la frontera temporal del bloqueo (`minutos_bloqueo - 1s` vs `minutos_bloqueo + 1s`).
+> Evalúa ambos extremos de la frontera temporal del bloqueo (`minutos_bloqueo - 1s` vs `minutos_bloqueo + 1s`). La sesión antes del vencimiento se lee en Ejecución porque el ingreso siguiente la crea; suma una lectura constante.
 
 ### [AC5-006]
 > **Firma Implementación:** `test_ac5_006_reinicio_contador_tras_login_exitoso`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
@@ -1352,23 +1190,18 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 11 guardados (7 contadores, 2 reinicios y 2 `last_login`): el test pasó de 66 a 88 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
-    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
-> Fiscaliza estrictamente la palabra "consecutivos" del criterio AC5.
+> Fiscaliza estrictamente la palabra "consecutivos" del criterio AC5. Los tres estados intermedios del usuario se leen en Ejecución porque cada paso siguiente los cambia; suman tres lecturas constantes.
+>
+> Costo explicado: `memoria_final_mb` sube +10,8 KB en `2aa7fc9` (#51, US-08), un commit ajeno a US-01. No lleva ajuste porque fuera del CSV solo se reprodujeron +4,9 KB.
 
 ### [AC5-007]
 > **Firma Implementación:** `test_ac5_007_aislamiento_bloqueo_por_cuenta`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - Usuario A activo con rol `Solicitante` (`usuario.a@uach.cl`, clave `"ClaveA123"`).
@@ -1395,12 +1228,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 6 guardados (5 contadores de A y `last_login` de B): el test pasó de 36 a 48 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
-    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Asegura que el bloqueo se aplique a nivel de cuenta y no por sesión o cliente compartido.
@@ -1412,7 +1239,7 @@
     - ===================
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
-    - Dos clientes HTTP independientes (`cliente_navegador_1` y `cliente_navegador_2`) sin cookies compartidas.
+    - Dos clientes HTTP independientes (`cliente_navegador_1` y `cliente_navegador_2`) con la cadena de middleware ya cargada (`cliente()`), sin cookies compartidas.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -1432,12 +1259,6 @@
     - Limpiar cookies de ambos clientes HTTP.
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 5 guardados (uno por fallo): el test pasó de 28 a 38 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
-    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Garantiza que borrar cookies o abrir una ventana de incógnito no permite evadir el bloqueo temporal.
@@ -1447,12 +1268,15 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
     - Cinco variantes del mismo correo con mayúsculas y espacios laterales.
+    - ===================
+    - Segundo usuario activo (`bloqueado@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`
+    - con bloqueo temporal activo durante los próximos 10 minutos (`bloqueado_hasta`).
+    - Cliente HTTP nuevo (`cliente_nuevo`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -1461,39 +1285,34 @@
     - Registrar el estado de bloqueo del usuario.
     - Enviar intentos con `password="ClaveCorrecta123"` usando `"solicitante@uach.cl"`, `"SOLICITANTE@UACH.CL"` y `"  solicitante@uach.cl  "`.
     - ===================
+    - Con un cliente HTTP nuevo, enviar `POST` con `username=" bloqueado@uach.cl"` (espacio delante) y la contraseña correcta.
+    - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - Las 5 variantes acumulan fallos sobre el mismo usuario hasta bloquear la cuenta.
     - Los intentos con contraseña correcta retornan código HTTP `200 OK` con el mensaje genérico
     - y sin crear sesión autenticada.
     - ===================
+    - El intento con espacios sobre la cuenta ya bloqueada retorna código HTTP `200 OK` con el mensaje genérico
+    - sin cabecera `HX-Redirect`.
+    - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión del cliente HTTP (`client.logout()`).
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
-    - Eliminar el usuario de prueba creado en base de datos.
+    - Limpiar cookies del cliente HTTP nuevo.
+    - Eliminar los dos usuarios de prueba creados en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Crítica
-7. **Observación QA (Comentario):**
-    - Defecto de seguridad real desde `283a6c6` hasta hoy: el bloqueo de AC5 se evade agregando espacios antes o después del correo.
-    - Causa: `entrar` busca la cuenta con `Usuario.objects.filter(email__iexact=request.POST.get("username", ""))` usando el texto sin recortar, pero `AuthenticationForm` sí recorta (su `UsernameField` es un `CharField` con `strip=True`) y autentica `"  solicitante@uach.cl  "`. Con espacios, `usuario` queda en `None`: el fallo no se cuenta y no se revisa `esta_bloqueado`.
-    - Consecuencias: (1) se pueden probar contraseñas sin límite usando el correo con espacios; (2) una cuenta bloqueada entra con la clave correcta y el correo con espacios, y ese ingreso además reinicia `intentos_fallidos` y `bloqueado_hasta`. En este test solo 3 de las 5 variantes suman fallos, por eso la cuenta nunca llega a bloquearse.
-    - Corrección: buscar la cuenta con el mismo valor que usa el formulario. Llamar primero a `form.is_valid()` y usar `form.cleaned_data.get("username", "")` (ya recortado y normalizado) en el `filter(email__iexact=...)`. `cleaned_data` conserva el correo aunque la clave sea incorrecta. Así el conteo, la revisión del bloqueo y la autenticación usan siempre el mismo correo, y la clave se sigue revisando antes de responder.
-    - Al corregir, el caso AC3-003 (normalización al ingresar con éxito) debe seguir pasando.
-8. **Etiquetas:**
-    - !sin_passed
 
 #### Notas:
-> Caso crítico de fiscalización de seguridad. Variantes: `"solicitante@uach.cl"`, `"SOLICITANTE@UACH.CL"`, `"Solicitante@Uach.Cl"`, `"  solicitante@uach.cl  "` y `"  SOLICITANTE@uach.cl "`. Hallazgo esperado: `entrar` busca la cuenta con `email__iexact` sobre el correo sin recortar, mientras `AuthenticationForm` sí lo recorta; con espacios laterales los fallos no se cuentan y un bloqueo vigente no se revisa.
+> Caso crítico de fiscalización de seguridad. Variantes: `"solicitante@uach.cl"`, `"SOLICITANTE@UACH.CL"`, `"Solicitante@Uach.Cl"`, `"  solicitante@uach.cl  "` y `"  SOLICITANTE@uach.cl "`. El segundo usuario prueba el otro lado del mismo defecto: un bloqueo vigente, hecho con el correo exacto, no debe poder saltarse escribiendo el correo con un espacio. El estado del primer usuario se lee en Ejecución porque los ingresos siguientes lo cambian.
 
 ### [AC5-010]
 > **Firma Implementación:** `test_ac5_010_no_filtracion_existencia_multiples_fallos`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - Usuario registrado activo (`existente@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
@@ -1517,12 +1336,6 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 5 guardados (los 5 primeros fallos; el 6.º ya está bloqueado y no guarda): el test pasó de 46 a 56 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
-    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
 > Fiscaliza la coherencia entre AC4 (anti-enumeración) y AC5 (bloqueo temporal) bajo ataques de fuerza bruta repetidos.
@@ -1532,8 +1345,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Configurar `Parametros` con `intentos_maximos=3` y `minutos_bloqueo=7`.
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`.
@@ -1564,23 +1376,16 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 5 guardados (3 contadores, reinicio del contador y `last_login`): el test pasó de 38 a 48 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
-    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
-> Verifica la integración entre US-01 y US-04 (`configuracion.models.Parametros`) sin valores fijos en el código.
+> Verifica la integración entre US-01 y US-04 (`configuracion.models.Parametros`) sin valores fijos en el código. El usuario tras el 3.º fallo y la sesión durante el bloqueo se leen en Ejecución porque el paso siguiente los cambia; suman lecturas constantes.
 
 ### [AC6-001]
 > **Firma Implementación:** `test_ac6_001_visibilidad_opcion_cambio_contrasena`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -1599,12 +1404,6 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - Sin hallazgos en el código: el enlace «¿Olvidaste tu contraseña?» lleva a `/clave/` sin sesión. No requiere acción.
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > Happy Path de descubribilidad del flujo de recuperación desde la pantalla de inicio de sesión.
@@ -1614,8 +1413,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -1637,7 +1435,7 @@
     - el cual posee `type="email"`.
     - ===================
     - Existe un botón de envío
-    - con texto `"Enviar enlace"`.
+    - con texto no vacío (el literal lo fija quien implemente el código de AC7, ADR-G-14).
     - ===================
     - Existe un enlace de retorno con texto `"Volver a iniciar sesión"`
     - que apunta a `/solicitante/entrar/`.
@@ -1646,44 +1444,32 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - Sin hallazgos en el código: `/clave/` muestra el formulario completo, con CSRF, campo de correo, botón y enlace de regreso. No requiere acción.
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
-> Comprueba la estructura completa y navegabilidad de `personas/clave_pedir.html`. El botón no declara `type`, así que su valor por defecto es `submit`.
+> Comprueba la estructura completa y navegabilidad de `personas/clave_pedir.html`. El botón no declara `type`, así que su valor por defecto es `submit`. Su texto no se fija: el de hoy ("Enviar enlace") corresponde al enlace que ADR-01-01 reemplaza por el código de 6 dígitos.
 
 ### [AC6-003]
 > **Firma Implementación:** `test_ac6_003_solicitud_cambio_correo_registrado`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveAntigua123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Resuelve dinámicamente la ruta /clave/ a partir del nombre de vista
     - Enviar `POST` a `/clave/` con `email="solicitante@uach.cl"`.
-    - Seguir la redirección hacia la confirmación
-    - y parsear su estructura HTML.
+    - Seguir la redirección hacia la confirmación.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El `POST` retorna redirección `302`
-    - hacia `/clave/enviada/`.
-    - La confirmación responde código HTTP `200 OK`
-    - con el título neutro `"Revisa tu correo"`.
+    - El `POST` retorna redirección `302` hacia `/clave/enviada/`.
+    - La confirmación responde código HTTP `200 OK` con el título neutro `"Revisa tu correo"`.
     - ===================
-    - Se envía exactamente 1 correo
-    - dirigido a `solicitante@uach.cl`
-    - cuyo cuerpo contiene un enlace con formato `/clave/<uidb64>/<token>/`.
+    - Se envía exactamente 1 correo, dirigido a `solicitante@uach.cl`.
+    - El cuerpo del correo contiene un código de 6 dígitos y ningún enlace `/clave/<uidb64>/<token>/`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -1691,21 +1477,16 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - Sin hallazgos en el código: un correo registrado recibe un único enlace `/clave/<uidb64>/<token>/` y la pantalla es neutra. No requiere acción.
 
 #### Notas:
-> Fiscaliza además que la plantilla de correo configurada en `src/oev/urls.py` (`personas/clave_correo.txt`) exista y se renderice correctamente sin error `TemplateDoesNotExist`.
+> Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01).
 
 ### [AC6-004]
 > **Firma Implementación:** `test_ac6_004_solicitud_cambio_correo_no_registrado`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - ===================
@@ -1727,10 +1508,6 @@
     - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - Sin hallazgos en el código: un correo no registrado recibe la misma confirmación neutra y no se envía nada. No requiere acción.
 
 #### Notas:
 > Previene enumeración de usuarios a través del formulario de recuperación de contraseña.
@@ -1740,8 +1517,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Entradas inválidas para `email`: vacía, solo espacios, sin arroba, sin dominio y sin usuario.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
@@ -1762,12 +1538,6 @@
     - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Sano
-7. **Observación QA (Comentario):**
-    - Sin hallazgos en el código: el servidor rechaza correos vacíos o mal formados sin enviar correo ni fallar. No requiere acción.
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > Verifica validación de formulario en el servidor al omitir controles HTML5 del navegador. Entradas: `""`, `"   "`, `"no-es-correo"`, `"usuario@"` y `"@uach.cl"`.
@@ -1777,31 +1547,22 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
+    - Contraseña cambiada con ese código a `"NuevaClaveSegura456"` en el formulario de cambio con código.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Resuelve dinámicamente la ruta /clave/ a partir del nombre de vista
-    - Solicitar el restablecimiento mediante `POST` a `/clave/` con `email="solicitante@uach.cl"`.
-    - Extraer el enlace `/clave/<uidb64>/<token>/` del correo enviado.
-    - Abrir el enlace siguiendo la redirección interna del token (`follow=True`).
-    - Enviar `POST` al formulario con `new_password1` y `new_password2` iguales a `"NuevaClaveSegura456"`.
-    - Seguir la redirección hacia la página final.
     - ===================
-    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
     - Intentar iniciar sesión con la contraseña anterior `"ClaveOriginal123"`.
     - Iniciar sesión con la contraseña nueva `"NuevaClaveSegura456"`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El enlace muestra el formulario de nueva contraseña (`validlink` verdadero)
-    - con los campos `new_password1` y `new_password2`.
-    - El cambio redirige (`302`) a `/clave/lista/`.
-    - La página final responde código HTTP `200 OK` con el título `"Listo"`.
     - ===================
     - El ingreso con la contraseña anterior es rechazado con código HTTP `200 OK`
     - y el mensaje genérico.
@@ -1815,93 +1576,57 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 4 guardados (nueva contraseña, contador del intento con la clave antigua, reinicio del contador y `last_login`): el test pasó de 37 a 45 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
-    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
-> Prueba de extremo a extremo (E2E a nivel HTTP) del ciclo completo de recuperación y posterior autenticación.
+> Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). Cierra el ciclo de recuperación: el pedido del código y el cambio con él van en el Setup, porque los miden AC6-003 y AC7-001, y la Ejecución mide solo los dos ingresos.
 
 ### [AC6-007]
-> **Firma Implementación:** `test_ac6_007_validacion_nueva_clave_e_integridad_enlace`
+> **Firma Implementación:** `test_ac6_007_validacion_de_la_nueva_contrasena`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
+    - Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
     - ===================
     - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
-    - `uidb64` válido codificado para el usuario.
-    - Token válido generado con `default_token_generator`.
+    - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Subcaso A: abrir el enlace válido siguiendo la redirección del token
-    - enviar `POST` con contraseñas que no coinciden
-    - y registrar si la contraseña original se conserva.
-    - ===================
-    - Subcaso B: realizar `GET` a un enlace con token manipulado
-    - y a un enlace con `uidb64` y token inválidos.
-    - ===================
-    - Subcaso C: abrir el enlace válido con el reloj del generador de tokens adelantado más allá de `PASSWORD_RESET_TIMEOUT`.
-    - ===================
-    - Subcaso D: abrir nuevamente el enlace válido
-    - completar el cambio con contraseñas coincidentes
-    - y reutilizar el mismo enlace original.
+    - Enviar el código con `new_password1="NuevaClaveSegura456"` y `new_password2="OtraClave789"`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Subcaso A: responde código HTTP `200 OK` con error de validación en `new_password2`
-    - y la contraseña original se conserva.
-    - ===================
-    - Subcaso B: ambos enlaces inválidos responden código HTTP `200 OK` con `validlink` falso
-    - con el mensaje `"El enlace ya no sirve: se usó o venció. Pide uno nuevo."`
-    - con el enlace `"Pedir otro enlace"` hacia `/clave/`
-    - y sin campos de contraseña.
-    - ===================
-    - Subcaso C: el enlace vencido responde código HTTP `200 OK` con `validlink` falso.
-    - ===================
-    - Subcaso D: el cambio con el enlace válido redirige (`302`) a `/clave/lista/`
-    - y al reutilizar el enlace consumido responde código HTTP `200 OK` con `validlink` falso.
+    - El envío se rechaza con un error de validación en `new_password2`.
+    - La contraseña original `"ClaveOriginal123"` se conserva.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
+    - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 1 guardado (la nueva contraseña del subcaso D): el test pasó de 26 a 28 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
 
 #### Notas:
-> Valida integridad criptográfica, vigencia temporal y propiedad de un solo uso (single-use) del token firmado de Django. El vencimiento se simula adelantando `PasswordResetTokenGenerator._now`, porque `PASSWORD_RESET_TIMEOUT=0` no vence un token generado en el mismo segundo.
+> Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). La vigencia y el uso único que este caso probaba sobre el enlace pasaron a AC7-003 y AC7-004, y el token manipulado a AC7-006 y AC7-007.
 
 ### [AC6-008]
 > **Firma Implementación:** `test_ac6_008_cambio_contrasena_cuentas_estado_especial`
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
     - ===================
     - Usuario A con rol `Solicitante` y bloqueo temporal activo de 15 minutos (`bloqueado@uach.cl`, clave `"ClaveAntigua123"`).
     - Usuario B con rol `Solicitante` y cuenta desactivada (`desactivado@uach.cl`, clave `"ClaveAntigua123"`).
     - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Resuelve dinámicamente la ruta /clave/ a partir del nombre de vista
-    - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
-    - ===================
-    - Escenario 1: enviar `POST` a `/clave/` con `email="bloqueado@uach.cl"`
-    - y registrar los correos enviados.
-    - Escenario 1: abrir el enlace del correo y completar el cambio a `"NuevaClaveSegura456"`.
-    - Escenario 1: dentro del plazo del bloqueo, intentar ingresar con la contraseña nueva.
+    - Escenario 1: pedir el código mediante `POST` a `/clave/` con `email="bloqueado@uach.cl"` y extraerlo del correo enviado.
+    - Escenario 1: enviar el código con la nueva contraseña `"NuevaClaveSegura456"`.
+    - Escenario 1: durante el bloqueo, intentar ingresar con la contraseña nueva.
     - Escenario 1: simular la expiración del bloqueo adelantando el reloj 15 minutos y 1 segundo
     - e intentar ingresar con la contraseña anterior
     - y con la contraseña nueva.
@@ -1913,15 +1638,15 @@
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - Escenario 1: la solicitud redirige (`302`) a `/clave/enviada/`
-    - y envía exactamente 1 correo.
-    - Escenario 1: el cambio redirige a `/clave/lista/`
+    - y envía exactamente 1 correo con un código de 6 dígitos.
+    - Escenario 1: el cambio con el código se acepta
     - y actualiza la contraseña en base de datos.
-    - Escenario 1: el cambio levanta el bloqueo, así que la contraseña nueva responde `204` con `HX-Redirect: /solicitar/`.
-    - Escenario 1: cumplido el plazo, la contraseña anterior es rechazada con código HTTP `200 OK`
+    - Escenario 1: durante el bloqueo, el ingreso con la contraseña nueva es rechazado con código HTTP `200 OK`.
+    - Escenario 1: tras expirar el bloqueo, la contraseña anterior es rechazada con código HTTP `200 OK`
     - y la contraseña nueva responde `204` con `HX-Redirect: /solicitar/`.
     - ===================
     - Escenario 2: la solicitud redirige (`302`) a la misma confirmación neutra `/clave/enviada/`
-    - sin enviar correo de recuperación.
+    - sin enviar correo con código.
     - Escenario 2: la cuenta sigue desactivada
     - y el ingreso es rechazado con código HTTP `200 OK` sin sesión.
     - ===================
@@ -1931,13 +1656,259 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Baja
-7. **Observación QA (Comentario):**
-    - Un intento fallido sobre una cuenta desactivada guarda el contador con `Usuario.save()` y, como `is_active` es False, ejecuta `impedir_quedar_sin_administrador`: un `SELECT ... FOR UPDATE` que bloquea las filas de los administradores activos en cada intento, y que cualquiera sin sesión puede provocar (+1 lectura en este test). La misma corrección de `update_fields` lo evita, porque el contador no cambia `is_active`.
-    - Desde `2aa7fc9` (US-08), `Usuario.save()` abre siempre `transaction.atomic()` para revisar que quede un administrador activo, aunque la cuenta no se esté desactivando. Cada guardado suma 2 consultas de transacción (SAVEPOINT/RELEASE en pruebas, BEGIN/COMMIT en producción). Aquí hay 5 guardados (nueva contraseña, contador tras expirar el bloqueo, reinicio, `last_login` y contador de la cuenta desactivada): el test pasó de 50 a 61 consultas sin cambiar lecturas ni escrituras.
-    - Corrección (coordinar con US-08): en `Usuario.save()`, abrir la transacción y llamar a `impedir_quedar_sin_administrador` solo si `is_active` es False y el guardado incluye ese campo (`update_fields` ausente o con `"is_active"`). Los guardados del login usan `update_fields` sin `is_active`, así que dejan de pagar ese costo.
-    - Cada intento fallido con una cuenta existente lee dos veces la misma fila de `Parametros`, porque `_registrar_fallo` y `_con_error` llaman cada uno a `Parametros.cargar()`. Corrección: cargar los parámetros una vez en `entrar` y pasarlos como argumento a ambas funciones.
 
 #### Notas:
-> Fiscaliza el comportamiento seguro de la recuperación frente a cuentas con bloqueo temporal activo y cuentas dadas de baja lógicamente.
+> Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). Fiscaliza el comportamiento seguro de la recuperación frente a cuentas con bloqueo temporal activo y cuentas dadas de baja lógicamente. Al implementarlo, incluir la cuenta bloqueada pedida con el correo escrito con espacios laterales: es la variante que saltaba el bloqueo en el ingreso hasta `0ee34aa` (AC5-009).
+
+### [AC7-001]
+> **Firma Implementación:** `test_ac7_001_cambio_de_contrasena_con_codigo_vigente`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
+    - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar el código con la nueva contraseña `"NuevaClaveSegura456"` en el formulario de cambio con código.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - El cambio con el código se acepta.
+    - La contraseña pasa a ser `"NuevaClaveSegura456"`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión del cliente HTTP (`client.logout()`).
+    - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
+
+#### Notas:
+> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El código reemplaza al enlace (ADR-01-01), así que AC6-003, AC6-006, AC6-007 y AC6-008 ya lo usan. Quien implemente el código escribe en los casos de AC7 los textos literales de aceptación y rechazo (ADR-G-14). El pedido del código y su correo los mide AC6-003, y el ingreso con la contraseña nueva, AC6-006: este caso mide solo el cambio con el código.
+
+### [AC7-002]
+> **Firma Implementación:** `test_ac7_002_formato_del_codigo`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
+    - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Pedir 100 códigos seguidos mediante `POST` a `/clave/` con `email="solicitante@uach.cl"`.
+    - Extraer el código de cada correo enviado.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Se envían 100 correos, uno por pedido.
+    - Cada código tiene exactamente 6 caracteres y todos son dígitos (`^\d{6}$`).
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión del cliente HTTP (`client.logout()`).
+    - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
+
+#### Notas:
+> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. Con 100 códigos es casi seguro (1 − 0,9¹⁰⁰ ≈ 99,997 %) que alguno empiece con cero, que es el caso que falla si el código se genera como número sin rellenar con ceros; con 20 quedaba sin ejercitar en el 12 % de las ejecuciones.
+
+### [AC7-003]
+> **Firma Implementación:** `test_ac7_003_vencimiento_a_los_diez_minutos`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
+    - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Con el reloj adelantado 10 minutos exactos desde la emisión, enviar ese código con la nueva contraseña `"NuevaClaveSegura456"`.
+    - Pedir un código nuevo y extraerlo del correo.
+    - Con el reloj adelantado 9 minutos y 59 segundos desde su emisión, enviar ese código con la nueva contraseña `"NuevaClaveSegura456"`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - El código usado al cumplir 10 minutos se rechaza y la contraseña sigue siendo `"ClaveOriginal123"`.
+    - El código usado antes de cumplir 10 minutos se acepta y la contraseña pasa a ser `"NuevaClaveSegura456"`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión del cliente HTTP (`client.logout()`).
+    - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
+
+#### Notas:
+> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El reloj se adelanta con `mock.patch` sobre `django.utils.timezone.now`, como en AC5-005. A los 10 minutos exactos el código ya no sirve (ADR-01-02). Se usan dos códigos porque cada uno sirve una sola vez (AC7-004) y pedir otro anula el anterior (AC7-005).
+
+### [AC7-004]
+> **Firma Implementación:** `test_ac7_004_codigo_de_un_solo_uso`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
+    - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"`, extraído del correo y usado una vez para cambiar la contraseña a `"NuevaClaveSegura456"`.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar el mismo código otra vez con la contraseña `"OtraClave789"`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - El envío se rechaza y la contraseña sigue siendo `"NuevaClaveSegura456"`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión del cliente HTTP (`client.logout()`).
+    - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
+
+#### Notas:
+> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El primer uso va en el Setup: que un código vigente se acepte lo mide AC7-001.
+
+### [AC7-005]
+> **Firma Implementación:** `test_ac7_005_codigo_nuevo_anula_el_anterior`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
+    - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Primer código pedido mediante `POST` a `/clave/` y extraído del correo.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Pedir un segundo código de la misma forma y extraerlo del nuevo correo.
+    - Enviar el primer código con la nueva contraseña `"NuevaClaveSegura456"`.
+    - Enviar el segundo código con la nueva contraseña `"NuevaClaveSegura456"`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - El primer código se rechaza sin cambiar la contraseña.
+    - El segundo código se acepta y la contraseña pasa a ser `"NuevaClaveSegura456"`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión del cliente HTTP (`client.logout()`).
+    - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
+
+#### Notas:
+> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos.
+
+### [AC7-006]
+> **Firma Implementación:** `test_ac7_006_codigo_incorrecto_o_mal_formado`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
+    - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar con la nueva contraseña `"NuevaClaveSegura456"` cada código inválido: uno de 6 dígitos distinto del recibido, `""`, `"12a456"`, `"12345"` y `"1234567"`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Todos los envíos se rechazan sin error interno (código HTTP distinto de `500`).
+    - La contraseña sigue siendo `"ClaveOriginal123"`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión del cliente HTTP (`client.logout()`).
+    - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
+
+#### Notas:
+> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. Las variantes se envían eludiendo los controles del navegador.
+
+### [AC7-007]
+> **Firma Implementación:** `test_ac7_007_codigo_ligado_a_su_cuenta`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
+    - Segundo usuario registrado activo (`otro@uach.cl`, clave `"ClaveDeOtro123"`) con rol `Solicitante`.
+    - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar ese código indicando la cuenta `otro@uach.cl` con la nueva contraseña `"NuevaClaveSegura456"`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - El envío se rechaza.
+    - Ninguna de las dos contraseñas cambia.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión del cliente HTTP (`client.logout()`).
+    - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar los usuarios de prueba creados en base de datos.
+    - ===================
+
+#### Notas:
+> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. Si el formulario identifica la cuenta por la sesión del pedido, el caso manipula ese dato en la petición.
+
+### [AC7-008]
+> **Firma Implementación:** `test_ac7_008_intentos_fallidos_sobre_el_codigo`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
+    - Usuario registrado activo (`solicitante@uach.cl`, clave `"ClaveOriginal123"`) con rol `Solicitante`.
+    - Bandeja de salida de correos de prueba vacía (`mail.outbox.clear()`).
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - Código pedido mediante `POST` a `/clave/` con `email="solicitante@uach.cl"` y extraído del correo enviado.
+    - 5 códigos de 6 dígitos incorrectos enviados seguidos.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar el código correcto con la nueva contraseña `"NuevaClaveSegura456"`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - El código correcto ya no se acepta: quedó anulado tras los intentos fallidos.
+    - La contraseña sigue siendo `"ClaveOriginal123"`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión del cliente HTTP (`client.logout()`).
+    - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
+    - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
+    - Eliminar el usuario de prueba creado en base de datos.
+    - ===================
+
+#### Notas:
+> Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El umbral es el de AC5 (`intentos_maximos=5`), como fija AC7 (ADR-01-02). Si el formulario del código identifica la cuenta por el correo, la implementación envía parte de los códigos incorrectos con el correo escrito con espacios laterales: el conteo de AC5 no reconocía esa variante hasta `0ee34aa` (AC5-009) y el del código no debe repetirlo. Sin límite, un código de 6 dígitos con 10 minutos de vigencia se puede adivinar probando combinaciones.

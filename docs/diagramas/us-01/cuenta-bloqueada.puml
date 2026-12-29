@@ -13,16 +13,21 @@ database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 P -> N ++ : POST /solicitante/entrar/\n→ entrar(request, rol=Rol.SOLICITANTE, destino="solicitar")
 N -> N : $comentario("el formulario de ingreso de Django, con lo enviado")\nform = AuthenticationForm(request, data=request.POST)
-N -> V ++ : $comentario("la cuenta con ese correo, sin distinguir mayúsculas")\nUsuario.objects.filter(email__iexact=correo).first()
-V -> D ++ : SELECT personas_usuario
-return fila
-return usuario
 N -> A ++ : $comentario("revisa la clave aunque la cuenta esté bloqueada")\nvalido = form.is_valid()
 note right of A
   El mismo recorrido de «Clave incorrecta»:
   get_by_natural_key y check_password.
 end note
 return valido
+alt la clave es correcta
+  N -> A ++ : form.get_user()
+  return usuario
+else la clave no es correcta
+  N -> V ++ : $comentario("la cuenta con ese correo, sin distinguir mayúsculas")\nUsuario.objects.filter(email__iexact=correo).first()
+  V -> D ++ : SELECT personas_usuario
+  return fila
+  return usuario
+end
 N -> V ++ : usuario.esta_bloqueado
 return True
 N -> N ++ : _con_error(request, form, ruta)

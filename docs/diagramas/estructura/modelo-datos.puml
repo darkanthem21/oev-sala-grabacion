@@ -24,7 +24,7 @@ digraph modelo {
       </table>>]
     Usuario [label=<
       <table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#50667C" bgcolor="white">
-        <tr><td width="176" bgcolor="#294863"><font face="Noto Sans Bold" color="#FFFFFF" point-size="12">Usuario</font></td></tr>
+        <tr><td width="195" bgcolor="#294863"><font face="Noto Sans Bold" color="#FFFFFF" point-size="12">Usuario</font></td></tr>
         <tr><td align="left">PK  id</td></tr><hr/>
         <tr><td align="left">email<br align="left"/>first_name<br align="left"/>last_name<br align="left"/>password<br align="left"/>last_login<br align="left"/>date_joined<br align="left"/>is_active<br align="left"/>is_staff<br align="left"/>is_superuser<br align="left"/>intentos_fallidos<br align="left"/>bloqueado_hasta<br align="left"/></td></tr>
       </table>>]
@@ -80,7 +80,7 @@ digraph modelo {
       <table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#50667C" bgcolor="white">
         <tr><td width="176" bgcolor="#294863"><font face="Noto Sans Bold" color="#FFFFFF" point-size="12">Solicitud</font></td></tr>
         <tr><td align="left">PK  id</td></tr><hr/>
-        <tr><td align="left">FK  solicitante_id<br align="left"/>FK  area_id<br align="left"/>FK  asignada_a_id<br align="left"/>fecha<br align="left"/>motivo<br align="left"/>observaciones<br align="left"/>personas<br align="left"/>estado_validacion<br align="left"/>estado_confirmacion<br align="left"/>recordatorio_enviado_en<br align="left"/>cancelada_en<br align="left"/>motivo_resolucion<br align="left"/>resuelta_en<br align="left"/>creado_en<br align="left"/>actualizado_en<br align="left"/></td></tr>
+        <tr><td align="left">FK  solicitante_id<br align="left"/>FK  area_id<br align="left"/>FK  asignada_a_id<br align="left"/>fecha<br align="left"/>motivo<br align="left"/>observaciones<br align="left"/>personas<br align="left"/>sobre_tope_mensual<br align="left"/>sobre_bloques_por_solicitud<br align="left"/>estado_validacion<br align="left"/>estado_confirmacion<br align="left"/>recordatorio_enviado_en<br align="left"/>cancelada_en<br align="left"/>motivo_resolucion<br align="left"/>resuelta_en<br align="left"/>creado_en<br align="left"/>actualizado_en<br align="left"/></td></tr>
       </table>>]
     Acompanante [label=<
       <table border="1" cellborder="0" cellspacing="0" cellpadding="5" color="#50667C" bgcolor="white">

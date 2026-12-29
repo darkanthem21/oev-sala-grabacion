@@ -1,0 +1,34 @@
+@startuml casos-de-uso
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Administrador" as A
+
+rectangle "US-18 Indicador visual de ocupación" {
+  usecase "Consultar los indicadores\nde ocupación\n<size:10><color:#616E7C>AC6 y AC7</color></size>" as IND
+  usecase "Ver la tasa de\nocupación de la sala\n<size:10><color:#616E7C>AC1</color></size>" as TAS
+  usecase "Ver el ranking de\náreas académicas\n<size:10><color:#616E7C>AC2</color></size>" as RAN
+  usecase "Ver la distribución de\nsolicitudes por estado\n<size:10><color:#616E7C>AC3</color></size>" as DIS
+  usecase "Ver los bloques con mayor\ny menor demanda\n<size:10><color:#616E7C>AC4</color></size>" as DEM
+  usecase "Filtrar por fechas\ny área académica\n<size:10><color:#616E7C>AC1 y AC5</color></size>" as FIL
+}
+
+note as NLIS
+  ADR-G-33: la lista definitiva de
+  indicadores (AC8) está pendiente
+  con el cliente.
+end note
+
+A --> IND
+IND <.. FIL : <<extend>>
+IND ..> DEM : <<include>>
+IND ..> DIS : <<include>>
+IND ..> RAN : <<include>>
+IND ..> TAS : <<include>>
+IND .. NLIS
+' Orden de la columna derecha, de abajo arriba
+FIL -[hidden]> DEM
+DEM -[hidden]> DIS
+DIS -[hidden]> RAN
+RAN -[hidden]> TAS
+@enduml

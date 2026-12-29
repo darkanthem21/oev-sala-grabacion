@@ -7,6 +7,8 @@ title Ver mis solicitudes (US-09)
 actor "Solicitante" as S
 participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as N <<presentación>>
 participant "<b>solicitudes.models</b>\n<size:11>solicitudes/models.py</size>\n<size:11>SolicitudQuerySet</size>" as M <<dominio>>
+participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as G <<dominio>>
+participant "<b>configuracion</b>\n<size:11>configuracion/models.py</size>" as C <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 S -> N ++ : GET /solicitar/mis-solicitudes/?vista=…&pagina=… → mis_solicitudes(request)
@@ -28,7 +30,12 @@ return proximas
 N -> M ++ : propias.anteriores(hoy)
 M -> M : $comentario("días que ya pasaron, la más reciente primero")\nself.filter(fecha~__lt=hoy).order_by("-fecha", "-id")
 return anteriores
-N -> M ++ : $comentario("con el área y los bloques de la tabla")\n(proximas if vista == "proximas" else anteriores).con_detalle()
+opt vista == "proximas"
+  N -> M ++ : proximas.con_disputa()
+  M -> M : $comentario("US-06 AC2: comparte un bloque, el mismo día, con otra pendiente")\nannotate(en_disputa=Exists(…))
+  return proximas
+end
+N -> M ++ : $comentario("con la unidad y los bloques de la tabla")\n(proximas if vista == "proximas" else anteriores).con_detalle()
 return solicitudes
 
 N -> N ++ : $comentario("una página inválida o fuera de rango cae en la primera o la última")\nPaginator(solicitudes, SOLICITUDES_POR_PAGINA).get_page(numero_pagina)
@@ -37,6 +44,20 @@ M -> D ++ : SELECT COUNT solicitudes_solicitud
 return filas
 return total
 return pagina
+opt vista == "proximas"
+  N -> C ++ : Parametros.cargar()
+  C -> D ++ : SELECT configuracion_parametros
+  return fila
+  return parametros
+  N -> M ++ : $comentario("recorrer la página trae sus filas")\nfor solicitud in pagina
+  M -> D ++ : $comentario("las 20 de la página, con su unidad y si están en disputa")\nSELECT solicitudes_solicitud ⋈ personas_area
+  return filas
+  M -> D ++ : $comentario("los bloques de esas 20, con su hora y su check-out (prefetch)")\nSELECT solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout
+  return filas
+  return solicitudes
+  N -> G ++ : $comentario("US-06 AC3: hasta cuándo se puede pedir cada horario en disputa")\nsolicitud.corte = corte_de(solicitud.fecha, parametros)
+  return corte
+end
 N -> M ++ : proximas.count()
 M -> D ++ : SELECT COUNT solicitudes_solicitud
 return filas
@@ -49,24 +70,20 @@ return contexto
 
 alt HX-Request y no HX-History-Restore-Request
   N -> N ++ : $comentario("solo la tabla, para que htmx la reemplace")\nrender(request, "solicitudes/_tabla_historial.html", contexto)
-  N -> M ++ : $comentario("la plantilla recorre la página")\npagina.object_list
-  M -> D ++ : $comentario("las 20 de la página, con su área")\nSELECT solicitudes_solicitud, personas_area
-  return filas
-  M -> D ++ : $comentario("los bloques de esas 20, con su hora (prefetch)")\nSELECT solicitudes_solicitudbloque, agenda_bloque
-  return filas
+  N -> M ++ : $comentario("la plantilla recorre la página; en Anteriores, recién acá se consultan sus")\n$comentario("filas")\npagina.object_list
   return solicitudes
+  N -> M ++ : $comentario("US-03 AC2: el aviso de las reservas que faltan por confirmar")\nuser.solicitudes.por_confirmar
+  M -> D ++ : SELECT configuracion_parametros, solicitudes_solicitud
+  return filas
+  return por_confirmar
   return respuesta
   note right of N
-    Siempre dos consultas para la tabla,
-    haya 20 o 10.000 solicitudes.
+    Las filas de la tabla son siempre dos
+    consultas, haya 20 o 10.000 solicitudes.
   end note
 else sin htmx, o htmx restaurando el historial
   N -> N ++ : $comentario("la página entera, que incluye la misma tabla")\nrender(request, "solicitudes/mis_solicitudes.html", contexto)
-  N -> M ++ : pagina.object_list
-  M -> D ++ : SELECT solicitudes_solicitud, personas_area
-  return filas
-  M -> D ++ : SELECT solicitudes_solicitudbloque, agenda_bloque
-  return filas
+  N -> M ++ : pagina.object_list, user.solicitudes.por_confirmar
   return solicitudes
   return respuesta
 end

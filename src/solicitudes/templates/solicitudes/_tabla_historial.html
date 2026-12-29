@@ -26,7 +26,7 @@
     <div id="avisos" hx-swap-oob="beforeend">{% include "_avisos.html" %}</div>
   {% endif %}
 
-  {% comment %}Con reservas por confirmar ya está la franja de arriba (US-03 AC4);
+  {% comment %}Con reservas por confirmar ya está la franja de arriba (US-03 AC2);
   repetirlo empuja la lista hacia abajo, sobre todo en el celular.{% endcomment %}
   {% if vista == "proximas" and pagina.object_list and not user.solicitudes.por_confirmar %}
     <p class="nota-confirmacion">

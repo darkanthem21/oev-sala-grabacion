@@ -14,7 +14,7 @@ from personas.services import enviar_acceso, foto_de_cuenta, registrar_cambios_d
 
 class Command(BaseCommand):
     help = (
-        "US-08 AC11: deja la cuenta de soporte de la OEV como superusuario con el rol de "
+        "US-08: deja la cuenta de soporte de la OEV como superusuario con el rol de "
         "administrador. Si no existe, la crea y le manda el correo para crear la contraseña. "
         "Se puede correr más de una vez."
     )

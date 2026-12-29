@@ -21,7 +21,7 @@ opt la fecha ya pasó
   F -> F : add_error("desde", "… ya pasó.")
 end
 F -> V ++ : disponibilidad(desde, hasta)
-V -> D ++ : SELECT agenda_bloque, agenda_bloqueo
+V -> D ++ : SELECT agenda_bloqueo, agenda_bloque
 return filas
 return libres
 opt no queda nada que bloquear
@@ -35,42 +35,60 @@ end
 N -> F ++ : formulario.save(commit=False)
 return bloqueo
 N -> V ++ : services.afectadas(bloqueo)
-V -> U ++ : $comentario("agenda pregunta sin depender de quien tiene las reservas")\nreservas_aprobadas.send(sender=Bloqueo, desde, hasta)
-U -> D ++ : $comentario("las aceptadas y no canceladas de esas fechas")\nSELECT solicitudes_solicitudbloque, solicitudes_solicitud, agenda_bloque, personas_usuario
+V -> U ++ : $comentario("agenda pregunta por señal, sin depender de quien tiene las solicitudes")\npedidos_vivos.send(sender=Bloque, desde, hasta)
+U -> D ++ : $comentario("las pendientes y las aprobadas sin cancelar de esas fechas")\nSELECT solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque ⋈ personas_usuario
 return filas
-return reservas
+return [Pedido(solicitud, codigo, fecha, bloque, pendiente, correo, …)]
+V -> V : $comentario("solo las que el bloqueo cubre y todavía no empiezan")\n_orden(p for p in … if bloqueo.cubre(p.fecha, p.inicio, p.bloque))
+return afectadas
 note right of U
   Contesta solicitudes, que depende de agenda:
   por eso agenda pregunta por señal y no la importa.
 end note
-V -> V : $comentario("las que el bloqueo cubre y aún no empiezan")\nsorted(r for r in reservas if bloqueo.cubre(r.fecha, r.inicio))
-return afectadas
-N -> N : vistas = request.POST["confirmadas"].split(",")
+N -> N : vistas = {c for c in request.POST.get("confirmadas", "").split(",") if c}
 break hay afectadas y no son las que el administrador ya vio (AC4)
-  N --> A : 200 · agenda/_calendario.html con las reservas afectadas
+  N --> A : 200 · agenda/_calendario.html con la lista: cuáles se rechazan y cuáles se cancelan
   note right of N
-    La primera vez no se guarda: se muestran
-    las reservas para confirmar. Si cambiaron
-    entre medio, se vuelven a mostrar.
+    La primera vez no se guarda: se muestran para
+    confirmar. Si cambiaron entre medio, se
+    vuelven a mostrar.
   end note
 end
 N -> V ++ : services.bloquear(bloqueo, request.user, afectadas)
 group @transaction.atomic
-  V -> V : bloqueo.bloqueado_por = quien
-  V -> V ++ : bloqueo.full_clean()
-  deactivate V
+  V -> V : bloqueo.bloqueado_por = quien; bloqueo.full_clean()
   V -> D ++ : INSERT agenda_bloqueo
   deactivate D
-  loop cada persona con reservas afectadas
-    V -> V : $comentario("el correo sale solo si el bloqueo quedó guardado")\ntransaction.on_commit(partial(avisar, correo, …), robust=True)
+  opt hay afectadas
+    V -> U ++ : $comentario("la segunda señal, dentro de la misma transacción")\nhorario_quitado.send(sender=Bloque, afectadas, razon, quien) → liberar(…)
+    U -> D ++ : $comentario("las solicitudes afectadas, en orden de id, como al validar")\nSELECT solicitudes_solicitud FOR UPDATE
+    return filas
+    loop cada solicitud
+      alt está pendiente
+        U -> D ++ : $comentario("RECHAZADA, con la razón y a nombre del administrador")\nUPDATE solicitudes_solicitud
+        deactivate D
+        U -> M ++ : avisar_al_confirmar(correo, …, "notificaciones/resolucion.txt", …)
+        deactivate M
+      else estaba aprobada
+        U -> U : estado_confirmacion = CANCELADA
+        U -> D ++ : UPDATE solicitudes_solicitud
+        deactivate D
+      end
+    end
+    loop cada persona con reservas canceladas
+      U -> M ++ : $comentario("un correo por persona, con todas sus reservas")\navisar_al_confirmar(correo, …, "notificaciones/bloqueo.txt", …)
+      deactivate M
+    end
+    deactivate U
   end
 end
-V -> M ++ : avisar(correo, asunto, "notificaciones/bloqueo.txt", contexto)
-M -> M : send_mail(asunto, render_to_string(plantilla, contexto), …)
-deactivate M
-note right of M : Uno por persona, con todas sus\nreservas. Si uno falla, los demás salen.
-return bloqueo
-N -> N : $comentario("se suma «Se le avisó por correo a N personas.» si había afectadas")\nmessages.success(request, "Bloqueaste la sala …")
+V --> N -- : bloqueo
+note right of M
+  Los correos salen al confirmarse la transacción
+  (transaction.on_commit). Si uno falla, los
+  demás salen y el cambio de horario queda igual.
+end note
+N -> N : $comentario("con afectadas suma «Se rechazó 1 solicitud y se canceló 1 reserva; se les avisó por correo.»")\nmessages.success(request, "Bloqueaste la sala …")
 N -> N ++ : _responder_mes(request, listo=True)
 return respuesta
 N --> A : 200 · agenda/_calendario.html (mensual de esa fecha) + HX-Push-Url, con el aviso flotante

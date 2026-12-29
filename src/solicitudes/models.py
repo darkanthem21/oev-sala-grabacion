@@ -12,17 +12,16 @@ from agenda.models import impedimento, primera_fecha_pedible
 from configuracion.models import Parametros
 from personas.models import Area
 
-# US-20: cuánto se puede corregir un check-out desde que se registró. Vive acá, y
-# no en `uso`, porque la ausencia cuenta como inasistencia recién cuando vence.
+# US-15 AC4: cuánto se puede corregir un check-out desde que se registró. Vive acá,
+# y no en `uso`, porque la ausencia cuenta como inasistencia recién cuando vence.
 PLAZO_CORRECCION = timedelta(minutes=10)
 
 
 class SolicitudQuerySet(models.QuerySet):
     """Consultas del historial (US-09): qué es próxima, qué es anterior y en qué orden.
 
-    Viven acá y no en la vista porque son reglas del dominio: los recordatorios
-    de confirmación y la bandeja del validador van a necesitar la misma idea
-    de "próxima".
+    Viven acá y no en la vista porque son reglas del dominio: con la misma idea
+    de "próxima" se cuenta lo que una cuenta tiene abierto (`en_curso`, US-08).
     """
 
     def de(self, usuario):
@@ -40,7 +39,7 @@ class SolicitudQuerySet(models.QuerySet):
         return self.filter(fecha__lt=hoy).order_by("-fecha", "-id")
 
     def por_confirmar(self):
-        """US-03 AC4: las aceptadas que entraron al plazo de confirmación y todavía
+        """US-03 AC2: las aceptadas que entraron al plazo de confirmación y todavía
         se pueden confirmar. Mira la fecha y no solo la marca del recordatorio: si
         el correo falla o la tarea se detiene, el aviso en la página sale igual.
         Sin argumentos para que la plantilla la llame desde el usuario."""
@@ -53,7 +52,7 @@ class SolicitudQuerySet(models.QuerySet):
         )
 
     def en_curso(self, hoy):
-        """US-08 AC5: cuántas pendientes y cuántas reservas aceptadas sin cancelar
+        """US-08 AC4: cuántas pendientes y cuántas reservas aceptadas sin cancelar
         quedan de hoy en adelante. La pestaña Usuarios lo pide por la relación
         inversa (`cuenta.solicitudes`), sin importar este módulo."""
         return self.proximas(hoy).aggregate(
@@ -78,8 +77,8 @@ class SolicitudQuerySet(models.QuerySet):
 
         Es la misma regla de `estado_clave` y `cancelar_cuenta_inasistencia`:
         una aceptada que llegó a su día sin confirmar ni cancelar («no
-        confirmada»), una cancelada desde el lunes de su semana (US-03 AC6) y una
-        confirmada con ausencia en el check-out de todos sus bloques (US-15 AC6).
+        confirmada»), una cancelada desde el lunes de su semana y una confirmada con
+        ausencia en el check-out de todos sus bloques (US-15 AC6, ADR-G-05).
         Las fechas se comparan en America/Santiago. Va con Exists y no con JOIN:
         una reserva de varios bloques es una sola inasistencia.
         """
@@ -182,8 +181,8 @@ class Solicitud(models.Model):
     # US-03 AC1: cuándo salió el recordatorio. Lo escribe solo la tarea, junto
     # con el paso a PENDIENTE; responde un reclamo de "nunca me avisaron".
     recordatorio_enviado_en = models.DateTimeField(null=True, blank=True, verbose_name="recordatorio enviado el")
-    # US-03 AC6: cuándo la canceló quien la pidió. Decide si la cancelación
-    # cuenta como inasistencia (ver cancelar_cuenta_inasistencia).
+    # US-03 AC4: cuándo la canceló quien la pidió. Decide si la cancelación
+    # cuenta como inasistencia (US-15 AC6; ver cancelar_cuenta_inasistencia).
     cancelada_en = models.DateTimeField(null=True, blank=True, verbose_name="cancelada el")
     # US-07 AC5: quién resolvió, cuándo y por qué. Los escribe solo
     # services.resolver; en /admin/ son de solo lectura.
@@ -297,7 +296,7 @@ class Solicitud(models.Model):
 
     @property
     def puede_cancelarse(self):
-        """US-03 AC6: aceptada, confirmada o no, hasta que empieza su primer
+        """US-03 AC4: aceptada, confirmada o no, hasta que empieza su primer
         bloque (ver services.cancelar_solicitud)."""
         return (
             self.estado_validacion == self.EstadoValidacion.ACEPTADA
@@ -312,7 +311,7 @@ class Solicitud(models.Model):
 
     @property
     def cancelar_cuenta_inasistencia(self):
-        """US-03 AC6: desde el lunes de la semana de la reserva, cancelar cuenta
+        """US-15 AC6: desde el lunes de la semana de la reserva, cancelar cuenta
         como inasistencia; antes, no, confirmada o no. Sin cancelar, responde
         por cancelar ahora; cancelada, por cuándo se canceló (sin esa fecha, no
         cuenta)."""

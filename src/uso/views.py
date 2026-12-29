@@ -59,7 +59,7 @@ def _con_filtros(url, consulta):
 
 
 def _levantar(request):
-    """US-10 y US-12 T7: levanta la sanción del POST y deja el aviso. Si la
+    """US-10 y US-12 AC5: levanta la sanción del POST y deja el aviso. Si la
     persona tiene otra vigente, el aviso lo dice en vez de prometer que ya puede
     pedir la sala."""
     sancion = get_object_or_404(Sancion.objects.select_related("usuario"), pk=request.POST.get("sancion"))
@@ -85,7 +85,7 @@ def _levantar(request):
 @solo_administradores
 @require_http_methods(["GET", "HEAD", "POST"])
 def sanciones(request):
-    """US-12 T4: las personas con sus incidentes, inasistencias y sanción, con
+    """US-12 AC1 y AC2: las personas con sus incidentes, inasistencias y sanción, con
     filtros por GET y de PERSONAS_POR_PAGINA por página.
 
     Vive en `uso` y no en `personas` porque cuenta check-outs, y personas no
@@ -126,7 +126,7 @@ def sanciones(request):
 @solo_administradores
 @require_http_methods(["GET", "HEAD", "POST"])
 def sanciones_de(request, usuario_id):
-    """US-12 T5 a T7: el historial de una persona, y desde ahí aplicar o
+    """US-12 AC3 a AC5: el historial de una persona, y desde ahí aplicar o
     levantar. Los POST vuelven con una redirección, para que recargar no
     sancione dos veces."""
     persona = get_object_or_404(Usuario, pk=usuario_id)

@@ -172,8 +172,8 @@ def revisar(crudas, quien):
 
 
 def aplicar(crudas, quien):
-    """Guarda todas las filas o ninguna, anota cada cambio (AC10) y manda el correo
-    para crear la contraseña a las cuentas nuevas (AC9)."""
+    """Guarda todas las filas o ninguna, anota cada cambio y manda el correo para
+    crear la contraseña a las cuentas nuevas (AC9)."""
     with transaction.atomic():
         filas = revisar(crudas, quien)
         if any(f.errores for f in filas):

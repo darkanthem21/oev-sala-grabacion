@@ -12,10 +12,6 @@ database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 P -> N ++ : POST /solicitante/entrar/\n→ entrar(request, rol=Rol.SOLICITANTE, destino="solicitar")
 N -> N : $comentario("el formulario de ingreso de Django, con lo enviado")\nform = AuthenticationForm(request, data=request.POST)
-N -> V ++ : $comentario("la cuenta con ese correo, sin distinguir mayúsculas")\nUsuario.objects.filter(email__iexact=correo).first()
-V -> D ++ : SELECT personas_usuario
-return fila
-return usuario
 N -> A ++ : $comentario("revisa la clave antes que el bloqueo")\nvalido = form.is_valid()
 A -> V ++ : $comentario("la cuenta con ese correo, sin distinguir mayúsculas")\nUsuario._default_manager.get_by_natural_key(correo)
 V -> D ++ : SELECT personas_usuario
@@ -24,6 +20,8 @@ return user
 A -> V ++ : user.check_password(clave)
 return True
 return True
+N -> A ++ : $comentario("con la clave correcta, la cuenta ya viene en el formulario")\nform.get_user()
+return usuario
 N -> V ++ : usuario.esta_bloqueado
 return False
 N -> A ++ : form.get_user()
@@ -35,7 +33,8 @@ V -> D ++ : SELECT personas_usuario_groups ⋈ auth_group
 return fila
 note right of N
   Las otras tres puertas hacen este recorrido con su rol
-  y su panel. /soporte/entrar/ también, pero deja pasar
+  y su panel; la página de ingreso enlaza las cuatro
+  («Cambiar de puerta de ingreso»). /soporte/entrar/ también, pero deja pasar
   a is_staff y lleva a /admin/.
 end note
 
@@ -63,7 +62,7 @@ else es solicitante
   A -> D ++ : INSERT django_session
   deactivate D
   A -> V ++ : user.save()
-  V -> D ++ : UPDATE personas_usuario (last_login)
+  V -> D ++ : $comentario("la fecha del último ingreso (last_login)")\nUPDATE personas_usuario
   deactivate D
   deactivate V
   deactivate A

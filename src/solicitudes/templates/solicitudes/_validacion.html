@@ -239,7 +239,7 @@ function panelValidador(datos, validador, urlResolver) {
       const n = this.largo(clave);
       return n >= MINIMO_MOTIVO ? "Largo suficiente." : n + " de " + MINIMO_MOTIVO + " caracteres como mínimo.";
     },
-    // AC3 y AC6: se aprueba la solicitud entera; las que chocan pierden enteras.
+    // AC3: se aprueba la solicitud entera; las que chocan pierden enteras.
     async aprobar(s, claveMotivo) {
       this.error = "";
       const rivales = this.rivales(s), motivo = (this.motivos[claveMotivo] || "").trim();

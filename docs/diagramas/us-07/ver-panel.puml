@@ -9,30 +9,45 @@ participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as 
 participant "<b>panelValidador</b>\n<size:11>solicitudes/_validacion.html</size>" as P <<presentación>>
 participant "<b>solicitudes.validacion</b>\n<size:11>solicitudes/validacion.py</size>" as V <<dominio>>
 participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as G <<dominio>>
+participant "<b>configuracion</b>\n<size:11>configuracion/models.py</size>" as C <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 A -> N ++ : GET /validador/ → panel_validador(request)
 N -> N ++ : _datos_validacion()
 N -> V ++ : validacion.cargar()
 V -> V : $comentario("la semana actual, o la que viene si hoy es sábado o domingo")\nprimera = _lunes(hoy) + timedelta(weeks=1 if hoy.weekday() >= 5 else 0)
-V -> D ++ : $comentario("las pendientes desde hoy que tienen bloques, con área y solicitante")\nSELECT solicitudes_solicitud ⋈ personas_area ⋈ personas_usuario
+V -> D ++ : $comentario("las pendientes desde hoy que tienen bloques, con unidad y solicitante")\nSELECT solicitudes_solicitud ⋈ personas_area ⋈ personas_usuario
 return filas
-V -> D ++ : $comentario("prefetch: sus bloques con la hora y sus acompañantes")\nSELECT solicitudes_solicitudbloque ⋈ agenda_bloque, solicitudes_acompanante
+V -> D ++ : $comentario("prefetch: sus bloques con la hora y sus acompañantes")\nSELECT solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout, solicitudes_acompanante
 return filas
 V -> V : $comentario("de la semana actual a la última con pendientes")\nsemanas = [primera + timedelta(weeks=n) for n in …]
-V -> D ++ : $comentario("las aceptadas y no canceladas de esas semanas, con sus bloques")\nSELECT solicitudes_solicitud, solicitudes_solicitudbloque
+V -> G ++ : $comentario("lo que se puede pedir cada fecha: sin lo quitado ni lo bloqueado, con lo que")\n$comentario("es solo de esa semana")\ndisponibilidad(primera, hasta)
+G -> D ++ : SELECT agenda_bloqueo, agenda_bloque, agenda_bloque_areas ⋈ personas_area
 return filas
-V -> D ++ : $comentario("lo resuelto hoy, con quién lo resolvió y a quién se asignó (AC5)")\nSELECT solicitudes_solicitud ⋈ personas_usuario, solicitudes_solicitudbloque
-return filas
-V -> D ++ : $comentario("la jornada con los bloques quitados, y las áreas con su prioridad")\nSELECT agenda_bloque, personas_area
-return filas
-V -> V ++ : _bloqueos(bloques, primera, hasta)
+return {fecha: bloques}
+V -> C ++ : Parametros.cargar()
+C -> D ++ : SELECT configuracion_parametros
+return fila
+return parametros
+loop cada fecha con pendientes
+  V -> G ++ : $comentario("US-06 AC3: hasta cuándo puede llegar otra solicitud para esa fecha")\ncorte_de(fecha, parametros)
+  return corte
+end
+V -> V ++ : $comentario("los días bloqueados enteros, con su razón para la cabecera de la columna")\n$comentario("(US-17)")\n_dias_bloqueados(primera, hasta)
 V -> G ++ : bloqueos_por_fecha(desde, hasta)
 G -> D ++ : SELECT agenda_bloqueo ⋈ agenda_bloque
 return filas
 return bloqueos
-V -> V : $comentario("US-17: cada bloque que un bloqueo deja fuera en su fecha, con la razón")\nmarcados.append({"fecha": …, "bloque": bloque.pk, "razon": bloqueo.razon})
-return marcados
+return dias_bloqueados
+V -> D ++ : $comentario("todos los bloques, también los quitados: una resuelta de hoy puede apuntar a")\n$comentario("uno")\nSELECT agenda_bloque, agenda_bloque_areas ⋈ personas_area
+return filas
+V -> D ++ : $comentario("las unidades, con su prioridad y su nota (US-06 AC1)")\nSELECT personas_area
+return filas
+V -> V : $comentario("si al enviarla superaba el tope mensual o el máximo por solicitud")\nmarcas = ["Supera el tope mensual", "Supera el máximo por solicitud"]
+V -> D ++ : $comentario("las aceptadas y no canceladas de esas semanas, con sus bloques")\nSELECT solicitudes_solicitud ⋈ personas_usuario, solicitudes_solicitudbloque ⋈ agenda_bloque
+return filas
+V -> D ++ : $comentario("lo resuelto hoy, con quién lo resolvió y a quién se asignó (AC5)")\nSELECT solicitudes_solicitud ⋈ personas_usuario, solicitudes_solicitudbloque ⋈ agenda_bloque
+return filas
 return datos
 return {"datos": datos}
 N --> A : 200 · solicitudes/validador.html con datos
@@ -48,14 +63,15 @@ A -> P ++ : $comentario("Alpine arranca con los datos incrustados en la página"
 P -> P : $comentario("la primera semana con algo que resolver")\nsemana = Math.max(conPendientes, 0)
 loop cada día de lunes a viernes
   P -> P ++ : bloquesDel(d)
-  P -> P : $comentario("los de la jornada, y los quitados que esa fecha todavía tienen algo")\nb.activo || pedidos(d.iso, b.id).length || reservas(d.iso, b.id).length
+  P -> P : $comentario("los que se pueden pedir esa fecha; lo quitado o bloqueado no viene")\n(datos.dias[d.iso] || []).map(id => bloques[id])
   return bloques
   loop cada bloque del día
     P -> P ++ : pedidos(d.iso, b.id)
-    P -> P : $comentario("P1 primero (AC2), y después por orden de envío")\nsort((a, b) => area(a).prioridad - area(b).prioridad || a.enviada.localeCompare(b.enviada))
+    P -> P : $comentario("la unidad con más prioridad primero (AC2); a igual prioridad, por orden de")\n$comentario("envío, que es como llegan del servidor")\nsort((a, b) => area(a).prioridad - area(b).prioridad)
     return pedidos
     P -> P : $comentario("tope si lo piden dos o más; si nadie lo pide, quién lo tiene reservado")\nclases(d, b), nombres(d.iso, b.id)
   end
+  P -> P : $comentario("si el día está bloqueado entero, la razón va en su cabecera")\nbloqueadoEntero(d)
 end
 P -> P ++ : get topes(), get sueltas()
 return los topes y las solicitudes que nadie más pide
