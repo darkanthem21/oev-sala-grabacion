@@ -221,12 +221,9 @@ Resumen, Demanda y Unidades.
      subrayado punteado sobre 64 px pesaba más que el número.
 5. **Unidades** (AC2, ADR-18-19): una tabla con una fila por unidad.
    - Solicitudes (un conteo, la única columna sin "h") y, en horas: horas
-     solicitadas, horas aprobadas, % h aprobadas, % h confirmadas, horas de
-     uso y % h no asistidas. Las tasas se escriben
-     "89 % de 28,5 h" y se atenúan con menos de 5 solicitudes detrás: la "h"
-     del rótulo y de la cifra las separa de las del flujo, que son en
-     solicitudes (ADR-18-19). Entre el nombre y las cifras, la barra de
-     etapas.
+     solicitadas, horas aprobadas y horas de uso. Sin tasas (ADR-18-19).
+     Entre el nombre y las cifras, la barra de etapas. En el celular, una
+     tarjeta por unidad con las cuatro cifras en una fila.
    - Cada encabezado es un enlace con `?orden=`, que conserva los filtros y
      recarga con htmx. La columna ordenada lleva `aria-sort`, peso 500 y una
      flecha. La primera vez, las cifras se ordenan de mayor a menor y el

@@ -454,22 +454,16 @@ def presion(propias, ofrecido):
     }
 
 
-# ADR-18-19: las columnas de la tabla de Unidades, todas en horas. Cada una se
-# puede ordenar con ?orden=clave (de menor a mayor) o ?orden=-clave. Las tasas
-# también son en horas y lo dicen en el rótulo, para no confundirse con las
-# del flujo, que son en solicitudes.
+# ADR-18-19: las columnas de la tabla de Unidades. Cada una se puede ordenar
+# con ?orden=clave (de menor a mayor) o ?orden=-clave. Sin tasas: la barra de
+# cada unidad ya muestra cuánto de lo solicitado se aprobó y se usó, y las
+# tasas del flujo están en el Resumen.
 COLUMNAS_UNIDADES = [
     ("emitidas", "Solicitudes"),
     ("solicitadas", "Horas solicitadas"),
     ("aprobadas", "Horas aprobadas"),
-    ("aprobacion", "% h aprobadas"),
-    ("confirmacion", "% h confirmadas"),
     ("usadas", "Horas de uso"),
-    ("no_asistencia", "% h no asistidas"),
 ]
-# Las columnas que son tasas en horas (US-18b). Una tasa atenuada o sin casos
-# va al final en cualquier sentido: no es un valor que se pueda comparar.
-TASAS_UNIDADES = {"aprobacion", "confirmacion", "no_asistencia"}
 ORDEN_UNIDADES = "-aprobadas"
 
 
@@ -490,10 +484,6 @@ def _ordenar(filas, orden):
     filas = sorted(filas, key=lambda f: f["nombre"])
     if campo == "nombre":
         return sorted(filas, key=lambda f: f["nombre"], reverse=descendente)
-    if campo in TASAS_UNIDADES:
-        comparables = [f for f in filas if f[campo] and not f[campo]["atenuada"]]
-        resto = [f for f in filas if not (f[campo] and not f[campo]["atenuada"])]
-        return sorted(comparables, key=lambda f: f[campo]["valor"], reverse=descendente) + resto
     return sorted(filas, key=lambda f: f[campo], reverse=descendente)
 
 
@@ -514,60 +504,28 @@ def columnas_unidades(orden):
     return columnas
 
 
-def unidades(todas, orden=ORDEN_UNIDADES, claves=None, ahora=None):
-    """AC2, ADR-18-09, ADR-18-19: una fila por unidad, con las horas de cada
-    etapa y, desde US-18b, la aprobación, la confirmación y la no asistencia
-    en horas. Cuenta
-    también sus solicitudes aceptadas, que son las aprobadas del flujo. No se
-    filtra por área (ADR-18-12)."""
+def unidades(todas, orden=ORDEN_UNIDADES):
+    """AC2, ADR-18-09, ADR-18-19: una fila por unidad, con sus solicitudes y
+    las horas de cada etapa. Cuenta también sus solicitudes aceptadas, que son
+    las aprobadas del flujo. No se filtra por área (ADR-18-12)."""
     orden = normalizar_orden(orden)
-    ahora = ahora or timezone.now()
-    hoy = timezone.localdate(ahora)
-    claves = claves if claves is not None else {s.pk: estado(s, ahora) for s in todas}
     por_area = {}
     for s in todas:
         fila = por_area.setdefault(s.area_id, {
             "area_id": s.area_id, "nombre": s.area.nombre,
             "emitidas": 0, "solicitadas": 0, "aprobadas": 0, "usadas": 0, "aceptadas": 0,
-            # Minutos que pasan, minutos del total y solicitudes, por tasa.
-            "apro": [0, 0, 0], "conf": [0, 0, 0], "asist": [0, 0, 0],
         })
         aceptada = s.estado_validacion == Validacion.ACEPTADA
         fila["aceptadas"] += aceptada
         fila["emitidas"] += 1
-        tickets = list(s.solicitudes_bloques.all())
-        for t in tickets:
+        for t in s.solicitudes_bloques.all():
             m = _minutos(t)
             fila["solicitadas"] += m
             fila["aprobadas"] += m if aceptada else 0
             fila["usadas"] += m if _usado(t) else 0
-        horas_de = sum(_minutos(t) for t in tickets)
-        # Aprobación (ADR-18-09), en horas: sobre las resueltas, también por
-        # conflicto, y las vencidas sin resolver, como la tasa de paso.
-        if s.estado_validacion in (Validacion.ACEPTADA, Validacion.RECHAZADA) or claves.get(s.pk) == "vencida":
-            fila["apro"][0] += horas_de if aceptada else 0
-            fila["apro"][1] += horas_de
-            fila["apro"][2] += 1
-        # Confirmación (ADR-18-16), en horas: las del denominador de la tasa de paso.
-        if aceptada and s.fecha <= hoy:
-            confirmada = s.estado_confirmacion == Confirmacion.CONFIRMADA
-            if confirmada or claves[s.pk] in TASA_DE_PASO["compromiso"][0]:
-                fila["conf"][0] += horas_de if confirmada else 0
-                fila["conf"][1] += horas_de
-                fila["conf"][2] += 1
-        # No asistencia (ADR-18-02), en horas: cada ticket con check-out cuenta por lo suyo.
-        if s.estado_confirmacion == Confirmacion.CONFIRMADA:
-            con_checkout = [(t, _checkout(t)) for t in tickets if _checkout(t) is not None]
-            for t, c in con_checkout:
-                fila["asist"][0] += 0 if c.asistio else _minutos(t)
-                fila["asist"][1] += _minutos(t)
-            fila["asist"][2] += bool(con_checkout)
     filas = list(por_area.values())
     tope = max((f["solicitadas"] for f in filas), default=0)
     for f in filas:
-        f["aprobacion"] = _tasa_horas(*f.pop("apro"))
-        f["confirmacion"] = _tasa_horas(*f.pop("conf"))
-        f["no_asistencia"] = _tasa_horas(*f.pop("asist"))
         for etapa in ("solicitadas", "aprobadas", "usadas"):
             f[f"ancho_{etapa}"] = _ancho(f[etapa], tope)
             f[etapa] /= 60
@@ -942,7 +900,7 @@ def calcular(desde, hasta, area=None, ahora=None, orden=ORDEN_UNIDADES):
         "serie": serie(propias, desde, hasta, ahora),
         "conflicto": conflicto(todas, area),
         "envio": anticipacion_envio(propias),
-        "unidades": unidades(todas, orden, claves, ahora),
+        "unidades": unidades(todas, orden),
         "desperdicio": desperdicio(propias, claves, ahora),
         "cancelacion": anticipacion_cancelacion(propias, claves),
         "incidentes": incidentes_uso(propias, desde, hasta, ahora),

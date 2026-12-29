@@ -337,8 +337,6 @@ def test_la_vencida_sale_del_flujo_y_cuenta_en_la_aprobacion(todos_los_estados, 
     assert (solicitud["salen"], solicitud["siguen"]) == (4, 1)
     assert solicitud["entran"] == solicitud["avanzan"] + solicitud["salen"] + solicitud["siguen"]
     assert (solicitud["tasa"]["parte"], solicitud["tasa"]["n"]) == (11, 14)
-    # La tasa en horas de Unidades usa el mismo denominador.
-    assert indicadores.unidades(todas)["filas"][0]["aprobacion"]["n"] == 14
 
 
 def test_sin_solicitudes_el_flujo_queda_en_cero():
@@ -373,20 +371,6 @@ def test_la_anticipacion_de_la_cancelacion_no_cuenta_a_la_administracion(todos_l
     assert c["n"] == 3
     assert sum(t["cantidad"] for t in c["tramos"]) == 3
     assert c["atenuada"]
-
-
-def test_las_tasas_de_unidades_se_miden_en_horas(todos_los_estados):
-    fila = indicadores.unidades(todos_los_estados)["filas"][0]
-    # Aprobación: once aprobadas de trece resueltas (la rechazada por conflicto
-    # cuenta; la retirada y la pendiente, no). Como en el flujo.
-    assert round(fila["aprobacion"]["valor"], 4) == round(11 / 13, 4)
-    assert fila["aprobacion"]["n"] == 13
-    # Con un ticket del mismo largo por solicitud, la tasa en horas es la del flujo: 4 de 7.
-    assert round(fila["confirmacion"]["valor"], 4) == round(4 / 7, 4)
-    assert fila["confirmacion"]["n"] == 7
-    # No asistencia: un ticket no asistido de tres con check-out, con menos de 5 casos.
-    assert round(fila["no_asistencia"]["valor"], 4) == round(1 / 3, 4)
-    assert fila["no_asistencia"]["atenuada"]
 
 
 @pytest.mark.parametrize("desde, hasta, esperado", [

@@ -244,7 +244,7 @@ def test_los_enlaces_de_orden_conservan_los_filtros(client, escenario, civil):
     html = respuesta.content.decode()
     assert respuesta.context["datos"]["unidades"]["orden"] == "usadas"
     consulta = f"desde={LUNES.isoformat()}&amp;hasta={DOMINGO.isoformat()}&amp;area={civil.pk}"
-    for orden in ("nombre", "-solicitadas", "-aprobadas", "-aprobacion", "-confirmacion", "-usadas", "-no_asistencia"):
+    for orden in ("nombre", "-emitidas", "-solicitadas", "-aprobadas", "-usadas"):
         assert f"?{consulta}&amp;orden={orden}" in html
     assert 'aria-sort="ascending"' in html
     # Aplicar otro filtro o tomar un atajo conserva el orden elegido. Cada

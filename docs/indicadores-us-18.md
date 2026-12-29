@@ -13,7 +13,7 @@ derivada llena una sección del dashboard (ADR-18-14):
 | Historia | Secciones | Contenido | Criterios |
 |---|---|---|---|
 | US-18 núcleo | Resumen, Demanda, Unidades | Cabecera y filtros, flujo de solicitudes, ocupación, mapa de presión de demanda, tabla de Unidades, acceso | AC1 a AC7 |
-| US-18b compromiso y uso | Compromiso y uso, Unidades, Resumen | Tasa de confirmación, tasa de no asistencia, capacidad desperdiciada, anticipación de la cancelación; columnas de confirmación y no asistencia en Unidades; comparación con el período anterior en el Resumen | Por definir |
+| US-18b compromiso y uso | Compromiso y uso, Unidades, Resumen | Tasa de confirmación, tasa de no asistencia, capacidad desperdiciada, anticipación de la cancelación; comparación con el período anterior en el Resumen | Por definir |
 | US-18c demanda | Demanda, Unidades | Tasa de conflicto, series semanales y mensuales, anticipación del envío; columna de solicitudes emitidas en Unidades | Por definir |
 | US-18d validación | Validación de solicitudes | Tiempo de respuesta. Los rechazos por conflicto en horas, la cola, las pendientes vencidas y la capacidad perdida por bloqueos se descartaron (ADR-18-06). La tasa de aprobación está en el flujo y no se repite; el mapa de horas aprobadas se descartó por repetir el de presión (ADR-18-11) | Por definir |
 | US-18e incidentes | Compromiso y uso | Usos con incidente, por mes, con la cantidad de incidentes. Los incidentes por cada 100 usos y el desglose por sección y por pregunta se descartaron (ADR-18-18) | Por definir |
@@ -149,10 +149,7 @@ defecto, por horas aprobadas (ADR-18-19).
 | Horas solicitadas | Solicitud | Horas de todos los tickets, en cualquier estado | Reserva | No se filtra | Núcleo | AC2, 18-09 |
 | Solicitudes | Solicitud | Solicitudes emitidas, en cualquier estado. Es la única columna que no es en horas: un conteo, sin "h" | Reserva | No se filtra | 18c | 18-19 |
 | Horas aprobadas | Validación de solicitudes | Horas de tickets de solicitudes aprobadas | Reserva | No se filtra | Núcleo | AC2, 18-09 |
-| % h aprobadas | Validación de solicitudes | Horas de las aprobadas / horas de las resueltas (aprobadas y rechazadas, también por conflicto) y de las vencidas sin resolver | Reserva | No se filtra | 18b | 18-09, 18-19 |
-| % h confirmadas | Compromiso y uso | Horas de las confirmadas / horas de las solicitudes del denominador de la tasa de confirmación. Se muestra "89 % de 28,5 h" | Reserva | No se filtra | 18b | 18-16, 18-19 |
 | Horas de uso | Compromiso y uso | Horas de usos | Reserva | No se filtra | Núcleo | AC2, 18-09 |
-| % h no asistidas | Compromiso y uso | Horas de tickets con `asistio=False` / horas de tickets con check-out, en solicitudes confirmadas | Reserva | No se filtra | 18b | 18-02, 18-19 |
 
 ## Cabecera (AC5, AC6, ADR-18-12, ADR-18-13)
 

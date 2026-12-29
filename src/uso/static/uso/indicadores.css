@@ -348,7 +348,7 @@
   /* La serie: un rótulo de cada tres, entero, sobre el espacio de los vecinos. */
   .tramo-rotulo { overflow: visible; text-overflow: clip; visibility: hidden; }
   .tramo:nth-child(3n + 1) .tramo-rotulo { visibility: visible; }
-  .unidades tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-1) var(--esp-2); padding: var(--esp-2) 0; border-bottom: 1px solid var(--borde); }
+  .unidades tbody tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--esp-1) var(--esp-2); padding: var(--esp-2) 0; border-bottom: 1px solid var(--borde); }
   .unidades tbody th, .unidades tbody td { border: 0; padding: 0; }
   .unidades tbody th, .unidades tbody .barra-celda { grid-column: 1 / -1; width: auto; }
   .unidades tbody th { min-width: 0; }
