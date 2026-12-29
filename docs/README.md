@@ -65,7 +65,7 @@ los ADR.
 | [qa-3](tests/qa-3-escribir-el-informe-de-conclusiones.md) | Escribir el informe de conclusiones, con esta [plantilla](tests/plantilla_informe_conclusiones.md). |
 | [qa-4](tests/qa-4-consumir-los-informes-de-conclusiones.md) | Llevar cada hallazgo a su destino y borrar los informes. |
 | [qa-5](tests/qa-5-trabajo-entre-ciclos.md) | El ciclo completo y el trabajo que deja entre mediciones. |
-| [Informe rezagado 01](tests/informe_rezagado_01.md) | Lo que quedó sin destino en el último ciclo. |
+| [Informe rezagado 01](tests/informe_rezagado_01.md) | Lo que quedó sin destino en los últimos ciclos. |
 
 ## Evidencia histórica
 
