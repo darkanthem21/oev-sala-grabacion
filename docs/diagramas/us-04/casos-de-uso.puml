@@ -28,7 +28,7 @@ A --> JOR
 A --> PAR
 A --> TER
 A --> REG
-JOR <. AFE : <<extend>>
+JOR <. AFE : <back:#FFFFFF>«extend»</back>
 AFE --> S
 JOR .. NJOR
 PAR .. NPAR

@@ -1,0 +1,23 @@
+@startuml bloques-del-dia
+!include ../estilo.iuml
+$secuencia()
+title Buscar bloques para el usuario (US-02)
+
+participant "<b>solicitudes.forms</b>\n<size:11>solicitudes/forms.py</size>" as F <<presentación>>
+participant "<b>solicitudes.services</b>\n<size:11>solicitudes/services.py</size>" as V <<dominio>>
+participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as A <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+F -> V ++ : obtener_bloques_dia_\npara_usuario(fecha, usuario, area_id)
+V -> A ++ : disponibilidad(fecha, fecha)
+ref over V, A : $diagrama("Descontar los bloqueos de la jornada", "jornada-disponible")
+return {fecha: bloques}
+V -> V : $comentario("fuera los que el administrador dejó para otras unidades (US-05)")\n[b for b in … if area_id is None or b.admite(area_id)]
+break sin bloques para la unidad
+  V --> F : []
+end
+V -> D ++ : $comentario("las pendientes y aceptadas de ese día, sin las canceladas")\n$sql("SELECT solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ personas_usuario")
+return filas
+V -> V : $comentario("quita los aceptados; marca los propios pendientes, cuenta cuántas personas piden cada uno y quiénes son de su unidad")\nBloqueVista(id, inicio, termino, es_propio, solicitantes, de_mi_unidad, solo_para)
+return resultado
+@enduml

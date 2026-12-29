@@ -1,27 +1,25 @@
 @startuml ver-incidencias
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Revisar las incidencias de los check-outs (US-13)
 
 actor "Administrador" as A
 participant "<b>uso.checkout.views</b>\n<size:11>uso/checkout/views.py</size>" as N <<presentación>>
-participant "<b>uso.checkout.pdf</b>\n<size:11>uso/checkout/pdf.py</size>" as F <<presentación>>
 participant "<b>uso.checkout</b>\n<size:11>uso/checkout/services.py</size>\n<size:11>uso/checkout/models.py</size>" as V <<dominio>>
+participant "<b>uso.checkout.pdf</b>\n<size:11>uso/checkout/pdf.py</size>" as F <<presentación>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
-database "<b>MEDIA_ROOT</b>\n<size:11>fotos del check-out</size>" as S <<persistencia>>
 
-== Listado ==
-A -> N ++ : $comentario("Configuración → Check-out → Incidencias")\nGET /configuracion/checkout/incidencias/?pagina=… → incidencias_checkout_admin(request)
+$etapa("Listar los reportes")
+A -> N ++ : $comentario("Configuración / Check-out / Incidencias")\nGET /configuracion/checkout/incidencias/?pagina=… → incidencias_checkout_admin(request)
 N -> N ++ : _checkouts_con_incidencias()
 N -> V ++ : RespuestaCheckout.objects.faltas_integridad()
 V -> V : $comentario("respondidas «No» en un check-out con asistencia")\nfilter(cumple=False, checkout~__asistio=True)
 return faltas
 N -> N : $comentario("un check-out aparece una vez, tenga las que tenga")\nCheckout.objects.annotate(tiene_incidencias=Exists(faltas))
 return checkouts
-N -> D ++ : $comentario("Paginator: cuántos hay")\nSELECT COUNT uso_checkout
+N -> D ++ : $comentario("Paginator: cuántos hay")\n$sql("SELECT COUNT uso_checkout")
 return fila
-N -> D ++ : $comentario("los 30 de la página, el más reciente primero")\nSELECT uso_checkout ⋈ solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque ⋈ personas_usuario
+N -> D ++ : $comentario("los 30 de la página, el más reciente primero")\n$sql("SELECT uso_checkout ⋈ solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque ⋈ personas_usuario")
 return filas
 N --> A : 200 · uso/checkout/incidencias_admin.html
 note right of N
@@ -31,45 +29,30 @@ note right of N
 end note
 deactivate N
 
-== Detalle ==
+$etapa("Revisar el detalle")
 A -> N ++ : $comentario("«Ver incidencias»")\nGET /configuracion/checkout/incidencias/<id>/ → detalle_incidencias_admin(request, pk)
-N -> D ++ : $comentario("entre los que tienen incidencias; si no, 404")\nSELECT uso_checkout ⋈ solicitudes_solicitudbloque ⋈ solicitudes_solicitud
+N -> D ++ : $comentario("entre los que tienen incidencias; si no, 404")\n$sql("SELECT uso_checkout ⋈ solicitudes_solicitudbloque ⋈ solicitudes_solicitud")
 return fila
 N -> V ++ : casos_falta_integridad(registro)
-V -> D ++ : $comentario("solo las preguntas respondidas «No», con su observación y su foto")\nSELECT uso_respuestacheckout ⋈ uso_fotointegridad
+V -> D ++ : $comentario("solo las preguntas respondidas «No», con su observación y su foto")\n$sql("SELECT uso_respuestacheckout ⋈ uso_fotointegridad ⋈ uso_checkout ⋈ solicitudes_solicitudbloque ⋈ solicitudes_solicitud")
 return filas
 return casos
-N --> A : 200 · uso/checkout/detalle_incidencias_admin.html con cada incumplimiento,\nsu observación, su foto y los antecedentes del cierre
+N --> A : 200 · uso/checkout/detalle_incidencias_admin.html con cada incumplimiento, su observación, su foto y los antecedentes del cierre
 deactivate N
 
-== PDF del check-out ==
+$etapa("PDF del check-out")
 A -> N ++ : GET /configuracion/checkout/incidencias/<id>/pdf/ → pdf_incidencias_admin(request, pk)
-N -> D ++ : $comentario("entre los que tienen incidencias, con sus fotos; si no, 404")\nSELECT uso_checkout ⋈ solicitudes_solicitudbloque ⋈ solicitudes_solicitud, uso_fotointegridad
+N -> D ++ : $comentario("entre los que tienen incidencias, con sus fotos; si no, 404")\n$sql("SELECT uso_checkout ⋈ solicitudes_solicitudbloque ⋈ solicitudes_solicitud, uso_fotointegridad")
 return filas
-break no han pasado los 10 minutos de corrección
+break en corrección
   N --> A : 403
-  note right of N : El botón tampoco aparece:\nel reporte todavía puede cambiar.
+  note right of N : El botón tampoco aparece: el reporte todavía puede cambiar.
 end
 N -> F ++ : generar_pdf(registro, incluir_edicion=False)
-F -> V ++ : resumen_respuestas(registro)
-return secciones
-F -> S ++ : $comentario("las fotos, reducidas a 1600 px")\nfotografia(campo, leyenda)
-return archivos
-return pdf
+ref over F, D : $diagrama("Generar el PDF del check-out (US-20)", "us-20/generar-pdf")
+return salida
 N --> A : 200 · application/pdf, checkout-T-….pdf
 deactivate N
 
-== Descargar una foto ==
-A -> N ++ : GET /apoyo/evidencia/<id>/ → foto_integridad(request, pk)
-N -> D ++ : SELECT uso_fotointegridad
-return fila
-N -> S ++ : foto.archivo.open("rb")
-return archivo
-N --> A : 200 · la foto, como descarga
-note right of N
-  La fotografía final va por /apoyo/cierre/<id>/foto/.
-  Las dos piden sesión de apoyo o de administración
-  (puede_consultar): no hay dirección pública.
-end note
-deactivate N
+ref over A, D : $diagrama("Descargar una foto de integridad (US-16 y US-13)", "us-16/descargar-foto")
 @enduml

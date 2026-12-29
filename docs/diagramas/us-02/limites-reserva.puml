@@ -1,0 +1,25 @@
+@startuml limites-reserva
+!include ../estilo.iuml
+$secuencia()
+title Calcular los límites de reserva (US-02)
+
+participant "<b>solicitudes.forms</b>\n<size:11>solicitudes/forms.py</size>" as F <<presentación>>
+participant "<b>solicitudes.wizard</b>\n<size:11>solicitudes/wizard.py</size>" as W <<presentación>>
+participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as A <<dominio>>
+participant "<b>configuracion</b>\n<size:11>configuracion/models.py</size>" as C <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+F -> W ++ : obtener_limites_reserva()
+W -> A ++ : primera_fecha_pedible()
+A -> C ++ : $comentario("día y hora límite, semanas de desfase")\nParametros.cargar()
+C -> D ++ : $sql("SELECT configuracion_parametros")
+return fila
+return parametros
+return fecha_minima
+W -> C ++ : $comentario("la anticipación máxima, en meses")\nParametros.cargar().meses_anticipacion
+C -> D ++ : $sql("SELECT configuracion_parametros")
+return fila
+return meses
+W -> W : $comentario("último día del mes de anticipación máxima")\nfecha_maxima = date(max_year, max_month, ultimo_dia)
+return fecha_minima, fecha_maxima
+@enduml

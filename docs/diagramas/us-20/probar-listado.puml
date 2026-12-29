@@ -1,0 +1,48 @@
+@startuml probar-listado
+!include ../estilo.iuml
+$secuencia()
+title Probar el listado sin publicar (US-20)
+
+actor "Administrador" as A
+participant "<b>uso.checkout.views</b>\n<size:11>uso/checkout/views.py</size>" as N <<presentación>>
+participant "<b>uso.checkout.forms</b>\n<size:11>uso/checkout/forms.py</size>" as F <<presentación>>
+participant "<b>uso.checkout</b>\n<size:11>uso/checkout/models.py</size>" as V <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+A -> N ++ : $comentario("«Vista previa / Probar listado», en otra pestaña")\nPOST /configuracion/checkout/preview/ (accion=vista_previa) → preview_checkout(request)
+
+$etapa("Validar el borrador")
+N -> F ++ : EditorCheckoutForm(request.POST).is_valid()
+F -> F : $comentario("1 a 30 secciones y 1 a 30 preguntas por sección, con identificadores únicos")\nvalidar_secciones(secciones)
+return valido
+break el listado no es válido
+  N -> V ++ : FormularioCheckout.cargar()
+  V -> D ++ : $sql("SELECT uso_formulariocheckout")
+  return fila
+  return listado
+  N --> A : 200 · uso/checkout/editor.html con el error
+end
+N -> N : $comentario("el borrador, sin guardarlo")\nlistado = SimpleNamespace(**editor.cleaned_data)
+N --> A : 200 · uso/checkout/preview.html con la pregunta de asistencia
+deactivate N
+
+$etapa("Probar las respuestas")
+A -> N ++ : $comentario("responde la asistencia y, si asistió, las preguntas")\nPOST /configuracion/checkout/preview/ (accion=asistencia | probar) → preview_checkout(request)
+N -> F ++ : EditorCheckoutForm(request.POST).is_valid()
+return valido
+break borrador inválido
+  N --> A : 200 · uso/checkout/editor.html con el error
+end
+N -> F ++ : AsistenciaForm(request.POST).is_valid()
+return valido
+opt probar, y asistió
+  N -> F ++ : $comentario("las mismas reglas que el check-out real (US-15)")\nCheckoutForm(request.POST, request.FILES, listado=listado).is_valid()
+  return valido
+end
+N --> A : 200 · uso/checkout/preview.html con las preguntas, los errores o «Prueba correcta»
+note right of N
+  No publica el listado, no crea ningún
+  check-out ni guarda las fotos de prueba.
+end note
+deactivate N
+@enduml

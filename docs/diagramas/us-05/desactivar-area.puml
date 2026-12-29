@@ -1,7 +1,6 @@
 @startuml desactivar-area
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Desactivar o reactivar una unidad (US-05)
 
 actor "Administrador" as A
@@ -10,32 +9,34 @@ participant "<b>personas.services</b>\n<size:11>personas/services.py</size>" as 
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 A -> N ++ : $comentario("«Desactivar» o «Reactivar» en la fila de la unidad")\nPOST /configuracion/areas/ (accion=desactivar | reactivar, area) → areas(request)
-N -> D ++ : $comentario("get_object_or_404(Area, pk=request.POST['area'])")\nSELECT personas_area
+N -> D ++ : $comentario("get_object_or_404(Area, pk=request.POST.get('area'))")\n$sql("SELECT personas_area")
 return fila
 break inexistente
   N --> A : 404
 end
-N -> V ++ : cambiar_estado(area, activa=(accion == "reactivar"), request.user)
+N -> V ++ : cambiar_estado(area, accion == "reactivar", request.user)
 group @transaction.atomic
-  V -> D ++ : $comentario("SET activa = valor WHERE id y activa = el contrario")\nUPDATE personas_area
+  V -> D ++ : $comentario("SET activa = valor WHERE id y activa = el contrario")\n$sql("UPDATE personas_area")
   return filas
-  alt cambió
-    V -> D ++ : $comentario("campo activa: Sí → No, o No → Sí")\nINSERT personas_cambioarea
+  opt cambió
+    V -> D ++ : $comentario("campo activa, de Sí a No o de No a Sí")\n$sql("INSERT personas_cambioarea")
     deactivate D
-    V --> N : True
-  else ya estaba así
-    V --> N -- : False
   end
 end
 note right of V
-  UPDATE condicionado: dos clics seguidos o dos
-  administradores a la vez dejan un solo registro.
-  Nada se borra (AC3).
+  El UPDATE exige el estado contrario.
+  Dos clics dejan un solo registro.
 end note
-alt True
-  N -> N : messages.success(request, "Desactivaste «…». Ya no se ofrece al pedir; …")
-else False
+alt ya estaba así
+  V --> N : False
   N -> N : messages.info(request, "«…» ya estaba inactiva.")
+else <back:white>cambió</back>
+  V --> N -- : True
+  alt desactivar
+    N -> N : messages.success(request, "Desactivaste «…». Ya no se ofrece al pedir; …")
+  else <back:white>reactivar</back>
+    N -> N : messages.success(request, "Reactivaste «…». Vuelve a ofrecerse al pedir.")
+  end
 end
 N --> A : 302 · /configuracion/areas/
 deactivate N

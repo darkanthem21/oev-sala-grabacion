@@ -1,18 +1,16 @@
 @startuml bloquear
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Bloquear la sala en unas fechas (US-17)
 
 actor "Administrador" as A
 participant "<b>agenda.views</b>\n<size:11>agenda/views.py</size>" as N <<presentación>>
 participant "<b>agenda.forms</b>\n<size:11>agenda/forms.py</size>" as F <<presentación>>
 participant "<b>agenda</b>\n<size:11>agenda/services.py</size>\n<size:11>agenda/models.py</size>" as V <<dominio>>
-participant "<b>solicitudes</b>\n<size:11>solicitudes/services.py</size>" as U <<dominio>>
-participant "<b>notificaciones</b>\n<size:11>notificaciones/services.py</size>" as M <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 A -> N ++ : POST /configuracion/bloqueos/ → editar_bloqueo(request)
+$etapa("Validar el alcance")
 N -> F ++ : BloqueoForm(request.POST)
 return formulario
 N -> F ++ : formulario.is_valid()
@@ -20,77 +18,53 @@ F -> F : $comentario("el modo dice qué campos valen: día, bloque o varios día
 opt la fecha ya pasó
   F -> F : add_error("desde", "… ya pasó.")
 end
-F -> V ++ : disponibilidad(desde, hasta)
-V -> D ++ : SELECT agenda_bloqueo, agenda_bloque
-return filas
-return libres
-opt no queda nada que bloquear
-  F -> F : ValidationError("no hay jornada" o "ya está bloqueado")
-  note right of F : También frena un doble\nclic en «Bloquear».
+opt sin errores y hasta ≥ desde
+  F -> V ++ : disponibilidad(desde, hasta)
+  V -> D ++ : $sql("SELECT agenda_bloqueo, agenda_bloque")
+  return filas
+  return libres
+  opt no queda nada que bloquear
+    F -> V ++ : bloqueos_por_fecha(desde, hasta)
+    V -> D ++ : $sql("SELECT agenda_bloqueo ⋈ agenda_bloque")
+    return filas
+    return bloqueos
+    F -> F : ValidationError("no hay jornada" o "ya está bloqueado")
+    note right of F : También frena un doble\nclic en «Bloquear».
+  end
 end
 return valido
 break el formulario no es válido
+  note right of N : Sin htmx, los errores se muestran\nen agenda/bloques.html.
   N --> A : 200 · agenda/_calendario.html (mensual) con el error
 end
 N -> F ++ : formulario.save(commit=False)
 return bloqueo
-N -> V ++ : services.afectadas(bloqueo)
-V -> U ++ : $comentario("agenda pregunta por señal, sin depender de quien tiene las solicitudes")\npedidos_vivos.send(sender=Bloque, desde, hasta)
-U -> D ++ : $comentario("las pendientes y las aprobadas sin cancelar de esas fechas")\nSELECT solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque ⋈ personas_usuario
-return filas
-return [Pedido(solicitud, codigo, fecha, bloque, pendiente, correo, …)]
-V -> V : $comentario("solo las que el bloqueo cubre y todavía no empiezan")\n_orden(p for p in … if bloqueo.cubre(p.fecha, p.inicio, p.bloque))
-return afectadas
-note right of U
-  Contesta solicitudes, que depende de agenda:
-  por eso agenda pregunta por señal y no la importa.
-end note
-N -> N : vistas = {c for c in request.POST.get("confirmadas", "").split(",") if c}
-break hay afectadas y no son las que el administrador ya vio (AC4)
-  N --> A : 200 · agenda/_calendario.html con la lista: cuáles se rechazan y cuáles se cancelan
-  note right of N
-    La primera vez no se guarda: se muestran para
-    confirmar. Si cambiaron entre medio, se
-    vuelven a mostrar.
-  end note
+
+$etapa("Confirmar a quién afecta")
+N -> N : afectadas = services.afectadas(bloqueo)
+ref over N, D : $diagrama("Revisar las solicitudes afectadas", "revisar-afectadas")
+break falta confirmar
+  N --> A : 200 · agenda/_calendario.html o agenda/bloques.html con la lista
 end
+
+$etapa("Guardar el bloqueo")
 N -> V ++ : services.bloquear(bloqueo, request.user, afectadas)
 group @transaction.atomic
   V -> V : bloqueo.bloqueado_por = quien; bloqueo.full_clean()
-  V -> D ++ : INSERT agenda_bloqueo
+  V -> D ++ : $sql("INSERT agenda_bloqueo")
   deactivate D
   opt hay afectadas
-    V -> U ++ : $comentario("la segunda señal, dentro de la misma transacción")\nhorario_quitado.send(sender=Bloque, afectadas, razon, quien) → liberar(…)
-    U -> D ++ : $comentario("las solicitudes afectadas, en orden de id, como al validar")\nSELECT solicitudes_solicitud FOR UPDATE
-    return filas
-    loop cada solicitud
-      alt está pendiente
-        U -> D ++ : $comentario("RECHAZADA, con la razón y a nombre del administrador")\nUPDATE solicitudes_solicitud
-        deactivate D
-        U -> M ++ : avisar_al_confirmar(correo, …, "notificaciones/resolucion.txt", …)
-        deactivate M
-      else estaba aprobada
-        U -> U : estado_confirmacion = CANCELADA
-        U -> D ++ : UPDATE solicitudes_solicitud
-        deactivate D
-      end
-    end
-    loop cada persona con reservas canceladas
-      U -> M ++ : $comentario("un correo por persona, con todas sus reservas")\navisar_al_confirmar(correo, …, "notificaciones/bloqueo.txt", …)
-      deactivate M
-    end
-    deactivate U
+    ref over V, D : $diagrama("Liberar las solicitudes y avisar", "liberar-solicitudes")
   end
 end
 V --> N -- : bloqueo
-note right of M
-  Los correos salen al confirmarse la transacción
-  (transaction.on_commit). Si uno falla, los
-  demás salen y el cambio de horario queda igual.
-end note
 N -> N : $comentario("con afectadas suma «Se rechazó 1 solicitud y se canceló 1 reserva; se les avisó por correo.»")\nmessages.success(request, "Bloqueaste la sala …")
 N -> N ++ : _responder_mes(request, listo=True)
 return respuesta
-N --> A : 200 · agenda/_calendario.html (mensual de esa fecha) + HX-Push-Url, con el aviso flotante
+alt con htmx
+  N --> A : 200 · agenda/_calendario.html (mensual de esa fecha) + HX-Push-Url, con el aviso flotante
+else sin htmx
+  N --> A : 302 · /configuracion/bloques/?vista=mes&desde=…
+end
 deactivate N
 @enduml

@@ -1,0 +1,47 @@
+@startuml preparar-calendario
+!include ../estilo.iuml
+$secuencia()
+title Preparar el calendario del paso 1 (US-02)
+
+participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as N <<presentación>>
+participant "<b>solicitudes.calendar</b>\n<size:11>solicitudes/calendar.py</size>" as K <<presentación>>
+participant "<b>solicitudes.forms</b>\n<size:11>solicitudes/forms.py</size>" as F <<presentación>>
+participant "<b>solicitudes.wizard</b>\n<size:11>solicitudes/wizard.py</size>" as W <<presentación>>
+participant "<b>solicitudes.services</b>\n<size:11>solicitudes/services.py</size>" as V <<dominio>>
+
+N -> K ++ : construir_calendario_contexto(request, year, month, fecha_str, bloques_seleccionados_ids, paso=1)
+$etapa("Ajustar el mes")
+K -> W ++ : obtener_limites_reserva()
+ref over K, W : $diagrama("Calcular los límites de reserva", "limites-reserva")
+return fecha_minima, fecha_maxima
+opt sin mes explícito en la llamada
+  K -> K : year, month = int(request.GET.get("year", …)), int(request.GET.get("month", …))
+end
+alt mes inválido o anterior al mínimo
+  K -> K : year, month = fecha_minima.year, fecha_minima.month
+else mes posterior al máximo
+  K -> K : year, month = fecha_maxima.year, fecha_maxima.month
+end
+K -> K ++ : $comentario("con paso=1, la unidad elegida en el asistente: sin ella se ofrecerían bloques de otra")\narea_del_asistente(request)
+ref over K, W : $diagrama("Consultar la unidad del asistente", "unidad-del-asistente")
+return area_unidad
+$etapa("Recuperar el día elegido")
+opt hay una fecha elegida
+  K -> F ++ : FechaReservaForm.fecha_de(fecha_str)
+  ref over K, F : $diagrama("Validar la fecha elegida", "validar-fecha")
+  return fecha_seleccionada
+end
+opt fecha_seleccionada válida
+  K -> V ++ : obtener_bloques_dia_\npara_usuario(fecha_seleccionada, usuario, area_id)
+  ref over K, V : $diagrama("Buscar bloques para el usuario", "bloques-del-dia")
+  return bloques_seleccionados
+end
+$etapa("Marcar los días disponibles")
+K -> V ++ : $comentario("qué días del mes tienen algún bloque que este usuario pueda pedir")\nobtener_dias_con_\ndisponibilidad(year, month, area_id, usuario)
+ref over K, V : $diagrama("Buscar días disponibles del mes", "dias-disponibles")
+return dias_disponibles
+K -> K : $comentario("la grilla HTML del mes; un día con bloque libre y dentro de los límites lleva su enlace")\nAgendaCalendar(dias_disponibles, year, month, …).formatmonth(year, month)
+K -> W ++ : SolicitudWizard(request.session).datos
+return reserva
+return contexto
+@enduml

@@ -1,0 +1,90 @@
+@startuml bloque-cambiar
+!include ../estilo.iuml
+$secuencia()
+title Cambiar la hora o las unidades (US-04)
+
+actor "Administrador" as A
+participant "<b>agenda.views</b>\n<size:11>agenda/views.py</size>" as N <<presentación>>
+participant "<b>agenda.forms</b>\n<size:11>agenda/forms.py</size>" as F <<presentación>>
+participant "<b>agenda</b>\n<size:11>agenda/services.py</size>\n<size:11>agenda/models.py</size>" as V <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+activate N
+
+$etapa("Validar horas y unidades")
+N -> F ++ : HorasForm(request.POST)
+return horas
+N -> F ++ : horas.is_valid()
+return valido
+break datos inválidos
+  N -> N : _responder(request, error=_mensaje(horas), elegido=bloque)
+  ref over A, D : $diagrama("Responder al editor semanal", "responder-semana")
+end
+N -> N : $comentario("la excepción semanal hereda las unidades de la plantilla")\nareas = None if bloque.fecha is None and fecha is not None else set(horas.cleaned_data["areas"])
+break las horas son las mismas
+  opt cambiaron las unidades que lo pueden pedir (US-05)
+    N -> N : $comentario("se cambia en el lugar: ninguna reserva dice otra hora")\nbloque.areas.set(areas)
+    N -> D ++ : $sql("INSERT, DELETE agenda_bloque_areas")
+    deactivate D
+  end
+  N -> N : messages.success(request, _quien_lo_pide(bloque)) o messages.info(request, "No había nada que cambiar.")
+  ref over A, D : $diagrama("Responder al editor semanal", "responder-semana")
+end
+N -> V ++ : $comentario("hace el cambio y lo deshace, con las mismas reglas que al guardar")\nservices.validar_cambio(bloque, inicio, termino, fecha)
+V -> D ++ : $sql("SELECT, INSERT, UPDATE agenda_bloque, agenda_bloqueo, agenda_bloque_areas … ROLLBACK")
+deactivate D
+deactivate V
+break se cruza con otro bloque o la hora no vale
+  N -> N : _responder(request, error=" ".join(error.messages), elegido=propuesto)
+  ref over A, D : $diagrama("Responder al editor semanal", "responder-semana")
+end
+
+$etapa("Confirmar las solicitudes afectadas")
+N -> N : afectadas = _afectadas(bloque, fecha)
+ref over N, D : $diagrama("Revisar las solicitudes afectadas", "us-17/revisar-afectadas")
+break falta confirmar
+  N --> A : 200 · agenda/_calendario.html o agenda/bloques.html con la lista
+end
+
+$etapa("Reemplazar el bloque")
+N -> V ++ : services.cambiar(bloque, inicio, termino, request.user, afectadas, fecha, areas)
+group @transaction.atomic
+  V -> V : semana = bloque.fecha or fecha
+  alt plantilla por una semana
+    V -> D ++ : $sql("SELECT agenda_bloqueo ⋈ agenda_bloque")
+    return filas
+    opt sin bloqueo previo
+      V -> D ++ : $comentario("esa fecha queda fuera de la jornada, con un bloqueo «fuera de jornada»")\n$sql("INSERT agenda_bloqueo")
+      deactivate D
+    end
+  else <back:white>plantilla completa o bloque con fecha</back>
+    V -> V : bloque.activo = False
+    V -> V : bloque.vigente_hasta = timezone.localdate()
+    V -> D ++ : $sql("UPDATE agenda_bloque")
+    deactivate D
+  end
+  V -> V : $comentario("vigente_desde toma la fecha de hoy")\nnuevo = Bloque(dia, inicio, termino, fecha=semana); nuevo.full_clean()
+  V -> D ++ : $sql("INSERT agenda_bloque")
+  deactivate D
+  V -> V : nuevo.areas.set(bloque.areas.all() if areas is None else areas)
+  V -> D ++ : $sql("INSERT agenda_bloque_areas")
+  deactivate D
+  opt hay afectadas
+    ref over V, D : $diagrama("Liberar las solicitudes y avisar", "us-17/liberar-solicitudes")
+  end
+end
+V --> N -- : nuevo
+note right of V
+  Nunca se edita la hora en el lugar: se crea otro
+  bloque. Así las reservas que ya pasaron siguen
+  diciendo la hora que tuvieron.
+end note
+break el horario se ocupó entretanto
+  N -> N : $comentario("full_clean lo rechaza y la transacción deshace todo")\n_responder(request, error=" ".join(error.messages), elegido=propuesto)
+  ref over A, D : $diagrama("Responder al editor semanal", "responder-semana")
+end
+N -> N : messages.success(request, "Cambiaste el bloque de …: ahora es de … a …")
+
+ref over A, D : $diagrama("Responder al editor semanal", "responder-semana")
+deactivate N
+@enduml

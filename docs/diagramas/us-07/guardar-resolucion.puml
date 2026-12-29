@@ -1,0 +1,83 @@
+@startuml guardar-resolucion
+!include ../estilo.iuml
+$secuencia()
+title Guardar la resolución y avisar (US-07)
+
+participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as N <<presentación>>
+participant "<b>solicitudes.services</b>\n<size:11>solicitudes/services.py</size>" as V <<dominio>>
+participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as G <<dominio>>
+participant "<b>notificaciones</b>\n<size:11>notificaciones/services.py</size>" as M <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+N -> V ++ : resolver(solicitud_id, aprobar, motivo, quien, url_base)
+group @transaction.atomic
+
+  $etapa("Bloquear las solicitudes")
+  V -> D ++ : $sql("SELECT solicitudes_solicitud")
+  return fila
+  break no existe
+    V --> N : ValidationError
+  end
+  V -> D ++ : $comentario("_rivales(solicitud): las pendientes del mismo día con algún bloque en común")\n$sql("SELECT solicitudes_solicitud ⋈ solicitudes_solicitudbloque")
+  return filas
+  V -> D ++ : $comentario("la solicitud y sus rivales, en orden de id (AC3)")\n$sql("SELECT solicitudes_solicitud FOR UPDATE")
+  return filas
+  break ya resuelta o retirada
+    V --> N : ValidationError
+  end
+  V -> V : rivales = [s for s in filas.values() if s.estado_validacion == Solicitud.EstadoValidacion.PENDIENTE]
+  V -> V : motivo = (motivo or "").strip()
+
+  $etapa("Comprobar los bloques al aprobar")
+  opt aprobar
+    V -> V : $comentario("se aprueba hasta el día anterior: después ya no alcanzaría a confirmarse (US-03)")\nif solicitud.fecha <= timezone.localdate(): raise ValidationError
+    break fecha de hoy o anterior
+      V --> N : ValidationError
+    end
+    V -> D ++ : $comentario("pedidos: sus bloques, con la hora")\n$sql("SELECT solicitudes_solicitudbloque ⋈ agenda_bloque")
+    return filas
+    loop cada pedido
+      V -> G ++ : $comentario("quitado de la jornada, de otra fecha o bloqueado (US-17 AC3)")\nimpedimento(pedido.bloque, solicitud.fecha)
+      opt bloque activo de esa fecha y día
+        G -> D ++ : $sql("SELECT agenda_bloqueo ⋈ agenda_bloque")
+        return filas
+      end
+      break hay impedimento
+        G --> V : razon
+        V --> N : ValidationError
+      end
+      G --> V -- : None
+    end
+    V -> D ++ : $comentario("AC3: otra aceptada y no cancelada ese día en alguno de sus bloques")\n$sql("SELECT EXISTS solicitudes_solicitud ⋈ solicitudes_solicitudbloque")
+    return fila
+    break otro ya lo tiene aprobado
+      V --> N : ValidationError
+    end
+  end
+  V -> V : $comentario("al rechazar o al aprobar con rivales")\nlen(motivo) < MINIMO_MOTIVO
+  break motivo corto
+    V --> N : ValidationError
+  end
+
+  $etapa("Guardar y programar los avisos")
+  loop cada solicitud que cambia
+    V -> D ++ : $comentario("estado, validador y hora. Solo los rechazos llevan motivo y solo las rivales apuntan a la aprobada (AC5)")\n$sql("UPDATE solicitudes_solicitud")
+    deactivate D
+    V -> V ++ : _avisar_resolucion(s, asignada=s.asignada_a, url_base=url_base)
+    V -> D ++ : $comentario("quien la pidió y sus bloques, para el correo")\n$sql("SELECT personas_usuario, solicitudes_solicitudbloque ⋈ agenda_bloque")
+    return filas
+    V -> M ++ : avisar_al_confirmar(correo, asunto, "notificaciones/resolucion.txt", contexto)
+    M -> M : $comentario("el correo sale solo si la resolución quedó guardada (AC4)")\ntransaction.on_commit(lambda: avisar(…), robust=True)
+    deactivate M
+    deactivate V
+  end
+
+end
+$etapa("Enviar tras el commit")
+loop cada una, después del commit
+  V -> M ++ : avisar(correo, …)
+  M -> M : send_mail(asunto, render_to_string(plantilla, contexto), …)
+  deactivate M
+end
+V --> N -- : [s for s, _ in cambios]
+@enduml

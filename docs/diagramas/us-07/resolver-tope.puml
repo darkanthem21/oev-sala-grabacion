@@ -1,34 +1,33 @@
 @startuml resolver-tope
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Resolver una solicitud con tope (US-07)
 
 actor "Validador" as A
 participant "<b>panelValidador</b>\n<size:11>solicitudes/_validacion.html</size>" as P <<presentación>>
 participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as N <<presentación>>
 participant "<b>solicitudes.services</b>\n<size:11>solicitudes/services.py</size>" as V <<dominio>>
-participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as G <<dominio>>
-participant "<b>notificaciones</b>\n<size:11>notificaciones/services.py</size>" as M <<dominio>>
-database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
+$etapa("Comparar las solicitudes")
 A -> P ++ : clic en un bloque que piden dos o más → abrir(d, b)
 P -> P : $comentario("el tope en el panel lateral, con la de mayor prioridad elegida")\nelegir({tipo: "tope", clave: clave(d.iso, b.id), foco: vivas[0].id})
 P -> P ++ : porque(tope.lista)
 return «Dos solicitudes piden este bloque. … tiene la prioridad más alta; la decisión es tuya.»
 P -> P ++ : $comentario("US-06 AC3: hasta cuándo se puede pedir esa fecha")\nplazo(tope.fecha)
 return «Se puede pedir hasta el …» o «El plazo para pedir esta fecha cerró el …»
-P --> A : las solicitudes por prioridad (AC2) con su unidad, nota y marcas,\n«Rechazar a …» y «Aprobar a …»
+P --> A : las solicitudes por prioridad (AC2) con su unidad, nota y marcas, «Rechazar a …» y «Aprobar a …»
 deactivate P
+
+$etapa("Justificar la decisión")
 A -> P ++ : clic «Aprobar a …» → confirmar("aprobar")
 P -> P ++ : frasePierden()
 P -> P : $comentario("aprobar una rechaza a las que chocan con ella")\npierden = rivales(tope.foco)
 return «La solicitud de … queda rechazada.»
-opt el plazo para pedir esa fecha sigue abierto (US-06 AC4 y AC5)
+opt plazo abierto (US-06)
   P -> P ++ : puedeLlegar(tope.foco, tope.id)
   return «Hasta el … todavía puede llegar otra solicitud (con más prioridad).»
 end
-P --> A : quién obtiene el bloque, quién lo pierde, el aviso del plazo\ny el campo del motivo, con «Confirmar» apagado
+P --> A : quién obtiene el bloque, quién lo pierde, el aviso del plazo y el campo del motivo, con «Confirmar» apagado
 deactivate P
 A -> P ++ : escribe el motivo
 P -> P : $comentario("cuántos caracteres faltan; el botón se enciende al llegar a 10")\ncuenta(claveTope), corto(claveTope)
@@ -36,60 +35,27 @@ deactivate P
 A -> P ++ : clic «Confirmar» → aprobar(tope.foco, claveTope)
 P -> P ++ : rivales(s)
 return rivales
+
+$etapa("Enviar la decisión")
 P -> P ++ : enviar(s, "aprobar", motivo)
 P -> P : $comentario("apaga los botones mientras va el pedido: un doble clic mandaría dos")\nenviando = true
 P -> N ++ : fetch POST /validador/resolver/ → resolver_solicitud(request)
-N -> V ++ : $comentario("url_base: esquema y dominio del sitio, para el enlace del correo")\nresolver(solicitud_id, True, motivo, request.user,\n         url_base=request.build_absolute_uri("/").rstrip("/"))
-V -> D ++ : SELECT solicitudes_solicitud
-return fila
-V -> D ++ : $comentario("_rivales(solicitud): las pendientes del mismo día con algún bloque en común")\nSELECT solicitudes_solicitud ⋈ solicitudes_solicitudbloque
-return filas
-V -> D ++ : $comentario("la solicitud y sus rivales, en orden de id (AC3)")\nSELECT solicitudes_solicitud FOR UPDATE
-return filas
-V -> V : $comentario("se aprueba hasta el día anterior: después ya no alcanzaría a confirmarse")\n$comentario("(US-03)")\nif solicitud.fecha <= timezone.localdate(): raise ValidationError
-V -> D ++ : $comentario("pedidos: sus bloques, con la hora")\nSELECT solicitudes_solicitudbloque ⋈ agenda_bloque
-return filas
-loop cada pedido
-  V -> G ++ : $comentario("quitado de la jornada, de otra fecha o bloqueado (US-17 AC3)")\nimpedimento(pedido.bloque, solicitud.fecha)
-  G -> D ++ : SELECT agenda_bloqueo ⋈ agenda_bloque
-  return filas
-  return razon o None
-end
-V -> D ++ : $comentario("AC3: otra aceptada y no cancelada ese día en alguno de sus bloques")\nSELECT EXISTS solicitudes_solicitud ⋈ solicitudes_solicitudbloque
-return fila
-alt ya resuelta, es para hoy o ya pasó, bloque quitado o bloqueado, ya aprobado o motivo corto
-  V --> N -- : ValidationError
-  N --> P -- : 400 · {"error": "…"}
-  P --> P -- : error
+N -> V ++ : $comentario("url_base: esquema y dominio del sitio, para el enlace del correo")\nresolver(solicitud_id, True, motivo, request.user, url_base=request.build_absolute_uri("/").rstrip("/"))
+ref over N, V : $diagrama("Guardar la resolución y avisar", "guardar-resolucion")
+alt no se pudo resolver
+  V --> N : ValidationError
+  N --> P : 400 · {"error": "…"}
+  P --> P : error
   P -> P : falla(error)
   P --> A : el aviso en el panel
-else
-  activate P
-  activate N
-  activate V
-  loop la aprobada y cada rival
-    V -> D ++ : $comentario("ACEPTADA, o RECHAZADA con el motivo y asignada_a la aprobada; resuelta_por y resuelta_en (AC5)")\nUPDATE solicitudes_solicitud
-    deactivate D
-    V -> V ++ : _avisar_resolucion(s, asignada=s.asignada_a, url_base)
-    V -> D ++ : $comentario("quien la pidió y sus bloques, para el correo")\nSELECT personas_usuario, solicitudes_solicitudbloque ⋈ agenda_bloque
-    return filas
-    V -> M ++ : avisar_al_confirmar(correo, asunto, "notificaciones/resolucion.txt", contexto)
-    M -> M : $comentario("el correo sale solo si la resolución quedó guardada (AC4)")\ntransaction.on_commit(lambda: avisar(…), robust=True)
-    deactivate M
-    deactivate V
-  end
-  V --> N : [solicitud, *rivales]
-  loop cada una, después del commit
-    V -> M ++ : avisar(correo, …)
-    M -> M : send_mail(asunto, render_to_string(plantilla, contexto), …)
-    deactivate M
-  end
-  deactivate V
+else se guardó
+  V --> N -- : [solicitud, *rivales]
   N --> P -- : 200 · {"ok": true}
   P --> P -- : null
   P -> P : registrar(s, "aprobada", ~"~", ~"~")
   P -> P : $comentario("pierden la solicitud entera, y queda a quién se le dio el bloque")\nrivales.forEach(r => registrar(r, "rechazada", motivo, s.encargado.nombre))
   P -> P : $comentario("aviso flotante de static/js/flotantes.js")\navisar("Aprobaste la solicitud de …. La de … quedó rechazada.")
+  P -> P : cerrar()
   P --> A : el bloque queda reservado y las resoluciones van a «Resueltas hoy»
 end
 note right of P

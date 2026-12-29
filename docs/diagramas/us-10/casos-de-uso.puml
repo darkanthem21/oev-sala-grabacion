@@ -27,7 +27,7 @@ end note
 S --> SOL
 S --> AVI
 S --> VER
-SOL <. BLQ : <<extend>>
+SOL <. BLQ : <back:#FFFFFF>«extend»</back>
 ' Orden de la columna, de arriba abajo
 SOL -[hidden]> AVI
 AVI -[hidden]> VER

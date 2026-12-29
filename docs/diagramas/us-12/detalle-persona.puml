@@ -1,0 +1,39 @@
+@startuml detalle-persona
+!include ../estilo.iuml
+$secuencia()
+title Consultar los antecedentes de una persona (US-12)
+
+actor "Administrador" as A
+participant "<b>uso.views</b>\n<size:11>uso/views.py</size>" as N <<presentación>>
+participant "<b>uso</b>\n<size:11>uso/services.py</size>" as V <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+A -> N ++ : GET /configuracion/sanciones/12/?area=3&estado=vigente → sanciones_de(request, 12)
+
+$etapa("Comprobar el acceso")
+N -> D ++ : $comentario("la persona; si no existe, 404")\n$sql("SELECT personas_usuario")
+return fila
+N -> D ++ : $comentario("solo una persona con rol Solicitante, solicitudes o sanciones puede abrir el detalle")\n$sql("SELECT auth_group, solicitudes_solicitud, personas_sancion")
+return filas
+break sin historial
+  N --> A : 404
+end
+N -> D ++ : $comentario("dias_sancion, para proponer las fechas del formulario")\n$sql("SELECT configuracion_parametros")
+return fila
+
+$etapa("Ordenar los antecedentes")
+N -> V ++ : detalle_de(persona, hoy)
+V -> D ++ : $comentario("incidentes(): cada «No», con su check-out, bloque y quien lo registró")\n$sql("SELECT uso_fotointegridad ⋈ uso_checkout ⋈ solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque ⋈ personas_usuario")
+return filas
+V -> V : $comentario("la pregunta y la observación, de la copia del listado que guardó ese check-out")\n_pregunta(checkout, foto.pregunta), checkout.respuestas.get(foto.pregunta, {}).get("observacion", "")
+V -> D ++ : $comentario("inasistencias: no confirmada, cancelada desde el lunes de su semana o con ausencias definitivas en todos los bloques")\n$sql("SELECT solicitudes_solicitud ⋈ personas_area")
+return filas
+V -> D ++ : $comentario("prefetch: los bloques de esas reservas")\n$sql("SELECT solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout")
+return filas
+V -> D ++ : $comentario("las sanciones, con quién las puso y quién las levantó")\n$sql("SELECT personas_sancion ⋈ personas_usuario")
+return filas
+V -> V : $comentario("una línea de tiempo, del más antiguo al más reciente")\nsorted(eventos, key=(fecha, tipo, hora))
+return eventos
+N --> A : 200 · uso/sanciones/detalle.html con el historial y los formularios Aplicar y Levantar
+deactivate N
+@enduml

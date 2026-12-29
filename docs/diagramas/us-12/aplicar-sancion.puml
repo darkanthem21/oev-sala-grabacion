@@ -1,57 +1,56 @@
 @startuml aplicar-sancion
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Aplicar una sanción (US-12)
 
 actor "Administrador" as A
 participant "<b>uso.views</b>\n<size:11>uso/views.py</size>" as N <<presentación>>
 participant "<b>personas.forms</b>\n<size:11>personas/forms.py</size>" as F <<presentación>>
-participant "<b>personas</b>\n<size:11>personas/services.py</size>" as V <<dominio>>
-participant "<b>personas.models</b>\n<size:11>personas/models.py</size>" as M <<dominio>>
 participant "<b>notificaciones</b>\n<size:11>notificaciones/services.py</size>" as C <<dominio>>
+participant "<b>personas</b>\n<size:11>personas/services.py</size>" as V <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 A -> N ++ : POST /configuracion/sanciones/12/ accion=aplicar → sanciones_de(request, 12)
-N -> D ++ : $comentario("la persona; si no existe, 404")\nSELECT personas_usuario
+
+$etapa("Revisar el formulario")
+N -> D ++ : $comentario("la persona; si no existe, 404")\n$sql("SELECT personas_usuario")
 return fila
+N -> D ++ : $comentario("rol Solicitante, solicitudes o sanciones")\n$sql("SELECT auth_group, solicitudes_solicitud, personas_sancion")
+return filas
+break sin historial habilitado
+  N --> A : 404
+end
 N -> F ++ : AplicarSancionForm(request.POST).is_valid()
 return valido
-N -> V ++ : aplicar(persona, quien=request.user, motivo, inicio, termino)
-note right of V
+break formulario inválido
+  N --> A : 200 · uso/sanciones/detalle.html con errores
+end
+
+$etapa("Aplicar la sanción")
+N -> V ++ : aplicar(persona, quien=request.user, **formulario.cleaned_data)
+note left of V
   Sin fechas (la sanción automática de AC8, cuando
   se decida), inicio = hoy y
   termino = inicio + dias_sancion − 1: el día de
   término cuenta entero, hasta las 23:59.
 end note
-V -> D ++ : BEGIN
+V -> D ++ : $sql("BEGIN")
 deactivate D
-V -> V ++ : $comentario("la misma función que usa /admin/")\nguardar_sancion(Sancion(usuario, motivo.strip(), inicio, termino, creada_por=quien))
-V -> D ++ : $comentario("bloquea a la persona: un segundo administrador, o ella enviando una solicitud,")\n$comentario("espera aquí")\nSELECT personas_usuario FOR UPDATE
-return fila
-V -> M ++ : sancion.full_clean()
-M -> D ++ : $comentario("clean_fields: que existan la persona y quien la pone")\nSELECT personas_usuario
-return filas
-M -> M : $comentario("clean(): inicio no futuro (US-10) y término no anterior al inicio")\nif self.inicio > timezone.localdate(): …
-M -> D ++ : $comentario("clean(): otra no levantada que comparta un día, los extremos incluidos")\nSELECT personas_sancion
-return fila
-break sin motivo, fechas inválidas o se cruza con otra
-  M --> V : ValidationError
-  V -> D ++ : ROLLBACK
+ref over V, D : $diagrama("Validar y guardar la sanción", "guardar-sancion")
+break la sanción no es válida
+  V -> D ++ : $sql("ROLLBACK")
   deactivate D
   V --> N : ValidationError
   N -> F ++ : formulario.add_error(campo o None, errores)
   deactivate F
   N --> A : 200 · uso/sanciones/detalle.html con el error en el formulario
 end
-deactivate M
-V -> D ++ : INSERT personas_sancion
-return fila
-V --> V -- : sancion
+
+$etapa("Avisar al confirmar")
 V -> C ++ : _avisar_sancion(sancion) → avisar_al_confirmar(persona.email, …)
 C -> C : $comentario("el correo espera a que la sanción quede guardada")\ntransaction.on_commit(lambda: avisar(…), robust=True)
 deactivate C
-V -> D ++ : COMMIT
+V -> D ++ : $sql("COMMIT")
 deactivate D
 V -> C ++ : $comentario("al confirmarse la transacción")\navisar(persona.email, "Tienes una sanción …", "notificaciones/sancion.txt", {nombre, sancion})
 C -> C : $comentario("motivo, sancion.periodo, sancion.hasta y sancion.rehabilita")\nsend_mail(asunto, render_to_string(plantilla, contexto), None, [correo])

@@ -1,0 +1,52 @@
+@startuml revisar-afectadas
+!include ../estilo.iuml
+$secuencia()
+title Revisar las solicitudes afectadas (US-04 y US-17)
+
+actor "Administrador" as A
+participant "<b>agenda.views</b>\n<size:11>agenda/views.py</size>" as N <<presentación>>
+participant "<b>agenda</b>\n<size:11>agenda/services.py</size>\n<size:11>agenda/models.py</size>" as V <<dominio>>
+participant "<b>solicitudes</b>\n<size:11>solicitudes/services.py</size>" as U <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+activate N
+$etapa("Delimitar el horario")
+alt bloqueo de sala o excepción de plantilla
+  N -> V ++ : $comentario("para omitir una fecha se usa fuera_de_jornada(bloque, fecha)")\nservices.afectadas(bloqueo)
+  V -> V : _vivos(ahora, desde=bloqueo.desde, hasta=bloqueo.hasta)
+  deactivate V
+else <back:white>bloque propio o todas las semanas</back>
+  N -> V ++ : services.afectadas_bloque(bloque, fecha)
+  V -> V : _vivos(ahora, desde=fecha or ahora.date(), hasta=fecha, bloque=bloque.pk)
+end
+
+$etapa("Buscar pedidos futuros")
+V -> U ++ : $comentario("el filtro incluye el bloque solo en afectadas_bloque")\npedidos_vivos.send(sender=Bloque, **filtro)
+U -> D ++ : $comentario("las pendientes y las aprobadas sin cancelar de esas fechas")\n$sql("SELECT solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque ⋈ personas_usuario")
+return filas
+return [Pedido(solicitud, codigo, fecha, bloque, pendiente, correo, …)]
+V -> V : $comentario("solo los que aún no empiezan")\ntimezone.make_aware(datetime.combine(p.fecha, p.inicio)) > ahora
+alt por bloqueo
+  V -> V : _orden(p for p in … if bloqueo.cubre(p.fecha, p.inicio, p.bloque))
+else <back:white>por bloque</back>
+  V -> V : _orden(…)
+end
+V --> N -- : afectadas
+
+$etapa("Comparar los códigos")
+N -> N ++ : _sin_confirmar(request, afectadas)
+N -> N : vistas = {c for c in request.POST.get("confirmadas", "").split(",") if c}
+return bool(afectadas) and {p.codigo for p in afectadas} != vistas
+break hay afectadas sin confirmar
+  alt con htmx
+    N --> A : 200 · agenda/_calendario.html con la lista: cuáles se rechazan y cuáles se cancelan
+  else sin htmx
+    N --> A : 200 · agenda/bloques.html con la lista
+  end
+  note right of N
+    No se guarda nada. Al confirmar se
+    repite la consulta con los códigos vistos.
+  end note
+end
+deactivate N
+@enduml

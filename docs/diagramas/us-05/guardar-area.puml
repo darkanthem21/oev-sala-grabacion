@@ -1,7 +1,6 @@
 @startuml guardar-area
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Crear o editar una unidad (US-05)
 
 actor "Administrador" as A
@@ -11,16 +10,21 @@ participant "<b>personas.services</b>\n<size:11>personas/services.py</size>" as 
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 A -> N ++ : $comentario("«Crear la unidad» en Nueva unidad, o «Guardar» en Editar")\nPOST /configuracion/areas/ (accion=crear | editar) → areas(request)
+
+$etapa("Validar la unidad")
 opt editar
-  N -> D ++ : $comentario("get_object_or_404(Area, pk=request.POST['area'])")\nSELECT personas_area
+  N -> D ++ : $comentario("get_object_or_404(Area, pk=request.POST.get('area'))")\n$sql("SELECT personas_area")
   return fila
+  break unidad inexistente
+    N --> A : 404
+  end
 end
 N -> F ++ : AreaForm(request.POST, instance=area)
 return formulario
 N -> F ++ : formulario.is_valid()
-F -> F : $comentario("nombre sin espacios sobrantes; prioridad entera entre 1 y 99 (US-06)")\nnombre = "Decanatura", prioridad = 1
-F -> D ++ : $comentario("clean_nombre: otra con el mismo nombre, sin distinguir mayúsculas")\nSELECT personas_area
-return filas
+F -> F : $comentario("nombre sin espacios sobrantes; prioridad entera entre 1 y 99 (US-06)")\nnombre = self.cleaned_data["nombre"]
+F -> D ++ : $comentario("clean_nombre: otra con el mismo nombre, sin distinguir mayúsculas")\n$sql("SELECT personas_area")
+return existe
 opt ya existe
   F -> F : ValidationError("Ya existe una unidad con ese nombre.")
 end
@@ -29,19 +33,23 @@ break no es válido
   N -> N : $comentario("los errores del formulario")\nmessages.error(request, "… No se guardó nada.")
   N --> A : 302 · /configuracion/areas/
 end
+N -> F ++ : formulario.has_changed()
+return cambio
 break no cambió nada
   N -> N : messages.info(request, "No había nada que cambiar.")
   N --> A : 302 · /configuracion/areas/
 end
+
+$etapa("Guardar y registrar los cambios")
 N -> V ++ : guardar_area(formulario, request.user)
 group @transaction.atomic
   V -> V : $comentario("una nueva: todo lo que trae; al editar: solo changed_data")\ncambios = cambios_de_area(form)
   V -> F ++ : form.save()
-  F -> D ++ : $comentario("crear inserta; editar actualiza")\nINSERT, UPDATE personas_area
+  F -> D ++ : $comentario("crear inserta; editar actualiza")\n$sql("INSERT, UPDATE personas_area")
   deactivate D
   return area
   V -> V ++ : registrar_cambios(area, cambios, quien)
-  V -> D ++ : $comentario("una fila por campo: de vacío a su valor si es nueva")\nINSERT personas_cambioarea
+  V -> D ++ : $comentario("una fila por campo: de vacío a su valor si es nueva")\n$sql("INSERT personas_cambioarea")
   deactivate D
   deactivate V
 end

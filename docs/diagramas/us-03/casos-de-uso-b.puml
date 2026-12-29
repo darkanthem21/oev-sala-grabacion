@@ -33,8 +33,8 @@ end note
 S --> ALE
 S --> CON
 S --> CAN
-ABR <. CON : <<include>>
-CAN .> ABR : <<include>>
+ABR <. CON : <back:#FFFFFF>«include»</back>
+CAN .> ABR : <back:#FFFFFF>«include»</back>
 ALE .. NALE
 ABR .. PRE
 CAN .. NAVI

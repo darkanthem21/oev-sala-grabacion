@@ -26,7 +26,7 @@ A --> CAL
 A --> IND
 CAL ..> GEN : <<include>>
 EXI ..> GEN : <<include>>
-IND <. EXI : <<extend>>
+IND <. EXI : <back:#FFFFFF>«extend»</back>
 GEN ..> REG : <<include>>
 GEN .. NGEN
 REG .. NREG

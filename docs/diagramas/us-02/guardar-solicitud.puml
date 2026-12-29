@@ -1,0 +1,74 @@
+@startuml guardar-solicitud
+!include ../estilo.iuml
+$secuencia()
+title Guardar la solicitud completa (US-02, paso 3)
+
+participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as N <<presentación>>
+participant "<b>solicitudes.models</b>\n<size:11>solicitudes/models.py</size>" as M <<dominio>>
+participant "<b>solicitudes.services</b>\n<size:11>solicitudes/services.py</size>" as V <<dominio>>
+participant "<b>personas</b>\n<size:11>personas/models.py</size>" as U <<dominio>>
+participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as A <<dominio>>
+participant "<b>configuracion</b>\n<size:11>configuracion/models.py</size>" as C <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+N -> V ++ : guardar_solicitud_completa(usuario=request.user, datos_reserva=wizard.datos)
+group with transaction.atomic():
+  $etapa("Bloquear la cuenta y revisar")
+  V -> D ++ : $comentario("la fila de la cuenta: aplicar una sanción o un segundo envío a la vez esperan")\n$sql("SELECT personas_usuario FOR UPDATE")
+  return fila
+  V -> U ++ : usuario.sancion_vigente
+  U -> D ++ : $sql("SELECT personas_sancion")
+  return fila
+  return sancion o None
+  break sanción vigente
+    V --> N : ValidationError
+  end
+  V -> D ++ : $sql("SELECT personas_area")
+  return fila
+  V -> V ++ : motivo_horario_invalido(usuario, fecha, bloques_ids, bloques_texto, area_id=area.id)
+  ref over V, D : $diagrama("Comprobar que el horario todavía se pueda pedir", "horario-invalido")
+  return motivo o None
+  break horario inválido
+    V --> N : ValidationError
+  end
+
+  $etapa("Marcar los topes")
+  V -> V ++ : $comentario("si supera el tope mensual o el máximo por solicitud, se marca y no se impide")\nmarcas(usuario, fecha, len(bloques_ids))
+  V -> C ++ : Parametros.cargar()
+  C -> D ++ : $sql("SELECT configuracion_parametros")
+  return fila
+  return parametros
+  V -> D ++ : $comentario("sus bloques pendientes y aceptados de ese mes")\n$sql("SELECT COUNT solicitudes_solicitudbloque ⋈ solicitudes_solicitud")
+  return fila
+  return avisos
+
+  $etapa("Guardar la solicitud")
+  V -> V : $comentario("con la fecha elegida, las marcas y validación pendiente (AC5)")\nsolicitud = Solicitud(solicitante, area, fecha, motivo, …, sobre_tope_mensual, sobre_bloques_por_solicitud)
+  V -> M ++ : solicitud.full_clean()
+  M -> A ++ : $comentario("la fecha no puede ser anterior a la primera pedible")\nprimera_fecha_pedible()
+  A -> C ++ : Parametros.cargar()
+  C -> D ++ : $sql("SELECT configuracion_parametros")
+  return fila
+  return parametros
+  return fecha_minima
+  deactivate M
+  V -> M ++ : solicitud.save()
+  M -> D ++ : $sql("INSERT solicitudes_solicitud")
+  deactivate D
+  deactivate M
+
+  $etapa("Guardar sus bloques y acompañantes")
+  ref over V, D : $diagrama("Guardar los bloques y acompañantes", "guardar-bloques")
+
+end
+
+alt falla la validación
+  V --> N : ValidationError
+  note right of V
+    La transacción se deshace entera: no
+    queda la solicitud sin sus bloques.
+  end note
+else se guardó todo
+  V --> N -- : solicitud
+end
+@enduml

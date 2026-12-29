@@ -1,0 +1,65 @@
+@startuml bloque-reponer
+!include ../estilo.iuml
+$secuencia()
+title Reponer un bloque (US-04)
+
+actor "Administrador" as A
+participant "<b>agenda.views</b>\n<size:11>agenda/views.py</size>" as N <<presentación>>
+participant "<b>agenda</b>\n<size:11>agenda/services.py</size>\n<size:11>agenda/models.py</size>" as V <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+A -> N ++ : POST /configuracion/bloques/editar/ → editar_bloque(request)
+N -> N : accion = request.POST.get("accion", "guardar")
+
+$etapa("Devolver una fecha omitida")
+alt accion = reponer_semana
+  N -> D ++ : $comentario("el bloqueo «fuera de jornada» que lo sacó, o 404 si no existe")\n$sql("SELECT agenda_bloqueo")
+  return fila
+  N -> V ++ : services.reponer_semana(bloqueo, request.user)
+  V -> D ++ : $comentario("¿otro bloque ocupa esas horas esa semana?")\n$sql("SELECT agenda_bloque")
+  return filas
+  break hay cruce, venció o ya se levantó
+    V --> N : ValidationError
+    N -> N : messages.error(request, " ".join(error.messages))
+      ref over A, D : $diagrama("Responder al editor semanal", "responder-semana")
+  end
+  V -> D ++ : $comentario("si no choca, levanta el bloqueo")\n$sql("UPDATE agenda_bloqueo")
+  deactivate D
+  return bloqueo
+  N -> N : messages.success(request, "Repusiste el bloque del ….")
+else accion = reponer
+  $etapa("Crear una copia vigente")
+  N -> V ++ : $comentario("el bloque elegido, o 404 si no existe")\nget_object_or_404(Bloque, pk=request.POST.get("bloque"))
+  V -> D ++ : $sql("SELECT agenda_bloque")
+  return fila
+  return bloque
+  N -> N : $comentario("solo esta semana (la fecha en que cae el bloque) o todas las siguientes (None)")\nfecha = _semana_de(request, bloque)
+  break esa fecha ya pasó
+    N -> N : _responder(request, error="Esa fecha ya pasó: elige «Siguientes semanas» u otra semana.", elegido=bloque)
+    ref over A, D : $diagrama("Responder al editor semanal", "responder-semana")
+  end
+  N -> N : $comentario("vigente_desde toma la fecha de hoy, sin modificar el bloque anterior")\nnuevo = Bloque(dia=bloque.dia, inicio=bloque.inicio, termino=bloque.termino, fecha=bloque.fecha)
+  N -> V ++ : nuevo.full_clean(exclude=["dia"])
+  V -> D ++ : $sql("SELECT agenda_bloque")
+  return filas
+  alt se cruza con otro bloque
+    V --> N : ValidationError
+    N -> N : messages.error(request, " ".join(error.messages))
+    N -> N : _responder(request, quitado=bloque, choca=nuevo.cruce())
+  else <back:white>válido</back>
+    V --> N -- : None
+    group transaction.atomic()
+      N -> D ++ : $sql("INSERT agenda_bloque")
+      deactivate D
+      N -> N : nuevo.areas.set(bloque.areas.all())
+      N -> D ++ : $sql("SELECT personas_area ⋈ agenda_bloque_areas")
+      return filas
+      N -> D ++ : $sql("INSERT agenda_bloque_areas")
+      deactivate D
+    end
+    N -> N : messages.success(request, "Repusiste el bloque de los ….")
+  end
+end
+ref over A, D : $diagrama("Responder al editor semanal", "responder-semana")
+deactivate N
+@enduml

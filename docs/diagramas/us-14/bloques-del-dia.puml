@@ -1,7 +1,6 @@
 @startuml bloques-del-dia
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Ver los bloques del día (US-14)
 
 actor "Personal de apoyo" as A
@@ -11,25 +10,31 @@ participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as G <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 A -> N ++ : GET /apoyo/?fecha=AAAA-MM-DD → bloques(request)
+
+$etapa("Determinar la fecha")
 N -> N : hoy = timezone.localdate()
 N -> N : $comentario("la fecha que viene en la dirección")\nfecha = date.fromisoformat(request.GET.get("fecha", ~"~"))
 opt falta la fecha o no se puede leer
   N -> N : fecha = hoy
-  note right of N : AC3. Una fecha mal escrita\nno es un error.
+  note right of N : AC3. Una fecha mal escrita no es un error.
 end
+
+$etapa("Buscar reservas y bloqueos")
 N -> V ++ : bloques_del_dia(fecha)
 V -> V : ahora = timezone.localtime()
-V -> D ++ : $comentario("enviados: los que ya tienen check-out, de cualquiera del personal de apoyo")\nSELECT uso_checkout ⋈ solicitudes_solicitudbloque ⋈ solicitudes_solicitud
+V -> D ++ : $comentario("enviados: los que ya tienen check-out, de cualquiera del personal de apoyo")\n$sql("SELECT uso_checkout ⋈ solicitudes_solicitudbloque ⋈ solicitudes_solicitud")
 return filas
 V -> G ++ : bloqueos_por_fecha(fecha, fecha)
-G -> D ++ : SELECT agenda_bloqueo ⋈ agenda_bloque
+G -> D ++ : $sql("SELECT agenda_bloqueo ⋈ agenda_bloque")
 return filas
 return bloqueos
 V -> V ++ : _tickets(solicitud~__fecha=fecha)
-V -> D ++ : $comentario("los bloques de solicitudes aceptadas en esa fecha (AC4)")\nSELECT solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque\n⋈ personas_usuario ⋈ personas_area
+V -> D ++ : $comentario("los bloques de solicitudes aceptadas en esa fecha (AC4)")\n$sql("SELECT solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque ⋈ personas_usuario ⋈ personas_area")
 return filas
-V -> V : $comentario("aprobada, confirmada, cancelada, o no confirmada si llegó su día sin confirmar")\n$comentario("(US-03)")\nestado = _estado(f.solicitud)
+V -> V : $comentario("aprobada, confirmada, cancelada, o no confirmada si llegó su día sin confirmar (US-03)")\nestado = _estado(f.solicitud)
 return tickets
+
+$etapa("Identificar el estado")
 loop cada ticket
   V -> V ++ : _armar(t, enviados, ahora)
   return bloque
@@ -45,8 +50,10 @@ loop cada bloque
 end
 V -> V : $comentario("en el orden en que van a llegar (AC1)")\nsorted(bloques, key=lambda b: b["inicio"])
 return bloques
+
+$etapa("Mostrar el día")
 N -> G ++ : $comentario("para avisar del bloqueo aunque ese día no haya reservas")\nbloqueos_por_fecha(fecha, fecha)
-G -> D ++ : SELECT agenda_bloqueo ⋈ agenda_bloque
+G -> D ++ : $sql("SELECT agenda_bloqueo ⋈ agenda_bloque")
 return filas
 return bloqueos
 N --> A : 200 · uso/bloques.html

@@ -1,48 +1,25 @@
 @startuml consultar-bloques
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Ver los bloques de un día del calendario (US-02, paso 1)
 
 actor "Solicitante" as S
 participant "<b>enlace del día</b>\n<size:11>solicitudes/calendar.py</size>\n<size:11>AgendaCalendar.formatday</size>" as P <<presentación>>
 participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as N <<presentación>>
 participant "<b>solicitudes.forms</b>\n<size:11>solicitudes/forms.py</size>" as F <<presentación>>
-participant "<b>solicitudes.wizard</b>\n<size:11>solicitudes/wizard.py</size>" as W <<presentación>>
 participant "<b>solicitudes.calendar</b>\n<size:11>solicitudes/calendar.py</size>" as K <<presentación>>
 participant "<b>solicitudes.services</b>\n<size:11>solicitudes/services.py</size>" as V <<dominio>>
-participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as A <<dominio>>
-participant "<b>personas</b>\n<size:11>personas/models.py</size>" as U <<dominio>>
-participant "<b>configuracion</b>\n<size:11>configuracion/models.py</size>" as C <<dominio>>
-database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
+$etapa("Elegir el día")
 S -> P ++ : clic en un día disponible del calendario
 P -> P : $comentario("marca la celda y deja la fecha en el formulario del paso 1")\nonclick: td.classList.add("selected")\ninput[name=fecha].value = "AAAA-MM-DD"
 P -> N ++ : $comentario("hx-get, sin cambiar la dirección")\nGET /solicitar/bloques/?fecha=AAAA-MM-DD&paso=1 → bloques_dia(request)
 N -> F ++ : $comentario("la misma validación de fecha del paso 1")\nFechaReservaForm.fecha_de(fecha_str)
-F -> F ++ : clean_fecha()
-F -> W ++ : obtener_limites_reserva()
-W -> A ++ : primera_fecha_pedible()
-A -> C ++ : $comentario("día y hora límite, semanas de desfase")\nParametros.cargar()
-C -> D ++ : SELECT configuracion_parametros
-return fila
-return parametros
-return fecha_minima
-W -> C ++ : $comentario("la anticipación máxima, en meses")\nParametros.cargar().meses_anticipacion
-C -> D ++ : SELECT configuracion_parametros
-return fila
-return meses
-return fecha_minima, fecha_maxima
-return fecha
+ref over N, F : $diagrama("Validar la fecha elegida", "validar-fecha")
 return fecha o None
 opt la pidió el asistente (paso=1)
   N -> K ++ : $comentario("la unidad elegida en el asistente, si sigue activa")\narea_del_asistente(request)
-  K -> W ++ : SolicitudWizard(request.session).area_id
-  return area_id
-  K -> U ++ : usuario.areas.filter(id=area_id, activa=True).first()
-  U -> D ++ : SELECT personas_area ⋈ personas_usuario_areas
-  return fila
-  return area
+ref over N, K : $diagrama("Consultar la unidad del asistente", "unidad-del-asistente")
   return area_unidad
   note right of N
     El calendario público no manda paso: muestra
@@ -51,26 +28,13 @@ opt la pidió el asistente (paso=1)
   end note
 end
 
-alt la fecha es un día pedible
-N -> V ++ : obtener_bloques_dia_para_usuario(fecha, usuario, area_id)
-V -> A ++ : disponibilidad(fecha, fecha)
-A -> A ++ : $comentario("los bloqueos vigentes de esas fechas (US-17)")\nbloqueos_por_fecha(desde, hasta)
-A -> D ++ : SELECT agenda_bloqueo ⋈ agenda_bloque
-return filas
-return bloqueos
-A -> A ++ : $comentario("la plantilla de cada día más los bloques que son solo de esa fecha")\njornada(desde, hasta)
-A -> D ++ : $comentario("los de plantilla y los de esas fechas, con sus unidades (prefetch)")\nSELECT agenda_bloque, agenda_bloque_areas ⋈ personas_area
-return filas
-return jornada
-A -> A : $comentario("sin los que un bloqueo deja fuera")\n[b for b in bloques\n if not any(x.cubre(fecha, b.inicio, b.pk) for x in del_dia)]
-return {fecha: bloques}
-V -> V : $comentario("fuera los que el administrador dejó para otras unidades (US-05)")\n[b for b in … if area_id is None or b.admite(area_id)]
-V -> D ++ : $comentario("las pendientes y aceptadas de ese día, sin las canceladas")\nSELECT solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ personas_usuario
-return filas
-V -> V : $comentario("quita los aceptados; marca los propios pendientes, cuenta cuántas personas")\n$comentario("piden cada uno y quiénes son de su unidad")\nBloqueVista(id, inicio, termino, es_propio,\n            solicitantes, de_mi_unidad, solo_para)
-return bloques
-else la fecha falta, está mal escrita o queda fuera del período
+$etapa("Mostrar los bloques")
+alt fecha inválida o ausente
   N -> N : bloques = []
+else fecha válida
+  N -> V ++ : obtener_bloques_dia_\npara_usuario(fecha, usuario, area_id)
+  ref over N, V : $diagrama("Buscar bloques para el usuario", "bloques-del-dia")
+  return bloques
 end
 N -> N : render(request, "solicitudes/bloques_dia.html", {area_unidad, fecha, fecha_str, bloques})
 N --> P -- : 200 · solicitudes/bloques_dia.html

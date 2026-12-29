@@ -1,0 +1,30 @@
+@startuml dibujar-tabla
+!include ../estilo.iuml
+$secuencia()
+title Dibujar la tabla de solicitudes (US-09)
+
+participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as N <<presentación>>
+participant "<b>solicitudes.models</b>\n<size:11>solicitudes/models.py</size>\n<size:11>SolicitudQuerySet</size>" as M <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+N -> N ++ : $comentario("sola o incluida en mis_solicitudes.html")\nsolicitudes/_tabla_historial.html
+opt htmx sin restauración
+  N -> N : $comentario("el mensaje va fuera de banda, a la pila de avisos flotantes")\n<div id="avisos" hx-swap-oob="beforeend">{% include "_avisos.html" %}</div>
+end
+
+N -> M ++ : $comentario("la plantilla recorre la página; en Anteriores, recién acá se consultan sus filas")\npagina.object_list
+opt Anteriores con filas
+  M -> D ++ : $sql("SELECT solicitudes_solicitud ⋈ personas_area")
+  return filas
+  M -> D ++ : $sql("SELECT solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout")
+  return filas
+end
+return solicitudes
+opt Próximas con filas
+  N -> M ++ : $comentario("US-03 AC2: si ya hay un aviso, se omite la explicación")\nuser.solicitudes.por_confirmar
+  M -> D ++ : $sql("SELECT configuracion_parametros, solicitudes_solicitud")
+  return filas
+  return por_confirmar
+end
+return respuesta
+@enduml

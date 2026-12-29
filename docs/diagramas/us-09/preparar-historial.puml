@@ -1,0 +1,74 @@
+@startuml preparar-historial
+!include ../estilo.iuml
+$secuencia()
+title Preparar la página de solicitudes (US-09)
+
+participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as N <<presentación>>
+participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as G <<dominio>>
+participant "<b>configuracion</b>\n<size:11>configuracion/models.py</size>" as C <<dominio>>
+participant "<b>solicitudes.models</b>\n<size:11>solicitudes/models.py</size>\n<size:11>SolicitudQuerySet</size>" as M <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+N -> N ++ : _contexto_historial(usuario, vista, numero_pagina)
+
+$etapa("Elegir la pestaña")
+opt la vista falta o no es proximas ni anteriores
+  N -> N : vista = "proximas"
+end
+N -> N : hoy = timezone.localdate()
+N -> M ++ : Solicitud.objects.de(usuario)
+return propias
+N -> M ++ : propias.proximas(hoy)
+M -> M : $comentario("de hoy en adelante, la más cercana primero; el id desempata")\nself.filter(fecha~__gte=hoy).order_by("fecha", "id")
+note right of M
+  Se separa por día calendario: una solicitud
+  de hoy sigue en Próximas aunque su hora
+  ya haya pasado.
+end note
+return proximas
+N -> M ++ : propias.anteriores(hoy)
+M -> M : $comentario("días que ya pasaron, la más reciente primero")\nself.filter(fecha~__lt=hoy).order_by("-fecha", "-id")
+return anteriores
+opt vista == "proximas"
+  N -> M ++ : proximas.con_disputa()
+  M -> M : $comentario("US-06 AC2: comparte un bloque, el mismo día, con otra pendiente")\nannotate(en_disputa=Exists(…))
+  return proximas con en_disputa
+end
+N -> M ++ : $comentario("con la unidad y los bloques de la tabla")\n(proximas.con_disputa() if vista == "proximas" else anteriores).con_detalle()
+return solicitudes
+
+$etapa("Cargar la página")
+N -> N ++ : $comentario("una página inválida o fuera de rango cae en la primera o la última")\nPaginator(solicitudes, SOLICITUDES_POR_PAGINA).get_page(numero_pagina)
+N -> M ++ : solicitudes.count()
+M -> D ++ : $sql("SELECT COUNT solicitudes_solicitud")
+return filas
+return total
+return pagina
+opt vista == "proximas"
+  N -> C ++ : Parametros.cargar()
+  C -> D ++ : $sql("SELECT configuracion_parametros")
+  return fila
+  return parametros
+  N -> M ++ : $comentario("recorrer la página trae sus filas")\nfor solicitud in pagina
+  M -> D ++ : $comentario("las 20 de la página, con su unidad y si están en disputa")\n$sql("SELECT solicitudes_solicitud ⋈ personas_area")
+  return filas
+  M -> D ++ : $comentario("los bloques de esas 20, con su hora y su check-out (prefetch)")\n$sql("SELECT solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout")
+  return filas
+  return solicitudes
+  loop cada solicitud de la página
+    N -> G ++ : $comentario("US-06 AC3: hasta cuándo se puede pedir cada horario en disputa")\nsolicitud.corte = corte_de(solicitud.fecha, parametros)
+    return corte
+  end
+end
+
+$etapa("Contar ambas pestañas")
+N -> M ++ : proximas.count()
+M -> D ++ : $sql("SELECT COUNT solicitudes_solicitud")
+return filas
+return total_proximas
+N -> M ++ : anteriores.count()
+M -> D ++ : $sql("SELECT COUNT solicitudes_solicitud")
+return filas
+return total_anteriores
+return contexto
+@enduml

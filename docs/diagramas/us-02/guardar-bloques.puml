@@ -1,0 +1,47 @@
+@startuml guardar-bloques
+!include ../estilo.iuml
+$secuencia()
+title Guardar los bloques y acompañantes (US-02)
+
+participant "<b>solicitudes.services</b>\n<size:11>solicitudes/services.py</size>" as V <<dominio>>
+participant "<b>solicitudes.models</b>\n<size:11>solicitudes/models.py</size>" as M <<dominio>>
+participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as A <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+activate V
+$etapa("Validar cada bloque")
+V -> D ++ : $comentario("Bloque.objects.filter(id__in=bloques_ids)")\n$sql("SELECT agenda_bloque")
+return filas
+break len(bloques_db) != len(bloques_ids)
+  V -> V : raise ValidationError(…)
+end
+loop cada bloque elegido
+  V -> V : sol_bloque = SolicitudBloque(solicitud=solicitud, bloque=b)
+  V -> M ++ : $comentario("full_clean() llama a clean()")\nsol_bloque.full_clean()
+  M -> A ++ : $comentario("activo, de esa fecha y sin bloqueo")\nimpedimento(self.bloque, fecha)
+  A -> D ++ : $sql("SELECT agenda_bloqueo ⋈ agenda_bloque")
+  return filas
+  return razon o None
+  M -> A ++ : $comentario("si es solo para otras unidades, no (US-05)")\nself.bloque.admite(solicitud.area_id)
+  A -> D ++ : $sql("SELECT agenda_bloque_areas ⋈ personas_area")
+  return filas
+  return admite
+  M -> D ++ : $comentario("¿otro lo tiene aceptado ese día?")\n$sql("SELECT EXISTS solicitudes_solicitudbloque ⋈ solicitudes_solicitud")
+  return fila
+  M -> D ++ : $comentario("¿el usuario ya lo tiene pendiente ese día?")\n$sql("SELECT EXISTS solicitudes_solicitudbloque ⋈ solicitudes_solicitud")
+  return fila
+  deactivate M
+  $etapa("Registrar el bloque")
+  V -> M ++ : sol_bloque.save()
+  M -> M : $comentario("save() vuelve a llamar a clean(): las mismas consultas")\nself.clean()
+  M -> D ++ : $sql("INSERT solicitudes_solicitudbloque")
+  deactivate D
+  deactivate M
+end
+$etapa("Registrar los acompañantes")
+loop cada acompañante con nombre y correo (AC6)
+  V -> D ++ : $comentario("Acompanante.objects.create(…)")\n$sql("INSERT solicitudes_acompanante")
+  deactivate D
+end
+deactivate V
+@enduml

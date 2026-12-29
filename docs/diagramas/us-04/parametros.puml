@@ -1,7 +1,6 @@
 @startuml parametros
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Guardar los parámetros del sistema (US-04)
 
 actor "Administrador" as A
@@ -10,8 +9,10 @@ participant "<b>configuracion</b>\n<size:11>configuracion/services.py</size>\n<s
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 A -> N ++ : POST /configuracion/reglas/ → reglas(request)
+
+$etapa("Validar los parámetros")
 N -> C ++ : Parametros.cargar()
-C -> D ++ : SELECT configuracion_parametros
+C -> D ++ : $sql("SELECT configuracion_parametros")
 return fila
 return parametros
 N -> N : $comentario("una pestaña abierta antes de que existiera ese campo conserva el valor vigente")\ndatos.setdefault("meses_anticipacion", parametros.meses_anticipacion)
@@ -26,31 +27,36 @@ note right of C
 end note
 
 alt formulario con errores
-  C --> N -- : ValidationError
-  N --> N -- : False
+  C --> N : ValidationError
+  N --> N : False
   N -> N : $comentario("aviso flotante al dibujar la página")\nmessages.error(request, "Corrige lo marcado en rojo. No se guardó nada.")
   N -> C ++ : $comentario("los últimos cambios de la bitácora, con quién los hizo")\nCambioParametro.objects.select_related("quien")[:ULTIMOS]
-  C -> D ++ : SELECT configuracion_cambioparametro ⋈ personas_usuario
+  C -> D ++ : $sql("SELECT configuracion_cambioparametro ⋈ personas_usuario")
   return filas
   return historial
   N --> A : 200 · configuracion/reglas.html con los campos marcados, sin guardar
-else formulario válido
-  N --> N : True
+else <back:white>formulario válido</back>
+  C --> N -- : None
+  N --> N -- : True
+
+$etapa("Guardar y registrar los cambios")
   N -> C ++ : guardar(formulario, request.user)
   group @transaction.atomic
     loop cada campo que cambió
       C -> C : CambioParametro(campo, antes, despues, quien)
     end
-    C -> N ++ : formulario.save()
+    C -> N ++ : form.save()
     N -> C ++ : self.instance.save()
     C -> C : self.pk = 1
-    C -> D ++ : UPDATE configuracion_parametros
+    C -> D ++ : $sql("UPDATE configuracion_parametros")
     deactivate D
     deactivate C
     deactivate N
     C -> C ++ : $comentario("guarda las filas de la bitácora de una vez")\nCambioParametro.objects.bulk_create(cambios)
-    C -> D ++ : INSERT configuracion_cambioparametro
-    deactivate D
+    opt hay cambios
+      C -> D ++ : $sql("INSERT configuracion_cambioparametro")
+      deactivate D
+    end
     return cambios
   end
   note right of C
@@ -59,11 +65,14 @@ else formulario válido
     recibe el formulario porque de él saca qué cambió
     (changed_data) y el valor anterior (initial).
   end note
-  C --> N -- : cambios
-  alt cambió algo
-    N -> N : messages.success(request, "N cambio(s) guardado(s). Rigen para las solicitudes nuevas; …")
-  else nada distinto de lo guardado
+
+$etapa("Informar el resultado")
+  alt sin cambios
+    C --> N : cambios
     N -> N : messages.info(request, "No había nada que cambiar.")
+  else <back:white>cambió algo</back>
+    C --> N -- : cambios
+    N -> N : messages.success(request, "N cambio(s) guardado(s). Rigen para las solicitudes nuevas; …")
   end
   N --> A : 302 · /configuracion/reglas/
   note left of N

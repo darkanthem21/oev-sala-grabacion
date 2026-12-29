@@ -1,0 +1,27 @@
+@startuml responder-semana
+!include ../estilo.iuml
+$secuencia()
+title Responder al editor semanal (US-04)
+
+actor "Administrador" as A
+participant "<b>agenda.views</b>\n<size:11>agenda/views.py</size>" as N <<presentación>>
+participant "<b>agenda</b>\n<size:11>agenda/services.py</size>\n<size:11>agenda/models.py</size>" as V <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+activate N
+N -> N ++ : _responder(request, …)
+alt pedido con htmx
+  N -> V ++ : $comentario("la semana otra vez, ya con el cambio (ver Ver una semana con sus bloqueos)")\n_contexto(request.POST, …) → plantilla_semanal(), bloqueos_por_fecha(…), jornada(…)
+  V -> D ++ : $sql("SELECT agenda_bloque, agenda_bloqueo")
+  return filas
+  return plantilla, bloqueos, jornada
+  N --> A : 200 · agenda/_calendario.html, con el aviso flotante fuera de banda (hx-swap-oob)
+else sin htmx y con afectadas por confirmar
+  N --> A : 200 · agenda/bloques.html con la lista
+else sin htmx
+  N --> A : 302 · /configuracion/bloques/?vista=semana&desde=…
+  note left of N : Así recargar no\nreenvía el POST.
+end
+deactivate N
+deactivate N
+@enduml

@@ -1,7 +1,6 @@
 @startuml filtrar-indicadores
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Filtrar y ordenar los indicadores (US-18)
 
 actor "Administrador" as A
@@ -11,14 +10,14 @@ participant "<b>uso.forms</b>\n<size:11>uso/forms.py</size>" as F <<presentació
 participant "<b>uso.indicadores</b>\n<size:11>uso/indicadores/</size>" as I <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
-== Aplicar filtros o un atajo ==
+$etapa("Aplicar filtros o un atajo")
 A -> P ++ : elige fechas o unidad y pulsa "Aplicar", o pulsa un atajo
 P -> N ++ : $comentario("hx-get")\nGET /configuracion/indicadores/?desde=…&hasta=…&area=… → panel_indicadores(request)
 N -> F ++ : FiltroIndicadoresForm(request.GET)
 return filtros
 N -> F ++ : filtros.periodo()
 opt viene una unidad
-  F -> D ++ : $comentario("la unidad elegida tiene que existir")\nSELECT personas_area
+  F -> D ++ : $comentario("la unidad elegida tiene que existir")\n$sql("SELECT personas_area")
   return fila
 end
 alt filtros válidos
@@ -27,7 +26,7 @@ else una fecha o la unidad no sirve, o "Hasta" es anterior a "Desde"
   F --> N : $comentario("el mes en curso, y el error queda en el formulario")\nself.por_defecto, area
 end
 N -> I ++ : calcular(desde, hasta, area, …)
-ref over I, D : Ver los indicadores de uso: las lecturas y el cálculo
+ref over I, D : $diagrama("Ver los indicadores de uso", "ver-indicadores")
 return datos
 N --> P -- : 200 · uso/indicadores/_contenido.html
 P -> P : $comentario("la dirección queda con los filtros y se puede compartir (AC5)")\nhx-push-url="true"
@@ -35,7 +34,7 @@ P -> P : $comentario("htmx reemplaza los filtros y los gráficos, no la página"
 P --> A : los indicadores del período, o los del mes en curso con el error marcado
 deactivate P
 
-== Ordenar la tabla de Unidades ==
+$etapa("Ordenar la tabla de Unidades")
 A -> P ++ : clic en el encabezado de una columna
 P -> N ++ : $comentario("el enlace ya trae los filtros que se están viendo")\nGET /configuracion/indicadores/?desde=…&hasta=…&orden=-usadas → panel_indicadores(request)
 N -> F ++ : FiltroIndicadoresForm(request.GET)
@@ -45,13 +44,13 @@ return desde, hasta, area
 N -> I ++ : $comentario("una columna que no existe cae en la de por defecto")\nnormalizar_orden(request.GET.get("orden"))
 return orden
 N -> I ++ : calcular(desde, hasta, area, orden=orden)
-ref over I, D : Ver los indicadores de uso: las lecturas y el cálculo
+ref over I, D : $diagrama("Ver los indicadores de uso", "ver-indicadores")
 return datos
 N --> P -- : 200 · uso/indicadores/_contenido.html
 P --> A : la tabla ordenada, con los mismos filtros
 deactivate P
 
-== Volver al período anterior ==
+$etapa("Volver al período anterior")
 A -> P ++ : botón Atrás del navegador
 alt htmx guarda esa página
   P --> A : la página guardada, sin llamar al servidor
@@ -62,7 +61,7 @@ else ya no la guarda
   N -> F ++ : filtros.periodo()
   return desde, hasta, area
   N -> I ++ : calcular(desde, hasta, area, …)
-  ref over I, D : Ver los indicadores de uso: las lecturas y el cálculo
+  ref over I, D : $diagrama("Ver los indicadores de uso", "ver-indicadores")
   return datos
   N --> P -- : 200 · uso/indicadores/panel.html
   P --> A : la página completa de ese período

@@ -1,0 +1,26 @@
+@startuml buscar-bloque
+!include ../estilo.iuml
+$secuencia()
+title Buscar un bloque por código (US-14)
+
+participant "<b>uso.checkout.views</b>\n<size:11>uso/checkout/views.py</size>" as N <<presentación>>
+participant "<b>uso</b>\n<size:11>uso/services.py</size>" as U <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+N -> U ++ : bloques_services.buscar(codigo)
+U -> U : $comentario("exige «T-» y de 2 a 19 dígitos")\nre.fullmatch(r"T-([0-9]{2,19})", codigo)
+U -> U : 1 <= numero <= 2**63 - 1
+break código inválido
+  U --> N : None
+end
+U -> D ++ : $comentario("¿ya tiene check-out?")\n$sql("SELECT EXISTS uso_checkout")
+return fila
+U -> D ++ : $comentario("el bloque, solo si su solicitud está aceptada")\n$sql("SELECT solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque ⋈ personas_usuario ⋈ personas_area")
+return fila
+U -> U : t = next((t for t in _tickets(pk=numero) if t["ticket"] == codigo), None)
+break código distinto
+  U --> N : None
+end
+U -> U : $comentario("completado, pendiente (ya terminó) o None (no termina, cancelada o no confirmada)")\n_armar(t, enviados, ahora)
+return bloque o None
+@enduml

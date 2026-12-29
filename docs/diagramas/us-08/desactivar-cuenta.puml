@@ -1,55 +1,78 @@
 @startuml desactivar-cuenta
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Desactivar una cuenta (US-08)
 
 actor "Administrador" as A
 participant "<b>personas.views</b>\n<size:11>personas/views.py</size>" as N <<presentación>>
 participant "<b>personas.services</b>\n<size:11>personas/services.py</size>" as V <<dominio>>
+participant "<b>Usuario</b>\n<size:11>personas/models.py</size>" as M <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
+$etapa("Consultar las reservas abiertas")
 A -> N ++ : $comentario("abre la ficha de la cuenta")\nGET /configuracion/usuarios/<id>/ → usuario(request, pk)
-N -> D ++ : $comentario("la cuenta, o 404 si no existe")\nSELECT personas_usuario
+N -> D ++ : $comentario("la cuenta, o 404 si no existe")\n$sql("SELECT personas_usuario")
 return fila
-N -> D ++ : $comentario("AC4: cuántas pendientes y reservas tiene abiertas de hoy en adelante")\nSELECT COUNT solicitudes_solicitud
+N -> D ++ : $comentario("AC4: cuántas pendientes y reservas tiene abiertas de hoy en adelante")\n$sql("SELECT COUNT solicitudes_solicitud")
 return fila
 N --> A : 200 · personas/usuario.html
 deactivate N
-note over A
+note right of A
   Con pendientes o reservas, «Desactivar cuenta»
   abre un diálogo que las cuenta: desactivar no
   las cancela. Sin ellas, envía directo.
 end note
+$etapa("Desactivar la cuenta")
 A -> N ++ : $comentario("«Desactivar igual» o «Desactivar cuenta»")\nPOST /configuracion/usuarios/<id>/ (accion=desactivar)
+N -> D ++ : $sql("SELECT personas_usuario")
+return fila
 N -> V ++ : cambiar_estado_de_cuenta(cuenta, False, request.user)
 group @transaction.atomic
-  V -> V : $comentario("nadie se desactiva a sí mismo; otro administrador, solo el superusuario")\n_exigir_que_pueda(usuario, quien)
-  V -> D ++ : $comentario("la cuenta, bloqueada hasta el final")\nSELECT personas_usuario FOR UPDATE
+  break es la cuenta propia
+    V --> N : ValidationError
+    N -> N : messages.error(request, " ".join(error.messages))
+    N --> A : 302 · /configuracion/usuarios/<id>/
+  end
+  V -> V ++ : $comentario("otro administrador, solo el superusuario")\n_exigir_que_pueda(usuario, quien)
+  deactivate V
+  break sin permiso
+    V --> N : ValidationError
+    N -> N : messages.error(request, " ".join(error.messages))
+    N --> A : 302 · /configuracion/usuarios/<id>/
+  end
+  V -> D ++ : $comentario("la cuenta, bloqueada hasta el final")\n$sql("SELECT personas_usuario FOR UPDATE")
   return fila
+  break ya estaba desactivada
+    V --> N : False
+    N -> N : messages.info(request, …)
+    N --> A : 302 · /configuracion/usuarios/<id>/
+  end
   V -> V : antes = foto_de_cuenta(usuario.pk)
-  V -> V ++ : usuario.save(update_fields=["is_active"])
-  V -> V ++ : $comentario("AC6: falla si se va el último administrador activo")\nimpedir_quedar_sin_administrador({usuario.pk})
-  V -> D ++ : $comentario("los administradores activos")\nSELECT personas_usuario FOR UPDATE
+  V -> V : usuario.is_active = activa
+  V -> M ++ : usuario.save(update_fields=["is_active"])
+  M -> M ++ : $comentario("AC6: falla si se va el último administrador activo")\nimpedir_quedar_sin_administrador({usuario.pk})
+  M -> D ++ : $comentario("los administradores activos")\n$sql("SELECT personas_usuario FOR UPDATE")
   return filas
-  deactivate V
-  V -> D ++ : UPDATE personas_usuario
+  break se va el último administrador
+    M --> V : ValidationError
+    V --> N : ValidationError
+    N -> N : messages.error(request, "Tiene que quedar al menos un administrador activo.")
+    N --> A : 302 · /configuracion/usuarios/<id>/
+  end
+  deactivate M
+  M -> D ++ : $sql("UPDATE personas_usuario")
   deactivate D
-  deactivate V
+  deactivate M
   V -> V ++ : $comentario("una fila por campo que cambia")\nregistrar_cambios_de_cuenta(usuario, antes, quien)
-  V -> D ++ : INSERT personas_cambiousuario
+  V -> D ++ : $sql("INSERT personas_cambiousuario")
   deactivate D
   deactivate V
 end
 return cambio
-alt ValidationError
-  N -> N : messages.error(request, "Tiene que quedar al menos un administrador activo.")
-else desactivada
-  N -> N : messages.success(request, "Desactivaste la cuenta de …. Ya no puede entrar; …")
-end
+N -> N : messages.success(request, "Desactivaste la cuenta de …. Ya no puede entrar; …")
 N --> A : 302 · /configuracion/usuarios/<id>/
 deactivate N
-note right of D
+note right of V
   La cuenta no se borra (AC4): sus solicitudes
   y sanciones la referencian con PROTECT.
 end note

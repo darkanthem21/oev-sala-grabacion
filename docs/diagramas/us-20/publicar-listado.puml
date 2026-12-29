@@ -1,0 +1,63 @@
+@startuml publicar-listado
+!include ../estilo.iuml
+$secuencia()
+title Publicar el listado (US-20)
+
+actor "Administrador" as A
+participant "<b>editor.js</b>\n<size:11>uso/static/uso/checkout/editor.js</size>" as E <<presentación>>
+participant "<b>uso.checkout.views</b>\n<size:11>uso/checkout/views.py</size>" as N <<presentación>>
+participant "<b>uso.checkout</b>\n<size:11>uso/checkout/models.py</size>" as V <<dominio>>
+participant "<b>uso.checkout.forms</b>\n<size:11>uso/checkout/forms.py</size>" as F <<presentación>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+$etapa("Confirmar la publicación")
+A -> E ++ : clic «Publicar listado»
+E -> E : $comentario("primero pregunta, con «Seguir editando» enfocado")\nevento.preventDefault(); confirmacion.showModal()
+E --> A : «¿Estás seguro de que deseas guardar y publicar los cambios …?»
+deactivate E
+alt «Seguir editando» o Esc
+  A -> E ++ : cierra el diálogo
+  E --> A : el borrador sigue en la página, sin publicar
+  deactivate E
+else «Guardar y publicar»
+  A -> E ++ : clic «Guardar y publicar»
+  E -> N ++ : $comentario("form.requestSubmit(publicar): el listado y la revisión con que se abrió")\nPOST /configuracion/checkout/ → editor_checkout(request)
+  deactivate E
+
+$etapa("Revisar el listado")
+  N -> V ++ : FormularioCheckout.cargar()
+  V -> D ++ : $sql("SELECT uso_formulariocheckout")
+  return fila
+  return listado
+  N -> F ++ : EditorCheckoutForm(request.POST, …).is_valid()
+  F -> F : validar_secciones(secciones)
+  return valido
+  break el listado no es válido
+    N --> A : 200 · uso/checkout/editor.html con el error; no se publica
+  end
+
+$etapa("Publicar la nueva revisión")
+  group transaction.atomic()
+    N -> D ++ : $comentario("un check-out que se está guardando a la vez espera aquí, y al revés")\n$sql("SELECT uso_formulariocheckout FOR UPDATE")
+    return fila
+    alt cambió la revisión
+      N -> F ++ : formulario.add_error(None, "Otro administrador modificó el listado. Recarga …")
+      deactivate F
+      N --> A : 200 · uso/checkout/editor.html con el aviso; no se publica
+    else la revisión es la misma
+      N -> N : $comentario("y listado.actualizado_por = request.user")\nlistado.secciones = …; listado.revision += 1
+      N -> V ++ : listado.save()
+      V -> D ++ : $sql("UPDATE uso_formulariocheckout")
+      deactivate D
+      deactivate V
+      N -> N : messages.success(request, "Listado publicado. Los reportes completados conservan …")
+      N --> A : 302 · /configuracion/checkout/
+    end
+  end
+  deactivate N
+end
+note over A, D
+  Los check-outs ya hechos no cambian: cada uno guardó su copia del listado.
+  Responderlo está en Completar el checklist de cierre de la sala (US-15).
+end note
+@enduml

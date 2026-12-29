@@ -1,0 +1,35 @@
+@startuml descargar-pdf
+!include ../estilo.iuml
+$secuencia()
+title Descargar el PDF del historial (US-20)
+
+actor "Administrador" as A
+participant "<b>uso.checkout.views</b>\n<size:11>uso/checkout/views.py</size>" as N <<presentación>>
+participant "<b>uso.checkout.historial</b>\n<size:11>uso/checkout/historial.py</size>" as H <<dominio>>
+participant "<b>uso.checkout.pdf</b>\n<size:11>uso/checkout/pdf.py</size>" as F <<presentación>>
+participant "<b>uso.checkout</b>\n<size:11>uso/checkout/services.py</size>\n<size:11>uso/checkout/models.py</size>" as V <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+A -> N ++ : $comentario("«PDF», en otra pestaña")\nGET /configuracion/checkout/historial/<id>/pdf/ → pdf_checkout(request, pk)
+
+N -> H ++ : registros_recientes()
+return registros
+N -> D ++ : $comentario("entre los de los dos meses, con sus fotos")\n$sql("SELECT uso_checkout ⋈ solicitudes_solicitudbloque ⋈ solicitudes_solicitud, uso_fotointegridad")
+return filas
+break fuera del historial
+  N --> A : 404
+end
+
+N -> V ++ : registro.cerrado
+V -> V : timezone.now() > self.limite_edicion
+return cerrado
+break en corrección
+  N --> A : 403
+  note right of N : El reporte todavía puede cambiar.
+end
+N -> F ++ : generar_pdf(registro)
+ref over F, D : $diagrama("Generar el PDF del check-out", "generar-pdf")
+return salida
+N --> A : 200 · application/pdf, checkout-T-….pdf
+deactivate N
+@enduml

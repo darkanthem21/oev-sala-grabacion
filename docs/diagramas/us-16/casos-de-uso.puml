@@ -16,7 +16,7 @@ rectangle "US-16 Generar reporte de incidentes (personal de apoyo)" {
 actor "Administrador" as A
 
 P --> CHK
-CHK <. REP : <<extend>>
+CHK <. REP : <back:#FFFFFF>«extend»</back>
 REP <.. RES : <<extend>>
 REP ..> DAT : <<include>>
 REP ..> VIS : <<include>>

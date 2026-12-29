@@ -1,0 +1,23 @@
+@startuml descargar-foto
+!include ../estilo.iuml
+$secuencia()
+title Descargar una foto de integridad (US-16 y US-13)
+
+actor "Apoyo o administrador" as A
+participant "<b>uso.checkout.views</b>\n<size:11>uso/checkout/views.py</size>" as N <<presentación>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+database "<b>MEDIA_ROOT</b>\n<size:11>fotos del check-out</size>" as S <<persistencia>>
+
+A -> N ++ : GET /apoyo/evidencia/<id>/ → foto_integridad(request, pk)
+N -> D ++ : $sql("SELECT uso_fotointegridad")
+return fila
+N -> S ++ : foto.archivo.open("rb")
+return archivo
+N --> A : 200 · la foto, como descarga
+note right of N
+  La fotografía final va por /apoyo/cierre/<id>/foto/.
+  Las dos piden sesión de apoyo o de administración
+  (puede_consultar): no hay dirección pública.
+end note
+deactivate N
+@enduml

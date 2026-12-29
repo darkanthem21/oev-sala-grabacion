@@ -1,0 +1,43 @@
+@startuml horario-invalido
+!include ../estilo.iuml
+$secuencia()
+title Comprobar que el horario todavía se pueda pedir (US-02)
+
+participant "<b>quien llama</b>\n<size:11>solicitudes/views.py</size>\n<size:11>solicitudes/services.py</size>" as N <<presentación>>
+participant "<b>solicitudes.services</b>\n<size:11>solicitudes/services.py</size>" as V <<dominio>>
+participant "<b>solicitudes.wizard</b>\n<size:11>solicitudes/wizard.py</size>" as W <<presentación>>
+participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as A <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+N -> V ++ : $comentario("el horario de la sesión puede haber cambiado mientras se completa la solicitud")\nmotivo_horario_invalido(usuario, fecha, bloques_ids, bloques_texto, area_id)
+
+$etapa("Revisar la fecha máxima")
+V -> W ++ : obtener_limites_reserva()
+ref over V, W : $diagrama("Calcular los límites de reserva", "limites-reserva")
+return fecha_minima, fecha_maxima
+
+break fecha > fecha_maxima
+  V --> N : motivo
+end
+$etapa("Revisar los bloques")
+V -> D ++ : $comentario("los bloques elegidos, con sus unidades")\n$sql("SELECT agenda_bloque, agenda_bloque_areas ⋈ personas_area")
+return filas
+V -> V : $comentario("siguen activos y a la hora que marcó")\nbloque.activo, actual == bloques_texto
+loop cada bloque elegido
+  V -> A ++ : $comentario("quitado, de otra fecha o bloqueado")\nimpedimento(bloque, fecha)
+  A -> D ++ : $sql("SELECT agenda_bloqueo ⋈ agenda_bloque")
+  return filas
+  return razon o None
+  V -> A ++ : bloque.admite(area_id)
+  return admite
+end
+
+$etapa("Otras solicitudes")
+V -> D ++ : $comentario("¿alguien ya lo tiene aceptado?, ¿el usuario ya lo pidió? Son dos consultas")\n$sql("SELECT solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque")
+return filas
+return motivo o None
+note right of N
+  La primera regla que no se cumple
+  corta el recorrido y es el motivo.
+end note
+@enduml

@@ -1,0 +1,33 @@
+@startuml guardar-sancion
+!include ../estilo.iuml
+$secuencia()
+title Validar y guardar la sanción (US-12)
+
+participant "<b>personas</b>\n<size:11>personas/services.py</size>" as V <<dominio>>
+participant "<b>personas.models</b>\n<size:11>personas/models.py</size>" as M <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+activate V
+V -> V : sancion = Sancion(usuario=usuario, motivo=(motivo or ~"~").strip(), inicio=inicio, termino=termino, creada_por=quien)
+V -> V ++ : $comentario("la misma función que usa /admin/")\nguardar_sancion(sancion)
+
+V -> D ++ : $comentario("bloquea a la persona: un segundo administrador, o ella enviando una solicitud, espera aquí")\n$sql("SELECT personas_usuario FOR UPDATE")
+return fila
+
+V -> M ++ : sancion.full_clean()
+M -> D ++ : $comentario("clean_fields: que existan la persona y quien la pone")\n$sql("SELECT personas_usuario")
+return filas
+M -> M : $comentario("clean(): inicio no futuro (US-10) y término no anterior al inicio")\nif self.inicio > timezone.localdate(): …
+M -> D ++ : $comentario("clean(): otra no levantada que comparta un día, los extremos incluidos")\n$sql("SELECT personas_sancion")
+return fila
+break sanción inválida
+  M --> V : ValidationError
+  V --> V : ValidationError
+end
+deactivate M
+
+V -> D ++ : $sql("INSERT personas_sancion")
+return fila
+V --> V -- : sancion
+deactivate V
+@enduml

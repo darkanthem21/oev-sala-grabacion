@@ -26,7 +26,7 @@ digraph arquitectura {
   personas_v [pos="60,453!", label=<<font face="Noto Sans Bold" point-size="12">personas.views</font><br/><font point-size="5"> </font><br/>Puertas de ingreso.<br/>Administrador: unidades, usuarios>]
   solicitudes_v [pos="330,453!", label=<<font face="Noto Sans Bold" point-size="12">solicitudes.views</font><br/><font point-size="5"> </font><br/>Solicitante: reserva, solicitudes<br/>y sanciones.<br/>Validador: panel e historial>]
   agenda_v [pos="600,453!", label=<<font face="Noto Sans Bold" point-size="12">agenda.views</font><br/><font point-size="5"> </font><br/>Administrador:<br/>jornada y bloqueos>]
-  uso_v [pos="870,453!", label=<<font face="Noto Sans Bold" point-size="12">uso.views</font><br/><font point-size="5"> </font><br/>Apoyo: día, check-out, incidencias.<br/>Administrador: listado, sanciones>]
+  uso_v [pos="870,453!", label=<<font face="Noto Sans Bold" point-size="12">uso.views</font><br/><font point-size="5"> </font><br/>Apoyo: día, check-out, incidencias.<br/>Administrador: listado, sanciones<br/>e indicadores>]
   configuracion_v [pos="1140,453!", label=<<font face="Noto Sans Bold" point-size="12">configuracion.views</font><br/><font point-size="5"> </font><br/>Administrador: reglas>]
 
   // Dominio
@@ -49,7 +49,7 @@ digraph arquitectura {
   correo [pos="1400,140!", label=<<font face="Noto Sans Bold" point-size="12">Correo institucional</font><br/><font point-size="5"> </font><br/>SMTP>]
   tareas [pos="-185,185!", label=<<font face="Noto Sans Bold" point-size="12">Servicio tareas</font><br/><font point-size="5"> </font><br/>la misma imagen, cada hora:<br/>recordar_confirmaciones (US-03)>]
   node [style="filled,dashed"]
-  calendarios [pos="330,625!", label=<<font face="Noto Sans Bold" point-size="12">Calendarios</font><br/><font point-size="5"> </font><br/>planificado: se suscriben<br/>al feed iCal (US-19)>]
+  calendarios [pos="330,625!", label=<<font face="Noto Sans Bold" point-size="12">Calendarios</font><br/><font point-size="5"> </font><br/>planificado: se suscriben<br/>al feed iCal>]
   teams [pos="1400,57!", label=<<font face="Noto Sans Bold" point-size="12">Webhook de Teams</font><br/><font point-size="5"> </font><br/>planificado>]
 
   // Notas

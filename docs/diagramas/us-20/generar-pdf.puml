@@ -1,0 +1,44 @@
+@startuml generar-pdf
+!include ../estilo.iuml
+$secuencia()
+title Generar el PDF del check-out (US-20)
+
+participant "<b>uso.checkout.views</b>\n<size:11>uso/checkout/views.py</size>" as N <<presentación>>
+participant "<b>uso.checkout.pdf</b>\n<size:11>uso/checkout/pdf.py</size>" as F <<presentación>>
+participant "<b>uso.checkout</b>\n<size:11>uso/checkout/services.py</size>\n<size:11>uso/checkout/models.py</size>" as V <<dominio>>
+database "<b>MEDIA_ROOT</b>\n<size:11>fotos del check-out</size>" as S <<persistencia>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+$etapa("Preparar el reporte")
+N -> F ++ : generar_pdf(registro)
+F -> F : $comentario("las fuentes y los colores de la marca, desde el propio código")\npaleta = _marca()
+opt sin anotación de historial
+  F -> V ++ : casos_falta_integridad(registro)
+  return casos
+  F -> D ++ : $comentario("casos.exists()")\n$sql("SELECT EXISTS uso_respuestacheckout ⋈ uso_checkout")
+  return tiene_reporte
+end
+opt incluir_edicion y hay cambios
+  F -> F : texto(f"Editado por …", seccion)
+end
+
+$etapa("Incorporar las evidencias")
+opt asistió
+  F -> V ++ : $comentario("la misma representación que usa la pantalla")\nresumen_respuestas(registro)
+  return secciones
+  loop cada foto disponible
+    F -> F ++ : $comentario("las de cada «No» y la foto final")\nfotografia(campo, leyenda)
+    F -> S ++ : campo.open("rb")
+    return archivo
+    opt hasta 30 megapíxeles
+      F -> F : $comentario("hasta 1600 px por lado, en un JPEG temporal")\nleer_reducida(original, 1600)
+    end
+    deactivate F
+  end
+end
+F -> F : $comentario("en memoria: no queda copia en el servidor")\ndoc.build(contenido, …)
+loop cada JPEG temporal
+  F -> F : temporal.close()
+end
+return salida
+@enduml

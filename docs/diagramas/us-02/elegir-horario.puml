@@ -1,86 +1,34 @@
 @startuml elegir-horario
 !include ../estilo.iuml
-hide footbox
-autonumber
+$secuencia()
 title Elegir el día y los bloques (US-02, paso 1)
 
 actor "Solicitante" as S
 participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as N <<presentación>>
-participant "<b>solicitudes.forms</b>\n<size:11>solicitudes/forms.py</size>" as F <<presentación>>
 participant "<b>solicitudes.wizard</b>\n<size:11>solicitudes/wizard.py</size>" as W <<presentación>>
+participant "<b>solicitudes.forms</b>\n<size:11>solicitudes/forms.py</size>" as F <<presentación>>
 participant "<b>solicitudes.calendar</b>\n<size:11>solicitudes/calendar.py</size>" as K <<presentación>>
 participant "<b>solicitudes.services</b>\n<size:11>solicitudes/services.py</size>" as V <<dominio>>
-participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as A <<dominio>>
-participant "<b>personas</b>\n<size:11>personas/models.py</size>" as U <<dominio>>
-participant "<b>configuracion</b>\n<size:11>configuracion/models.py</size>" as C <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 S -> N ++ : POST /solicitar/ (paso=1, fecha, bloques) → solicitar(request)
-N -> N ++ : $comentario("antes que la unidad: con una sanción vigente no se puede pedir (US-10)")\n_sancionado(request)
-N -> U ++ : request.user.sancion_vigente
-U -> D ++ : SELECT personas_sancion
-return fila
-return sancion
-return respuesta o None
-break tiene una sanción vigente
-  N --> S : 200 · solicitudes/sancionado.html
-end
-N -> D ++ : $comentario("las unidades activas del usuario")\nSELECT personas_area ⋈ personas_usuario_areas
-return filas
-break no pertenece a ninguna unidad activa
-  N --> S : 200 · solicitudes/sin_area.html
-end
-N -> W ++ : SolicitudWizard(request.session)
-return wizard
-N -> W ++ : wizard.ajustar_area(areas)
-note right of W
-  Con una sola unidad la fija en la sesión. Con
-  varias, pide elegirla si falta o si la elegida
-  ya no está activa.
-end note
-return falta_area
-break falta_area es "elegir" o "cambiar"
-  N --> S : 302 · /solicitar/area/
-end
-N -> W ++ : $comentario("el paso pedido, o el primero que la sesión aún no completó")\nPasoSolicitud.resolver(paso_param).validar_acceso(wizard.datos)
-return paso_actual
+$etapa("Validar el horario")
+ref over S, D : $diagrama("Comprobar el acceso a un paso del asistente", "comprobar-acceso")
 N -> N : manejar = {HORARIO: _manejar_paso_horario, …}[paso_actual]
 
 N -> N ++ : _manejar_paso_horario(request, wizard, puede_cambiar_area)
 N -> F ++ : SeleccionHorarioForm(request.POST, usuario=request.user, area_id=wizard.area_id)
 return form
 N -> F ++ : form.is_valid()
-F -> F ++ : $comentario("formato ISO y dentro de los límites de reserva")\nclean_fecha()
-F -> W ++ : obtener_limites_reserva()
-W -> A ++ : primera_fecha_pedible()
-A -> C ++ : $comentario("día y hora límite, semanas de desfase")\nParametros.cargar()
-C -> D ++ : SELECT configuracion_parametros
-return fila
-return parametros
-return fecha_minima
-W -> C ++ : $comentario("la anticipación máxima, en meses")\nParametros.cargar().meses_anticipacion
-C -> D ++ : SELECT configuracion_parametros
-return fila
-return meses
-return fecha_minima, fecha_maxima
-return fecha
+opt fecha con formato válido
+  F -> F ++ : clean_fecha()
+  ref over W, F : $diagrama("Calcular los límites de reserva", "limites-reserva")
+  return fecha o ValidationError
+end
 F -> F ++ : clean()
-F -> V ++ : obtener_bloques_dia_para_usuario(fecha, usuario, area_id)
-V -> A ++ : disponibilidad(fecha, fecha)
-A -> A ++ : $comentario("los bloqueos vigentes de esas fechas (US-17)")\nbloqueos_por_fecha(desde, hasta)
-A -> D ++ : SELECT agenda_bloqueo ⋈ agenda_bloque
-return filas
-return bloqueos
-A -> A ++ : $comentario("la plantilla de cada día más los bloques que son solo de esa fecha")\njornada(desde, hasta)
-A -> D ++ : $comentario("los de plantilla y los de esas fechas, con sus unidades (prefetch)")\nSELECT agenda_bloque, agenda_bloque_areas ⋈ personas_area
-return filas
-return jornada
-A -> A : $comentario("sin los que un bloqueo deja fuera")\n[b for b in bloques\n if not any(x.cubre(fecha, b.inicio, b.pk) for x in del_dia)]
-return {fecha: bloques}
-V -> V : $comentario("fuera los que el administrador dejó para otras unidades (US-05)")\n[b for b in … if area_id is None or b.admite(area_id)]
-V -> D ++ : $comentario("las pendientes y aceptadas de ese día, sin las canceladas")\nSELECT solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ personas_usuario
-return filas
-V -> V : $comentario("quita los aceptados; marca los propios pendientes, cuenta cuántas personas")\n$comentario("piden cada uno y quiénes son de su unidad")\nBloqueVista(id, inicio, termino, es_propio,\n            solicitantes, de_mi_unidad, solo_para)
+opt hay fecha válida y bloques
+  F -> V ++ : obtener_bloques_dia_\npara_usuario(fecha, usuario, area_id)
+  ref over F, V : $diagrama("Buscar bloques para el usuario", "bloques-del-dia")
 return bloques
 F -> F : $comentario("los elegidos que siguen libres para este usuario")\nlibres = [b for b in bloques if b.id in ids and b.disponible_para_reserva]
 note right of F
@@ -88,57 +36,30 @@ note right of F
   Un bloque propio pendiente se rechaza aquí,
   igual que la pantalla lo deshabilita.
 end note
+end
 deactivate F
-return valido
-
-alt la fecha y todos los bloques son válidos
+$etapa("Guardar el horario")
+break todos los bloques válidos
+  F --> N : True
   N -> W ++ : wizard.guardar_horario(fecha.isoformat(), [b.id …], ", ".join(b.texto …))
   deactivate W
   N --> S : 302 · /solicitar/?paso=2
-else fecha fuera de período, sin bloques o alguno ya no está libre
+end
+return False
+$etapa("Recuperar el calendario")
   N -> F ++ : primer_error(form)
   return error_bloques
+opt fecha guardada y sin mes explícito
   N -> F ++ : $comentario("el calendario abre en el mes del día ya elegido, si sigue siendo pedible")\nFechaReservaForm.fecha_de(wizard.fecha_str)
-  note right of F
-    El mismo recorrido de clean_fecha():
-    los límites de reserva se leen otra vez.
-  end note
+ref over N, F : $diagrama("Validar la fecha elegida", "validar-fecha")
   return guardada
-  N -> K ++ : $comentario("el mes con lo que ya tenía elegido")\nconstruir_calendario_contexto(request, year, month, fecha_str,\n                              bloques_seleccionados_ids, paso=1)
-  K -> U ++ : $comentario("area_del_asistente: la unidad elegida, si sigue activa")\nusuario.areas.filter(id=area_id, activa=True).first()
-  U -> D ++ : SELECT personas_area ⋈ personas_usuario_areas
-  return fila
-  return area_unidad
-  opt la sesión ya tiene una fecha elegida
-    K -> V ++ : $comentario("los bloques de ese día, para volver a mostrarlos")\nobtener_bloques_dia_para_usuario(fecha_seleccionada, usuario, area_id)
-    note right of V : El mismo recorrido de clean().
-    return bloques_seleccionados
-  end
-K -> V ++ : $comentario("qué días del mes tienen algún bloque que este usuario pueda pedir")\nobtener_dias_con_disponibilidad(year, month, area_id, usuario)
-V -> A ++ : disponibilidad(desde, hasta)
-A -> A ++ : $comentario("los bloqueos vigentes de esas fechas (US-17)")\nbloqueos_por_fecha(desde, hasta)
-A -> D ++ : SELECT agenda_bloqueo ⋈ agenda_bloque
-return filas
-return bloqueos
-A -> A ++ : $comentario("la plantilla de cada día más los bloques que son solo de esa fecha")\njornada(desde, hasta)
-A -> D ++ : $comentario("los de plantilla y los de esas fechas, con sus unidades (prefetch)")\nSELECT agenda_bloque, agenda_bloque_areas ⋈ personas_area
-return filas
-return jornada
-A -> A : $comentario("sin los que un bloqueo deja fuera")\n[b for b in bloques\n if not any(x.cubre(fecha, b.inicio, b.pk) for x in del_dia)]
-return jornada_mes
-V -> D ++ : $comentario("los bloques aceptados del mes, sin los cancelados")\nSELECT solicitudes_solicitudbloque ⋈ solicitudes_solicitud
-return filas
-V -> D ++ : $comentario("los que el usuario ya tiene pendientes: tampoco cuentan")\nSELECT solicitudes_solicitudbloque ⋈ solicitudes_solicitud
-return filas
-return dias_disponibles
-  K -> K : $comentario("la grilla HTML del mes")\nAgendaCalendar(dias_disponibles, year, month, …).formatmonth(year, month)
-  K -> W ++ : SolicitudWizard(request.session).datos
-  return reserva
+end
+  N -> K ++ : $comentario("el mes con lo que ya tenía elegido")\nconstruir_calendario_contexto(request, year, month, fecha_str, bloques_seleccionados_ids, paso=1)
+ref over N, K : $diagrama("Preparar el calendario del paso 1", "preparar-calendario")
   return contexto
-  N -> D ++ : $comentario("la nota de la unidad (US-05) y los primeros 8 bloqueos desde la primera fecha")\n$comentario("pedible (US-17 AC7)")\nSELECT personas_area, agenda_bloqueo ⋈ agenda_bloque
+  N -> D ++ : $comentario("la nota de la unidad (US-05) y los primeros 8 bloqueos desde la primera fecha pedible (US-17 AC7)")\n$sql("SELECT personas_area, agenda_bloqueo ⋈ agenda_bloque")
   return filas
   N --> S : 200 · solicitudes/solicitar.html con el error
-end
 deactivate N
 deactivate N
 @enduml

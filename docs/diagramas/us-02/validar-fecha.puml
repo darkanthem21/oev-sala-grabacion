@@ -1,0 +1,30 @@
+@startuml validar-fecha
+!include ../estilo.iuml
+$secuencia()
+title Validar la fecha elegida (US-02)
+
+participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as N <<presentación>>
+participant "<b>solicitudes.forms</b>\n<size:11>solicitudes/forms.py</size>" as F <<presentación>>
+participant "<b>solicitudes.wizard</b>\n<size:11>solicitudes/wizard.py</size>" as W <<presentación>>
+
+N -> F ++ : FechaReservaForm.fecha_de(fecha_str)
+F -> F : form = cls({"fecha": texto})
+F -> F ++ : form.is_valid()
+break falta la fecha o falla el formato
+  F --> F : False
+  F --> N : None
+end
+F -> F ++ : clean_fecha()
+F -> W ++ : obtener_limites_reserva()
+ref over F, W : $diagrama("Calcular los límites de reserva", "limites-reserva")
+return fecha_minima, fecha_maxima
+alt fuera del período
+  F --> F : ValidationError
+  F --> F : False
+  F --> N : None
+else dentro del período
+  return fecha
+  return True
+  return fecha
+end
+@enduml

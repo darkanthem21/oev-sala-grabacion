@@ -1,49 +1,50 @@
 @startuml plazo-en-disputa
 !include ../estilo.iuml
-hide footbox
-autonumber
-title Ver que un horario está en disputa y hasta cuándo se puede pedir (US-06)
+$secuencia()
+title Ver el plazo de un horario en disputa (US-06)
 
 actor "Solicitante" as S
-participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as N <<presentación>>
 participant "<b>solicitudes.models</b>\n<size:11>solicitudes/models.py</size>" as M <<dominio>>
-participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as G <<dominio>>
+participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as N <<presentación>>
 participant "<b>configuracion</b>\n<size:11>configuracion/models.py</size>" as C <<dominio>>
+participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as G <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 S -> N ++ : GET /solicitar/mis-solicitudes/?vista=proximas → mis_solicitudes(request)
+$etapa("Detectar las disputas")
 N -> N ++ : _contexto_historial(request.user, "proximas", pagina)
-N -> M ++ : proximas.con_disputa()
+N -> M ++ : proximas.con_disputa().con_detalle()
 M -> M : $comentario("AC2: otra pendiente pide alguno de sus bloques, el mismo día")\nannotate(en_disputa=Exists(…))
-return proximas
+return solicitudes
+N -> N : pagina = Paginator(solicitudes, SOLICITUDES_POR_PAGINA).get_page(numero_pagina)
+N -> D ++ : $sql("SELECT COUNT solicitudes_solicitud")
+return fila
 N -> C ++ : Parametros.cargar()
-C -> D ++ : SELECT configuracion_parametros
+C -> D ++ : $sql("SELECT configuracion_parametros")
 return fila
 return parametros
 N -> M ++ : $comentario("recorrer la página trae sus filas")\nfor solicitud in pagina
-M -> D ++ : SELECT solicitudes_solicitud ⋈ personas_area, solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout
+M -> D ++ : $sql("SELECT solicitudes_solicitud ⋈ personas_area, solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout")
 return filas
 return solicitudes
+$etapa("Calcular el plazo")
 loop cada solicitud de la página
   N -> G ++ : corte_de(solicitud.fecha, parametros)
-  G -> G : $comentario("AC3: el lunes de la semana pedida, menos las semanas de desfase")\nlunes = fecha - timedelta(days=fecha.weekday())
-  G -> G : $comentario("de esa semana, el día y la hora límite que fijó el administrador en Reglas")\n_limite_semanal(lunes - timedelta(weeks=1 + parametros.semanas_desfase), parametros)
+  G -> G : $comentario("AC3: lunes de la semana pedida")\nlunes = fecha - timedelta(days=fecha.weekday())
+  G -> G : $comentario("retrocede una semana más el desfase y aplica el día y la hora de Reglas")\n_limite_semanal(lunes - timedelta(weeks=1 + parametros.semanas_desfase), parametros)
   return corte
   N -> N : solicitud.corte = corte
 end
+N -> D ++ : $comentario("totales de próximas y anteriores")\n$sql("SELECT COUNT solicitudes_solicitud")
+return filas
 return contexto
 N --> S : 200 · solicitudes/mis_solicitudes.html
 deactivate N
-note right of N
+note over M, G
   Solo si en_disputa, la fila dice: «Hay más de una
   solicitud para este horario. La prioridad de la unidad
   y la hora de envío son una referencia; decide la
   Oficina. Plazo para pedirlo: …». No dice quién más
   lo pide (AC9).
-end note
-note right of G
-  Es la misma regla con la que el calendario deja pedir
-  (primera_fecha_pedible), vista desde la fecha. Por
-  eso, si cambian las Reglas, el plazo cambia con ellas.
 end note
 @enduml
