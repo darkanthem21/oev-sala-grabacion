@@ -983,8 +983,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `d7a12ff` hasta hoy (`de79529`): el envío del paso 3 revisa el mismo horario cuatro veces. Un envío con 1 bloque hace 43 consultas, 17 de ellas duplicadas.
-    - Causa: `solicitar` (`src/solicitudes/views.py`, líneas 414 a 418) llama a `motivo_horario_invalido` en toda petición del paso 2 o 3; `guardar_solicitud_completa` (`src/solicitudes/services.py`, línea 267) la vuelve a llamar, y cada `SolicitudBloque` pasa por `full_clean()` (`services.py`, línea 304) y luego por `save()`, que llama otra vez a `clean()` (`src/solicitudes/models.py`, líneas 377 y 427).
+    - Defecto real desde `d7a12ff` hasta hoy (`ca92549`): el envío del paso 3 revisa el mismo horario cuatro veces. Un envío con 1 bloque hace 43 consultas, 18 de ellas duplicadas.
+    - Causa: `solicitar` (`src/solicitudes/views.py`, líneas 427 a 431) llama a `motivo_horario_invalido` en toda petición del paso 2 o 3; `guardar_solicitud_completa` (`src/solicitudes/services.py`, línea 266) la vuelve a llamar, y cada `SolicitudBloque` pasa por `full_clean()` (`services.py`, línea 297) y luego por `save()`, que llama otra vez a `clean()` (`src/solicitudes/models.py`, líneas 417 y 467).
     - Corrección: dejar una sola revisión del horario dentro de la transacción del envío (la de `guardar_solicitud_completa`) y no repetir `clean()` en `save()` cuando el objeto ya pasó por `full_clean()`.
     - Impacto: la primera revisión es la que exige AC3-011 y se mantiene; las otras tres son costo de cada envío. No cambia lo que se acepta o se rechaza.
 8. **Etiquetas:**
@@ -1560,7 +1560,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`de79529`): el calendario dibuja 7 columnas, con los encabezados `Sáb` y `Dom`, aunque AC7 pide un calendario de lunes a viernes. Ninguna celda de fin de semana es seleccionable y el modelo rechaza un bloque de sábado.
+    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): el calendario dibuja 7 columnas, con los encabezados `Sáb` y `Dom`, aunque AC7 pide un calendario de lunes a viernes. Ninguna celda de fin de semana es seleccionable y el modelo rechaza un bloque de sábado.
     - Causa: `AgendaCalendar` (`src/solicitudes/calendar.py`, línea 10) hereda de `calendar.HTMLCalendar` y dibuja la semana completa (`['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']`).
     - Corrección: dibujar solo las columnas de lunes a viernes en `AgendaCalendar` (encabezados y celdas).
     - Impacto: solo de presentación; el fin de semana ya no se puede elegir. Si el equipo decide que lunes a viernes es un requisito visual del cliente (ADR-02-06), sube a Media.
@@ -2196,9 +2196,9 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `758fc2d` hasta hoy (`de79529`): cada petición del asistente lee la fila de `Parametros` de 2 a 7 veces con la misma consulta. El GET del paso 3 hace 17 consultas y 4 son esa lectura; el envío del paso 3 la hace 7 veces de 43. En `5f55e1f` esas peticiones la leían 1 y 2 veces.
-    - Causa: `Parametros.cargar()` (`src/configuracion/models.py`, línea 105) consulta la base en cada llamada. `obtener_limites_reserva` (`src/solicitudes/wizard.py`, línea 9) lee `meses_anticipacion` desde `758fc2d` y ya leía `Parametros` dentro de `primera_fecha_pedible` (`src/agenda/models.py`, línea 395); la llaman `construir_calendario_contexto`, el formulario del paso 1 y `motivo_horario_invalido`. `marcas` (`src/solicitudes/services.py`, línea 218) y los términos (`src/solicitudes/views.py`, línea 539) la leen otra vez.
-    - Corrección: leer `Parametros` una vez por petición y pasarlo: que `obtener_limites_reserva` y `primera_fecha_pedible` acepten los parámetros ya leídos, y que la vista los entregue a `motivo_horario_invalido`, a `marcas` y a la plantilla. Ahorra de 1 a 5 consultas por petición.
+    - Defecto real desde `758fc2d` hasta hoy (`ca92549`): cada petición del asistente lee la fila de `Parametros` de 2 a 8 veces con la misma consulta. El GET del paso 3 hace 18 consultas y 5 son esa lectura; el envío del paso 3 la hace 7 veces de 43. En `5f55e1f` esas peticiones la leían 1 y 2 veces.
+    - Causa: `Parametros.cargar()` (`src/configuracion/models.py`, línea 113) consulta la base en cada llamada. `obtener_limites_reserva` (`src/solicitudes/wizard.py`, línea 9) lee `meses_anticipacion` desde `758fc2d` y ya leía `Parametros` dentro de `primera_fecha_pedible` (`src/agenda/models.py`, línea 413); la llaman `construir_calendario_contexto`, el formulario del paso 1 y `motivo_horario_invalido`. `marcas` (`src/solicitudes/services.py`, línea 217) y los términos (`src/solicitudes/views.py`, línea 573) la leen otra vez. Desde `06f7858` la lee también `por_confirmar` (`src/solicitudes/models.py`, línea 48), por la franja de reservas por confirmar.
+    - Corrección: leer `Parametros` una vez por petición y pasarlo: que `obtener_limites_reserva` y `primera_fecha_pedible` acepten los parámetros ya leídos, y que la vista los entregue a `motivo_horario_invalido`, a `marcas` y a la plantilla. Ahorra de 1 a 7 consultas por petición.
     - Impacto: solo de rendimiento; sube las consultas de 46 tests de US-02 (hasta +21 en AC3-008) y no cambia lo que se acepta o se rechaza. La parte necesaria de `758fc2d` (leer `meses_anticipacion` y contar los bloques del mes en `marcas`) se mantiene.
 
 #### Notas:

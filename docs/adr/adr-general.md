@@ -1063,7 +1063,7 @@ La información que piden los criterios sigue en la página. Solo cambian el tex
 - Sale en el mismo pull request que corrige el defecto: se quitan la etiqueta, la Nota y la fila. Desde ahí CI vuelve a protegerlo.
 - Si una prueba etiquetada pasa en local, el defecto ya está corregido y hay que sacarla de la lista.
 
-La prioridad es la Etiqueta QA del caso (qa-5, 5.1). «Sin asignar» es un caso que todavía no pasó por un informe de conclusiones.
+La prioridad es la Etiqueta QA del caso (qa-5, 5.1). Nueve casos entraron sin prioridad, porque todavía no pasaban por un informe de conclusiones; el mismo 2026-12-29 recibieron la del caso donde se comprobó el defecto, y su Observación QA lo cita.
 
 | Caso | Prioridad | Qué pasa hoy |
 | --- | --- | --- |
@@ -1082,6 +1082,7 @@ La prioridad es la Etiqueta QA del caso (qa-5, 5.1). «Sin asignar» es un caso 
 | US-16 AC7-002 | Alta | Ningún administrador recibe el aviso |
 | US-16 AC7-003 | Alta | Un check-out con un incidente no genera aviso |
 | US-16 AC7-004 | Alta | Con el correo caído no se llega a intentar el aviso |
+| US-16 AC7-005 | Alta | Un incidente generado al corregir el check-out no se avisa |
 | US-03 AC3-002 | Media | El recordatorio es de texto plano y sin los dos botones |
 | US-04 AC1-005 | Media | El plazo configurado se cuenta en días corridos |
 | US-04 AC4-002 | Media | Cambiar un bloque de la jornada no registra quién ni cuándo |
@@ -1089,23 +1090,22 @@ La prioridad es la Etiqueta QA del caso (qa-5, 5.1). «Sin asignar» es un caso 
 | US-07 AC1-006 | Media | El panel del validador responde `500` en fin de semana con una pendiente de ese fin de semana |
 | US-08 AC6-002 | Media | Desde `/admin/` se puede renombrar o borrar el grupo Administrador |
 | US-11 AC4-005 | Media | Editar un bloque en `/admin/` cambia el horario de resoluciones ya tomadas |
+| US-12 AC3-008 | Media | Una sanción con término en la última fecha posible produce un error (`OverflowError`) |
+| US-12 AC5-008 | Media | Un identificador de sanción no numérico produce un error (`ValueError`) |
 | US-12 AC7-003 | Media | Una sanción creada en `/admin/` no avisa a la persona |
 | US-13 AC3-003 | Media | El reporte no muestra las fotos: solo permite descargarlas |
 | US-14 AC3-003 | Media | Las fechas `9999-12-31` y `0001-01-01` responden `500` |
 | US-16 AC6-003 | Media | El autor puede cambiar un reporte ya enviado durante 10 minutos |
 | US-16 AC6-004 | Media | Corregir la respuesta a «Sí» hace desaparecer un incidente enviado |
+| US-16 AC6-006 | Media | Corregir el check-out a inasistencia hace desaparecer un incidente enviado |
+| US-17 AC1-011 | Media | Se acepta un bloqueo con el motivo interno `jornada` |
+| US-17 AC1-012 | Media | Un bloqueo con un término muy lejano responde `500` |
 | US-17 AC2-002 | Media | El panel del validador no distingue un bloque bloqueado |
 | US-17 AC2-003 | Media | Los bloques del día omiten el bloqueado en vez de distinguirlo |
+| US-17 AC5-004 | Media | Un identificador de bloqueo no numérico responde `500` |
+| US-17 AC7-004 | Media | Con más de ocho bloqueos, el solicitante no lee el motivo del día |
+| US-20 AC4-004 | Media | Una pregunta con el identificador de la foto final permite cerrar sin esa foto |
 | US-02 AC7-002 | Baja | El calendario muestra sábado y domingo |
 | US-03 AC1-002 | Baja | Los avisos salen también antes de las 08:00 |
 | US-03 AC3-001 | Baja | El recordatorio no incluye el motivo de la reserva |
 | US-08 AC4-006 | Baja | Una cuenta reactivada conserva el bloqueo por intentos fallidos |
-| US-12 AC3-008 | Sin asignar | Una sanción con término en la última fecha posible produce un error (`OverflowError`) |
-| US-12 AC5-008 | Sin asignar | Un identificador de sanción no numérico produce un error (`ValueError`) |
-| US-16 AC6-006 | Sin asignar | Corregir el check-out a inasistencia hace desaparecer un incidente enviado |
-| US-16 AC7-005 | Sin asignar | Un incidente generado al corregir el check-out no se avisa |
-| US-17 AC1-011 | Sin asignar | Se acepta un bloqueo con el motivo interno `jornada` |
-| US-17 AC1-012 | Sin asignar | Un bloqueo con un término muy lejano responde `500` |
-| US-17 AC5-004 | Sin asignar | Un identificador de bloqueo no numérico responde `500` |
-| US-17 AC7-004 | Sin asignar | Con más de ocho bloqueos, el solicitante no lee el motivo del día |
-| US-20 AC4-004 | Sin asignar | Una pregunta con el identificador de la foto final permite cerrar sin esa foto |

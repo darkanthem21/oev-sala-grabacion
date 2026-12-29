@@ -5,7 +5,7 @@
 <br>
 > **Quiero** poder establecer y modificar el formulario de examinación de sala en check-out del personal de apoyo
 <br>
-> **Para** que:** se garantice que el personal de apoyo comprenda los requisitos (checklist) a revisar cuando finalice una sesión de grabación; y para que este checklist pueda actualizarse según se vaya adquiriendo nuevo material o nuevos equipos de grabación para la sala.
+> **Para** que se garantice que el personal de apoyo comprenda los requisitos (checklist) a revisar cuando finalice una sesión de grabación; y para que este checklist pueda actualizarse según se vaya adquiriendo nuevo material o nuevos equipos de grabación para la sala.
 
 ---
 
@@ -367,8 +367,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta hoy (`de79529`): un envío completo hace una consulta más por cada ítem: 14 con 1 ítem, 16 con 3, 22 con 9 y 33 con 20. Este caso pasó de 19 a 23 consultas.
-    - Causa: `guardar_reporte` (`src/uso/checkout/services.py`, línea 56) hace un `RespuestaCheckout.objects.create` por pregunta.
+    - Defecto real desde `72ac1e6` hasta hoy (`ca92549`): un envío completo hace una consulta más por cada ítem: 14 con 1 ítem, 16 con 3, 22 con 9 y 33 con 20. Este caso pasó de 19 a 23 consultas.
+    - Causa: `guardar_reporte` (`src/uso/checkout/services.py`, línea 57) hace un `RespuestaCheckout.objects.create` por pregunta.
     - Corrección: la de la Observación QA de US-15 AC2-001, `bulk_create`. Se corrige una sola vez.
     - Impacto: solo de rendimiento, y bajo: el listado tiene pocas preguntas y cada bloque se envía una vez.
 
@@ -602,7 +602,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta hoy (`de79529`): si el listado publicado tiene un ítem con el identificador `final`, el check-out se registra sin la imagen de la sala, que AC4 define como no modificable por el administrador. La página muestra dos campos de foto con el mismo nombre y ninguno es obligatorio. Este caso pasa, porque usa otro identificador; lo detecta AC4-004.
+    - Defecto real desde `72ac1e6` hasta hoy (`ca92549`): si el listado publicado tiene un ítem con el identificador `final`, el check-out se registra sin la imagen de la sala, que AC4 define como no modificable por el administrador. La página muestra dos campos de foto con el mismo nombre y ninguno es obligatorio. Este caso pasa, porque usa otro identificador; lo detecta AC4-004.
     - Causa: en `src/uso/checkout/forms.py`, `CheckoutForm` define `foto_final` como obligatorio (línea 76) y después crea un campo `foto_<id>` por ítem (línea 92). Con el identificador `final`, el segundo reemplaza al primero, e `identificador` (líneas 32 a 36) lo acepta.
     - Corrección: rechazar `final` en `identificador`, con el mismo error de los identificadores no válidos. Como alternativa, dar a las fotos de los ítems un prefijo que no pueda coincidir con un campo fijo. Si ya hubiera un listado publicado con ese identificador, habría que cambiarlo.
     - Impacto: el editor visual genera identificadores `id_…`, así que no ocurre en el uso normal: hace falta escribirlo a mano en el editor JSON o en un envío manipulado por un administrador. Cuando ocurre, todos los check-outs de ese listado se pueden registrar sin la imagen y nadie recibe un aviso.
@@ -641,6 +641,13 @@
     - Restaurar el reloj.
     - Restaurar el formulario original y eliminar el check-out, si se registró, la reserva, los usuarios, el área y los archivos temporales.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `72ac1e6` hasta hoy (`ca92549`): con un ítem de identificador `final` en el listado publicado, el check-out se registra sin la imagen de la sala.
+    - Causa: la de AC4-003: en `src/uso/checkout/forms.py`, el campo del ítem `final` (línea 92) reemplaza al campo obligatorio `foto_final` (línea 76).
+    - Corrección: la de AC4-003: rechazar `final` como identificador de un ítem, o dar a sus fotos un prefijo que no coincida con un campo fijo.
+    - Impacto: el de AC4-003: hace falta escribir el identificador a mano en el editor JSON, pero después todos los check-outs de ese listado se pueden registrar sin la imagen.
 
 #### Notas:
 > Falla hasta que se corrija el defecto de la Observación QA de AC4-003. El caso no comprueba si el editor aceptó el ítem `final`: así no depende de cuál de las dos correcciones se elija.

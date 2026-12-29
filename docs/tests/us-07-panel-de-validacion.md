@@ -81,8 +81,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `8d11c4c` hasta hoy (`de79529`): cada apertura del panel lee dos veces los bloqueos del mismo rango (`agenda_bloqueo`): 15 consultas, 14 si se leen una sola vez.
-    - Causa: `cargar` (`src/solicitudes/validacion.py`) llama a `disponibilidad` (línea 78) y a `_dias_bloqueados` (línea 83) con el mismo rango, y las dos llaman a `bloqueos_por_fecha` (`src/agenda/models.py`, línea 328).
+    - Defecto real desde `8d11c4c` hasta hoy (`ca92549`): cada apertura del panel lee dos veces los bloqueos del mismo rango (`agenda_bloqueo`): 17 consultas, 16 si se leen una sola vez.
+    - Causa: `cargar` (`src/solicitudes/validacion.py`) llama a `disponibilidad` (línea 79) y a `_dias_bloqueados` (línea 87) con el mismo rango, y las dos llaman a `bloqueos_por_fecha` (`src/agenda/models.py`, línea 328).
     - Corrección: leer los bloqueos una vez en `cargar` y pasárselos a las dos.
     - Impacto: solo de rendimiento, una consulta de más por apertura del panel. No cambia lo que se muestra.
 8. **Etiquetas:**
@@ -242,8 +242,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `124ae67` hasta hoy (`de79529`): si hoy es sábado o domingo y todas las pendientes desde hoy son de ese fin de semana, `GET /validador/` responde `500` (`IndexError`). Con otra pendiente de una semana posterior, el panel abre.
-    - Causa: `cargar` (`src/solicitudes/validacion.py`) hace partir las semanas en el lunes siguiente cuando hoy es fin de semana (línea 48), pero toma las pendientes con `fecha__gte=hoy` (línea 51); la lista de semanas queda vacía y `semanas[-1]` falla (línea 61). Se llega a ese estado porque `Solicitud.clean` valida la fecha solo al crear (`src/solicitudes/models.py`, línea 297) y la administración de Django permite cambiarla.
+    - Defecto real desde `124ae67` hasta hoy (`ca92549`): si hoy es sábado o domingo y todas las pendientes desde hoy son de ese fin de semana, `GET /validador/` responde `500` (`IndexError`). Con otra pendiente de una semana posterior, el panel abre.
+    - Causa: `cargar` (`src/solicitudes/validacion.py`) hace partir las semanas en el lunes siguiente cuando hoy es fin de semana (línea 49), pero toma las pendientes con `fecha__gte=hoy` (línea 52); la lista de semanas queda vacía y `semanas[-1]` falla (línea 62). Se llega a ese estado porque `Solicitud.clean` valida la fecha solo al crear (`src/solicitudes/models.py`, línea 331) y la administración de Django permite cambiarla.
     - Corrección: validar la fecha también al editar una solicitud, y que `cargar` tolere una lista de semanas vacía o tome las pendientes desde `primera`.
     - Impacto: solo se alcanza desde la administración, pero deja al validador sin panel mientras dure ese estado, como mucho un fin de semana. No hay pérdida de datos.
 
@@ -433,7 +433,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `fe9d8f1` hasta hoy (`de79529`): cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces (10 consultas, 9 si se leen una sola vez), y el historial de validación (US-11) lo hace tres veces. La pagan 16 tests de AC3 a AC6; baja la salud de 14.
+    - Defecto real desde `fe9d8f1` hasta hoy (`ca92549`): cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces (10 consultas, 9 si se leen una sola vez), y el historial de validación (US-11) lo hace tres veces. La pagan 16 tests de AC3 a AC6; baja la salud de 14.
     - Causa: `puede_validar` (`src/solicitudes/views.py`, línea 62) evalúa `es_administrador` y después `tiene_rol(Rol.VALIDADOR)`, cada uno con su consulta; `_envoltorio_validacion` (línea 108) vuelve a llamar a `es_administrador`, y `tiene_rol` no guarda el resultado.
     - Corrección: `tiene_rol(Rol.ADMINISTRADOR, Rol.VALIDADOR)` resuelve los dos roles en una sola consulta (sin olvidar `is_active`), o guardar los roles de la cuenta durante la petición.
     - Impacto: solo de rendimiento, una consulta de más por resolución y otra en el historial de validación. No cambia quién puede validar.
@@ -935,8 +935,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `da01bef` hasta hoy (`de79529`): las solicitudes pendientes no vencen. Con el reloj fijado, las pendientes de ayer y de hoy siguen pendientes, sin motivo ni resolución; la de hoy sigue en la bandeja del validador y la de ayer desaparece de ella sin resolverse.
-    - Causa: ningún archivo de `src/` implementa el vencimiento. `recordar_confirmaciones` (`src/solicitudes/services.py`, línea 616) solo trabaja con las aceptadas, y `resolver` impide aprobar una solicitud con fecha de hoy o pasada (línea 477), pero no la rechaza.
+    - Defecto real desde `da01bef` hasta hoy (`ca92549`): las solicitudes pendientes no vencen. Con el reloj fijado, las pendientes de ayer y de hoy siguen pendientes, sin motivo ni resolución; la de hoy sigue en la bandeja del validador y la de ayer desaparece de ella sin resolverse.
+    - Causa: ningún archivo de `src/` implementa el vencimiento. `recordar_confirmaciones` (`src/solicitudes/services.py`, línea 603) solo trabaja con las aceptadas, y `resolver` impide aprobar una solicitud con fecha de hoy o pasada (línea 466), pero no la rechaza.
     - Corrección: que la tarea programada rechace las pendientes cuya fecha llegó, con un motivo automático y sin validador, y las saque de la bandeja (ADR-07-03). Quien lo implemente escribe en el caso el texto literal del motivo; si va en otra tarea que `recordar_confirmaciones`, cambia el paso de Ejecución.
     - Impacto: AC6 no se cumple y la solicitud queda pendiente para siempre. Lo que sí se cumple es que ninguna solicitud se aprueba sola (aprobar una vencida responde `400`).
 
@@ -998,7 +998,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `da01bef` hasta hoy (`de79529`): cuando una solicitud llega a su fecha sin resolverse, el solicitante no recibe ningún correo, ni ese día ni el siguiente.
+    - Defecto real desde `da01bef` hasta hoy (`ca92549`): cuando una solicitud llega a su fecha sin resolverse, el solicitante no recibe ningún correo, ni ese día ni el siguiente.
     - Causa: la de AC6-003, ningún archivo de `src/` implementa el vencimiento.
     - Corrección: al vencer cada solicitud, enviar al solicitante un correo con el motivo automático guardado, con la misma tarea de AC6-003.
     - Impacto: el solicitante no se entera de que su solicitud no se atendió.

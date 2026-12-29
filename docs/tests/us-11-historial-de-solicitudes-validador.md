@@ -926,8 +926,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `b706282` hasta hoy (`de79529`): un bloque de la jornada que usan solicitudes resueltas se puede editar en `/admin/agenda/bloque/<id>/change/`, y el historial y el detalle de esas resoluciones pasan a mostrar el horario nuevo, aunque la decisión se tomó sobre el otro.
-    - Causa: `SolicitudBloque.inicio` y `termino` (`src/solicitudes/models.py`, líneas 370 y 374) leen el bloque en vivo, y `BloqueAdmin` (`src/agenda/admin.py`, línea 8) no restringe la edición de un bloque con solicitudes. El panel de la agenda sí conserva la hora, porque no edita el bloque en el lugar.
+    - Defecto real desde `b706282` hasta hoy (`ca92549`): un bloque de la jornada que usan solicitudes resueltas se puede editar en `/admin/agenda/bloque/<id>/change/`, y el historial y el detalle de esas resoluciones pasan a mostrar el horario nuevo, aunque la decisión se tomó sobre el otro.
+    - Causa: `SolicitudBloque.inicio` y `termino` (`src/solicitudes/models.py`, líneas 404 y 408) leen el bloque en vivo, y `BloqueAdmin` (`src/agenda/admin.py`, línea 8) no restringe la edición de un bloque con solicitudes. El panel de la agenda sí conserva la hora, porque no edita el bloque en el lugar.
     - Corrección: dejar `inicio`, `termino`, `dia` y `fecha` de solo lectura en `BloqueAdmin` cuando el bloque tiene solicitudes, o guardar las horas en `SolicitudBloque` al resolver. Lo decide ADR-G-26.
     - Impacto: quien valida deja de poder respaldar una decisión con el registro, que no avisa del cambio. Solo se llega con la cuenta técnica o un superusuario, y no se pierden datos de la solicitud.
 
@@ -937,6 +937,8 @@
 > Depende de ADR-G-26. Con las opciones 1 y 2, el caso queda como está; con la opción 3, se quitan los pasos que editan el bloque de la agenda y su Observación QA.
 >
 > Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
+>
+> El paso que edita el bloque en `/admin/` es posterior a la última medición completa de `main`, donde el caso figura aprobado sin ese paso. El defecto existe desde `b706282`: la próxima medición lo mostrará fallando desde ese commit, y no es una regresión reciente.
 
 ### [AC5-001]
 > **Firma Implementación:** `test_ac5_001_apertura_de_la_solicitud_desde_su_registro`

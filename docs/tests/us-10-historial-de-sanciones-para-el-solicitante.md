@@ -612,10 +612,10 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2865189` hasta hoy (`de79529`): cada `GET` a `/solicitar/` y a `/solicitar/area/` de un solicitante sin sanción vigente lee dos veces la misma sanción vigente. En este caso, la petición hace 21 consultas y una de las repetidas es esa lectura.
+    - Defecto real desde `2865189` hasta hoy (`ca92549`): cada `GET` a `/solicitar/` y a `/solicitar/area/` de un solicitante sin sanción vigente lee dos veces la misma sanción vigente. En este caso, la petición hace 22 consultas y una de las repetidas es esa lectura.
     - Causa: `solicitar` y `solicitar_area` (`src/solicitudes/views.py`) llaman a `_sancionado`, que consulta `request.user.sancion_vigente`, y después la página incluye `_aviso_sancion.html`, que la vuelve a evaluar. `Usuario.sancion_vigente` (`src/personas/models.py`) no guarda el resultado, a propósito.
     - Corrección: consultar la sanción una vez por petición: que `_sancionado` la deje en la petición y que el aviso la tome de ahí con un procesador de contexto que solo consulte si la vista no lo hizo. No guardarla en el modelo, porque `guardar_solicitud_completa` necesita volver a leerla después de bloquear la cuenta.
-    - Impacto: solo de rendimiento, una consulta de más en cada página del formulario (este caso pasa de 21 a 20). No cambia lo que se muestra ni la revalidación del envío.
+    - Impacto: solo de rendimiento, una consulta de más en cada página del formulario (este caso pasa de 22 a 21). No cambia lo que se muestra ni la revalidación del envío.
 8. **Etiquetas:**
     - consultas_db:sum_90
     - consultas_lectura:sum_90

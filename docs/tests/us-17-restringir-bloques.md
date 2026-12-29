@@ -93,7 +93,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`de79529`): bloquear lee dos veces la jornada y valida dos veces el bloqueo: 4 de las 19 consultas de este caso repiten otra (la jornada, sus áreas y las dos restricciones de la tabla). Desde `7770bef` cuesta el doble, porque cada lectura de la jornada trae también las áreas. Se ve también en AC1-003, AC1-004, AC1-007, AC4-001 a AC4-004, AC6-001 y AC6-004.
+    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): bloquear lee dos veces la jornada y valida dos veces el bloqueo: 4 de las 19 consultas de este caso repiten otra (la jornada, sus áreas y las dos restricciones de la tabla). Desde `7770bef` cuesta el doble, porque cada lectura de la jornada trae también las áreas. Se ve también en AC1-003, AC1-004, AC1-007, AC4-001 a AC4-004, AC6-001 y AC6-004.
     - Causa: `BloqueoForm.clean` (`src/agenda/forms.py`) lee la jornada para saber si queda algo que bloquear, y `_contexto` (`src/agenda/views.py`) la vuelve a leer para dibujar la respuesta. `full_clean` corre en el formulario y otra vez en `services.bloquear`.
     - Corrección: que `BloqueoForm.clean` consulte solo si existe un bloque libre en el rango, sin traer las áreas. La segunda validación protege a los otros llamadores de `bloquear` y puede quedarse.
     - Impacto: solo de rendimiento, 1 o 2 consultas de más por bloqueo. Lo nota solo el administrador al bloquear.
@@ -221,7 +221,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`de79529`): un rango de más de un año se describe sin el año: un bloqueo del 5 de abril de 2027 al 5 de abril de 2037 se anuncia como "del 5 al 5 de abril". Lo leen así el administrador, el registro y el solicitante.
+    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): un rango de más de un año se describe sin el año: un bloqueo del 5 de abril de 2027 al 5 de abril de 2037 se anuncia como "del 5 al 5 de abril". Lo leen así el administrador, el registro y el solicitante.
     - Causa: `Bloqueo.periodo` (`src/agenda/models.py`, línea 245) compara el mes de los extremos y no el año.
     - Corrección: escribir el año cuando los extremos son de años distintos. Con el límite de un año de AC1-006, el caso queda casi eliminado.
     - Impacto: confunde, pero no cambia qué fechas se bloquean.
@@ -267,7 +267,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `8d11c4c` hasta hoy (`de79529`): un `POST` con el motivo `jornada` registra el bloqueo, y AC1 admite tres motivos. El solicitante lee "Fuera de jornada" como razón de un día completo. Este caso pasa, porque prueba otros valores; lo detecta AC1-011.
+    - Defecto real desde `8d11c4c` hasta hoy (`ca92549`): un `POST` con el motivo `jornada` registra el bloqueo, y AC1 admite tres motivos. El solicitante lee "Fuera de jornada" como razón de un día completo. Este caso pasa, porque prueba otros valores; lo detecta AC1-011.
     - Causa: `8d11c4c` agregó `FUERA_DE_JORNADA` a `Motivo` para sacar un bloque de una semana. La vista lo quita de las opciones que dibuja, pero `BloqueoForm` (`src/agenda/forms.py`) valida contra la lista completa.
     - Corrección: limitar las opciones del campo en `BloqueoForm.__init__` a los tres motivos. En el mismo cambio, darle un mensaje propio a la opción inválida: hoy sale el de Django, "Escoja una opción válida", que trata de usted.
     - Impacto: solo ocurre con una petición manipulada de un administrador. Ensucia el registro de AC6 con un motivo que no existe para el panel.
@@ -304,7 +304,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`de79529`): bloquear hasta `9999-12-31`, o solo ese día, responde `500`. Con `9999-12-30` se guarda, pero la petición tarda 15 segundos. Este caso pasa, porque prueba el otro borde del rango; lo detecta AC1-012.
+    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): bloquear hasta `9999-12-31`, o solo ese día, responde `500`. Con `9999-12-30` se guarda, pero la petición tarda 15 segundos. Este caso pasa, porque prueba el otro borde del rango; lo detecta AC1-012.
     - Causa: `BloqueoForm.clean` (`src/agenda/forms.py`, línea 91) calcula `disponibilidad(desde, hasta)` para todo el rango. `jornada` lo recorre día por día y, en el último día posible, la suma de un día produce `OverflowError`. Nada limita el rango: el campo "Hasta" no tiene `max`.
     - Corrección: rechazar en `BloqueoForm.clean`, antes de calcular la disponibilidad, un término a más de un año, y poner `max` en el campo. El plazo de un año es una propuesta de QA.
     - Impacto: un año mal escrito ocupa un proceso del servidor varios segundos. No se guarda nada cuando responde `500`.
@@ -465,6 +465,13 @@
     - Restaurar el reloj.
     - Eliminar cualquier bloqueo registrado y el usuario de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `8d11c4c` hasta hoy (`ca92549`): un `POST` con el motivo `jornada` registra el bloqueo, y AC1 admite tres motivos.
+    - Causa: la de AC1-005: `BloqueoForm` (`src/agenda/forms.py`) valida contra la lista completa de `Motivo`, que incluye el valor interno `FUERA_DE_JORNADA`.
+    - Corrección: la de AC1-005: limitar las opciones del campo en `BloqueoForm.__init__` a los tres motivos.
+    - Impacto: el de AC1-005: solo ocurre con una petición manipulada de un administrador, y ensucia el registro de AC6.
 
 #### Notas:
 > Falla hasta que se corrija el defecto de la Observación QA de AC1-005. Va aparte de AC1-005 porque `jornada` es un valor que el sistema conoce, no uno inventado.
@@ -495,6 +502,13 @@
     - Restaurar el reloj.
     - Eliminar cualquier bloqueo registrado y el usuario de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): un bloqueo con término `9999-12-31` responde `500` y no se guarda.
+    - Causa: la de AC1-006: `BloqueoForm.clean` (`src/agenda/forms.py`, línea 91) recorre el rango día por día y, en el último día posible, la suma de un día produce `OverflowError`.
+    - Corrección: la de AC1-006: rechazar en `BloqueoForm.clean`, antes de calcular la disponibilidad, un término demasiado lejano.
+    - Impacto: el de AC1-006: un año mal escrito termina en un error del servidor en vez de un aviso en el formulario.
 
 #### Notas:
 > Falla hasta que se corrija el defecto de la Observación QA de AC1-006. El rango empieza el día anterior porque desde 2027 el sistema recorre casi ocho mil años antes de llegar al mismo error, y la prueba tardaría más de medio minuto. Supuesto: un término tan lejano se rechaza; el criterio no pone un máximo, y el que se elija no cambia el caso.
@@ -571,8 +585,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `8d11c4c` hasta hoy (`de79529`): un bloque bloqueado desaparece del panel del validador, igual que si no existiera en la jornada. Entre `9e699cd` y ese commit el panel lo nombraba con su razón. Un día bloqueado completo sí muestra la razón en su cabecera.
-    - Causa: `cargar` (`src/solicitudes/validacion.py`) arma `dias` con `disponibilidad`, que quita lo bloqueado, y `_dias_bloqueados` (línea 26) solo informa los bloqueos sin bloque.
+    - Defecto real desde `8d11c4c` hasta hoy (`ca92549`): un bloque bloqueado desaparece del panel del validador, igual que si no existiera en la jornada. Entre `9e699cd` y ese commit el panel lo nombraba con su razón. Un día bloqueado completo sí muestra la razón en su cabecera.
+    - Causa: `cargar` (`src/solicitudes/validacion.py`) arma `dias` con `disponibilidad`, que quita lo bloqueado, y `_dias_bloqueados` (línea 27) solo informa los bloqueos sin bloque.
     - Corrección: armar `dias` con `jornada`, dejando fuera los días completos y lo que está «fuera de jornada», y agregar `bloqueados`, con la razón por fecha y bloque (`{fecha: {id del bloque: razón}}`), que es el formato que lee `_en_panel` en esta prueba. En `_validacion.html`, una clase para el bloque, su entrada en la leyenda y la razón en `describir`.
     - Impacto: el validador no distingue un horario bloqueado de uno que no existe. No puede aprobar en él: AC3-003 lo impide.
 
@@ -612,8 +626,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`de79529`): los bloques del día del solicitante omiten el bloqueado, y AC2 pide que aparezca distinguido en el calendario de todos los roles. El motivo se lee aparte, en la lista «La sala no estará disponible» del paso 1.
-    - Causa: `obtener_bloques_dia_para_usuario` (`src/solicitudes/services.py`) parte de `disponibilidad`, que excluye lo bloqueado. Es a propósito: lo dicen el comentario de `BLOQUEOS_VISIBLES` y `docs/uso.md` (línea 140).
+    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): los bloques del día del solicitante omiten el bloqueado, y AC2 pide que aparezca distinguido en el calendario de todos los roles. El motivo se lee aparte, en la lista «La sala no estará disponible» del paso 1.
+    - Causa: `obtener_bloques_dia_para_usuario` (`src/solicitudes/services.py`) parte de `disponibilidad`, que excluye lo bloqueado. Es a propósito: lo dicen el comentario de `BLOQUEOS_VISIBLES` y `docs/uso.md` (línea 142).
     - Corrección: depende de ADR-17-01. Si se mantiene la letra de AC2, agregar la tarjeta deshabilitada con la razón, como la de un bloque que la persona ya pidió. Si se acepta ocultarlo, reescribir AC2 y el caso.
     - Impacto: quien abre el día no sabe por qué falta el horario si no lee la lista lateral, que tampoco lo muestra siempre (Observación QA de AC7-001).
 
@@ -975,8 +989,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`de79529`): al confirmar un bloqueo con reservas afectadas, si el envío de un correo falla, el administrador recibe un `500`, y los avisos que venían después no salen. El bloqueo ya quedó guardado y las reservas, canceladas. Este caso pasa, porque prueba el envío con el correo funcionando; lo detecta AC4-005.
-    - Causa: `liberar` (`src/solicitudes/services.py`, línea 394) registra cada aviso con `transaction.on_commit(partial(...), robust=True)`. Al fallar, Django busca el nombre de la función para anotarlo; un `partial` no lo tiene y ese segundo error corta los avisos restantes.
+    - Defecto real desde `dc057b4` hasta `de79529`, corregido en `1792977`: al confirmar un bloqueo con reservas afectadas, si el envío de un correo falla, el administrador recibe un `500`, y los avisos que venían después no salen. El bloqueo ya quedó guardado y las reservas, canceladas. Este caso pasa, porque prueba el envío con el correo funcionando; lo detecta AC4-005.
+    - Causa: `liberar` (`src/solicitudes/services.py`, línea 394 en `de79529`) registra cada aviso con `transaction.on_commit(partial(...), robust=True)`. Al fallar, Django busca el nombre de la función para anotarlo; un `partial` no lo tiene y ese segundo error corta los avisos restantes.
     - Corrección: registrar una función con nombre o una `lambda` que fije `persona` y `solicitudes`. Conviene corregir juntos los cuatro avisos que se registran así (`_avisar_resolucion`, `_avisar_cancelacion`, `liberar` y `aplicar`, Observación QA de US-12 AC7-001).
     - Impacto: solo ocurre con el correo caído, pero deja personas con la reserva cancelada que no se enteran, y un administrador que cree que el bloqueo no se guardó.
 8. **Etiquetas:**
@@ -989,6 +1003,8 @@
 > Dani (cancelada) y Eva (otra fecha) son los controles de «reservas ya aprobadas» y de «afectados». Una solicitud en revisión no es control: el criterio no dice si se advierte a quien todavía no tiene la reserva aprobada, y el sistema la advierte y la rechaza (docs/diagramas.md). Ana tiene dos reservas para detectar dos correos a la misma persona. Las dos peticiones van en Ejecución porque el caso mide que la advertencia y el aviso coincidan. Que las reservas afectadas quedan canceladas (ADR-G-18) lo prueba AC4-002.
 >
 > Ajuste de salud: El caso hace dos peticiones de bloqueo, y cada respuesta dibuja la vista mensual. De las áreas de US-05 que se leen con la jornada (`7770bef`) vienen `consultas_db` y `consultas_lectura` +2 de las +4 de ese commit, `memoria_peak_mb` cerca de +152 de los +292 KB y `memoria_final_mb` +143 KB. Las otras 2 consultas y unos 140 KB del pico son de la lectura repetida de la jornada, que es de US-17 (Observación QA de AC1-001), y no se descuentan. Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_50` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+>
+> `1792977` registra cada aviso con una `lambda`, en `avisar_al_confirmar` (`src/notificaciones/services.py`): un correo que falla ya no produce un `500` ni corta los siguientes. Los campos 6 y 7 describen el defecto anterior a ese commit: los quita el ciclo siguiente.
 
 ### [AC4-004]
 > **Firma Implementación:** `test_ac4_004_reserva_nueva_antes_de_confirmar`
@@ -1102,7 +1118,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`de79529`): con un bloqueo de 08:10 a 09:40 y otro de todo el mismo día, al levantar el del día el aviso dice "La sala vuelve a estar disponible el lunes 5 de abril, todo el día", aunque el bloque de las 08:10 sigue bloqueado, como corresponde.
+    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): con un bloqueo de 08:10 a 09:40 y otro de todo el mismo día, al levantar el del día el aviso dice "La sala vuelve a estar disponible el lunes 5 de abril, todo el día", aunque el bloque de las 08:10 sigue bloqueado, como corresponde.
     - Causa: `editar_bloqueo` (`src/agenda/views.py`, línea 622) arma el aviso solo con el bloqueo levantado.
     - Corrección: si otro bloqueo vigente alcanza las mismas fechas, agregarlo al aviso.
     - Impacto: el administrador puede creer que liberó un horario que sigue bloqueado. El solicitante ve los horarios correctos.
@@ -1207,6 +1223,13 @@
     - Restaurar el reloj.
     - Eliminar el usuario de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): levantar con un identificador de bloqueo que no es un número responde `500` en vez de `404`.
+    - Causa: la de AC6-003: `editar_bloqueo` (`src/agenda/views.py`, línea 613) pasa el valor sin revisar a `get_object_or_404`, que lanza `ValueError`.
+    - Corrección: la de AC6-003: responder `404` si el valor no es un número.
+    - Impacto: el de AC6-003: solo ocurre con una petición manipulada de un administrador y no cambia ningún dato.
 
 #### Notas:
 > Falla hasta que se corrija el defecto de la Observación QA de AC6-003.
@@ -1247,7 +1270,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`de79529`): la vista mensual hace una consulta más por cada bloqueo del mes: 7, 8, 10 y 12 con 0, 1, 3 y 5 bloqueos. La respuesta de cada `POST` de bloqueo dibuja la misma vista.
+    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): la vista mensual hace una consulta más por cada bloqueo del mes: 7, 8, 10 y 12 con 0, 1, 3 y 5 bloqueos. La respuesta de cada `POST` de bloqueo dibuja la misma vista.
     - Causa: `_calendario.html` escribe "Lo bloqueó …" con `b.bloqueado_por.email` (línea 274), y `bloqueos_por_fecha` (`src/agenda/models.py`) solo trae el bloque.
     - Corrección: `select_related("bloque", "bloqueado_por")` en `bloqueos_por_fecha`. La vista queda en 7 consultas con cualquier cantidad, y este caso baja de 27 a 25.
     - Impacto: solo de rendimiento, y crece con los bloqueos del mes. Es la vista por defecto del administrador.
@@ -1339,7 +1362,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`de79529`): levantar con un identificador de bloqueo que no es un número (`bloqueo=abc` o vacío) responde `500`; un número que no existe responde `404`. Este caso pasa, porque solo manipula el motivo; lo detecta AC5-004.
+    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): levantar con un identificador de bloqueo que no es un número (`bloqueo=abc` o vacío) responde `500`; un número que no existe responde `404`. Este caso pasa, porque solo manipula el motivo; lo detecta AC5-004.
     - Causa: `editar_bloqueo` (`src/agenda/views.py`, línea 613) pasa el valor sin revisar a `get_object_or_404`, que lanza `ValueError`.
     - Corrección: responder `404` si el valor no es un número, igual que cuando no existe.
     - Impacto: solo ocurre con una petición manipulada de un administrador y no cambia ningún dato. Es el mismo defecto de US-12 AC5-003.
@@ -1414,8 +1437,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`de79529`): el paso 1 muestra los 8 primeros bloqueos por fecha, sin mirar el mes abierto. Del noveno en adelante el día no se puede elegir y la página no dice por qué. Este caso pasa, porque tiene un solo bloqueo; lo detecta AC7-004.
-    - Causa: `BLOQUEOS_VISIBLES = 8` corta la consulta del paso 1 (`src/solicitudes/views.py`, línea 474). Los bloques sacados de una semana («fuera de jornada») también ocupan lugar en esa lista.
+    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): el paso 1 muestra los 8 primeros bloqueos por fecha, sin mirar el mes abierto. Del noveno en adelante el día no se puede elegir y la página no dice por qué. Este caso pasa, porque tiene un solo bloqueo; lo detecta AC7-004.
+    - Causa: `BLOQUEOS_VISIBLES = 8` corta la consulta del paso 1 (`src/solicitudes/views.py`, línea 493). Los bloques sacados de una semana («fuera de jornada») también ocupan lugar en esa lista.
     - Corrección: filtrar por el mes que se mira con `.entre(primer día, último día)` y quitar el corte.
     - Impacto: ocho bloqueos se alcanzan con unos feriados y una mantención semanal. El calendario sigue impidiendo pedir esos días.
 8. **Etiquetas:**
@@ -1533,6 +1556,13 @@
     - Restaurar el reloj.
     - Eliminar los bloqueos, el usuario y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): con más de ocho bloqueos vigentes, el solicitante no puede elegir el día del noveno y la página no dice por qué.
+    - Causa: la de AC7-001: `BLOQUEOS_VISIBLES = 8` corta la consulta del paso 1 (`src/solicitudes/views.py`, línea 493), sin mirar el mes abierto.
+    - Corrección: la de AC7-001: filtrar por el mes que se mira y quitar el corte.
+    - Impacto: el de AC7-001: ocho bloqueos se alcanzan con unos feriados y una mantención semanal.
 
 #### Notas:
 > Falla hasta que se corrija el defecto de la Observación QA de AC7-001.

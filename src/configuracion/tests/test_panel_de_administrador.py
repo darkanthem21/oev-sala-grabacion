@@ -447,7 +447,7 @@ def test_ac2_004_configuracion_unica(fases):
 
 
 # ---------------------------------------------------------------------------
-# AC3 — Cambios sin efecto sobre solicitudes enviadas
+# AC3 — Efecto de los cambios sobre las solicitudes enviadas
 # ---------------------------------------------------------------------------
 
 def test_ac3_001_anticipacion_con_solicitudes_enviadas(fases):
@@ -601,6 +601,53 @@ def test_ac3_004_aplicacion_a_solicitudes_nuevas(fases):
             # Cerrar sesión y limpiar cookies de ambos clientes HTTP.
             cerrar(client, cliente_solicitante)
             # Eliminar los usuarios y el área de prueba.
+            eliminar(usuarios=[admin, solicitante], areas=[area])
+
+
+def test_ac3_005_bloque_quitado_con_reserva_aprobada(fases, django_capture_on_commit_callbacks):
+    """[AC3-005] Retiro de un bloque con una reserva aprobada."""
+    with fases.setup():
+        # Administrador con sesión iniciada y área activa `"Decanatura"`.
+        admin = _admin()
+        client = cliente(admin)
+        area = crear_area("Decanatura")
+        # Reserva aprobada del bloque de las 17:10 en la primera fecha pedible, con su código en la lista de afectadas que envía la confirmación, y bandeja de correo vacía.
+        solicitante = crear_usuario("solicitante@uach.cl", areas=[area])
+        fecha = fecha_base()
+        pedido = bloque(fecha, "17:10")
+        reserva = solicitud_directa(solicitante, area, fecha, [pedido], estado=Solicitud.EstadoValidacion.ACEPTADA)
+        codigos = ",".join(p.codigo for p in agenda.afectadas_bloque(pedido))
+        mail.outbox.clear()
+
+    try:
+        with fases.ejecucion():
+            # Quitar el bloque de la jornada sin confirmar.
+            primera = client.post(url("editar_bloque"), {"bloque": pedido.pk, "accion": "quitar",
+                                                         "desde": fecha.isoformat()})
+            estado_sin_confirmar = Solicitud.objects.get(pk=reserva.pk).estado_confirmacion
+            # Confirmar el retiro con la lista de solicitudes afectadas.
+            with django_capture_on_commit_callbacks(execute=True):
+                client.post(url("editar_bloque"), {"bloque": pedido.pk, "accion": "quitar",
+                                                   "desde": fecha.isoformat(), "confirmadas": codigos})
+
+        with fases.verificacion():
+            # El primer envío responde `200 OK`, muestra el código de la reserva afectada y no la cancela.
+            assert primera.status_code == 200 and codigos and codigos in dom(primera).texto
+            assert estado_sin_confirmar != Solicitud.EstadoConfirmacion.CANCELADA
+            # Al confirmar, la reserva queda cancelada.
+            reserva.refresh_from_db()
+            assert reserva.estado_confirmacion == Solicitud.EstadoConfirmacion.CANCELADA
+            # Conserva el horario con que se pidió (`17:10 - 18:40`).
+            guardado = reserva.solicitudes_bloques.get().bloque
+            assert (guardado.inicio, guardado.termino) == (time(17, 10), time(18, 40))
+            # Al solicitante le llega un correo.
+            assert [m.to for m in mail.outbox] == [["solicitante@uach.cl"]]
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            cerrar(client)
+            # Reponer el bloque y eliminar la reserva, los usuarios y el área de prueba.
+            Bloque.objects.filter(pk=pedido.pk).update(activo=True)
             eliminar(usuarios=[admin, solicitante], areas=[area])
 
 
@@ -909,11 +956,15 @@ def test_ac5_004_terminos_vacios(fases):
             for respuesta in respuestas:
                 assert not any("guardado" in aviso for aviso in avisos(dom(respuesta))), "Se guardaron términos vacíos"
             # Cada uno muestra el aviso `"Corrige lo marcado en rojo. No se guardó nada."` y un error en el campo de los términos.
+            errores = []
             for respuesta in respuestas:
                 assert CORREGIR in avisos(dom(respuesta))
                 seccion = next(s for s in dom(respuesta).buscar("section")
                                if s.primero("h2") is not None and s.primero("h2").texto == "Términos y condiciones")
                 assert seccion.primero("p", clase="error") is not None
+                errores.append(seccion.primero("p", clase="error").texto)
+            # El error dice `"Escribe los términos y condiciones. Sin ellos nadie puede enviar una solicitud."`.
+            assert errores == ["Escribe los términos y condiciones. Sin ellos nadie puede enviar una solicitud."] * 2
             # Los términos siguen siendo `"Respetar el horario y dejar la sala ordenada."`.
             assert Parametros.cargar().terminos == "Respetar el horario y dejar la sala ordenada."
             # No se agrega ningún registro de cambio.

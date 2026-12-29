@@ -702,8 +702,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `b7b9a84` hasta hoy (`de79529`): cada intento fallido lee `Parametros` dos veces; un ingreso fallido con una cuenta existente hace 5 consultas en `de79529`, y dos son el mismo `SELECT`.
-    - Causa: en `src/personas/views.py`, `_con_error` (línea 55) y `_registrar_fallo` (línea 72) llaman cada una a `Parametros.cargar()` en el mismo intento.
+    - Defecto real desde `b7b9a84` hasta hoy (`ca92549`): cada intento fallido lee `Parametros` dos veces; un ingreso fallido con una cuenta existente hace 5 consultas en `ca92549`, y dos son el mismo `SELECT`.
+    - Causa: en `src/personas/views.py`, `_con_error` (línea 56) y `_registrar_fallo` (línea 73) llaman cada una a `Parametros.cargar()` en el mismo intento.
     - Corrección: cargar los parámetros una sola vez en `entrar` y pasárselos a las dos funciones; quedan 4 consultas por intento fallido.
     - Impacto: una consulta menos por intento fallido. No cambia el bloqueo, los mensajes ni la respuesta.
 

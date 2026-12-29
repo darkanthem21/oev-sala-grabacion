@@ -52,6 +52,16 @@
   - **[004]:** Bajas simultáneas de administradores (garantizar que si los dos únicos administradores se desactivan entre sí al mismo tiempo, al menos uno queda activo)
   - **[005]:** Autodesactivación y retiro del propio rol (impedir que un administrador desactive su propia cuenta o se quite a sí mismo el rol de administrador)
   - **[006]:** Asignación y retiro del rol de administrador (verificar que solo el superusuario da o quita el rol de administrador y edita la cuenta de otro administrador)
+- **AC8: Carga de cuentas en lote desde una planilla:** El administrador puede crear y actualizar varias cuentas a la vez subiendo una planilla CSV con las columnas correo, nombre, apellido, roles y unidades. Antes de guardar ve, fila por fila, si la cuenta se crea, se le suma algo, queda sin cambios o tiene un error. Si alguna fila tiene un error no se guarda ninguna; si no, al confirmar se guardan todas (ADR-08-04).
+  - **[001]:** Carga de una planilla con una cuenta nueva y una existente (confirmar el flujo principal: la vista previa dice qué pasa con cada fila sin guardar nada y, al confirmar, se guardan todas)
+  - **[002]:** Planilla con filas con errores (asegurar que cada error se indica en su fila y que no se guarda ninguna cuenta, ni siquiera la de las filas válidas o si se envía la confirmación directamente)
+  - **[003]:** Archivo ausente, sin una columna o sin filas (asegurar que un archivo que no se puede leer se rechaza con un mensaje que dice qué falta, sin vista previa ni cuentas nuevas)
+  - **[004]:** Carga restringida al administrador (impedir que usuarios sin sesión o sin el rol Administrador suban o confirmen una planilla, aun enviando la petición directamente)
+  - **[005]:** Rol de administrador y cuenta de otro administrador en la planilla (impedir que la carga sea una vía para que quien no es superusuario dé el rol de administrador o cambie la cuenta de otro administrador)
+  - **[006]:** Cambio en el sistema entre la revisión y la confirmación (garantizar que al confirmar se revisa de nuevo y que, si una fila dejó de ser válida, no se guarda ninguna)
+- **AC9: Cuentas nuevas y existentes de la planilla:** Cada cuenta nueva de la planilla recibe un correo para crear su contraseña. A una cuenta que ya existe solo se le suman los roles y las unidades de la planilla: nunca se le quita nada ni cambia su nombre (ADR-08-04).
+  - **[001]:** Correo para crear la contraseña a cada cuenta nueva (confirmar que cada persona nueva recibe el enlace de su propia cuenta y que las cuentas que ya existían no reciben ninguno)
+  - **[002]:** Cuenta existente (verificar que una cuenta que ya existe conserva sus roles, sus unidades y su nombre, y que una sin nada que sumar queda igual)
 
 ---
 
@@ -83,7 +93,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2aa7fc9` hasta hoy (`de79529`): el formulario de cuenta no marca como obligatorio el grupo de roles. El nombre y el correo llevan `required`, pero el grupo "Roles" solo dice "Cada rol abre su puerta de ingreso. Se puede tener más de uno.", y el error "Elige al menos un rol." aparece recién al enviar.
+    - Defecto real desde `2aa7fc9` hasta hoy (`ca92549`): el formulario de cuenta no marca como obligatorio el grupo de roles. El nombre y el correo llevan `required`, pero el grupo "Roles" solo dice "Cada rol abre su puerta de ingreso. Se puede tener más de uno.", y el error "Elige al menos un rol." aparece recién al enviar.
     - Causa: el `fieldset` de roles de `src/personas/templates/personas/usuario.html` no indica que hay que elegir al menos uno, y el campo `roles` de `UsuarioForm` es `required=False` (lo valida `clean_roles`).
     - Corrección: agregar al grupo de roles un texto visible que diga que es obligatorio (`aria-required` no es válido en un `fieldset`). Quien lo implemente escribe ese texto literal en el caso, en el `.md` y en el `.py`.
     - Impacto: solo de usabilidad. Hoy el test no lo detecta, porque no hay un texto acordado que afirmar.
@@ -202,7 +212,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2aa7fc9` hasta hoy (`de79529`): con un rol inexistente o reservado, el grupo de roles responde "Escoja una opción válida. Dueño no es una de las opciones disponibles.", el mensaje por defecto de Django. Trata de usted, mientras el resto del formulario tutea ("Elige al menos un rol.").
+    - Defecto real desde `2aa7fc9` hasta hoy (`ca92549`): con un rol inexistente o reservado, el grupo de roles responde "Escoja una opción válida. Dueño no es una de las opciones disponibles.", el mensaje por defecto de Django. Trata de usted, mientras el resto del formulario tutea ("Elige al menos un rol.").
     - Causa: el campo `roles` de `UsuarioForm` (`src/personas/forms.py`) no define su propio `error_messages["invalid_choice"]`.
     - Corrección: dar al campo un mensaje propio, tuteando, y actualizar el literal de AC1-005 en el `.md` y en el `.py` en el mismo pull request.
     - Impacto: solo de tono; se ve con un envío manipulado.
@@ -360,8 +370,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2aa7fc9` hasta hoy (`de79529`): cada `POST` de edición de una cuenta hace 30 consultas, 10 de ellas repetidas, porque arma un formulario que no usa y revisa el correo dos veces. Pasan por el mismo `POST` AC3-002 a AC3-005, AC4-001, AC6-003, AC6-005 y AC6-006.
-    - Causa: la vista `usuario` (`src/personas/views.py`, línea 234) arma `UsuarioForm(instance=cuenta, da_admin=da_admin)` antes de mirar la acción y lo descarta en los `POST`; además, `clean_email` (`src/personas/forms.py`, línea 80, `iexact`) y `validate_unique` del modelo (exacto) revisan los dos el correo.
+    - Defecto real desde `2aa7fc9` hasta hoy (`ca92549`): cada `POST` de edición de una cuenta hace 30 consultas, 10 de ellas repetidas, porque arma un formulario que no usa y revisa el correo dos veces. Pasan por el mismo `POST` AC3-002 a AC3-005, AC4-001, AC6-003, AC6-005 y AC6-006.
+    - Causa: la vista `usuario` (`src/personas/views.py`, línea 259) arma `UsuarioForm(instance=cuenta, da_admin=da_admin)` antes de mirar la acción y lo descarta en los `POST`; además, `clean_email` (`src/personas/forms.py`, línea 89, `iexact`) y `validate_unique` del modelo (exacto) revisan los dos el correo.
     - Corrección: armar el formulario de lectura solo cuando el `POST` no lo reemplaza y excluir `email` de `validate_unique`, porque `clean_email` ya lo cubre sin distinguir mayúsculas. Opcional: pasar a `guardar_usuario` el `admin_fijo` del formulario para no volver a leer el rol.
     - Impacto: solo de rendimiento, 4 consultas de más por guardado como administrador (30 a 26) y 3 como superusuario (27 a 24). No cambia ninguna validación.
 
@@ -535,8 +545,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2aa7fc9` hasta hoy (`de79529`): cada ingreso fallido de una cuenta desactivada hace una consulta más, un `SELECT … FOR UPDATE` sobre los administradores activos, aunque la cuenta no sea administradora ni cambie su estado.
-    - Causa: `Usuario.save` (`src/personas/models.py`, líneas 152 y 153) llama a `impedir_quedar_sin_administrador` para toda cuenta inactiva, y `_registrar_fallo` guarda el contador de intentos con `save(update_fields=…)`.
+    - Defecto real desde `2aa7fc9` hasta hoy (`ca92549`): cada ingreso fallido de una cuenta desactivada hace una consulta más, un `SELECT … FOR UPDATE` sobre los administradores activos, aunque la cuenta no sea administradora ni cambie su estado.
+    - Causa: `Usuario.save` (`src/personas/models.py`, líneas 157 y 158) llama a `impedir_quedar_sin_administrador` para toda cuenta inactiva, y `_registrar_fallo` guarda el contador de intentos con `save(update_fields=…)`.
     - Corrección: revisar la regla solo cuando puede cambiar el estado, es decir, cuando `update_fields` es `None` o incluye `is_active`.
     - Impacto: solo de rendimiento, una consulta y un bloqueo de filas de más en cada ingreso fallido de una cuenta desactivada (este caso pasa de 12 a 10 consultas). La regla del último administrador no cambia.
 
@@ -652,8 +662,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2aa7fc9` hasta hoy (`de79529`): tras 5 intentos de ingreso con la clave correcta mientras la cuenta está desactivada, el panel la reactiva con el aviso "Reactivaste la cuenta de Rosa Prueba. Puede volver a entrar con su contraseña.", pero la puerta responde `200` con el error genérico hasta que vence el bloqueo.
-    - Causa: `cambiar_estado_de_cuenta` (`src/personas/services.py`, líneas 151 a 164) solo cambia `is_active`; los intentos de una cuenta desactivada se cuentan igual (US-01 AC4-007) y fijan `bloqueado_hasta`, que la reactivación no limpia.
+    - Defecto real desde `2aa7fc9` hasta hoy (`ca92549`): tras 5 intentos de ingreso con la clave correcta mientras la cuenta está desactivada, el panel la reactiva con el aviso "Reactivaste la cuenta de Rosa Prueba. Puede volver a entrar con su contraseña.", pero la puerta responde `200` con el error genérico hasta que vence el bloqueo.
+    - Causa: `cambiar_estado_de_cuenta` (`src/personas/services.py`, líneas 154 a 167) solo cambia `is_active`; los intentos de una cuenta desactivada se cuentan igual (US-01 AC4-007) y fijan `bloqueado_hasta`, que la reactivación no limpia.
     - Corrección: depende de ADR-G-17. O se ponen en 0 `intentos_fallidos` y `bloqueado_hasta` al reactivar (con eso este caso pasa y US-01 no cambia), o la puerta deja de contar los intentos de una cuenta desactivada.
     - Impacto: el bloqueo vence solo a los 15 minutos (ADR-G-16) y no abre ningún acceso, pero el aviso del panel es falso durante ese plazo.
 
@@ -918,7 +928,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2aa7fc9` hasta hoy (`de79529`): desde la administración de Django se puede borrar o renombrar el grupo "Administrador", y quedan 0 administradores activos; el panel echa a la ex administradora. Si se borra el grupo de otro rol, el panel crea la cuenta sin ese rol y avisa igual "Creaste la cuenta…".
+    - Defecto real desde `2aa7fc9` hasta hoy (`ca92549`): desde la administración de Django se puede borrar o renombrar el grupo "Administrador", y quedan 0 administradores activos; el panel echa a la ex administradora. Si se borra el grupo de otro rol, el panel crea la cuenta sin ese rol y avisa igual "Creaste la cuenta…".
     - Causa: la regla del último administrador se sostiene en `Usuario.save` y en una señal `m2m_changed` (`src/personas/models.py`), y `src/personas/admin.py` deja el registro por defecto de `Group`. Borrar el grupo elimina en cascada sus membresías sin `m2m_changed`, y renombrarlo hace que deje de llamarse `Rol.ADMINISTRADOR`.
     - Corrección: un `GroupAdmin` propio que deje el nombre de solo lectura y niegue el borrado de los grupos de `Rol`, también en la acción de borrado en lote. Si se quiere cubrir el shell, señales `pre_delete` y `pre_save` sobre `Group`.
     - Impacto: solo el superusuario tiene ese camino y se repara creando de nuevo el grupo y asignándolo; no expone datos. El formulario de usuario de `/admin/` ya frena el retiro del rol y la desactivación. Si el equipo considera pérdida de datos la pérdida de las membresías, sube a Alta.
@@ -1039,3 +1049,225 @@
 > Regla de ADR-08-01 (Aceptado): solo el superusuario da o quita el rol de administrador y cambia la cuenta de otro administrador, también para desactivarla.
 >
 > Costo explicado: `consultas_db` y `consultas_lectura` +3 en `fe9d8f1`, porque `es_administrador` pasó a consultar el rol (regla del primer administrador de esta historia). Es un costo de US-08 y no lleva ajuste.
+
+### [AC8-001]
+> **Firma Implementación:** `test_ac8_001_carga_revisada_y_confirmada`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada, unidad activa `"Decanatura"` y la cuenta existente de la validadora `vera@uach.cl`.
+    - Planilla con la cuenta nueva `nico@uach.cl`, solicitante de `"Decanatura"`, y el rol Personal de apoyo para `vera@uach.cl`.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Subir la planilla a `/configuracion/usuarios/cargar/` con `accion=revisar`.
+    - Confirmar la carga con `accion=confirmar`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La vista previa dice `"Se crea"` en la fila de `nico@uach.cl` y `"Se le suma"` en la de `vera@uach.cl`.
+    - Al revisar todavía no se crea ninguna cuenta.
+    - Al confirmar se muestra el aviso `"Creaste 1 cuenta y actualizaste 1."`.
+    - `nico@uach.cl` queda activo, con el nombre `"Nico"`, solo el rol Solicitante y la unidad `"Decanatura"`.
+    - `vera@uach.cl` queda con los roles Validador y Personal de apoyo.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar las cuentas y la unidad creadas en base de datos.
+    - ===================
+
+#### Notas:
+> Los números AC8 y AC9 son los que ya citan el código y los diagramas; AC7 queda libre porque está en ADR-08-03, sin decidir. El conteo de cuentas se lee dentro de Ejecución porque hace falta entre los dos envíos.
+
+### [AC8-002]
+> **Firma Implementación:** `test_ac8_002_planilla_con_filas_con_errores`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada.
+    - Planilla con una fila válida (`nico@uach.cl`), una sin nombre (`sin.nombre@uach.cl`) y una con un rol que no existe (`rol.malo@uach.cl`).
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Subir la planilla con `accion=revisar`.
+    - Enviar `accion=confirmar` directamente, sin el botón.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La fila sin nombre muestra `"Falta el nombre."` y la del rol inexistente, `"No existe el rol «Dueño»."`.
+    - La página dice `"2 filas con errores. Corrige la planilla y vuelve a subirla: no se guardó nada."` y no ofrece el botón para confirmar.
+    - La confirmación directa se rechaza con el aviso `"Vuelve a subir la planilla: la vista previa ya no está."`.
+    - No se crea ninguna cuenta, tampoco la de la fila válida.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar las cuentas creadas en base de datos.
+    - ===================
+
+#### Notas:
+>
+
+### [AC8-003]
+> **Firma Implementación:** `test_ac8_003_archivo_que_no_se_puede_leer`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada.
+    - Una planilla sin la columna `roles` y otra que solo tiene la cabecera.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar `accion=revisar` sin archivo, con la planilla sin la columna y con la planilla sin filas.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Sin archivo se muestra `"Elige el archivo de la planilla."`.
+    - Sin la columna, un error que empieza con `"Faltan columnas: roles."`.
+    - Sin filas, `"La planilla no tiene filas con cuentas."`.
+    - Ninguna respuesta muestra la vista previa ni crea cuentas.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar las cuentas creadas en base de datos.
+    - ===================
+
+#### Notas:
+> La regla es una sola: un archivo del que no se puede leer ninguna cuenta. Que una planilla antigua con la columna `areas` se siga leyendo lo prueba `src/personas/tests/test_carga.py`.
+
+### [AC8-004]
+> **Firma Implementación:** `test_ac8_004_carga_restringida_al_administrador`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Un cliente sin sesión y, con sesión iniciada, un validador y una cuenta técnica (`is_staff` sin roles).
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Realizar `GET` a `/configuracion/usuarios/cargar/` con cada cliente.
+    - Subir con cada cliente una planilla con la cuenta `intrusa@uach.cl` y enviar la confirmación.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Cada petición redirige con `302` al ingreso de administración `/configuracion/entrar/`.
+    - No se crea la cuenta `intrusa@uach.cl`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de los clientes HTTP.
+    - Eliminar las cuentas creadas en base de datos.
+    - ===================
+
+#### Notas:
+>
+
+### [AC8-005]
+> **Firma Implementación:** `test_ac8_005_rol_de_administrador_en_la_planilla`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador sin superusuario (`admin@uach.cl`) con sesión iniciada y otro administrador (`admin2@uach.cl`).
+    - Planilla con la cuenta nueva `jefa@uach.cl` con el rol Administrador y el rol Validador para `admin2@uach.cl`.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Subir la planilla con `accion=revisar` y enviar `accion=confirmar`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La fila de `jefa@uach.cl` muestra `"Solo el superusuario da el rol de administrador."`.
+    - La fila de `admin2@uach.cl` muestra `"Es la cuenta de otro administrador: solo el superusuario la cambia."`.
+    - No se crea `jefa@uach.cl` y `admin2@uach.cl` sigue solo con el rol Administrador.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar las cuentas creadas en base de datos.
+    - ===================
+
+#### Notas:
+> Regla de ADR-08-01 (Aceptado), la misma de AC6-006, por otra vía.
+
+### [AC8-006]
+> **Firma Implementación:** `test_ac8_006_cambio_entre_la_revision_y_la_confirmacion`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada y unidad activa `"Decanatura"`.
+    - Planilla con el validador `nico@uach.cl` y la solicitante de `"Decanatura"` `rosa@uach.cl`, ya revisada sin errores.
+    - La unidad `"Decanatura"` se desactiva después de la revisión.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar `accion=confirmar`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Se muestra el aviso `"La planilla tiene filas con errores. Corrígela y vuelve a subirla."`.
+    - No se crea ninguna de las dos cuentas.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar las cuentas y la unidad creadas en base de datos.
+    - ===================
+
+#### Notas:
+> La vista previa espera en la sesión y puede quedar vieja (docs/diagramas.md, Cargar cuentas desde una planilla). La revisión va en Setup porque lo que se prueba es la confirmación.
+
+### [AC9-001]
+> **Firma Implementación:** `test_ac9_001_correo_a_las_cuentas_nuevas`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada y la cuenta existente de la validadora `vera@uach.cl`.
+    - Planilla con las cuentas nuevas `nico@uach.cl` y `rosa@uach.cl` y un rol más para `vera@uach.cl`, ya revisada, y bandeja de correo vacía.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar `accion=confirmar`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Sale un correo a cada cuenta nueva y ninguno a `vera@uach.cl`.
+    - Cada correo trae el enlace para crear la contraseña de su propia cuenta.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar las cuentas creadas en base de datos.
+    - ===================
+
+#### Notas:
+>
+
+### [AC9-002]
+> **Firma Implementación:** `test_ac9_002_cuenta_existente_solo_suma`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada y unidades activas `"Decanatura"` y `"Educación Continua"`.
+    - `rosa@uach.cl`, solicitante de `"Decanatura"` y validadora, y `luis@uach.cl`, solo validador.
+    - Planilla con otro nombre (`"Otra"`), el rol Personal de apoyo y la unidad `"Educación Continua"` para `rosa@uach.cl`, y lo que `luis@uach.cl` ya tiene.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Subir la planilla con `accion=revisar` y enviar `accion=confirmar`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - `rosa@uach.cl` conserva sus dos roles y suma Personal de apoyo.
+    - Conserva `"Decanatura"` y suma `"Educación Continua"`.
+    - Su nombre sigue siendo `"Rosa Prueba"`.
+    - La fila de `luis@uach.cl` dice `"Sin cambios: ya tiene todo"` y su cuenta sigue solo con el rol Validador.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar las cuentas y las unidades creadas en base de datos.
+    - ===================
+
+#### Notas:
+> «Unidad» y «área» son lo mismo (US-05): la pantalla y la planilla dicen «unidad». Que la planilla reconozca las unidades por su nombre lo prueba US-05 AC5-003.

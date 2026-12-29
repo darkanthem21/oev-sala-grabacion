@@ -8,6 +8,7 @@ from django.contrib.auth.models import Group
 from django.contrib.auth.tokens import default_token_generator
 from django.core import mail
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import transaction
 from django.utils import timezone
 from django.utils.http import urlsafe_base64_decode
@@ -18,7 +19,7 @@ from personas.models import Rol, Sancion, Usuario
 from solicitudes.models import Solicitud
 from utiles_pruebas import (
     CLAVE, avisos, bloque, cerrar, cliente, crear_area, crear_usuario, dom, eliminar, fecha_base,
-    solicitud_directa, url,
+    filas_de_tabla, solicitud_directa, url,
 )
 
 pytestmark = [pytest.mark.django_db, pytest.mark.us08]
@@ -57,6 +58,36 @@ def _errores_por_campo(raiz):
 
 def _ingresar(client, ruta, correo, clave=CLAVE):
     return client.post(url(ruta), {"username": correo, "password": clave})
+
+
+def _planilla(*filas, columnas=("correo", "nombre", "apellido", "roles", "unidades")):
+    """Una planilla CSV con esas columnas y filas. Hasta `57e81d9` la columna de las
+    unidades se llamaba «areas»: en esos commits se mide con ese nombre (qa-1, 8.5)."""
+    from personas import carga
+
+    if "unidades" not in carga.COLUMNAS:
+        columnas = ["areas" if c == "unidades" else c for c in columnas]
+    texto = "\n".join(";".join(fila) for fila in (columnas, *filas)) + "\n"
+    return SimpleUploadedFile("cuentas.csv", texto.encode("utf-8"), content_type="text/csv")
+
+
+def _revisar(client, planilla):
+    return client.post(url("panel_usuarios_cargar"), {"accion": "revisar", "planilla": planilla})
+
+
+def _confirmar(client):
+    return client.post(url("panel_usuarios_cargar"), {"accion": "confirmar"}, follow=True)
+
+
+def _vista_previa(respuesta):
+    """El texto de cada fila de la vista previa de la carga, por su correo."""
+    seccion = dom(respuesta).primero("section", aria_labelledby="vista-previa")
+    filas = filas_de_tabla(seccion.primero("table")) if seccion is not None else []
+    return {re.search(r"\S+@\S+", fila[1])[0]: fila[-1] for fila in filas}
+
+
+def _cuentas(*correos):
+    return list(Usuario.objects.filter(email__in=correos))
 
 
 # ---------------------------------------------------------------------------
@@ -1287,3 +1318,308 @@ def test_ac6_006_asignacion_del_rol_de_administrador(fases):
             cerrar(cliente_admin, cliente_soporte)
             # Eliminar las cuentas creadas en base de datos.
             eliminar(usuarios=[admin, segundo, soporte, nueva])
+
+
+# ---------------------------------------------------------------------------
+# AC8 — Carga de cuentas en lote desde una planilla
+# ---------------------------------------------------------------------------
+
+def test_ac8_001_carga_revisada_y_confirmada(fases):
+    """[AC8-001] Carga de una planilla con una cuenta nueva y una existente (Happy Path)."""
+    with fases.setup():
+        # Administrador con sesión iniciada, unidad activa `"Decanatura"` y la cuenta existente de la validadora `vera@uach.cl`.
+        admin = _admin()
+        client = cliente(admin)
+        area = crear_area("Decanatura")
+        vera = crear_usuario("vera@uach.cl", roles=[Rol.VALIDADOR], nombre="Vera", apellido="Prueba")
+        # Planilla con la cuenta nueva `nico@uach.cl`, solicitante de `"Decanatura"`, y el rol Personal de apoyo para `vera@uach.cl`.
+        planilla = _planilla(("nico@uach.cl", "Nico", "Prueba", "Solicitante", "Decanatura"),
+                             ("vera@uach.cl", "", "", "Personal de apoyo", ""))
+
+    try:
+        with fases.ejecucion():
+            # Subir la planilla a `/configuracion/usuarios/cargar/` con `accion=revisar`.
+            revision = _revisar(client, planilla)
+            guardadas_al_revisar = len(_cuentas("nico@uach.cl"))
+            # Confirmar la carga con `accion=confirmar`.
+            confirmacion = _confirmar(client)
+
+        with fases.verificacion():
+            # La vista previa dice `"Se crea"` en la fila de `nico@uach.cl` y `"Se le suma"` en la de `vera@uach.cl`.
+            assert revision.status_code == 200
+            previa = _vista_previa(revision)
+            assert previa["nico@uach.cl"].startswith("Se crea") and previa["vera@uach.cl"].startswith("Se le suma")
+            # Al revisar todavía no se crea ninguna cuenta.
+            assert guardadas_al_revisar == 0
+            # Al confirmar se muestra el aviso `"Creaste 1 cuenta y actualizaste 1."`.
+            assert "Creaste 1 cuenta y actualizaste 1." in avisos(dom(confirmacion))
+            # `nico@uach.cl` queda activo, con el nombre `"Nico"`, solo el rol Solicitante y la unidad `"Decanatura"`.
+            nico = Usuario.objects.get(email="nico@uach.cl")
+            assert nico.is_active and nico.first_name == "Nico"
+            assert list(nico.groups.values_list("name", flat=True)) == [Rol.SOLICITANTE]
+            assert list(nico.areas.all()) == [area]
+            # `vera@uach.cl` queda con los roles Validador y Personal de apoyo.
+            assert set(vera.groups.values_list("name", flat=True)) == {Rol.VALIDADOR, Rol.APOYO}
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            cerrar(client)
+            # Eliminar las cuentas y la unidad creadas en base de datos.
+            eliminar(usuarios=[admin, vera, *_cuentas("nico@uach.cl")], areas=[area])
+
+
+def test_ac8_002_planilla_con_filas_con_errores(fases):
+    """[AC8-002] Planilla con filas con errores."""
+    with fases.setup():
+        # Administrador con sesión iniciada.
+        admin = _admin()
+        client = cliente(admin)
+        # Planilla con una fila válida (`nico@uach.cl`), una sin nombre (`sin.nombre@uach.cl`) y una con un rol que no existe (`rol.malo@uach.cl`).
+        planilla = _planilla(("nico@uach.cl", "Nico", "Prueba", "Validador", ""),
+                             ("sin.nombre@uach.cl", "", "Prueba", "Validador", ""),
+                             ("rol.malo@uach.cl", "Rita", "Prueba", "Dueño", ""))
+
+    correos = ("nico@uach.cl", "sin.nombre@uach.cl", "rol.malo@uach.cl")
+    try:
+        with fases.ejecucion():
+            # Subir la planilla con `accion=revisar`.
+            revision = _revisar(client, planilla)
+            # Enviar `accion=confirmar` directamente, sin el botón.
+            confirmacion = _confirmar(client)
+
+        with fases.verificacion():
+            # La fila sin nombre muestra `"Falta el nombre."` y la del rol inexistente, `"No existe el rol «Dueño»."`.
+            previa = _vista_previa(revision)
+            assert "Falta el nombre." in previa["sin.nombre@uach.cl"]
+            assert "No existe el rol «Dueño»." in previa["rol.malo@uach.cl"]
+            # La página dice `"2 filas con errores. Corrige la planilla y vuelve a subirla: no se guardó nada."` y no ofrece el botón para confirmar.
+            pagina = dom(revision)
+            assert "2 filas con errores. Corrige la planilla y vuelve a subirla: no se guardó nada." in pagina.texto
+            assert not pagina.buscar("button", value="confirmar")
+            # La confirmación directa se rechaza con el aviso `"Vuelve a subir la planilla: la vista previa ya no está."`.
+            assert "Vuelve a subir la planilla: la vista previa ya no está." in avisos(dom(confirmacion))
+            # No se crea ninguna cuenta, tampoco la de la fila válida.
+            assert _cuentas(*correos) == []
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            cerrar(client)
+            # Eliminar las cuentas creadas en base de datos.
+            eliminar(usuarios=[admin, *_cuentas(*correos)])
+
+
+def test_ac8_003_archivo_que_no_se_puede_leer(fases):
+    """[AC8-003] Archivo ausente, sin una columna o sin filas."""
+    with fases.setup():
+        # Administrador con sesión iniciada.
+        admin = _admin()
+        client = cliente(admin)
+        # Una planilla sin la columna `roles` y otra que solo tiene la cabecera.
+        sin_columna = _planilla(("nico@uach.cl", "Nico", "Prueba", ""),
+                                columnas=("correo", "nombre", "apellido", "unidades"))
+        sin_filas = _planilla()
+
+    try:
+        with fases.ejecucion():
+            # Enviar `accion=revisar` sin archivo, con la planilla sin la columna y con la planilla sin filas.
+            sin_archivo = client.post(url("panel_usuarios_cargar"), {"accion": "revisar"})
+            respuestas = [sin_archivo, _revisar(client, sin_columna), _revisar(client, sin_filas)]
+
+        with fases.verificacion():
+            errores = [" ".join(_errores_formulario(dom(r))) for r in respuestas]
+            # Sin archivo se muestra `"Elige el archivo de la planilla."`.
+            assert errores[0] == "Elige el archivo de la planilla."
+            # Sin la columna, un error que empieza con `"Faltan columnas: roles."`.
+            assert errores[1].startswith("Faltan columnas: roles.")
+            # Sin filas, `"La planilla no tiene filas con cuentas."`.
+            assert errores[2] == "La planilla no tiene filas con cuentas."
+            # Ninguna respuesta muestra la vista previa ni crea cuentas.
+            assert [_vista_previa(r) for r in respuestas] == [{}, {}, {}]
+            assert _cuentas("nico@uach.cl") == []
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            cerrar(client)
+            # Eliminar las cuentas creadas en base de datos.
+            eliminar(usuarios=[admin, *_cuentas("nico@uach.cl")])
+
+
+def test_ac8_004_carga_restringida_al_administrador(fases):
+    """[AC8-004] Carga restringida al administrador."""
+    with fases.setup():
+        # Un cliente sin sesión y, con sesión iniciada, un validador y una cuenta técnica (`is_staff` sin roles).
+        validador = crear_usuario("validador@uach.cl", roles=[Rol.VALIDADOR])
+        tecnica = crear_usuario("tecnica@uach.cl", roles=[], is_staff=True)
+        clientes = {"anónimo": cliente(), "validador": cliente(validador), "técnica": cliente(tecnica)}
+
+    try:
+        with fases.ejecucion():
+            # Realizar `GET` a `/configuracion/usuarios/cargar/` con cada cliente.
+            paginas = {k: c.get(url("panel_usuarios_cargar")) for k, c in clientes.items()}
+            # Subir con cada cliente una planilla con la cuenta `intrusa@uach.cl` y enviar la confirmación.
+            revisiones = {k: _revisar(c, _planilla(("intrusa@uach.cl", "Intrusa", "Prueba", "Validador", "")))
+                          for k, c in clientes.items()}
+            confirmaciones = {k: c.post(url("panel_usuarios_cargar"), {"accion": "confirmar"})
+                              for k, c in clientes.items()}
+
+        with fases.verificacion():
+            # Cada petición redirige con `302` al ingreso de administración `/configuracion/entrar/`.
+            for nombre in clientes:
+                for respuesta in (paginas[nombre], revisiones[nombre], confirmaciones[nombre]):
+                    assert respuesta.status_code == 302, nombre
+                    assert respuesta["Location"].startswith("/configuracion/entrar/"), nombre
+            # No se crea la cuenta `intrusa@uach.cl`.
+            assert _cuentas("intrusa@uach.cl") == []
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies de los clientes HTTP.
+            cerrar(*clientes.values())
+            # Eliminar las cuentas creadas en base de datos.
+            eliminar(usuarios=[validador, tecnica, *_cuentas("intrusa@uach.cl")])
+
+
+def test_ac8_005_rol_de_administrador_en_la_planilla(fases):
+    """[AC8-005] Rol de administrador y cuenta de otro administrador en la planilla."""
+    with fases.setup():
+        # Administrador sin superusuario (`admin@uach.cl`) con sesión iniciada y otro administrador (`admin2@uach.cl`).
+        admin = _admin()
+        client = cliente(admin)
+        segundo = _admin("admin2@uach.cl", nombre="Berta")
+        # Planilla con la cuenta nueva `jefa@uach.cl` con el rol Administrador y el rol Validador para `admin2@uach.cl`.
+        planilla = _planilla(("jefa@uach.cl", "Jefa", "Prueba", "Administrador", ""),
+                             ("admin2@uach.cl", "", "", "Validador", ""))
+
+    try:
+        with fases.ejecucion():
+            # Subir la planilla con `accion=revisar` y enviar `accion=confirmar`.
+            revision = _revisar(client, planilla)
+            _confirmar(client)
+
+        with fases.verificacion():
+            # La fila de `jefa@uach.cl` muestra `"Solo el superusuario da el rol de administrador."`.
+            previa = _vista_previa(revision)
+            assert "Solo el superusuario da el rol de administrador." in previa["jefa@uach.cl"]
+            # La fila de `admin2@uach.cl` muestra `"Es la cuenta de otro administrador: solo el superusuario la cambia."`.
+            assert "Es la cuenta de otro administrador: solo el superusuario la cambia." in previa["admin2@uach.cl"]
+            # No se crea `jefa@uach.cl` y `admin2@uach.cl` sigue solo con el rol Administrador.
+            assert _cuentas("jefa@uach.cl") == []
+            assert list(segundo.groups.values_list("name", flat=True)) == [Rol.ADMINISTRADOR]
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            cerrar(client)
+            # Eliminar las cuentas creadas en base de datos.
+            eliminar(usuarios=[admin, segundo, *_cuentas("jefa@uach.cl")])
+
+
+def test_ac8_006_cambio_entre_la_revision_y_la_confirmacion(fases):
+    """[AC8-006] Cambio en el sistema entre la revisión y la confirmación."""
+    with fases.setup():
+        # Administrador con sesión iniciada y unidad activa `"Decanatura"`.
+        admin = _admin()
+        client = cliente(admin)
+        area = crear_area("Decanatura")
+        # Planilla con el validador `nico@uach.cl` y la solicitante de `"Decanatura"` `rosa@uach.cl`, ya revisada sin errores.
+        revision = _revisar(client, _planilla(("nico@uach.cl", "Nico", "Prueba", "Validador", ""),
+                                              ("rosa@uach.cl", "Rosa", "Prueba", "Solicitante", "Decanatura")))
+        assert dom(revision).buscar("button", value="confirmar"), "La preparación no llegó a la confirmación"
+        # La unidad `"Decanatura"` se desactiva después de la revisión.
+        area.activa = False
+        area.save()
+
+    try:
+        with fases.ejecucion():
+            # Enviar `accion=confirmar`.
+            confirmacion = _confirmar(client)
+
+        with fases.verificacion():
+            # Se muestra el aviso `"La planilla tiene filas con errores. Corrígela y vuelve a subirla."`.
+            assert "La planilla tiene filas con errores. Corrígela y vuelve a subirla." in avisos(dom(confirmacion))
+            # No se crea ninguna de las dos cuentas.
+            assert _cuentas("nico@uach.cl", "rosa@uach.cl") == []
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            cerrar(client)
+            # Eliminar las cuentas y la unidad creadas en base de datos.
+            eliminar(usuarios=[admin, *_cuentas("nico@uach.cl", "rosa@uach.cl")], areas=[area])
+
+
+# ---------------------------------------------------------------------------
+# AC9 — Cuentas nuevas y existentes de la planilla
+# ---------------------------------------------------------------------------
+
+def test_ac9_001_correo_a_las_cuentas_nuevas(fases):
+    """[AC9-001] Correo para crear la contraseña a cada cuenta nueva."""
+    with fases.setup():
+        # Administrador con sesión iniciada y la cuenta existente de la validadora `vera@uach.cl`.
+        admin = _admin()
+        client = cliente(admin)
+        vera = crear_usuario("vera@uach.cl", roles=[Rol.VALIDADOR], nombre="Vera", apellido="Prueba")
+        # Planilla con las cuentas nuevas `nico@uach.cl` y `rosa@uach.cl` y un rol más para `vera@uach.cl`, ya revisada, y bandeja de correo vacía.
+        _revisar(client, _planilla(("nico@uach.cl", "Nico", "Prueba", "Validador", ""),
+                                   ("rosa@uach.cl", "Rosa", "Prueba", "Personal de apoyo", ""),
+                                   ("vera@uach.cl", "", "", "Personal de apoyo", "")))
+        mail.outbox.clear()
+
+    try:
+        with fases.ejecucion():
+            # Enviar `accion=confirmar`.
+            _confirmar(client)
+
+        with fases.verificacion():
+            # Sale un correo a cada cuenta nueva y ninguno a `vera@uach.cl`.
+            assert sorted(m.to for m in mail.outbox) == [["nico@uach.cl"], ["rosa@uach.cl"]]
+            # Cada correo trae el enlace para crear la contraseña de su propia cuenta.
+            for mensaje in mail.outbox:
+                cuenta = Usuario.objects.get(email=mensaje.to[0])
+                enlace = re.search(r"/clave/([^/\s]+)/([^/\s]+)/", mensaje.body)
+                assert enlace is not None, "El correo no trae el enlace para crear la contraseña"
+                assert urlsafe_base64_decode(enlace.group(1)).decode() == str(cuenta.pk)
+                assert default_token_generator.check_token(cuenta, enlace.group(2)), "El token del enlace no es válido"
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            cerrar(client)
+            # Eliminar las cuentas creadas en base de datos.
+            eliminar(usuarios=[admin, vera, *_cuentas("nico@uach.cl", "rosa@uach.cl")])
+
+
+def test_ac9_002_cuenta_existente_solo_suma(fases):
+    """[AC9-002] Cuenta existente: solo suma roles y unidades."""
+    with fases.setup():
+        # Administrador con sesión iniciada y unidades activas `"Decanatura"` y `"Educación Continua"`.
+        admin = _admin()
+        client = cliente(admin)
+        decanatura, continua = crear_area("Decanatura"), crear_area("Educación Continua")
+        # `rosa@uach.cl`, solicitante de `"Decanatura"` y validadora, y `luis@uach.cl`, solo validador.
+        rosa = crear_usuario("rosa@uach.cl", roles=[Rol.SOLICITANTE, Rol.VALIDADOR], areas=[decanatura],
+                             nombre="Rosa", apellido="Prueba")
+        luis = crear_usuario("luis@uach.cl", roles=[Rol.VALIDADOR], nombre="Luis", apellido="Prueba")
+        # Planilla con otro nombre (`"Otra"`), el rol Personal de apoyo y la unidad `"Educación Continua"` para `rosa@uach.cl`, y lo que `luis@uach.cl` ya tiene.
+        planilla = _planilla(("rosa@uach.cl", "Otra", "Persona", "Personal de apoyo", "Educación Continua"),
+                             ("luis@uach.cl", "Luis", "Prueba", "Validador", ""))
+
+    try:
+        with fases.ejecucion():
+            # Subir la planilla con `accion=revisar` y enviar `accion=confirmar`.
+            revision = _revisar(client, planilla)
+            _confirmar(client)
+
+        with fases.verificacion():
+            # `rosa@uach.cl` conserva sus dos roles y suma Personal de apoyo.
+            rosa.refresh_from_db()
+            assert set(rosa.groups.values_list("name", flat=True)) == {Rol.SOLICITANTE, Rol.VALIDADOR, Rol.APOYO}
+            # Conserva `"Decanatura"` y suma `"Educación Continua"`.
+            assert set(rosa.areas.all()) == {decanatura, continua}
+            # Su nombre sigue siendo `"Rosa Prueba"`.
+            assert (rosa.first_name, rosa.last_name) == ("Rosa", "Prueba")
+            # La fila de `luis@uach.cl` dice `"Sin cambios: ya tiene todo"` y su cuenta sigue solo con el rol Validador.
+            assert _vista_previa(revision)["luis@uach.cl"] == "Sin cambios: ya tiene todo"
+            assert list(luis.groups.values_list("name", flat=True)) == [Rol.VALIDADOR]
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            cerrar(client)
+            # Eliminar las cuentas y las unidades creadas en base de datos.
+            eliminar(usuarios=[admin, rosa, luis], areas=[decanatura, continua])

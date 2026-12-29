@@ -3,7 +3,7 @@
 ## Historia de Usuario
 > **Como** administrador,
 <br>
-> **Deseo** ver un listado de los usuario solicitantes con incidentes reportados y sanciones vigentes o pasadas,
+> **Quiero** ver un listado de los usuario solicitantes con incidentes reportados y sanciones vigentes o pasadas,
 <br>
 > **Para** decidir con antecedentes si aplico una nueva sanción y por cuánto tiempo.
 
@@ -596,8 +596,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `561bba1` hasta hoy (`de79529`): una sanción con término `9999-12-31` responde `500` al aplicarla, pero queda guardada y sin aviso; desde entonces, `/solicitar/` y Mis sanciones de esa persona también responden `500`. Este caso pasa, porque prueba otras fechas; lo detecta AC3-008.
-    - Causa: `Sancion.rehabilita` (`src/personas/models.py`, línea 335) suma un día al término, y `9999-12-31` es la última fecha que Python admite (`OverflowError`). `Sancion.clean` no pone un máximo.
+    - Defecto real desde `561bba1` hasta hoy (`ca92549`): una sanción con término `9999-12-31` responde `500` al aplicarla, pero queda guardada y sin aviso; desde entonces, `/solicitar/` y Mis sanciones de esa persona también responden `500`. Este caso pasa, porque prueba otras fechas; lo detecta AC3-008.
+    - Causa: `Sancion.rehabilita` (`src/personas/models.py`, línea 340) suma un día al término, y `9999-12-31` es la última fecha que Python admite (`OverflowError`). `Sancion.clean` no pone un máximo.
     - Corrección: rechazar en `Sancion.clean` un término sin día siguiente, con un error en el campo. Un máximo más corto, por ejemplo en años, lo decide el equipo.
     - Impacto: necesita esa fecha exacta, por ejemplo para una sanción «indefinida», pero la persona no ve por qué está bloqueada. El administrador lo arregla levantando la sanción desde el detalle, que sí abre.
 
@@ -720,6 +720,13 @@
     - Restaurar el reloj.
     - Eliminar la sanción, los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `561bba1` hasta hoy (`ca92549`): una sanción con término `9999-12-31` responde `500` al aplicarla, aunque queda guardada, y desde entonces también responden `500` `/solicitar/` y Mis sanciones de esa persona.
+    - Causa: la de AC3-004: `Sancion.rehabilita` (`src/personas/models.py`, línea 340) suma un día al término, y esa es la última fecha que Python admite (`OverflowError`).
+    - Corrección: la de AC3-004: rechazar en `Sancion.clean` un término sin día siguiente, con un error en el campo.
+    - Impacto: el de AC3-004: la persona queda bloqueada y sin ver por qué. Solo ocurre con esa fecha exacta.
 
 #### Notas:
 > `9999-12-31` es la última fecha que admite el sistema y no tiene día siguiente, que es el día en que la persona se rehabilita. El caso no exige que la sanción se rechace ni que se guarde: exige que nadie reciba un error del servidor.
@@ -936,7 +943,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `561bba1` hasta hoy (`de79529`): cada levantamiento lee dos veces la cuenta de la persona (`personas_usuario`): 10 consultas, 1 repetida. Se ve también en AC5-002, AC6-002 y AC6-003.
+    - Defecto real desde `561bba1` hasta hoy (`ca92549`): cada levantamiento lee dos veces la cuenta de la persona (`personas_usuario`): 10 consultas, 1 repetida. Se ve también en AC5-002, AC6-002 y AC6-003.
     - Causa: `_levantar` (`src/uso/views.py`) carga la sanción con su persona; `levantar` (`src/personas/services.py`) llama a `refresh_from_db()`, que descarta esa persona, y `_levantar` la vuelve a leer con `sancion.usuario`.
     - Corrección: en `_levantar`, guardar `persona = sancion.usuario` antes de llamar a `levantar` y usar esa variable después.
     - Impacto: solo de rendimiento, una consulta de más por levantamiento (10 a 9). No cambia lo que se muestra.
@@ -1013,7 +1020,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2865189` hasta hoy (`de79529`): levantar con un identificador de sanción que no es un número (`sancion=abc` o vacío) responde `500` en vez de `404`, en el detalle y en el listado. Este caso pasa, porque solo manipula el motivo; lo detecta AC5-008.
+    - Defecto real desde `2865189` hasta hoy (`ca92549`): levantar con un identificador de sanción que no es un número (`sancion=abc` o vacío) responde `500` en vez de `404`, en el detalle y en el listado. Este caso pasa, porque solo manipula el motivo; lo detecta AC5-008.
     - Causa: `_levantar` (`src/uso/views.py`, línea 64) pasa `request.POST.get("sancion")` sin convertir a `get_object_or_404`, y Django lanza `ValueError`.
     - Corrección: convertir el valor a entero antes de buscar y responder `404` si no se puede.
     - Impacto: exige manipular el formulario con una cuenta de administrador y no cambia ni expone datos, pero queda como error del servidor.
@@ -1172,6 +1179,13 @@
     - Restaurar el reloj.
     - Eliminar la sanción, los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `2865189` hasta hoy (`ca92549`): levantar con un identificador de sanción que no es un número responde `500` en vez de `404`.
+    - Causa: la de AC5-003: `_levantar` (`src/uso/views.py`, línea 64) pasa el valor recibido sin convertir a `get_object_or_404`, y Django lanza `ValueError`.
+    - Corrección: la de AC5-003: convertir el valor a entero antes de buscar y responder `404` si no se puede.
+    - Impacto: el de AC5-003: exige manipular el formulario con una cuenta de administrador, y no cambia ni expone datos.
 
 #### Notas:
 > `404 Not Found` es lo que ya responde un número de sanción que no existe.
@@ -1374,8 +1388,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `561bba1` hasta hoy (`de79529`): si el servidor de correo falla, aplicar una sanción responde `500` aunque la sanción queda guardada, y la persona queda bloqueada sin aviso. Este caso pasa, porque prueba el envío con el correo funcionando; lo detecta AC7-004.
-    - Causa: `aplicar` (`src/personas/services.py`, línea 259) registra `partial(_avisar_sancion, sancion)` con `robust=True`. Cuando el aviso falla, Django lee `__qualname__` para anotar el error y un `partial` no lo tiene (`AttributeError`).
+    - Defecto real desde `561bba1` hasta `de79529`, corregido en `1792977`: si el servidor de correo falla, aplicar una sanción responde `500` aunque la sanción queda guardada, y la persona queda bloqueada sin aviso. Este caso pasa, porque prueba el envío con el correo funcionando; lo detecta AC7-004.
+    - Causa: `aplicar` (`src/personas/services.py`, línea 259 en `de79529`) registra `partial(_avisar_sancion, sancion)` con `robust=True`. Cuando el aviso falla, Django lee `__qualname__` para anotar el error y un `partial` no lo tiene (`AttributeError`).
     - Corrección: registrar una función en vez de un `partial`: `transaction.on_commit(lambda: _avisar_sancion(sancion), robust=True)`. Conviene además que el mensaje de `sanciones_de` no afirme «se le avisó por correo» cuando el envío falló.
     - Impacto: solo ocurre con el correo caído, pero entonces falla cada sanción, y el error hace creer que no se aplicó: al reintentar, el formulario dice que se cruza con otra.
 
@@ -1383,6 +1397,8 @@
 > Flujo principal. El criterio no dice por qué medio se notifica: docs/uso.md (Aplicar una sanción) dice que la persona recibe un correo. El formato de las fechas no lo fija el criterio.
 >
 > Costo explicado: las consultas suben de 10 a 11 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (1 petición). Quitar esta Nota cuando la métrica vuelva a 100.
+>
+> `1792977` registra cada aviso con una `lambda`, en `avisar_al_confirmar` (`src/notificaciones/services.py`): un correo que falla ya no produce un `500`. Los campos 6 y 7 describen el defecto anterior a ese commit: los quita el ciclo siguiente.
 
 ### [AC7-002]
 > **Firma Implementación:** `test_ac7_002_aplicacion_rechazada_sin_aviso`
@@ -1449,7 +1465,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2865189` hasta hoy (`de79529`): una sanción creada en `/admin/` queda guardada y vigente, pero la persona no recibe ningún correo. La misma sanción aplicada desde el detalle sí envía uno.
+    - Defecto real desde `2865189` hasta hoy (`ca92549`): una sanción creada en `/admin/` queda guardada y vigente, pero la persona no recibe ningún correo. La misma sanción aplicada desde el detalle sí envía uno.
     - Causa: `SancionAdmin.save_model` (`src/personas/admin.py`) llama a `guardar_sancion`, que valida y guarda; el aviso lo registra `aplicar` (`src/personas/services.py`), que `/admin/` no usa.
     - Corrección: en `save_model`, después de `guardar_sancion(obj)` y solo si `not change`, registrar `_avisar_sancion(obj)` con `transaction.on_commit`, con una función con nombre y no con `partial` (Observación QA de AC7-001).
     - Impacto: la persona se entera de que está sancionada recién cuando intenta pedir la sala. Solo afecta a las sanciones que crea el superusuario.

@@ -3,7 +3,7 @@
 ## Historia de Usuario
 > **Como** personal de apoyo
 <br>
-> **Necesito** que se abra automáticamente un formulario de reporte de incidente cuando marco un problema en el check-out
+> **Quiero** que se abra automáticamente un formulario de reporte de incidente cuando marco un problema en el check-out
 <br>
 > **Para** describir lo ocurrido en el momento y no depender de que me acuerde después.
 
@@ -272,7 +272,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `0036d3b` hasta hoy (`4792cf3`): el reporte guarda la descripción y la fotografía, pero no el tipo de incidente, porque el formulario no lo ofrece.
+    - Defecto real desde `0036d3b` hasta hoy (`ca92549`): el reporte guarda la descripción y la fotografía, pero no el tipo de incidente, porque el formulario no lo ofrece.
     - Causa: no existe el campo; ver la Observación QA de AC3-001.
     - Corrección: la de AC3-001. El tipo se tiene que mostrar en dos plantillas: la del personal de apoyo (`incidencias.html`), que es la que lee este caso, y la del administrador (`detalle_incidencias_admin.html`).
     - Impacto: el reporte queda sin uno de los tres datos que pide AC2.
@@ -319,7 +319,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `0036d3b` hasta hoy (`4792cf3`): el recuadro del reporte pide la descripción y la evidencia, cada una con su etiqueta vinculada, pero no el tipo de incidente.
+    - Defecto real desde `0036d3b` hasta hoy (`ca92549`): el recuadro del reporte pide la descripción y la evidencia, cada una con su etiqueta vinculada, pero no el tipo de incidente.
     - Causa: no existe el campo; ver la Observación QA de AC3-001.
     - Corrección: la de AC3-001, con la etiqueta «Tipo de incidente» vinculada al control. Con botones de opción, el texto va en la `<legend>` del grupo y se ajusta el caso.
     - Impacto: el personal de apoyo no puede indicar qué clase de problema encontró.
@@ -407,7 +407,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `0036d3b` hasta hoy (`4792cf3`): el reporte de incidente no tiene un tipo. Pide solo la descripción y la foto, y el check-out se cierra sin clasificar el problema. AC3 pide que el tipo se elija de una lista predefinida.
+    - Defecto real desde `0036d3b` hasta hoy (`ca92549`): el reporte de incidente no tiene un tipo. Pide solo la descripción y la foto, y el check-out se cierra sin clasificar el problema. AC3 pide que el tipo se elija de una lista predefinida.
     - Causa: `CheckoutForm` (`src/uso/checkout/forms.py`, líneas 90 a 92) crea por cada pregunta los campos `respuesta_`, `observacion_` y `foto_`, pero ningún `tipo_`, y `RespuestaCheckout` (`src/uso/checkout/models.py`) no tiene dónde guardarlo.
     - Corrección: 1) agregar la lista de tipos y un `ChoiceField` `tipo_<pregunta>` con la etiqueta «Tipo de incidente», que `clean` exija cuando la respuesta es «No», como la observación. 2) Agregar el campo `tipo` a `RespuestaCheckout`, con su migración y admitiendo vacío para los registros anteriores, y llenarlo en `guardar_reporte`. 3) Mostrar el control en `_listado.html` y el tipo en `incidencias.html` y `detalle_incidencias_admin.html`. 4) En `reporte.js`, línea 8, sumar `select` a `"textarea, input"`: sin eso el navegador no lo hace obligatorio con «No» ni lo deshabilita con «Sí». 5) Enviar el tipo en las pruebas de US-15 AC2-005, AC3-004 y AC3-005, que si no fallarían.
     - Impacto: el administrador no puede clasificar ni contar los incidentes por tipo y tiene que leer cada descripción. Falta un dato que exigen AC2 y AC3.
@@ -453,7 +453,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `0036d3b` hasta hoy (`4792cf3`): un envío manipulado con el tipo «Cualquier cosa» se acepta: el servidor ignora el campo y cierra el check-out, cuando debería rechazarlo.
+    - Defecto real desde `0036d3b` hasta hoy (`ca92549`): un envío manipulado con el tipo «Cualquier cosa» se acepta: el servidor ignora el campo y cierra el check-out, cuando debería rechazarlo.
     - Causa: `CheckoutForm` no define ningún campo de tipo, así que no hay nada que validar; ver la Observación QA de AC3-001.
     - Corrección: la de AC3-001. La lista se tiene que comprobar en el servidor: un `ChoiceField` lo hace, y con la lista puesta solo en la página este caso sigue fallando.
     - Impacto: el día que exista el tipo, sin esa comprobación cualquier texto podría guardarse como tipo.
@@ -504,7 +504,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `0036d3b` hasta hoy (`4792cf3`): un check-out con un problema se cierra sin el tipo de incidente. La descripción y la foto sí se exigen, cada una con su mensaje; falta solo el tercer dato.
+    - Defecto real desde `0036d3b` hasta hoy (`ca92549`): un check-out con un problema se cierra sin el tipo de incidente. La descripción y la foto sí se exigen, cada una con su mensaje; falta solo el tercer dato.
     - Causa: no existe el campo; ver la Observación QA de AC3-001.
     - Corrección: la de AC3-001. El tipo tiene que ser obligatorio cuando la respuesta es «No», con su mensaje junto al control: si es opcional, este caso sigue fallando.
     - Impacto: el check-out se cierra con un reporte incompleto, que es lo que AC4 impide.
@@ -857,7 +857,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta hoy (`4792cf3`): durante 10 minutos el autor puede cambiar la descripción y la foto de un reporte ya enviado. AC6 dice que no debe ser editable después del envío.
+    - Defecto real desde `72ac1e6` hasta hoy (`ca92549`): durante 10 minutos el autor puede cambiar la descripción y la foto de un reporte ya enviado. AC6 dice que no debe ser editable después del envío.
     - Causa: `Checkout.puede_editar` (`src/uso/checkout/models.py`, línea 70) solo mira el autor y el plazo, y `guardar_reporte` (`src/uso/checkout/services.py`, líneas 31 y 32) borra las fotos y las respuestas y las vuelve a crear.
     - Corrección: si el equipo confirma que el reporte se cierra al enviarlo, agregar a `puede_editar` la condición `and not self.respuestas_detalladas.filter(cumple=False).exists()`. Cubre también AC6-004 y AC6-006. Hay que ajustar dos textos que quedarían falsos: el de `reporte.html` que dice que el plazo de 10 minutos ha finalizado y la sección «Modificar un check-out» de `docs/uso.md`.
     - Impacto: el administrador puede actuar sobre un reporte que después cambia, y su página no dice que se editó. Solo puede hacerlo el autor, y `EdicionCheckout` conserva la descripción y la foto anteriores, aunque ninguna página las muestra.
@@ -904,7 +904,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta hoy (`4792cf3`): al corregir la respuesta a «Sí», el incidente ya enviado desaparece: sale del listado del administrador y su dirección responde `404`. Pasa lo mismo al corregir el check-out a inasistencia (AC6-006).
+    - Defecto real desde `72ac1e6` hasta hoy (`ca92549`): al corregir la respuesta a «Sí», el incidente ya enviado desaparece: sale del listado del administrador y su dirección responde `404`. Pasa lo mismo al corregir el check-out a inasistencia (AC6-006).
     - Causa: la misma de AC6-003: `puede_editar` no mira si hay un incidente, y `guardar_reporte` borra las respuestas anteriores.
     - Corrección: la de AC6-003. Congelar solo la descripción y la foto no basta: hay que cerrar también el cambio de respuesta y el de asistencia.
     - Impacto: el administrador que ya había visto el reporte deja de encontrarlo. El estado anterior queda en `EdicionCheckout`, que ninguna página muestra.
@@ -989,6 +989,13 @@
     - Eliminar los check-outs con sus reportes, la reserva, los usuarios y el área de prueba.
     - Borrar los archivos subidos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `72ac1e6` hasta hoy (`ca92549`): al corregir el check-out a inasistencia, el incidente ya enviado desaparece del listado del administrador.
+    - Causa: la de AC6-003: `puede_editar` no mira si hay un incidente, y `guardar_reporte` borra las respuestas anteriores.
+    - Corrección: la de AC6-003, que cierra también el cambio de asistencia.
+    - Impacto: el de AC6-004: el administrador que ya había visto el reporte deja de encontrarlo. El estado anterior queda en `EdicionCheckout`, que ninguna página muestra.
 
 #### Notas:
 > Es la tercera vía por la que un reporte enviado cambia o desaparece, después de AC6-003 y AC6-004: corregir el check-out a inasistencia borra sus respuestas. Un cierre que solo mire las respuestas dejaría pasar esta. Hoy falla por el mismo defecto: ver la Observación QA de AC6-003.
@@ -1033,7 +1040,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `0036d3b` hasta hoy (`4792cf3`): no sale ningún aviso cuando se genera un incidente. El administrador solo se entera si abre Configuración → Check-out → Incidencias.
+    - Defecto real desde `0036d3b` hasta hoy (`ca92549`): no sale ningún aviso cuando se genera un incidente. El administrador solo se entera si abre Configuración → Check-out → Incidencias.
     - Causa: `guardar_reporte` (`src/uso/checkout/services.py`) guarda el incidente y termina, y no existe una plantilla de correo para incidentes. La vista `checkout` solo muestra un mensaje a quien envió.
     - Corrección: al final de `guardar_reporte`, si quedó alguna respuesta «No» y antes no había ninguna, llamar a `avisar_al_confirmar` (`src/notificaciones/services.py`) por cada usuario activo con el rol de administrador, con una plantilla nueva que diga el bloque, el solicitante y los incidentes. No conviene ponerlo en la vista `checkout`: no avisaría del incidente que nace al corregir un check-out (AC7-005).
     - Impacto: un daño en la sala puede pasar inadvertido hasta que alguien abra el listado, incluso con otra reserva el mismo día. El reporte no se pierde.
@@ -1081,7 +1088,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `0036d3b` hasta hoy (`4792cf3`): ningún administrador recibe el aviso; se esperaban las dos cuentas activas con ese rol.
+    - Defecto real desde `0036d3b` hasta hoy (`ca92549`): ningún administrador recibe el aviso; se esperaban las dos cuentas activas con ese rol.
     - Causa: no existe el aviso; ver la Observación QA de AC7-001.
     - Corrección: la de AC7-001. Los destinatarios son solo las cuentas activas con el rol de administrador: el aviso no debe llegar a una cuenta inactiva, ni a un validador, un solicitante o el personal de apoyo, porque nombra al solicitante responsable.
     - Impacto: el mismo de AC7-001.
@@ -1132,7 +1139,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `0036d3b` hasta hoy (`4792cf3`): el check-out con un incidente no genera un aviso. El envío rechazado y el check-out sin problemas tampoco avisan, y eso es correcto.
+    - Defecto real desde `0036d3b` hasta hoy (`ca92549`): el check-out con un incidente no genera un aviso. El envío rechazado y el check-out sin problemas tampoco avisan, y eso es correcto.
     - Causa: no existe el aviso; ver la Observación QA de AC7-001.
     - Corrección: la de AC7-001. El aviso va después de guardar y solo si quedó algún «No».
     - Impacto: el mismo de AC7-001.
@@ -1180,7 +1187,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `0036d3b` hasta hoy (`4792cf3`): con el correo caído, el check-out y el incidente se guardan, pero solo porque no se intenta avisar.
+    - Defecto real desde `0036d3b` hasta hoy (`ca92549`): con el correo caído, el check-out y el incidente se guardan, pero solo porque no se intenta avisar.
     - Causa: no existe el aviso; ver la Observación QA de AC7-001.
     - Corrección: la de AC7-001, con `avisar_al_confirmar`, que envía después de confirmar la transacción y deja el error en el log. Un envío directo haría fallar el registro del check-out.
     - Impacto: el mismo de AC7-001.
@@ -1224,6 +1231,13 @@
     - Eliminar los check-outs con sus reportes, la reserva, los usuarios y el área de prueba.
     - Borrar los archivos subidos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Alta
+7. **Observación QA (Comentario):**
+    - Defecto real desde `0036d3b` hasta hoy (`ca92549`): un incidente que nace al corregir el check-out no genera ningún aviso al administrador.
+    - Causa: la de AC7-001: `guardar_reporte` (`src/uso/checkout/services.py`) guarda el incidente y termina, sin avisar.
+    - Corrección: la de AC7-001, puesta en `guardar_reporte` y no en la vista `checkout`: por ahí pasan el primer envío y las correcciones.
+    - Impacto: el de AC7-001: el daño puede pasar inadvertido hasta que alguien abra el listado.
 
 #### Notas:
 > El incidente no nace en el primer envío, sino al corregirlo dentro de los 10 minutos (ADR-15-03). Un aviso puesto solo en el registro inicial cumple AC7-001 a AC7-004 y no avisa de este. Hoy falla porque no se envía ningún aviso: ver la Observación QA de AC7-001.

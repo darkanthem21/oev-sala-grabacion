@@ -612,7 +612,7 @@
 >
 > Depende de ADR-G-32. La decisión dice si cada solicitud está en un solo estado y cuál manda.
 >
-> Depende de ADR-G-05, que está aceptado pero falta aplicar: `Solicitud.objects.inasistencias()` todavía no cuenta la ausencia marcada en el check-out (Observación QA de US-15 AC6-001). Si la página usa esa consulta antes de que se corrija, este caso da 2 inasistencias y no 3.
+> Depende de ADR-G-05. Desde `313e7a0`, `Solicitud.objects.inasistencias()` cuenta la ausencia marcada en el check-out cuando se marcó en todos los bloques de la reserva y venció el plazo para corregirla. Si la página usa esa consulta, el caso da las 3 inasistencias solo con ese plazo ya vencido: hay que tenerlo en cuenta al fijar el reloj.
 
 ### [AC4-001]
 > **Firma Implementación:** `test_ac4_001_bloques_con_mayor_y_menor_demanda`

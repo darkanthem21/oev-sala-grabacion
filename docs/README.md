@@ -33,10 +33,10 @@ los defectos conocidos se omiten en CI y se siguen ejecutando en local
 | [US-01 Inicio de sesión](tests/us-01-inicio-de-sesion.md) | 51 |
 | [US-02 Solicitud de reserva](tests/us-02-solicitud-de-reserva.md) | 66 |
 | [US-03 Notificación para confirmar la reserva solicitada](tests/us-03-notificacion-para-confirmar-la-reserva.md) | 20 |
-| [US-04 Panel de administrador](tests/us-04-panel-de-administrador.md) | 31 |
+| [US-04 Panel de administrador](tests/us-04-panel-de-administrador.md) | 32 |
 | [US-05 Definición de áreas académicas](tests/us-05-definicion-de-areas-academicas.md) | 26 |
 | [US-07 Panel de validación de solicitudes](tests/us-07-panel-de-validacion.md) | 32 |
-| [US-08 Gestión de roles y usuarios](tests/us-08-gestion-de-roles-y-usuarios.md) | 34 |
+| [US-08 Gestión de roles y usuarios](tests/us-08-gestion-de-roles-y-usuarios.md) | 42 |
 | [US-09 Historial de Solicitudes (para el solicitante)](tests/us-09-historial-de-solicitudes-para-el-solicitante.md) | 19 |
 | [US-10 Historial de Sanciones (para el solicitante)](tests/us-10-historial-de-sanciones-para-el-solicitante.md) | 21 |
 | [US-11 Historial de Solicitudes (Validador)](tests/us-11-historial-de-solicitudes-validador.md) | 30 |

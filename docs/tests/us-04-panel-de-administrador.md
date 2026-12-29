@@ -25,11 +25,12 @@
   - **[002]:** Edición de cada parámetro (verificar que cada parámetro del panel puede editarse y guardarse por separado)
   - **[003]:** Guardado sin cambios (asegurar que guardar sin modificar valores informa que no había nada que cambiar y no altera la configuración)
   - **[004]:** Configuración única (comprobar que el sistema mantiene una sola configuración vigente, aunque se intente crear otra)
-- **AC3: Cambios sin efecto sobre solicitudes enviadas:** Los cambios deben aplicarse a las solicitudes nuevas y no deben invalidar las ya enviadas.
+- **AC3: Efecto de los cambios sobre las solicitudes enviadas:** Los cambios deben aplicarse a las solicitudes nuevas y no deben invalidar las ya enviadas, salvo cuando dejan sin sala a una: cambiar el horario de un bloque o quitarlo de la jornada, con solicitudes encima, muestra primero al administrador las solicitudes afectadas y, al confirmar, las pendientes se rechazan, las aprobadas se cancelan y cada solicitante recibe un aviso por correo (ADR-G-18).
   - **[001]:** Cambio de anticipación con solicitudes ya enviadas (verificar que endurecer la anticipación mínima no invalida ni rechaza solicitudes ya enviadas para fechas que dejan de ser pedibles)
-  - **[002]:** Cambio de horario o retiro de un bloque con solicitudes existentes (asegurar que las solicitudes ya enviadas conservan el horario con que se pidieron y no se modifican en silencio)
+  - **[002]:** Cambio de horario o retiro de un bloque con solicitudes existentes (asegurar que el administrador ve las solicitudes afectadas antes de confirmar y que, al confirmar, la pendiente se rechaza con aviso y conserva el horario con que se pidió)
   - **[003]:** Cambio en el límite de bloques por solicitud (comprobar que bajar el límite no altera las solicitudes ya enviadas con más bloques)
   - **[004]:** Aplicación a solicitudes nuevas (confirmar que una solicitud enviada después del cambio se valida con los valores vigentes)
+  - **[005]:** Retiro de un bloque con una reserva aprobada (asegurar que el administrador ve la reserva afectada antes de confirmar y que, al confirmar, se cancela, conserva el horario con que se pidió y el solicitante recibe un aviso)
 - **AC4: Registro de quién y cuándo cambió cada parámetro:** El sistema debe registrar quién cambió cada parámetro y cuándo.
   - **[001]:** Registro de un cambio de parámetro (confirmar que cada parámetro modificado queda registrado con quién lo cambió, cuándo y sus valores anterior y nuevo)
   - **[002]:** Registro de cambios en la jornada de bloques (verificar que agregar, cambiar o quitar un bloque también registra quién lo hizo y cuándo)
@@ -82,7 +83,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `eed76db` hasta hoy (`de79529`): un `GET` de la vista semanal del panel, a la que vuelve cada guardado de un bloque, lee dos veces la plantilla semanal. Hace 11 consultas en `de79529` (8 en `eed76db`); la vista mensual hace 7, sin duplicadas.
+    - Defecto real desde `eed76db` hasta hoy (`ca92549`): un `GET` de la vista semanal del panel, a la que vuelve cada guardado de un bloque, lee dos veces la plantilla semanal. Hace 11 consultas en `de79529` (8 en `eed76db`); la vista mensual hace 7, sin duplicadas.
     - Causa: `_contexto` (`src/agenda/views.py`, línea 303) llama a `plantilla_semanal()` y después a `jornada()` (`src/agenda/models.py`, línea 314), que la vuelve a llamar. Desde `7770bef` cada lectura arrastra el prefetch de áreas.
     - Corrección: que `jornada()` reciba la plantilla ya leída, o leerla una sola vez en `_contexto` y derivar de ella la jornada. Ahorra 2 consultas y unos 95 KB por render.
     - Impacto: lo pagan todos los guardados de bloques (también AC1-002 y AC1-003). No cambia lo que muestra el panel.
@@ -230,8 +231,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `da01bef` hasta hoy (`de79529`): el recordatorio cuenta el plazo en días corridos. Con el plazo en 5 días hábiles no se avisa la reserva del lunes siguiente, a 5 hábiles y 7 corridos; con 7 sí.
-    - Causa: `recordar_confirmaciones` (`src/solicitudes/services.py`, línea 634, código de US-03) filtra con `fecha__lte=hoy + timedelta(days=plazo)`.
+    - Defecto real desde `da01bef` hasta hoy (`ca92549`): el recordatorio cuenta el plazo en días corridos. Con el plazo en 5 días hábiles no se avisa la reserva del lunes siguiente, a 5 hábiles y 7 corridos; con 7 sí.
+    - Causa: `recordar_confirmaciones` (`src/solicitudes/services.py`, línea 621, código de US-03) filtra con `fecha__lte=hoy + timedelta(days=plazo)`.
     - Corrección: la de US-03 AC1-001, contar el plazo en días hábiles (ADR-03-01).
     - Impacto: en US-04 se ve en un flujo secundario, que el recordatorio use el valor nuevo del panel. Es el mismo defecto de US-03 AC1-001 y se corrige una sola vez.
 
@@ -400,7 +401,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`de79529`): `Parametros(...).save()` pisa la configuración vigente. Con el tope en 12 y términos propios, `Parametros(intentos_maximos=7).save()` no crea otra fila, pero deja el tope en 8 y los términos en el texto por defecto, sin aviso ni registro de cambio.
+    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): `Parametros(...).save()` pisa la configuración vigente. Con el tope en 12 y términos propios, `Parametros(intentos_maximos=7).save()` no crea otra fila, pero deja el tope en 8 y los términos en el texto por defecto, sin aviso ni registro de cambio.
     - Causa: `Parametros.save` (`src/configuracion/models.py`) fuerza `pk = 1` y guarda el objeto nuevo completo, con los valores por defecto de los campos que no se indicaron.
     - Corrección: que guardar un `Parametros` nuevo cuando ya existe la fila vigente falle, o que solo se pueda modificar la vigente con `Parametros.cargar()`. En el mismo cambio, este caso deja de afirmar `Parametros.cargar().intentos_maximos == 7`, que certifica la sobrescritura.
     - Impacto: la interfaz no expone este camino (la administración de Django responde `403` al agregar); solo lo alcanzan código propio o una migración de datos. AC2-004 pide una sola configuración vigente, y la hay.
@@ -471,7 +472,7 @@
 >
 > Ajuste de salud: El caso guarda bloques en el panel, que desde US-05 también lee y revisa las áreas de cada bloque. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` y `consultas_lectura` +8 de los +8 (`7770bef`), `memoria_peak_mb` +93 de los +95 KB (`7770bef`) y `memoria_final_mb` +79 de los +81 KB (`7770bef`), contados desde el objetivo de cada métrica, que no son de US-04. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
-> Depende de ADR-G-18. AC3 dice que los cambios no invalidan las solicitudes enviadas y el sistema rechaza las pendientes afectadas; el caso prueba el comportamiento de hoy.
+> Regla de ADR-G-18 (Aceptado): un cambio de la jornada que deja sin sala a una solicitud enviada la rechaza o la cancela, con aviso. El caso prueba la pendiente que se rechaza; la aprobada que se cancela la prueba AC3-005.
 
 ### [AC3-003]
 > **Firma Implementación:** `test_ac3_003_cambio_del_limite_de_bloques`
@@ -525,9 +526,9 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `758fc2d` hasta hoy (`de79529`): el asistente lee `Parametros` varias veces por petición. Un paso 1 válido la lee 2 veces y uno con la fecha fuera de período, 7. El caso pasa de 46 a 50 consultas y de 4 a 8 duplicadas.
+    - Defecto real desde `758fc2d` hasta hoy (`ca92549`): el asistente lee `Parametros` varias veces por petición. Un paso 1 válido la lee 2 veces y uno con la fecha fuera de período, 8. El caso pasó de 46 a 50 consultas y de 4 a 8 duplicadas en `758fc2d`; hoy hace 51, con 9 duplicadas.
     - Causa: `obtener_limites_reserva` (`src/solicitudes/wizard.py`) llama a `primera_fecha_pedible()`, que ya carga `Parametros`, y la carga otra vez para leer `meses_anticipacion`; `motivo_horario_invalido` y `marcas` (`src/solicitudes/services.py`) la repiten. `Parametros.cargar()` consulta la base en cada llamada.
-    - Corrección: leer `Parametros` una vez por petición y pasarlo como argumento opcional a `primera_fecha_pedible`, `obtener_limites_reserva` y `marcas`. El paso 1 rechazado baja de 24 a 18 consultas.
+    - Corrección: leer `Parametros` una vez por petición y pasarlo como argumento opcional a `primera_fecha_pedible`, `obtener_limites_reserva` y `marcas`. El paso 1 rechazado baja de 24 a 17 consultas.
     - Impacto: solo de rendimiento, en páginas que usan todos los solicitantes; no cambia ninguna regla. Es la misma causa de US-02 AC10-001 y se corrige una sola vez.
 8. **Etiquetas:**
     - consultas_db:sum_40
@@ -538,6 +539,35 @@
 > Los dos envíos del paso 1 son del asistente de US-02 y van en Ejecución porque son el comportamiento bajo prueba.
 >
 > Ajuste de salud: El caso abre páginas del solicitante (US-02), porque el criterio es lo que ve el solicitante. De los bloques por área de US-05 (`7770bef`) y del calendario que descuenta los bloques propios de US-02 (`5f55e1f`) vienen `consultas_db` y `consultas_lectura` +3 de los +7 (`7770bef` y `5f55e1f`) y `memoria_peak_mb` +146 de los +165 KB (`7770bef`), contados desde el objetivo de cada métrica, que no son de US-04. La subida de `758fc2d` es de US-04 y no se descuenta. Las etiquetas `consultas_db:sum_40`, `consultas_lectura:sum_40` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+
+### [AC3-005]
+> **Firma Implementación:** `test_ac3_005_bloque_quitado_con_reserva_aprobada`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada y área activa `"Decanatura"`.
+    - Reserva aprobada del bloque de las 17:10 en la primera fecha pedible, con su código en la lista de afectadas que envía la confirmación, y bandeja de correo vacía.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Quitar el bloque de la jornada sin confirmar.
+    - Confirmar el retiro con la lista de solicitudes afectadas.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - El primer envío responde `200 OK`, muestra el código de la reserva afectada y no la cancela.
+    - Al confirmar, la reserva queda cancelada.
+    - Conserva el horario con que se pidió (`17:10 - 18:40`).
+    - Al solicitante le llega un correo.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Reponer el bloque y eliminar la reserva, los usuarios y el área de prueba.
+    - ===================
+
+#### Notas:
+> Regla de ADR-G-18 (Aceptado). Complementa a AC3-002: allí el bloque cambia de horario y la solicitud está pendiente; aquí el bloque se quita y la reserva ya está aprobada. El estado de la reserva se lee dentro de Ejecución porque hace falta entre los dos envíos.
 
 ### [AC4-001]
 > **Firma Implementación:** `test_ac4_001_registro_de_un_cambio`
@@ -588,7 +618,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2aa7fc9` hasta hoy (`de79529`): agregar, cambiar o quitar un bloque de la jornada no deja registro de quién lo hizo ni cuándo; agregar un bloque desde el panel solo escribe en `agenda_bloque`.
+    - Defecto real desde `2aa7fc9` hasta hoy (`ca92549`): agregar, cambiar o quitar un bloque de la jornada no deja registro de quién lo hizo ni cuándo; agregar un bloque desde el panel solo escribe en `agenda_bloque`.
     - Causa: `editar_bloque` (`src/agenda/views.py`) guarda el `Bloque` sin autor ni fecha de cambio, y no existe un registro de la jornada; los únicos son `CambioParametro`, `CambioArea` y `CambioUsuario`.
     - Corrección: registrar cada alta, cambio y baja de un bloque con el autor y la fecha, como `CambioParametro`, y mostrarlo en la pestaña Bloques.
     - Impacto: no hay trazabilidad de los cambios de la jornada, que afectan a las solicitudes ya enviadas (ADR-G-18). Si el equipo decide que el registro de AC4 no cubre los bloques (ADR-04-01), el caso se retira o pasa a otra historia.
@@ -751,9 +781,9 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `758fc2d` hasta hoy (`de79529`): el asistente lee `Parametros` varias veces por petición. El paso 3 la lee 4 veces. El caso pasa de 25 a 29 consultas y de 1 a 4 duplicadas.
+    - Defecto real desde `758fc2d` hasta hoy (`ca92549`): el asistente lee `Parametros` varias veces por petición. El paso 3 la lee 5 veces. El caso pasó de 25 a 29 consultas y de 1 a 4 duplicadas en `758fc2d`; hoy hace 30, con 5 duplicadas.
     - Causa: `obtener_limites_reserva` (`src/solicitudes/wizard.py`) llama a `primera_fecha_pedible()`, que ya carga `Parametros`, y la carga otra vez para leer `meses_anticipacion`; `motivo_horario_invalido` y `marcas` (`src/solicitudes/services.py`) la repiten. `Parametros.cargar()` consulta la base en cada llamada.
-    - Corrección: leer `Parametros` una vez por petición y pasarlo como argumento opcional a `primera_fecha_pedible`, `obtener_limites_reserva` y `marcas`. El paso 3 baja de 17 a 14 consultas.
+    - Corrección: leer `Parametros` una vez por petición y pasarlo como argumento opcional a `primera_fecha_pedible`, `obtener_limites_reserva` y `marcas`. El paso 3 baja de 18 a 14 consultas.
     - Impacto: solo de rendimiento, en páginas que usan todos los solicitantes; no cambia ninguna regla. Es la misma causa de US-02 AC10-001 y se corrige una sola vez.
 8. **Etiquetas:**
     - consultas_db:sum_20
@@ -792,9 +822,9 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `758fc2d` hasta hoy (`de79529`): el asistente lee `Parametros` varias veces por petición. El paso 3 la lee 4 veces. El caso pasa de 25 a 29 consultas y de 1 a 4 duplicadas.
+    - Defecto real desde `758fc2d` hasta hoy (`ca92549`): el asistente lee `Parametros` varias veces por petición. El paso 3 la lee 5 veces. El caso pasó de 25 a 29 consultas y de 1 a 4 duplicadas en `758fc2d`; hoy hace 30, con 5 duplicadas.
     - Causa: `obtener_limites_reserva` (`src/solicitudes/wizard.py`) llama a `primera_fecha_pedible()`, que ya carga `Parametros`, y la carga otra vez para leer `meses_anticipacion`; `motivo_horario_invalido` y `marcas` (`src/solicitudes/services.py`) la repiten. `Parametros.cargar()` consulta la base en cada llamada.
-    - Corrección: leer `Parametros` una vez por petición y pasarlo como argumento opcional a `primera_fecha_pedible`, `obtener_limites_reserva` y `marcas`. El paso 3 baja de 17 a 14 consultas.
+    - Corrección: leer `Parametros` una vez por petición y pasarlo como argumento opcional a `primera_fecha_pedible`, `obtener_limites_reserva` y `marcas`. El paso 3 baja de 18 a 14 consultas.
     - Impacto: solo de rendimiento, en páginas que usan todos los solicitantes; no cambia ninguna regla. Es la misma causa de US-02 AC10-001 y se corrige una sola vez.
 8. **Etiquetas:**
     - consultas_db:sum_20
@@ -821,6 +851,7 @@
     - ===================
     - Ninguno de los dos guardados muestra el aviso de cambios guardados.
     - Cada uno muestra el aviso `"Corrige lo marcado en rojo. No se guardó nada."` y un error en el campo de los términos.
+    - El error dice `"Escribe los términos y condiciones. Sin ellos nadie puede enviar una solicitud."`.
     - Los términos siguen siendo `"Respetar el horario y dejar la sala ordenada."`.
     - No se agrega ningún registro de cambio.
     - ===================
@@ -832,13 +863,15 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2aa7fc9` hasta hoy (`de79529`): el panel guarda los términos vacíos o con solo espacios, deja un registro de cambio y avisa «1 cambio guardado». Desde `5f55e1f`, el paso 3 del asistente muestra entonces «No puedes enviar la solicitud porque la OEV aún no ha publicado los términos y condiciones.» y nadie puede enviar una solicitud hasta que el administrador vuelva a escribir el texto.
+    - Defecto real desde `2aa7fc9` hasta `de79529`, corregido en `2b633d7`: el panel guarda los términos vacíos o con solo espacios, deja un registro de cambio y avisa «1 cambio guardado». Desde `5f55e1f`, el paso 3 del asistente muestra entonces «No puedes enviar la solicitud porque la OEV aún no ha publicado los términos y condiciones.» y nadie puede enviar una solicitud hasta que el administrador vuelva a escribir el texto.
     - Causa: `Parametros.terminos` (`src/configuracion/models.py`) es `TextField(blank=True)`, y `ParametrosForm` (`src/configuracion/forms.py`) no tiene `clean_terminos`.
     - Corrección: agregar `clean_terminos` que rechace el texto vacío tras quitar los espacios, con el aviso «Corrige lo marcado en rojo. No se guardó nada.» y un error en el campo. Quien lo implemente escribe en el caso el texto literal del error.
     - Impacto: un descuido del administrador deja el sistema sin recibir solicitudes, sin aviso en el panel. AC5 lo prohíbe y ADR-G-08 eligió impedirlo en el panel. El bloqueo del asistente es la red de seguridad de US-02 y no cambia.
 
 #### Notas:
-> Impide en su origen el caso de los términos vacíos (ADR-G-08), que antes probaba US-02 AC10-006 desde el asistente. Quien implemente el rechazo agrega aquí el texto literal del error.
+> Impide en su origen el caso de los términos vacíos (ADR-G-08), que antes probaba US-02 AC10-006 desde el asistente.
+>
+> `2b633d7` rechaza los términos vacíos en `Parametros.clean`, y por eso también desde `/admin/`. Los campos 6 y 7 describen el defecto anterior a ese commit: los quita el ciclo siguiente.
 
 ### [AC6-001]
 > **Firma Implementación:** `test_ac6_001_tope_de_reservas_por_usuario`
@@ -996,8 +1029,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`de79529`): el máximo de bloques por solicitud se marca en vez de rechazarse. Con el máximo en 2, el paso 1 acepta 3 bloques y la solicitud se registra completa y pendiente. Desde `758fc2d` el paso 3 avisa «Pides 3 bloques y el máximo por solicitud es 2. Puedes enviar la solicitud.» y la solicitud queda con `sobre_bloques_por_solicitud=True`.
-    - Causa: `marcas` (`src/solicitudes/services.py`, línea 218) calcula `sobre_bloques_por_solicitud` y `guardar_solicitud_completa` lo guarda como marca; ni el paso 1 (`src/solicitudes/views.py`) ni `guardar_solicitud_completa` rechazan la selección. `SECCIONES` (`src/configuracion/forms.py`) dice «Por encima de este número también llega marcada».
+    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): el máximo de bloques por solicitud se marca en vez de rechazarse. Con el máximo en 2, el paso 1 acepta 3 bloques y la solicitud se registra completa y pendiente. Desde `758fc2d` el paso 3 avisa «Pides 3 bloques y el máximo por solicitud es 2. Puedes enviar la solicitud.» y la solicitud queda con `sobre_bloques_por_solicitud=True`.
+    - Causa: `marcas` (`src/solicitudes/services.py`, línea 217) calcula `sobre_bloques_por_solicitud` y `guardar_solicitud_completa` lo guarda como marca; ni el paso 1 (`src/solicitudes/views.py`) ni `guardar_solicitud_completa` rechazan la selección. `SECCIONES` (`src/configuracion/forms.py`) dice «Por encima de este número también llega marcada».
     - Corrección: rechazar en el servidor el paso 1 y `guardar_solicitud_completa` cuando la cantidad supere `max_bloques_solicitud`, con el mensaje que hoy es aviso. Quitar la marca `sobre_bloques_por_solicitud` y su texto en el panel del validador, y corregir el texto de Reglas. La marca del tope mensual queda como está (ADR-G-04).
     - Impacto: AC7 no se cumple y el validador recibe solicitudes que el criterio no admite. Si el equipo reabre ADR-G-04 y elige marcar, AC7 y este caso se reescriben y el defecto desaparece.
 

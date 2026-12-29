@@ -77,8 +77,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`de79529`): cada apertura de la vista de bloques del día lee dos veces los bloqueos del día: 2 de sus 7 consultas son la misma.
-    - Causa: `bloques` (`src/uso/views.py`, línea 45) llama a `bloqueos_por_fecha(fecha, fecha)` para el aviso de sala bloqueada, y `bloques_del_dia` (`src/uso/services.py`, línea 90) la vuelve a llamar para asignar el bloqueo a cada bloque.
+    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): cada apertura de la vista de bloques del día lee dos veces los bloqueos del día: 2 de sus 7 consultas son la misma.
+    - Causa: `bloques` (`src/uso/views.py`, línea 45) llama a `bloqueos_por_fecha(fecha, fecha)` para el aviso de sala bloqueada, y `bloques_del_dia` (`src/uso/services.py`, línea 91) la vuelve a llamar para asignar el bloqueo a cada bloque.
     - Corrección: que la vista lea los bloqueos una vez y los pase a `bloques_del_dia` como argumento.
     - Impacto: solo de rendimiento, una consulta de más por apertura (7 a 6). No cambia lo que se muestra.
 
@@ -366,7 +366,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `ca284f5` hasta hoy (`de79529`): la vista de bloques responde `500` con las fechas `9999-12-31` y `0001-01-01`. Se llega sin manipular la dirección: desde `?fecha=9999-12-30` el enlace "Día siguiente" lleva a `9999-12-31`, y el selector de fecha no tiene `min` ni `max`.
+    - Defecto real desde `ca284f5` hasta hoy (`ca92549`): la vista de bloques responde `500` con las fechas `9999-12-31` y `0001-01-01`. Se llega sin manipular la dirección: desde `?fecha=9999-12-30` el enlace "Día siguiente" lleva a `9999-12-31`, y el selector de fecha no tiene `min` ni `max`.
     - Causa: `bloques` (`src/uso/views.py`) calcula el día anterior (línea 41) y el siguiente (línea 42) al armar el contexto, fuera del `try`, que solo cubre `date.fromisoformat`. En `date.min` y `date.max` esas operaciones lanzan `OverflowError`.
     - Corrección: depende de ADR-14-03. Si se muestra ese día, no calcular ni dibujar el enlace que se sale del calendario; si se muestra hoy, mover el cálculo de los dos días dentro del `try` y atrapar también `OverflowError`. Agregar `OverflowError` al `except` sin mover el cálculo no corrige nada.
     - Impacto: es un borde que no expone datos ni afecta el uso diario, pero es un error interno al que se llega con los controles de la página.

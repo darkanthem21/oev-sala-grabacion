@@ -217,9 +217,9 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta hoy (`de79529`): cada envío completo del check-out hace un `INSERT` por pregunta, y este caso pasa de 19 a 29 consultas. El envío solo hace 22 con las 9 preguntas del listado inicial y 33 con 20.
-    - Causa: `guardar_reporte` (`src/uso/checkout/services.py`) llama a `RespuestaCheckout.objects.create` por pregunta (línea 56) y está decorada con `@transaction.atomic` (línea 10) dentro de la transacción de la vista. Además, `src/uso/checkout/views.py` llama dos veces a `buscar` (líneas 26 y 45).
-    - Corrección: crear las respuestas con `bulk_create`, que deja el envío en 14 consultas con cualquier cantidad de preguntas y este caso en 21, y quitar el `@transaction.atomic` interno. La comprobación dentro del bloqueo (línea 43) protege de los envíos simultáneos y se queda.
+    - Defecto real desde `72ac1e6` hasta hoy (`ca92549`): cada envío completo del check-out hace un `INSERT` por pregunta, y este caso pasa de 19 a 29 consultas. El envío solo hace 22 con las 9 preguntas del listado inicial y 33 con 20.
+    - Causa: `guardar_reporte` (`src/uso/checkout/services.py`) llama a `RespuestaCheckout.objects.create` por pregunta (línea 57) y está decorada con `@transaction.atomic` (línea 11) dentro de la transacción de la vista. Además, `src/uso/checkout/views.py` llama dos veces a `buscar` (líneas 28 y 47).
+    - Corrección: crear las respuestas con `bulk_create`, que deja el envío en 14 consultas con cualquier cantidad de preguntas y este caso en 21, y quitar el `@transaction.atomic` interno. La comprobación dentro del bloqueo (línea 45) protege de los envíos simultáneos y se queda.
     - Impacto: solo de rendimiento, y crece con el listado que arme el administrador. Guardar una respuesta por pregunta es lo que pide AC4-004; lo evitable es la forma.
 
 #### Notas:
@@ -374,7 +374,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta hoy (`de79529`): dos errores del check-out muestran el mensaje por defecto de Django, que trata de usted mientras el resto tutea. Con observaciones finales de menos de 10 caracteres responde "Asegúrese de que este valor tenga al menos 10 carácter(es) (tiene2).", sin el espacio en "(tiene2)", y con un archivo que no es una imagen, "Envíe una imagen válida. El fichero que ha enviado no era una imagen o se trataba de una imagen corrupta.".
+    - Defecto real desde `72ac1e6` hasta hoy (`ca92549`): dos errores del check-out muestran el mensaje por defecto de Django, que trata de usted mientras el resto tutea. Con observaciones finales de menos de 10 caracteres responde "Asegúrese de que este valor tenga al menos 10 carácter(es) (tiene2).", sin el espacio en "(tiene2)", y con un archivo que no es una imagen, "Envíe una imagen válida. El fichero que ha enviado no era una imagen o se trataba de una imagen corrupta.".
     - Causa: en `src/uso/checkout/forms.py`, `observaciones` (líneas 71 y 72) no define su mensaje `min_length` y `campo_foto` (línea 14) no define `invalid_image`.
     - Corrección: dar a los dos campos un mensaje propio, tuteando, y actualizar el literal de AC3-001 en el `.md` y en el `.py` en el mismo pull request (ADR-G-14). Para la foto sirve el que ya recibe un GIF: "Usa una imagen JPEG, PNG o WebP de hasta 5 MB.".
     - Impacto: solo de redacción, la validación es correcta.
@@ -708,8 +708,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta hoy (`de79529`): la ausencia marcada en el check-out no cuenta como inasistencia. La vista guarda `Checkout.asistio=False` y muestra "Inasistencia registrada. No se requiere revisión de la sala.", pero la reserva no aparece en `Solicitud.objects.inasistencias()` y el historial del solicitante sigue diciendo "Confirmada".
-    - Causa: `inasistencias()` (`src/solicitudes/models.py`, línea 62) solo cuenta las reservas aceptadas que quedaron sin confirmar y las canceladas en la misma semana (su docstring dice "el check-out no anota ausencias"), y `estado_clave` (línea 218) no mira el check-out.
+    - Defecto real desde `72ac1e6` hasta `de79529`, corregido en `313e7a0`: la ausencia marcada en el check-out no cuenta como inasistencia. La vista guarda `Checkout.asistio=False` y muestra "Inasistencia registrada. No se requiere revisión de la sala.", pero la reserva no aparece en `Solicitud.objects.inasistencias()` y el historial del solicitante sigue diciendo "Confirmada".
+    - Causa: `inasistencias()` (`src/solicitudes/models.py`, línea 62 en `de79529`) solo cuenta las reservas aceptadas que quedaron sin confirmar y las canceladas en la misma semana (su docstring dice "el check-out no anota ausencias"), y `estado_clave` (línea 218) no mira el check-out.
     - Corrección: que `inasistencias()` incluya las reservas con algún check-out `asistio=False`, con `Exists` y no con un `JOIN`, que contaría una vez por bloque (AC6-004). Actualizar su docstring y `docs/uso.md` (líneas 794, 816 y 1009), y reflejar la ausencia en `estado_clave` con el texto que fije ADR-G-21.
     - Impacto: una ausencia comprobada en la sala no llega a las sanciones de US-10 y US-12 (ADR-G-05). El dato no se pierde: `Checkout.asistio` queda guardado y se cuenta cuando se corrija. La misma corrección resuelve AC6-003 y AC6-004.
 
@@ -768,8 +768,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta hoy (`de79529`): la inasistencia registrada por el check-out no aparece en la columna "Inasistencias" de la pestaña Sanciones del administrador.
-    - Causa: la pestaña Sanciones (`historial_personas`) y el detalle de la persona (`detalle_de`) usan el mismo criterio de `inasistencias()` (`src/solicitudes/models.py`, línea 62), que no cuenta los check-outs con `asistio=False`.
+    - Defecto real desde `72ac1e6` hasta `de79529`, corregido en `313e7a0`: la inasistencia registrada por el check-out no aparece en la columna "Inasistencias" de la pestaña Sanciones del administrador.
+    - Causa: la pestaña Sanciones (`historial_personas`) y el detalle de la persona (`detalle_de`) usan el mismo criterio de `inasistencias()` (`src/solicitudes/models.py`, línea 62 en `de79529`), que no cuenta los check-outs con `asistio=False`.
     - Corrección: la de AC6-001, contar en `inasistencias()` las reservas con check-out de ausencia.
     - Impacto: el administrador sanciona sin ver las ausencias comprobadas. El caso solo corre en PostgreSQL, porque la vista usa `ArraySubquery`.
 
@@ -805,8 +805,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta hoy (`de79529`): una reserva de dos bloques con la ausencia marcada en los dos registra los dos check-outs con `asistio=False`, pero cuenta 0 inasistencias en vez de 1.
-    - Causa: la de AC6-001, `inasistencias()` (`src/solicitudes/models.py`, línea 62) no lee los check-outs.
+    - Defecto real desde `72ac1e6` hasta `de79529`, corregido en `313e7a0`: una reserva de dos bloques con la ausencia marcada en los dos registra los dos check-outs con `asistio=False`, pero cuenta 0 inasistencias en vez de 1.
+    - Causa: la de AC6-001, `inasistencias()` (`src/solicitudes/models.py`, línea 62 en `de79529`) no lee los check-outs.
     - Corrección: la de AC6-001, con `Exists`: un `JOIN` con los check-outs contaría dos inasistencias en este caso.
     - Impacto: el mismo de AC6-001; al corregirlo hay que cuidar que una reserva de varios bloques no cuente varias inasistencias.
 
@@ -862,8 +862,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta hoy (`de79529`): un bloque terminado sin check-out no queda señalado como pendiente para el administrador en ninguna de las 20 rutas probadas con una cuenta que solo tiene ese rol. `/apoyo/` lo lleva a `/apoyo/entrar/` y el historial de check-out solo lista los registrados.
-    - Causa: `bloques` (`src/uso/views.py`, líneas 30 y 31) exige el rol de apoyo con `es_apoyo`, e `historial_checkout` (`src/uso/checkout/views.py`, línea 129) parte de los `Checkout` existentes.
+    - Defecto real desde `72ac1e6` hasta hoy (`ca92549`): un bloque terminado sin check-out no queda señalado como pendiente para el administrador en ninguna de las 20 rutas probadas con una cuenta que solo tiene ese rol. `/apoyo/` lo lleva a `/apoyo/entrar/` y el historial de check-out solo lista los registrados.
+    - Causa: `bloques` (`src/uso/views.py`, líneas 30 y 31) exige el rol de apoyo con `es_apoyo`, e `historial_checkout` (`src/uso/checkout/views.py`, línea 131) parte de los `Checkout` existentes.
     - Corrección: la que decida ADR-G-20: dar al administrador acceso a la vista de bloques de US-14, que ya muestra el pendiente (propuesta de QA), o mostrar los bloques terminados sin registro en una vista propia, por ejemplo el historial.
     - Impacto: quien administra no puede saber qué bloques quedaron sin constancia, salvo que tenga además el rol de apoyo.
 

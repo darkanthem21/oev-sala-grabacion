@@ -3,7 +3,7 @@
 ## Historia de Usuario
 > **Como** administrador
 <br>
-> **Necesito** abrir los reportes de incidente generados en los check-out, con su descripción y evidencia fotográfica
+> **Quiero** abrir los reportes de incidente generados en los check-out, con su descripción y evidencia fotográfica
 <br>
 > **Para** evaluar la gravedad antes de sancionar.
 
@@ -499,7 +499,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `f323eaa` hasta hoy (`4792cf3`): el reporte no muestra ninguna foto, solo los botones «Descargar foto de integridad» y «Descargar fotografía final». AC3 pide «ver la evidencia fotográfica adjunta en tamaño legible».
+    - Defecto real desde `f323eaa` hasta hoy (`ca92549`): el reporte no muestra ninguna foto, solo los botones «Descargar foto de integridad» y «Descargar fotografía final». AC3 pide «ver la evidencia fotográfica adjunta en tamaño legible».
     - Causa: `src/uso/templates/uso/checkout/detalle_incidencias_admin.html` solo pone enlaces, y las vistas `foto_integridad` y `foto_cierre` (`src/uso/checkout/views.py`, líneas 219 y 227) responden con `as_attachment=True`, que obliga al navegador a descargar.
     - Corrección: en la plantilla, poner sobre cada enlace un `<img>` con la misma dirección (`foto_integridad` con `caso.foto.pk` y `foto_cierre` con `registro.pk`), un `alt` que diga qué muestra y `loading="lazy"`. Para el tamaño sirve de modelo `.checkout-preview img` de `checkout.css`. Las vistas no cambian: también las usan las páginas del personal de apoyo. Si se corrigen solo las fotos de los incidentes y no la final, el caso sigue fallando.
     - Impacto: para evaluar la gravedad hay que bajar cada foto y abrirla con otro programa. La evidencia no se pierde: se baja en su tamaño original y, pasados los 10 minutos de corrección, el PDF la muestra.

@@ -230,9 +230,9 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `78208b6` hasta hoy (`de79529`): cada carga de Mis solicitudes, con htmx o sin él, ejecuta dos veces el mismo `SELECT COUNT(*)` de la pestaña abierta. Este caso, que carga dos páginas, hace 22 consultas, y 2 de las repetidas son ese `COUNT`.
+    - Defecto real desde `78208b6` hasta hoy (`ca92549`): cada carga de Mis solicitudes, con htmx o sin él, ejecuta dos veces el mismo `SELECT COUNT(*)` de la pestaña abierta. Este caso, que carga dos páginas, hace 31 consultas, y 2 de las repetidas son ese `COUNT`.
     - Causa: `_contexto_historial` (`src/solicitudes/views.py`) arma un `Paginator` que cuenta la pestaña abierta para validar la página, y `proximas.count()` y `anteriores.count()` la vuelven a contar con el mismo filtro para el número de cada pestaña.
-    - Corrección: tomar el total de la pestaña abierta de `pagina.paginator.count` y contar solo la otra. Próximas baja de 11 a 10 consultas, Anteriores de 10 a 9 y este caso de 22 a 20.
+    - Corrección: tomar el total de la pestaña abierta de `pagina.paginator.count` y contar solo la otra. Próximas baja de 15 a 14 consultas, Anteriores de 10 a 9 y este caso de 31 a 29.
     - Impacto: solo de rendimiento, una consulta de más en cada carga del historial, incluidas la que sigue a un retiro y las de htmx. Lo que se muestra no cambia.
 8. **Etiquetas:**
     - memoria_peak_mb:sum_90

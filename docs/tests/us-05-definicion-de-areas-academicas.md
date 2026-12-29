@@ -185,8 +185,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `29a9106` hasta hoy (`de79529`): el panel de áreas responde `500` cuando el identificador del área no es numérico (`area=abc`, `area=` o `area=1.5`); con `area=999999` responde `404`.
-    - Causa: `areas()` (`src/personas/views.py`, línea 150) llama a `get_object_or_404(Area, pk=request.POST.get("area"))`, y con un valor no numérico Django lanza `ValueError` antes de buscar.
+    - Defecto real desde `29a9106` hasta hoy (`ca92549`): el panel de áreas responde `500` cuando el identificador del área no es numérico (`area=abc`, `area=` o `area=1.5`); con `area=999999` responde `404`.
+    - Causa: `areas()` (`src/personas/views.py`, línea 175) llama a `get_object_or_404(Area, pk=request.POST.get("area"))`, y con un valor no numérico Django lanza `ValueError` antes de buscar.
     - Corrección: validar que el identificador sea un entero positivo antes de buscar (o atrapar `ValueError` y `TypeError`) y responder `404`, como con un identificador inexistente.
     - Impacto: es una entrada manipulada y sin efectos en los datos, pero queda en los registros como error del servidor y no como un rechazo controlado.
 
@@ -269,9 +269,9 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `7770bef` hasta hoy (`de79529`): al enviar la solicitud, cada bloque lee sus áreas dos veces sin prefetch. Con 1, 2 y 3 bloques, el envío del paso 3 hace 43, 57 y 71 consultas, 7, 9 y 11 de ellas de áreas.
-    - Causa: `guardar_solicitud_completa` (`src/solicitudes/services.py`, línea 292) carga los bloques sin `prefetch_related("areas")`, y `SolicitudBloque.clean` (`src/solicitudes/models.py`, línea 390) llama a `self.bloque.admite(...)` dos veces por bloque: desde `full_clean` (`services.py`, línea 298) y desde `save` (`models.py`, línea 428).
-    - Corrección: `Bloque.objects.filter(id__in=bloques_ids).prefetch_related("areas")` en `services.py`, línea 292. El envío baja de 43 a 42 consultas con 1 bloque y de 71 a 66 con 3.
+    - Defecto real desde `7770bef` hasta hoy (`ca92549`): al enviar la solicitud, cada bloque lee sus áreas dos veces sin prefetch. Con 1, 2 y 3 bloques, el envío del paso 3 hace 43, 57 y 71 consultas, 7, 9 y 11 de ellas de áreas.
+    - Causa: `guardar_solicitud_completa` (`src/solicitudes/services.py`, línea 291) carga los bloques sin `prefetch_related("areas")`, y `SolicitudBloque.clean` (`src/solicitudes/models.py`, línea 430) llama a `self.bloque.admite(...)` dos veces por bloque: desde `full_clean` (`services.py`, línea 297) y desde `save` (`models.py`, línea 468).
+    - Corrección: `Bloque.objects.filter(id__in=bloques_ids).prefetch_related("areas")` en `services.py`, línea 291. El envío baja de 43 a 42 consultas con 1 bloque y de 71 a 66 con 3.
     - Impacto: solo de rendimiento; con el prefetch, las lecturas de áreas del envío dejan de crecer con el número de bloques. No cambia qué bloques se aceptan.
 8. **Etiquetas:**
     - consultas_db:sum_60
