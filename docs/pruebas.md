@@ -201,12 +201,12 @@ En integración continua (`.github/workflows/imagen.yml`), cada pull request y p
 | Archivo de `medicion/` | Función |
 |---|---|
 | `pytest_history_oev.sh` | El comando que se ejecuta. `--help` muestra todas las opciones. |
-| `aislar.sh` | Reserva dos núcleos y levanta un PostgreSQL desechable durante la medición. Lo llama el script. |
+| `aislar.sh` | Reserva núcleos y levanta un PostgreSQL desechable durante la medición. Con 8 o más núcleos físicos reserva cuatro (tres para las pruebas y uno para PostgreSQL); con menos, dos. Lo llama el script. |
 | `qa_*.py` | Plugins de `pytest` y ayudas que carga el script. No se ejecutan a mano. |
 
-Los siete archivos se necesitan entre sí: deben quedar en la misma carpeta.
+Los ocho archivos se necesitan entre sí: deben quedar en la misma carpeta.
 
-**De dónde salen.** Son la parte de la herramienta QA que ejecuta las mediciones, copiada sin cambios de su versión `f48223a`. Se incluye para que cualquiera pueda repetirlas. El resto de la herramienta (la interfaz y los informes) queda fuera: no hace falta para medir y tiene más código que la aplicación. Los scripts se corrigen en la herramienta y se vuelven a copiar los siete, no se editan aquí. Por eso algunos comentarios nombran su ruta de origen, `features/runner/`, que en este repositorio es `medicion/`.
+**De dónde salen.** Son la parte de la herramienta QA que ejecuta las mediciones, copiada sin cambios de su versión del 29 de diciembre de 2026. Se incluye para que cualquiera pueda repetirlas. El resto de la herramienta (la interfaz y los informes) queda fuera: no hace falta para medir y tiene más código que la aplicación. Los scripts se corrigen en la herramienta y se vuelven a copiar los ocho, no se editan aquí. Por eso algunos comentarios nombran su ruta de origen, `features/runner/`, que en este repositorio es `medicion/`.
 
 ### Requisitos
 
@@ -241,24 +241,33 @@ bash medicion/pytest_history_oev.sh --repo . --us us01
 
 # Rehacer desde cero el CSV de una historia, en todos los commits de main
 bash medicion/pytest_history_oev.sh --repo . --us us01 --reemplazar
+
+# Todas las historias en el último commit de main
+bash medicion/pytest_history_oev.sh --repo . --commit main --reemplazar \
+  --us us01,us02,us03,us04,us05,us06,us07,us08,us09,us10,us11,us12,us13,us14,us15,us16,us17,us18,us19,us20
+
+# Todas las historias desde cero, en todos los commits de main
+bash medicion/pytest_history_oev.sh --repo . --reemplazar \
+  --us us01,us02,us03,us04,us05,us06,us07,us08,us09,us10,us11,us12,us13,us14,us15,us16,us17,us18,us19,us20
 ```
 
 | Opción | Efecto | Por defecto |
 |---|---|---|
 | `--repo <ruta>` | Ruta del repositorio. Obligatoria. | — |
-| `--us <marcador>` | Historia que se mide (`us01`, `us02`…). Conviene indicarla siempre. | — |
+| `--us <marcador>` | Historia que se mide (`us01`, `us02`…), o varias separadas por coma. Conviene indicarla siempre. | — |
 | `--commit <ref>` | Commits o rangos (`a1b2^..c3d4` incluye ambos extremos), separados por coma. Se miden aunque ya tengan resultados. | Los que faltan en el CSV |
-| `--test <nombre>` | Solo esas pruebas, separadas por coma. No toca las filas de las demás. | Todas las de la historia |
+| `--test <nombre>` | Solo esas pruebas, separadas por coma. No toca las filas de las demás. Requiere una sola historia en `--us`. | Todas las de la historia |
 | `--reemplazar` | Descarta los resultados anteriores: los de los commits indicados o, sin `--commit`, los de toda la rama. | No |
-| `--ejecuciones <n>` | Repeticiones por commit. El ciclo QA usa siempre 5 ([qa-2, 3.1](tests/qa-2-medir-y-generar-el-informe.md#31-valores-de-la-consola)): con otro número, los resultados no se comparan con los suyos. | `5` |
+| `--ejecuciones <n>` | Máximo de repeticiones de cada prueba por commit. El ciclo QA usa siempre 5 ([qa-2, 3.1](tests/qa-2-medir-y-generar-el-informe.md#31-valores-de-la-consola)): con otro número, los resultados no se comparan con los suyos. | `5` |
 | `--rama <rama>` | Rama cuyo historial se recorre. | `main` |
 
 ### Qué tener en cuenta
 
 - **Qué código se mide:** las pruebas, `conftest.py` y `pytest.ini` salen de tu carpeta, con sus cambios sin commit. El código de la aplicación sale del commit, así que un cambio de la aplicación sin commit no se mide.
-- **Duración:** una repetición de US-01 completa tarda cerca de 40 s, y se multiplica por repeticiones y commits. Recorrer todo `main` toma horas.
+- **Repeticiones:** una prueba que pasa se repite hasta que sus dos mejores tiempos coinciden, con `--ejecuciones` como máximo. Una que falla se repite una vez para confirmarlo, o ninguna si ya fallaba igual en el commit anterior. Una omitida corre una vez, y una que da resultados distintos en un mismo commit usa todas. Por eso cada prueba puede tener un número distinto de filas. Con `MOTOR=0` delante del comando se usa el método anterior: más lento, con todas las repeticiones y una prueba a la vez.
+- **Duración:** medir todas las historias en un commit toma minutos; recorrer todo `main`, horas. Conviene pedir varias historias en un mismo comando: comparten la preparación de cada commit. Con menos de 8 núcleos físicos tarda más, porque corre una prueba a la vez en lugar de tres.
 - **Durante la medición**, el resto de tus programas usa los demás núcleos. Solo puede haber una medición a la vez.
-- **Para detenerla:** `Ctrl+C`; el equipo se restaura solo. Si quedó a medias por un corte: `sudo /usr/local/sbin/oev-aislar --restaurar`.
+- **Para detenerla:** `Ctrl+C`; el equipo se restaura solo. Se conservan los commits ya terminados, salvo al rehacer desde cero toda la rama (`--reemplazar` sin `--commit`): ahí los CSV quedan como estaban y lo medido queda en `~/pytest_history_oev_<fecha>/acumulados/`. Si quedó a medias por un corte: `sudo /usr/local/sbin/oev-aislar --restaurar`.
 - **Resultados:** los CSV están en `.gitignore`, así que quedan solo en tu equipo. Cada corrida guarda además sus registros y un respaldo del CSV anterior en `~/pytest_history_oev_<fecha>/`.
 - **Filas copiadas:** si un commit no cambia nada que afecte a una prueba, el script la repite menos veces y agrega una fila del commit anterior, marcada en `mensaje_error` como `Muestra copiada de <commit>`.
 - **Comparaciones:** los tiempos dependen del equipo. Compara solo resultados medidos en el mismo.

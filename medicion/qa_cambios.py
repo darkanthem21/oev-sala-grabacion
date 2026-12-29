@@ -247,24 +247,31 @@ def _deps(ruta):
     return res
 
 
+def leer_cambios(ruta):
+    with open(ruta, encoding="utf-8") as f:
+        c = json.load(f)
+    return {"afectan": set(c["afectan"]), "plantillas": set(c["plantillas"]), "hay_py": bool(c["py"])}
+
+
+def es_afectado(cambios, dep_commit, dep_previo):
+    """¿Puede afectar a un test lo que cambió? `dep_*`: sus dependencias en cada commit, o None."""
+    registros = [d for d in (dep_commit, dep_previo) if d is not None]
+    # Sin registro, o con un registro vacío (no se reconoció ningún archivo del
+    # repo), no hay base para descartar nada
+    if dep_commit is None or any(not d.get("archivos") for d in registros):
+        return True
+    return any((cambios["hay_py"] and not d.get("tablas_ok", False))
+               or cambios["afectan"].intersection(d.get("archivos", ()))
+               or cambios["plantillas"].intersection(d.get("plantillas", ())) for d in registros)
+
+
 def afectados(cambios_json, unidades, deps_commit, deps_previo=None):
-    with open(cambios_json, encoding="utf-8") as f:
-        cambios = json.load(f)
-    afectan, plantillas = set(cambios["afectan"]), set(cambios["plantillas"])
-    hay_py = bool(cambios["py"])
+    cambios = leer_cambios(cambios_json)
     with open(unidades, encoding="utf-8") as f:
         nodeids = [l.strip() for l in f if l.strip()]
     dc, dp = _deps(deps_commit), _deps(deps_previo)
     for n in nodeids:
-        registros = [d for d in (dc.get(n), dp.get(n)) if d is not None]
-        # Sin registro, o con un registro vacío (no se reconoció ningún archivo del
-        # repo), no hay base para descartar nada
-        if n not in dc or any(not d.get("archivos") for d in registros):
-            print(n)
-            continue
-        if any((hay_py and not d.get("tablas_ok", False))
-               or afectan.intersection(d.get("archivos", ()))
-               or plantillas.intersection(d.get("plantillas", ())) for d in registros):
+        if es_afectado(cambios, dc.get(n), dp.get(n)):
             print(n)
 
 

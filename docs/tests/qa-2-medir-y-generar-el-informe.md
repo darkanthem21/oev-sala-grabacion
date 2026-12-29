@@ -39,13 +39,14 @@ La pestaña Consola Pytest ejecuta `features/runner/pytest_history_oev.sh`, que:
 
 - toma las pruebas, `conftest.py` y las ayudas **de la rama local** (el árbol de trabajo, valor `fuente: worktree` de `features/runner/config.json`). Las rutas fijas son `pytest.ini`, `src/utiles_pruebas.py` (variable `ARCHIVOS_FIJOS` del script, porque no es un archivo de pruebas y el descubrimiento no lo toma) y todo lo que el descubrimiento reconoce como prueba (`test_*.py`, `conftest.py`, carpetas `tests`);
 - las aplica sobre cada commit de la primera línea de `main` (la rama de `features/runner/config.json`), sin tocar `main` ni la rama local;
-- repite cada test 5 veces por commit (control Ejecuciones de la consola, 3.1) y escribe las filas en `docs/tests/1-us-XX.csv` en orden cronológico. La memoria se mide solo en la primera repetición (`QA_MEMORIA`).
+- repite cada test hasta 5 veces por commit (control Ejecuciones de la consola, 3.1). Un test que pasa deja de repetirse cuando sus dos mejores tiempos coinciden; los demás casos están en 3.2. Con 8 o más núcleos físicos corre tres tests a la vez, cada uno en su núcleo y con su base de datos;
+- escribe las filas en `docs/tests/1-us-XX.csv` en orden cronológico. La memoria se mide solo en la primera repetición (`QA_MEMORIA`).
 
 Así se puede trabajar en una rama propia y medir el código de `main` sin afectar el desarrollo.
 
 ### 1.3. Instalación
 
-Una sola vez: instalar el aislador con `sudo bash features/runner/aislar.sh --instalar`, desde `../qa-metricas`. Después, el script se ejecuta **sin** `sudo`.
+Una sola vez, y de nuevo cada vez que cambie `aislar.sh`: instalar el aislador con `sudo bash features/runner/aislar.sh --instalar`, desde `../qa-metricas`. Si falta o está desactualizado, el script avisa y no mide. Después, el script se ejecuta **sin** `sudo`.
 
 ---
 
@@ -135,7 +136,7 @@ El flujo es fijo: se usan solo los controles de la consola, siempre con estos va
 
 | Control de la consola | Valor | Por qué |
 | --- | --- | --- |
-| Ejecuciones | 5 | Otro número cambia la mediana y el ruido; los ciclos dejarían de ser comparables |
+| Ejecuciones | 5 | Es el máximo de repeticiones por test (3.2). Otro número cambia el ruido de los tiempos; los ciclos dejarían de ser comparables |
 | 1 · ¿Qué historias ejecutar? | Todas las historias con casos | Todas se miden contra el mismo último commit de `main` |
 | 2 · Commits de la historia | Todos | Mide la primera línea de `main` completa y reemplaza el CSV: cada ciclo parte de métricas nuevas |
 | 3 · Tests de la historia | Todos | Con todos los tests, la corrida reemplaza el CSV de la historia |
@@ -146,13 +147,17 @@ El script tiene más opciones (rangos de commits, `--listar`, variables de entor
 ### 3.2. Cuidados
 
 - **Ejecutar `pytest` a mano también escribe en el CSV.** `pytest_sessionfinish` conserva el historial, pero le agrega las filas de esa corrida, que no son de la medición. Antes de una prueba manual, respaldar `docs/tests/1-us-XX.csv` y restaurarlo después, o correr desde una copia del proyecto con `DB_ENGINE=sqlite3`.
-- **Qué filas son de la medición.** Por cada test y commit de `main`, la herramienta deja uno de estos grupos. Todo lo demás es de una corrida manual:
+- **Qué filas son de la medición.** Por cada test y commit de `main`, la herramienta deja uno de estos grupos:
 
   | Filas | Cuándo |
   | --- | --- |
-  | 5 | El commit cambia algo de lo que el test depende |
-  | 2 y una copiada (`Muestra copiada de …`) | El commit no afecta al test: la herramienta repite menos para ahorrar tiempo |
-  | 2 | Lo mismo, pero el test no pasa en ese commit o no pasó en el anterior: no hay un resultado que copiar |
+  | De 3 a 5 | El test pasa: se repite hasta que sus dos mejores tiempos coinciden |
+  | 2 y una copiada (`Muestra copiada de …`) | El test pasa, ya pasaba en el commit anterior y el commit no cambia nada de lo que depende: la herramienta repite menos para ahorrar tiempo |
+  | 2 | El test no pasa: se repite una vez para confirmarlo |
+  | 1 | El test no pasa, igual que en el commit anterior; se salta; o pytest no llegó a ejecutarlo (`ERROR`) |
+  | 5 | El test da resultados o mensajes de error distintos en un mismo commit, o los dio en la medición anterior |
+
+  El número de filas no basta para reconocer una corrida manual. La memoria sí: la herramienta la mide solo en la primera repetición, y `pytest` a mano la mide siempre. Dos filas propias (no copiadas) con memoria en un mismo grupo son de corridas distintas (3.4).
 
 - **El CSV no se edita a mano**: no se corrigen valores ni se borran filas sueltas. Si está mal, se regenera. La única excepción es quitar enteras las filas de una corrida manual (3.4).
 - Las filas generadas con otra configuración de `conftest.py` o con otra versión de una ayuda compartida que corre en Ejecución no son comparables con las nuevas. Por eso cada ciclo mide todos los commits desde cero.
@@ -171,11 +176,15 @@ Una corrida manual guarda sus filas con el commit de la rama, que no está en la
 ```sh
 python3 - <<'EOF'            # agregar --aplicar después de «-» para escribir los cambios
 import csv, subprocess, sys
-from collections import Counter
+from collections import defaultdict
 from pathlib import Path
 
 aplicar = "--aplicar" in sys.argv
 main = set(subprocess.check_output(["git", "rev-list", "--first-parent", "main"], text=True).split())
+
+def raro(grupo):  # la medición deja una sola fila con memoria, 5 filas como máximo y nunca un PASSED solo
+    con_memoria = sum(float(f["memoria_peak_mb"] or 0) > 0 for f in grupo)
+    return con_memoria > 1 or len(grupo) > 5 or [f["resultado_final"] for f in grupo] == ["PASSED"]
 
 for ruta in sorted(Path("docs/tests").glob("*.csv")):
     with open(ruta, encoding="utf-8", newline="") as f:
@@ -183,9 +192,12 @@ for ruta in sorted(Path("docs/tests").glob("*.csv")):
         columnas, filas = lector.fieldnames, list(lector)
     quedan = [f for f in filas if f["git_version"] in main]
     copiada = lambda f: f["mensaje_error"].startswith("Muestra copiada de ")
-    propias = Counter((f["git_version"], f["ruta_completa"]) for f in quedan if not copiada(f))
-    raros = sum(1 for n in propias.values() if n not in (2, 5))
-    print(f"{ruta.name}: {len(filas) - len(quedan)} fila(s) de una corrida manual; {raros} grupo(s) de otro tamaño")
+    grupos = defaultdict(list)
+    for f in quedan:
+        if not copiada(f):
+            grupos[f["git_version"], f["ruta_completa"]].append(f)
+    raros = sum(map(raro, grupos.values()))
+    print(f"{ruta.name}: {len(filas) - len(quedan)} fila(s) de una corrida manual; {raros} grupo(s) dudoso(s)")
     if aplicar and len(quedan) < len(filas):
         with open(ruta, "w", encoding="utf-8", newline="") as f:
             escritor = csv.DictWriter(f, fieldnames=columnas, quoting=csv.QUOTE_ALL)
@@ -194,7 +206,7 @@ for ruta in sorted(Path("docs/tests").glob("*.csv")):
 EOF
 ```
 
-Los grupos de otro tamaño son de una corrida manual hecha sobre un commit de `main`, o de una medición cortada. El script no los toca, porque sus filas no se distinguen de las buenas: se vuelve a medir ese commit (3.3).
+Los grupos dudosos tienen alguna fila de una corrida manual hecha sobre un commit de `main`. El script no los toca, porque no se sabe cuál de sus filas es la buena: se vuelve a medir ese commit (3.3). No detecta las filas manuales de un test que se saltó o que falló antes de Ejecución, porque no miden memoria.
 
 ---
 

@@ -8,7 +8,10 @@
 # actualices los commits o tests.
 #
 # Opciones:
-#   --us <historia>        : filtra por marker (-m <historia>) y ayuda a ubicar el CSV.
+#   --us <historia[,...]>  : filtra por marker (-m <historia>) y ayuda a ubicar el CSV.
+#                            Con varias (us01,us02) las mide juntas, con un solo
+#                            arranque de pytest por commit, y actualiza el CSV de cada
+#                            una. No se combina con --test, --py ni --csv.
 #   --test <sel[,sel...]>  : ejecuta solo el/los test(s) indicado(s) (nombre,
 #     (alias --tests)        Clase::metodo, archivo.py::test, archivo.py o patrón -k).
 #                            Puede repetirse o recibir lista separada por coma.
@@ -33,6 +36,7 @@
 # Ejemplos:
 #   ./pytest_history_oev.sh --us us01                                        # rellena commits faltantes
 #   ./pytest_history_oev.sh --us us01 --reemplazar                           # rehace 'us01' desde commit 1
+#   ./pytest_history_oev.sh --us us01,us02,us03 --reemplazar                 # rehace tres historias juntas
 #   ./pytest_history_oev.sh --us us01 --commit a1b2 --test test_a            # 1 test en 1 commit
 #   ./pytest_history_oev.sh --us us01 --commit a1b2,c3d4 --test test_a       # 1 test en varios commits
 #   ./pytest_history_oev.sh --us us01 --commit a1b2^..e5f6 --test test_a     # 1 test en un rango
@@ -73,7 +77,7 @@ if [[ -z "${QA_AISLADO:-}" ]]; then
              REPO RAMA FUENTE VENV EJECUCIONES TIMEOUT SOLO_TEST_ESTRICTO SOLO_PRIMER_PADRE \
              SALIDA WORKTREE_BASE INSTALAR_CSV DIRECTORIO_SRC BLOQUE \
              TEST_POR_PROCESO BD_PLANTILLA REDUCIR_SIN_CAMBIOS \
-             SERVIDOR_FORK REDUCIR_POR_TEST PYC_COMPARTIDO; do
+             SERVIDOR_FORK REDUCIR_POR_TEST PYC_COMPARTIDO MOTOR; do
       [[ -n "${!v+x}" ]] && pasar+=("$v=${!v}")
     done
     exec sudo -n "$AISLADOR" env "${pasar[@]}" bash "$DIR_RUNNER/$(basename "${BASH_SOURCE[0]}")" "$@"
@@ -134,6 +138,14 @@ REDUCIR_POR_TEST="${REDUCIR_POR_TEST:-1}"
 # módulo en cada proceso. Al cambiar de commit se borran los .pyc de los archivos
 # que cambiaron. El arranque no forma parte de lo medido. 0 = sin .pyc.
 PYC_COMPARTIDO="${PYC_COMPARTIDO:-1}"
+
+# 1 = motor rápido (qa_motor.py): un solo pytest por commit hace todas las repeticiones
+# de todas las historias pedidas, con un proceso por test y repetición y un test a la vez
+# por cada CPU que reservó aislar.sh (QA_CPUS). EJECUCIONES es el máximo: un test deja de
+# repetirse cuando sus dos mejores tiempos coinciden, y uno que falla se confirma una vez.
+# Requiere TEST_POR_PROCESO, SERVIDOR_FORK y BD_PLANTILLA. 0 = un pytest por repetición,
+# con las EJECUCIONES completas.
+MOTOR="${MOTOR:-1}"
 
 # De dónde se toman los archivos fijos (tests, conftest, pytest.ini...):
 #   worktree = tu carpeta tal como está ahora (incluye cambios sin commitear)
@@ -199,10 +211,13 @@ done
 [[ "$TEST_POR_PROCESO" == 0 || "$TEST_POR_PROCESO" == 1 ]] || { echo "TEST_POR_PROCESO debe ser 0 o 1" >&2; exit 1; }
 [[ "$BD_PLANTILLA" == 0 || "$BD_PLANTILLA" == 1 ]] || { echo "BD_PLANTILLA debe ser 0 o 1" >&2; exit 1; }
 [[ "$REDUCIR_SIN_CAMBIOS" == 0 || "$REDUCIR_SIN_CAMBIOS" == 1 ]] || { echo "REDUCIR_SIN_CAMBIOS debe ser 0 o 1" >&2; exit 1; }
-for v in SERVIDOR_FORK REDUCIR_POR_TEST PYC_COMPARTIDO; do
+for v in SERVIDOR_FORK REDUCIR_POR_TEST PYC_COMPARTIDO MOTOR; do
   [[ "${!v}" == 0 || "${!v}" == 1 ]] || { echo "$v debe ser 0 o 1" >&2; exit 1; }
 done
 (( TEST_POR_PROCESO == 1 )) || { SERVIDOR_FORK=0; REDUCIR_POR_TEST=0; }
+(( SERVIDOR_FORK == 1 && BD_PLANTILLA == 1 )) || MOTOR=0
+# Sin el motor corre un pytest a la vez: siempre en la misma CPU
+(( MOTOR == 1 )) || [[ -z "${QA_CPUS:-}" ]] || taskset -cp "${QA_CPUS%%,*}" $$ >/dev/null
 # Los plugins del runner (qa_bd, qa_fork, qa_deps) solo actúan si reciben sus variables
 export PYTHONPATH="$DIR_RUNNER_QA${PYTHONPATH:+:$PYTHONPATH}"
 # qa_memoria actúa siempre: hace crecer la tabla de cadenas de CPython antes del
@@ -212,6 +227,7 @@ PYTEST_ARGS+=(-p qa_memoria)
 # Cargado en todas las repeticiones (no solo en la que registra) para que todas
 # ejecuten exactamente lo mismo
 (( REDUCIR_POR_TEST == 1 )) && PYTEST_ARGS+=(-p qa_deps)
+(( MOTOR == 1 )) && PYTEST_ARGS+=(-p qa_motor)
 
 if [[ -n "$SOLO_TEST_ESTRICTO" ]]; then
   MODO_ESTRICTO=1
@@ -226,8 +242,15 @@ if (( MODO_ESTRICTO == 1 && ${#TESTS_OBJETIVO_RAW[@]} == 0 )); then
 fi
 
 # Agrega el marcador de historia de usuario a los argumentos de pytest si fue proporcionado
+HISTORIAS=()
 if [[ -n "$HISTORIA" ]]; then
-  EXTRA+=("-m" "$HISTORIA")
+  IFS=', ' read -ra HISTORIAS <<< "$HISTORIA"
+  if (( ${#HISTORIAS[@]} > 1 )) && { (( ${#TESTS_OBJETIVO_RAW[@]} > 0 )) || [[ -n "$PY_OBJETIVO$CSV_OBJETIVO" ]]; }; then
+    echo "ERROR: con varias historias en --us no se admiten --test, --py ni --csv." >&2
+    exit 1
+  fi
+  marcadores="$(printf ' or %s' "${HISTORIAS[@]}")"
+  EXTRA+=("-m" "${marcadores# or }")
 fi
 
 command -v git >/dev/null || { echo "git no está instalado." >&2; exit 1; }
@@ -1211,6 +1234,9 @@ generar_csv_error_si_falta() {  # generar_csv_error_si_falta FULL_SHA SHORT_SHA 
   local strict_tests_arg=""
   local has_run_dp=0
   local arg
+  # Filas por test: con el motor basta una, porque repetir el mismo error no agrega nada
+  local filas="${REPS_COMMIT[$c_full]:-$EJECUCIONES}"
+  (( MOTOR == 1 )) && filas=1
 
   for arg in "${EXTRA[@]}"; do
     [[ "$arg" == "--run-decision-pendiente" ]] && has_run_dp=1
@@ -1226,36 +1252,41 @@ generar_csv_error_si_falta() {  # generar_csv_error_si_falta FULL_SHA SHORT_SHA 
   fi
 
   python3 - "$SNAP" "$PLAN_JSON" "$DIRECTORIO_SRC" "$CSV_DEST_REL" "$CSV_DETECTADO" "$HISTORIA" \
-    "${REPS_COMMIT[$c_full]:-$EJECUCIONES}" "$c_full" "$c_short" "$fecha_iso" "$last_log" "$last_rc" \
-    "$has_run_dp" "$strict_tests_arg" "$PY_OBJETIVO" <<'PY'
+    "$filas" "$c_full" "$c_short" "$fecha_iso" "$last_log" "$last_rc" \
+    "$has_run_dp" "$strict_tests_arg" "$PY_OBJETIVO" "$SOLO_SIN_HISTORIA" <<'PY'
 import ast, csv, json, os, re, sys
 
 (
     snap_dir, plan_path, dir_src, csv_dest_rel, csv_detectado, historia,
     ejecuciones_s, c_full, c_short, fecha_iso, last_log, last_rc_s,
-    has_run_dp_s, strict_raw, py_objetivo
-) = sys.argv[1:16]
+    has_run_dp_s, strict_raw, py_objetivo, solo_sin_historia
+) = sys.argv[1:17]
 
 ejecuciones = max(1, int(ejecuciones_s))
 last_rc = int(last_rc_s)
 has_run_dp = has_run_dp_s == "1"
-historia_low = historia.strip().lower()
+historias = {h for h in re.split(r"[,\s]+", historia.strip().lower()) if h}
+historia_low = historia.strip().lower() if len(historias) == 1 else ""
 py_objetivo = py_objetivo.strip().replace("\\", "/").lstrip("/")
 while py_objetivo.startswith("./"):
     py_objetivo = py_objetivo[2:]
 strict_targets = [p.strip().lower().split("::")[-1] for p in strict_raw.split(",") if p.strip()]
 
-# Resolver ruta del CSV destino (priorizando siempre la ruta explícita de project-route)
+# Archivo que usa conftest.py para unos marcadores
+def csv_de(marcas):
+    m = re.search(r"us(\d+)", ",".join(marcas), re.IGNORECASE)
+    return os.path.join(dir_src, f"1-us-{int(m.group(1)):02d}.csv" if m else "otros.csv")
+
+# Resolver ruta del CSV destino (priorizando siempre la ruta explícita de project-route);
+# None = el de cada test según sus marcadores
 if csv_dest_rel:
     csv_path = csv_dest_rel
 elif csv_detectado:
     csv_path = os.path.join(dir_src, os.path.basename(csv_detectado))
 elif historia_low:
-    m = re.search(r"us(\d+)", historia_low, re.IGNORECASE)
-    csv_name = f"1-us-{int(m.group(1)):02d}.csv" if m else "otros.csv"
-    csv_path = os.path.join(dir_src, csv_name)
+    csv_path = csv_de([historia_low])
 else:
-    csv_path = os.path.join(dir_src, "otros.csv")
+    csv_path = None
 
 campos = [
     "fecha_ejecucion", "modulo_archivo", "nombre_caso_prueba",
@@ -1267,17 +1298,18 @@ campos = [
     "marcadores", "ruta_completa", "git_version",
 ]
 
-# Ver qué tests ya generaron filas en este commit
+# Ver qué tests ya generaron filas en este commit: {(archivo, nombre)}
 existentes = set()
-filas_previas = []
-if os.path.isfile(csv_path):
-    with open(csv_path, "r", encoding="utf-8-sig", errors="replace", newline="") as f:
-        reader = csv.DictReader(f)
-        for r in reader:
-            filas_previas.append(r)
-            nm = (r.get("nombre_caso_prueba") or "").strip().lower()
-            if nm:
-                existentes.add(nm)
+filas_previas = {}
+for ruta in [csv_path] if csv_path else [os.path.join(dir_src, a) for a in sorted(os.listdir(dir_src)) if a.endswith(".csv")]:
+    if not os.path.isfile(ruta):
+        continue
+    with open(ruta, "r", encoding="utf-8-sig", errors="replace", newline="") as f:
+        filas_previas[ruta] = list(csv.DictReader(f))
+    for r in filas_previas[ruta]:
+        nm = (r.get("nombre_caso_prueba") or "").strip().lower()
+        if nm:
+            existentes.add((ruta, nm))
 
 if last_rc == 0 and existentes:
     sys.exit(0)
@@ -1359,10 +1391,12 @@ with open(plan_path, "r", encoding="utf-8") as f:
 groups = plan.get("selector_groups", [])
 
 def match_groups(t):
-    if not groups:
-        return (not historia_low) or (historia_low in t["marks_low"])
-    if historia_low and historia_low not in t["marks_low"]:
+    if historias and not historias & t["marks_low"]:
         return False
+    if solo_sin_historia == "1" and any(re.fullmatch(r"us\d+", m) for m in t["marks_low"]):
+        return False
+    if not groups:
+        return True
     for grp in groups:
         is_k = grp.get("is_k_pattern", False)
         for cand in grp.get("candidates", []):
@@ -1382,12 +1416,15 @@ esperados = [t for t in todos_tests if match_groups(t)]
 if strict_targets:
     esperados = [t for t in esperados if t["name"].lower() in strict_targets]
 
-faltantes = [t for t in esperados if t["name"].lower() not in existentes]
+for t in esperados:
+    t["csv"] = csv_path or csv_de(t["marks"])
+faltantes = [t for t in esperados if (t["csv"], t["name"].lower()) not in existentes]
 if not faltantes:
     sys.exit(0)
 
 # Extraer mensaje de error conciso del log de pytest
 err_msg = f"PytestError: salida con código {last_rc} (sin colección/ejecución)"
+err_de = {}   # módulo o test -> su propio error
 if last_log and os.path.isfile(last_log):
     with open(last_log, "r", encoding="utf-8", errors="replace") as f:
         lines = [ln.strip() for ln in f if ln.strip()]
@@ -1403,18 +1440,21 @@ if last_log and os.path.isfile(last_log):
             err_msg = err_hits[-1]
         elif lines:
             err_msg = lines[-1]
-err_msg = re.sub(r"\s+", " ", err_msg)[:240]
+        for ln in err_hits:
+            err_de[ln.split()[1]] = ln
+def mensaje(t):
+    msg = err_de.get(t["nodeid"]) or err_de.get(t["nodeid"].split("::")[0], err_msg)
+    return re.sub(r"\s+", " ", msg)[:240]
 
 fecha_str = fecha_iso[:19].replace("T", " ")
 
-os.makedirs(os.path.dirname(csv_path) or ".", exist_ok=True)
-nuevas = []
+nuevas = {}
 for t in faltantes:
     es_dp = ("decision_pendiente" in t["marks_low"]) and (not has_run_dp)
     resultado = "SKIPPED" if es_dp else "ERROR"
-    msg = "" if es_dp else err_msg
+    msg = "" if es_dp else mensaje(t)
     for _ in range(ejecuciones):
-        nuevas.append({
+        nuevas.setdefault(t["csv"], []).append({
             "fecha_ejecucion": fecha_str,
             "modulo_archivo": t["modulo"],
             "nombre_caso_prueba": t["name"],
@@ -1436,14 +1476,16 @@ for t in faltantes:
             "git_version": c_full,
         })
 
-with open(csv_path, "w", newline="", encoding="utf-8") as f:
-    w = csv.DictWriter(f, fieldnames=campos, quoting=csv.QUOTE_ALL)
-    w.writeheader()
-    for r in filas_previas:
-        w.writerow({k: r.get(k, "") for k in campos})
-    w.writerows(nuevas)
+for ruta, filas in nuevas.items():
+    os.makedirs(os.path.dirname(ruta) or ".", exist_ok=True)
+    with open(ruta, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=campos, quoting=csv.QUOTE_ALL)
+        w.writeheader()
+        for r in filas_previas.get(ruta, ()):
+            w.writerow({k: r.get(k, "") for k in campos})
+        w.writerows(filas)
 
-print(f">> [{c_short}] Registrado fallo previo a ejecución para {len(faltantes)} test(s): {err_msg}")
+print(f">> [{c_short}] Registrado fallo previo a ejecución para {len(faltantes)} test(s): {mensaje(faltantes[-1])}")
 PY
 }
 
@@ -1453,6 +1495,7 @@ fusionar_commit_en_acumulados() {  # fusionar_commit_en_acumulados FULL_SHA SHOR
   local wipe_commit="$3"
   local -a generados=()
   local -a a_fusionar=()
+  local -A destino=()   # CSV generado -> CSV de su historia (con varias historias)
   local f base_csv orig_csv res est prev_n new_n n_tests
   local strict_tests_arg=""
 
@@ -1509,6 +1552,15 @@ fusionar_commit_en_acumulados() {  # fusionar_commit_en_acumulados FULL_SHA SHOR
       echo "!! Aviso [$c_short]: pytest no generó '$DIRECTORIO_SRC/$base_csv' (generados: ${generados[*]##*/}). No se modificó el CSV original." >&2
       return 0
     fi
+  elif (( ${#HISTORIAS[@]} > 1 )); then
+    # Un CSV por historia; el de una historia no pedida no se toca
+    local h
+    for h in "${HISTORIAS[@]}"; do
+      f="$(buscar_csv_en_dir "$DIRECTORIO_SRC" "$h")"
+      [[ -f "$f" ]] || { echo "!! Aviso [$c_short]: pytest no generó un CSV para '$h'; se conservan sus datos previos." >&2; continue; }
+      a_fusionar+=("$f")
+      destino["$f"]="$DIRECTORIO_SRC/${CSV_HISTORIA[$h]}"
+    done
   elif [[ -n "$HISTORIA" ]]; then
     mapfile -t a_fusionar < <(buscar_csv_en_dir "$DIRECTORIO_SRC" "$HISTORIA")
     if (( ${#a_fusionar[@]} == 0 && ${#generados[@]} == 1 )); then
@@ -1527,7 +1579,7 @@ fusionar_commit_en_acumulados() {  # fusionar_commit_en_acumulados FULL_SHA SHOR
 
   for f in "${a_fusionar[@]}"; do
     base_csv="$(basename "$f")"
-    local target_rel="${rel_dest:-$DIRECTORIO_SRC/$base_csv}"
+    local target_rel="${rel_dest:-${destino[$f]:-$DIRECTORIO_SRC/$base_csv}}"
     orig_csv="$ACUM/$target_rel"
     mkdir -p "$(dirname "$orig_csv")" "$(dirname "$SALIDA/acumulados/$target_rel")"
     res="$(reemplazar_commit_en_csv "$RAMA_COMMITS_FILE" "$orig_csv" "$f" "$c_full" "$wipe_commit" "$FILTRO_TESTS_ACTIVO" "$strict_tests_arg" "$SALIDA/respaldo_original/$target_rel")"
@@ -1677,7 +1729,7 @@ cleanup() {
       done
     else
       if (( REEMPLAZO_TOTAL == 1 && ACTUALIZADOS_CSV > 0 )); then
-        echo "!! Aviso: el reemplazo total no se completó (interrumpido=$INTERRUMPIDO, checkouts_fallidos=$CHECKOUTS_FALLIDOS); se conservó intacto el CSV original." >&2
+        echo "!! Aviso: el reemplazo total no se completó (interrumpido=$INTERRUMPIDO, commits_omitidos=$CHECKOUTS_FALLIDOS); se conservó intacto el CSV original." >&2
         echo "!! Los resultados parciales quedaron guardados en: $SALIDA/acumulados/" >&2
       else
         echo ">> No se modificó ningún CSV."
@@ -1710,6 +1762,15 @@ fi
 mkdir -p "$SALIDA/respaldo_original"
 cp -a "$SNAP/." "$SALIDA/respaldo_original/" 2>/dev/null
 cp -a "$ACUM/." "$SALIDA/respaldo_original/" 2>/dev/null
+
+# otros.csv solo recibe los tests sin historia (conftest.py): si no se pidió nada más, se
+# dejan fuera los que tienen una, en vez de medir el proyecto entero para descartarlos
+SOLO_SIN_HISTORIA=0
+if [[ "$CSV_BASE_NAME" == otros.csv && -z "$HISTORIA$PY_OBJETIVO" ]] && (( ${#TESTS_OBJETIVO_RAW[@]} == 0 )); then
+  SOLO_SIN_HISTORIA=1
+  marcadores="$(grep -rhoE --include='*.py' 'mark\.us[0-9]+' "$SNAP" | sort -u | sed 's/^mark\./ and not /' | tr -d '\n')"
+  [[ -n "$marcadores" ]] && EXTRA+=("-m" "${marcadores# and }")
+fi
 
 # 5) Resolver selectores --test/--py sobre el snapshot y construir comando pytest
 if (( ${#TESTS_OBJETIVO_RAW[@]} > 0 )); then
@@ -1892,9 +1953,27 @@ printf '%s\n' "${RAMA_COMMITS[@]}" > "$RAMA_COMMITS_FILE"
 
 CSV_DETECTADO=""
 CSVS_OBJETIVO=()
+declare -A CSV_HISTORIA=()   # con varias historias: nombre del CSV de cada una
 if [[ -n "$CSV_DEST_REL" ]]; then
   CSV_DETECTADO="$ACUM/$CSV_DEST_REL"
   [[ -f "$CSV_DETECTADO" ]] && CSVS_OBJETIVO+=("$CSV_DETECTADO")
+elif (( ${#HISTORIAS[@]} > 1 )); then
+  for h in "${HISTORIAS[@]}"; do
+    f_csv="$(buscar_csv_en_dir "$ACUM/$DIRECTORIO_SRC" "$h")"
+    if [[ "$f_csv" == *$'\n'* ]]; then
+      echo "ERROR: se encontraron múltiples CSV que coinciden con '$h':" >&2
+      printf '%s\n' "$f_csv" >&2
+      exit 1
+    elif [[ -n "$f_csv" ]]; then
+      CSVS_OBJETIVO+=("$f_csv")
+      CSV_HISTORIA["$h"]="${f_csv##*/}"
+    elif [[ "$h" =~ ^[Uu][Ss]0*([0-9]+)$ ]]; then
+      CSV_HISTORIA["$h"]="$(printf '1-us-%02d.csv' "${BASH_REMATCH[1]}")"   # el nombre que usa conftest.py
+    else
+      echo "ERROR: '$h' no tiene un CSV en $DIRECTORIO_SRC; mídela sola y con --csv." >&2
+      exit 1
+    fi
+  done
 elif [[ -n "$HISTORIA" ]]; then
   mapfile -t CSVS_OBJETIVO < <(buscar_csv_en_dir "$ACUM/$DIRECTORIO_SRC" "$HISTORIA")
   if (( ${#CSVS_OBJETIVO[@]} > 1 )); then
@@ -1990,9 +2069,19 @@ elif (( REEMPLAZAR == 1 )); then
 
 else
   # Modo incremental: detectar commits faltantes (para los tests elegidos o en general)
-  if (( ${#CSVS_OBJETIVO[@]} == 0 )); then
+  if (( ${#CSVS_OBJETIVO[@]} == 0 || ${#CSVS_OBJETIVO[@]} < ${#HISTORIAS[@]} )); then
     COMMITS=("${RAMA_COMMITS[@]}")
     RESUMEN_ALCANCE="sin CSV previo (rama completa)"
+  elif (( ${#HISTORIAS[@]} > 1 )); then
+    # Los commits que le falten a cualquiera de las historias
+    declare -A FALTA=()
+    for f_csv in "${CSVS_OBJETIVO[@]}"; do
+      mapfile -t FALTANTES_OUT < <(obtener_commits_faltantes "$RAMA_COMMITS_FILE" "$PLAN_JSON" "$f_csv")
+      [[ "${FALTANTES_OUT[0]:-}" == OK ]] || { echo "ERROR: ${f_csv##*/} no se puede actualizar (${FALTANTES_OUT[0]:-ERROR}); regenéralo con --reemplazar." >&2; exit 1; }
+      for c in "${FALTANTES_OUT[@]:1}"; do FALTA["$c"]=1; done
+    done
+    for c in "${RAMA_COMMITS[@]}"; do [[ -n "${FALTA[$c]:-}" ]] && COMMITS+=("$c"); done
+    RESUMEN_ALCANCE="incremental (solo faltantes)"
   else
     mapfile -t FALTANTES_OUT < <(
       obtener_commits_faltantes "$RAMA_COMMITS_FILE" "$PLAN_JSON" "${CSVS_OBJETIVO[@]}"
@@ -2030,7 +2119,10 @@ fi
 [[ -n "$FINAL_K" ]] && echo ">> Filtro -k: $FINAL_K"
 (( TEST_POR_PROCESO == 1 )) && echo ">> Aislamiento: un proceso pytest por test (TEST_POR_PROCESO=0 para desactivarlo)"
 (( BD_PLANTILLA == 1 )) && echo ">> BD de prueba: plantilla migrada una vez por commit y clonada en cada proceso (BD_PLANTILLA=0 para desactivarlo)"
-(( SERVIDOR_FORK == 1 )) && echo ">> Servidor de fork: pytest arranca una vez por commit y repetición y cada test corre en un proceso hijo (SERVIDOR_FORK=0 para desactivarlo)"
+if (( MOTOR == 1 )); then
+  echo ">> Motor: un pytest por commit, $(awk -F, '{print NF}' <<< "${QA_CPUS:-0}") test(s) a la vez y hasta $EJECUCIONES ejecuciones por test (MOTOR=0 para desactivarlo)"
+fi
+(( SERVIDOR_FORK == 1 && MOTOR == 0 )) && echo ">> Servidor de fork: pytest arranca una vez por commit y repetición y cada test corre en un proceso hijo (SERVIDOR_FORK=0 para desactivarlo)"
 (( PYC_COMPARTIDO == 1 )) && echo ">> Bytecode (.pyc) compartido entre procesos de la corrida (PYC_COMPARTIDO=0 para desactivarlo)"
 if [[ -n "$CSV_DEST_REL" ]]; then
   echo ">> CSV objetivo: $CSV_DEST_REL"
@@ -2122,17 +2214,19 @@ declare -A POR_TEST=() CAPTURAR=()
 PENDIENTES=()
 REPS_REDUCIDAS=$(( EJECUCIONES / 2 ))
 (( REPS_REDUCIDAS < 1 )) && REPS_REDUCIDAS=1
+(( MOTOR == 1 )) && REPS_REDUCIDAS=2   # REPS_MINIMAS de qa_motor.py
 REP_DEPS=2   # repetición que registra dependencias (la 1.ª mide memoria)
 (( REDUCIR_POR_TEST == 1 && REPS_REDUCIDAS < REP_DEPS )) && REDUCIR_POR_TEST=0
 for c in "${COMMITS[@]}"; do REPS_COMMIT["$c"]=$EJECUCIONES; EN_CORRIDA["$c"]=1; done
+declare -A IDX_RAMA=()
+for k in "${!RAMA_COMMITS[@]}"; do IDX_RAMA["${RAMA_COMMITS[$k]}"]=$k; done
 N_REDUCIDOS=0
 N_POR_TEST=0
 CAMBIOS_DIR="$PARCIAL/.cambios"
 DEPS_DIR="$PARCIAL/.deps"
 mkdir -p "$CAMBIOS_DIR" "$DEPS_DIR"
 if (( (REDUCIR_SIN_CAMBIOS == 1 || REDUCIR_POR_TEST == 1) && REPS_REDUCIDAS < EJECUCIONES )); then
-  declare -A IDX_RAMA=() EN_ACUM=()
-  for k in "${!RAMA_COMMITS[@]}"; do IDX_RAMA["${RAMA_COMMITS[$k]}"]=$k; done
+  declare -A EN_ACUM=()
   while IFS= read -r v; do [[ -n "$v" ]] && EN_ACUM["$v"]=1; done < <(
     python3 - "$ACUM" <<'PY'
 import csv, os, sys
@@ -2209,8 +2303,8 @@ finalizar_commit() {  # finalizar_commit FULL_SHA
   fi
   generar_csv_error_si_falta "$c" "${SHORT_COMMIT[$c]}" "${FECHA_COMMIT[$c]}" "${ULT_LOG[$c]}" "${ULT_RC[$c]}"
   local prev="${PREVIO_COMMIT[$c]:-}" solo=""
-  if [[ -n "${POR_TEST[$c]:-}" ]]; then
-    # Solo los tests que la decisión por test redujo (puede no haber ninguno)
+  if [[ -n "${POR_TEST[$c]:-}" ]] || (( MOTOR == 1 )); then
+    # Solo los tests que la decisión por test o el motor redujeron (puede no haber ninguno)
     solo="$UNIDADES_DIR/$c.reducidos"
     [[ -s "$solo" ]] || prev=""
   fi
@@ -2290,6 +2384,93 @@ decidir_por_test() {  # decidir_por_test FULL_SHA
   fi
 }
 
+# Deja el worktree en un commit, con los archivos fijos y sin CSV de otros commits
+preparar_commit() {  # preparar_commit FULL_SHA
+  (( WT_DIRTY == 1 )) && limpiar_arbol
+  if [[ "$CURRENT_WT_SHA" != "$1" ]]; then
+    git checkout -q --force --detach "$1" || return 1
+    CURRENT_WT_SHA="$1"
+  fi
+  invalidar_pyc "$1"
+  restaurar_fijos
+  recompilar_pyc
+  WT_DIRTY=1
+  # Capturamos únicamente las filas generadas en este commit para fusionarlas limpiamente
+  preparar_csv_commit "$1"
+}
+
+# ----------------------------- Bucle con el motor ----------------------------
+# Un pytest por commit (qa_motor.py), en el orden de la rama: cuando un commit necesita
+# los resultados del anterior, ya están fusionados. Cada commit vale 100 en el avance.
+correr_con_motor() {
+  local c k prev n=0 rc t0 wall log plan previos linea hechas
+  local short fecha autor asunto passed failed errors skipped
+  local dir="$PARCIAL/.motor"
+  mkdir -p "$dir" "$UNIDADES_DIR"
+  mapfile -t COMMITS < <(for c in "${COMMITS[@]}"; do printf '%s %s\n' "${IDX_RAMA[$c]:-999999}" "$c"; done | sort -s -n -k1,1 | cut -d' ' -f2)
+  python3 "$DIR_RUNNER_QA/qa_motor.py" inestables "$SALIDA/respaldo_original" "$dir/inestables.json"
+  echo ">> Progreso: 0/$((TOTAL * 100))"
+  for c in "${COMMITS[@]}"; do
+    n=$((n + 1))
+    IFS=$'\x1f' read -r short fecha autor asunto < <(git -C "$REPO" show -s --format='%h%x1f%cI%x1f%an%x1f%s' "$c")
+    if ! preparar_commit "$c"; then
+      CHECKOUTS_FALLIDOS=$((CHECKOUTS_FALLIDOS + 1))
+      echo "[$n/$TOTAL] $short  !! checkout falló, se omite" >&2
+      echo ">> Progreso: $((n * 100))/$((TOTAL * 100))"
+      continue
+    fi
+
+    # Resultados del commit anterior: los de esta corrida o los del CSV
+    k="${IDX_RAMA[$c]:-0}" prev="" previos=""
+    (( k > 0 )) && prev="${RAMA_COMMITS[$((k - 1))]}"
+    if [[ -n "$prev" ]]; then
+      previos="$dir/$prev.json"
+      if [[ -z "${EN_CORRIDA[$prev]:-}" ]]; then
+        python3 "$DIR_RUNNER_QA/qa_motor.py" previos "$ACUM" "$prev" "$previos"
+      fi
+    fi
+    plan="$dir/$c.plan"
+    python3 - "$plan" "$EJECUCIONES" "$TIMEOUT" "$(( (n - 1) * 100 ))" "$((TOTAL * 100))" \
+      "modo=$( [[ -n "${POR_TEST[$c]:-}" ]] && echo por_test || { [[ -n "${PREVIO_COMMIT[$c]:-}" ]] && echo sin_cambios || echo normal; } )" \
+      "plantilla=$(plantilla_bd "$c")" "previos=$previos" "inestables=$dir/inestables.json" \
+      "deps=${CAPTURAR[$c]:+$DEPS_DIR/$c.jsonl}" "deps_previo=$DEPS_DIR/$prev.jsonl" "cambios=$CAMBIOS_DIR/$c.json" \
+      "resultados=$dir/$c.json" "reducidos=$UNIDADES_DIR/$c.reducidos" <<'PY'
+import json, sys
+salida, ejecuciones, timeout, base, total = sys.argv[1:6]
+plan = dict(a.split("=", 1) for a in sys.argv[6:])
+plan.update(ejecuciones=int(ejecuciones), timeout=int(timeout), progreso=[int(base), int(total)])
+with open(salida, "w", encoding="utf-8") as f:
+    json.dump(plan, f)
+PY
+
+    log="$SALIDA/logs/$(printf '%04d' "$n")_${short}.log"
+    t0=$(date +%s.%N)
+    # El motor informa el avance por el descriptor 3
+    QA_MOTOR="$plan" "${CMD_PYTEST[@]}" "${PYTEST_TARGETS[@]}" 3>&1 > "$log" 2>&1
+    rc=$?
+    wall=$(awk -v a="$t0" -v b="$(date +%s.%N)" 'BEGIN{printf "%.1f", b-a}')
+    linea="$(grep -m1 '^qa_motor: total ' "$log")"
+    if [[ -z "$linea" ]] && grep -q '^qa_motor: preparado' "$log"; then
+      # Se cortó a medias: sus resultados no sirven y no son fallos de los tests
+      CHECKOUTS_FALLIDOS=$((CHECKOUTS_FALLIDOS + 1))
+      echo "[$n/$TOTAL] $short  !! el motor no terminó (código $rc), se omite el commit; ver $log" >&2
+      tail -n 5 "$log" >&2
+      echo ">> Progreso: $((n * 100))/$((TOTAL * 100))"
+      continue
+    fi
+    dato() { sed -nE "s/.* $1=([0-9]+).*/\1/p" <<< "$linea"; }
+    passed=$(dato PASSED) failed=$(dato FAILED) errors=$(dato ERROR) skipped=$(dato SKIPPED) hechas=$(dato ejecuciones)
+    printf '%s,%s,%s,"%s","%s",%s,%s,%s,%s,%s,%s,,%s\n' "$n" "$short" "$fecha" "${autor//\"/\"\"}" "${asunto//\"/\"\"}" \
+      "${hechas:-0}" "$rc" "${passed:-0}" "${failed:-0}" "${errors:-0}" "${skipped:-0}" "$wall" >> "$CSV"
+    printf '[%s/%s] %s  rc=%s  ok=%s fail=%s err=%s skip=%s  %s ejecuciones en %ss\n' \
+      "$n" "$TOTAL" "$short" "$rc" "${passed:-0}" "${failed:-0}" "${errors:-0}" "${skipped:-0}" "${hechas:-0}" "$wall"
+    EJECUTADOS=$((EJECUTADOS + 1))
+    ULT_LOG["$c"]="$log"; ULT_RC["$c"]="$rc"; FECHA_COMMIT["$c"]="$fecha"; SHORT_COMMIT["$c"]="$short"
+    finalizar_commit "$c"
+    echo ">> Progreso: $((n * 100))/$((TOTAL * 100))"
+  done
+}
+
 # ------------------------------ Bucle principal ------------------------------
 # Las repeticiones se intercalan entre commits (A B C, C B A, ...): un rato de
 # carga en el equipo se reparte entre todos en vez de caer entero en uno solo.
@@ -2305,8 +2486,11 @@ informar_progreso() {
   for c in "${COMMITS[@]}"; do total=$((total + ${REPS_COMMIT[$c]:-$EJECUCIONES})); done
   echo ">> Progreso: $((EJECUTADOS + OMITIDAS))/$total"
 }
-informar_progreso
 WT_DIRTY=0
+if (( MOTOR == 1 )); then
+correr_con_motor
+else
+informar_progreso
 for ((ini = 0; ini < TOTAL; ini += BLOQUE)); do
 fin=$((ini + BLOQUE < TOTAL ? ini + BLOQUE : TOTAL))
 for ((i = 1; i <= EJECUCIONES; i++)); do
@@ -2320,25 +2504,13 @@ for ((k = ini; k < fin; k++)); do
   autor="${autor//\"/\"\"}"
   asunto="${asunto//\"/\"\"}"
 
-  if (( WT_DIRTY == 1 )); then
-    limpiar_arbol
+  if ! preparar_commit "$c"; then
+    CHECKOUTS_FALLIDOS=$((CHECKOUTS_FALLIDOS + 1))
+    echo "[$IDX/$TOTAL] $short  !! checkout falló, se omite" >&2
+    OMITIDAS=$((OMITIDAS + 1))
+    informar_progreso
+    continue
   fi
-  if [[ "$CURRENT_WT_SHA" != "$c" ]]; then
-    if ! git checkout -q --force --detach "$c"; then
-      CHECKOUTS_FALLIDOS=$((CHECKOUTS_FALLIDOS + 1))
-      echo "[$IDX/$TOTAL] $short  !! checkout falló, se omite" >&2
-      OMITIDAS=$((OMITIDAS + 1))
-      informar_progreso
-      continue
-    fi
-    CURRENT_WT_SHA="$c"
-  fi
-  invalidar_pyc "$c"
-  restaurar_fijos
-  recompilar_pyc
-  WT_DIRTY=1
-  # Capturamos únicamente las filas generadas en este commit para fusionarlas limpiamente
-  preparar_csv_commit "$c"
 
     log="$SALIDA/logs/$(printf '%04d' "$IDX")_${short}_run${i}.log"
     UNIDADES=()
@@ -2433,6 +2605,7 @@ done
 finalizar_pendientes 0
 done
 finalizar_pendientes 1
+fi
 
 if (( INTERRUMPIDO == 0 )); then
   CORRIDA_COMPLETA=1
@@ -2451,4 +2624,8 @@ if (( ACTUALIZADOS_CSV > 0 )); then
   done
 else
   echo "!! No se actualizó ningún CSV (¿conftest.py generó resultados para el filtro indicado?)" >&2
+fi
+if (( CHECKOUTS_FALLIDOS > 0 )); then
+  echo "!! $CHECKOUTS_FALLIDOS commit(s) sin medir; vuelve a pedirlos con --commit." >&2
+  exit 3
 fi

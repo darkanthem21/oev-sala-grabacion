@@ -19,7 +19,12 @@ lo hace una vez el proceso padre y los hijos heredan la tabla ya crecida.
 
 Corre en todas las repeticiones, no solo en la que mide memoria, para que todas
 ejecuten lo mismo. En un intérprete donde la tabla no crezca así, no cambia nada.
+
+Las dos cachés de `re` tienen el mismo problema en pequeño: al llenarse, cada una reserva
+otra tabla de 18 KB, y las paga el test que compila la expresión de más. Se dejan con lugar
+de sobra, sin quitar ninguna expresión.
 """
+import re
 import sys
 import tracemalloc
 
@@ -49,7 +54,27 @@ def crecer_tabla_de_cadenas():
         tracemalloc.stop()
 
 
+def holgura_en_cache_de_re():
+    """Agranda las cachés de `re` metiendo y sacando claves de relleno: un diccionario no se
+    encoge al borrar, y al crecer se dimensiona para el triple de lo que tiene."""
+    for nombre in ("_cache", "_cache2"):
+        cache = getattr(re, nombre, None)
+        if type(cache) is not dict:
+            continue
+        claves, tamano = [], sys.getsizeof(cache)
+        for i in range(8192):
+            claves.append(("qa_memoria", i))
+            cache[claves[-1]] = None
+            if len(claves) > 1024 and sys.getsizeof(cache) > tamano:
+                break
+            if len(claves) <= 1024:
+                tamano = sys.getsizeof(cache)
+        for clave in claves:
+            del cache[clave]
+
+
 @pytest.hookimpl(trylast=True)
 def pytest_collection_finish(session):
     if not session.config.option.collectonly:
         crecer_tabla_de_cadenas()
+        holgura_en_cache_de_re()

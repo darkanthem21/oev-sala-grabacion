@@ -156,7 +156,11 @@ def _qa_bd_calentar(request):
     conexion = connections["default"]
     with blocker.unblock():
         with conexion.cursor() as cursor:
-            for tabla in conexion.introspection.table_names(cursor):
+            # qa_motor.py ya leyó las tablas: una sola sentencia carga lo mismo
+            sql = getattr(request.config, "_qa_bd_calentar_sql", None)
+            if sql:
+                cursor.execute(sql)
+            for tabla in conexion.introspection.table_names(cursor) if sql is None else ():
                 cursor.execute(f"SELECT count(*) FROM {conexion.ops.quote_name(tabla)}")
     yield
 

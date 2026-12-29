@@ -61,8 +61,9 @@ fi
 exec 9>/run/oev-qa.lock
 flock -n 9 || { echo "Ya hay una medición aislada en curso." >&2; exit 1; }
 
-# Dos núcleos físicos (uno para pytest y otro para PostgreSQL), los de mayor
-# frecuencia (en Intel híbrido, núcleos P) y nunca el de la CPU 0.
+# Con 8 o más núcleos físicos, tres para pytest (un test a la vez en cada uno) y otro para
+# PostgreSQL; con menos, uno y uno. Son los de mayor frecuencia (en Intel híbrido, núcleos P)
+# y nunca el de la CPU 0. Más tests a la vez no ganan tiempo: el límite pasa a ser PostgreSQL.
 read -r CPU_PY CPU_DB RESTO < <(python3 -I - <<'PY'
 base = "/sys/devices/system/cpu"
 def leer(ruta, defecto=""):
@@ -84,9 +85,10 @@ for n in activas:
     freq = int(leer(f"{base}/cpu{n}/cpufreq/cpuinfo_max_freq", "0"))
     nucleos[hilos] = max(freq, nucleos.get(hilos, 0))
 if len(nucleos) >= 4:
-    qa = sorted((h for h in nucleos if 0 not in h), key=lambda h: (nucleos[h], h), reverse=True)[:2]
+    carriles = 3 if len(nucleos) >= 8 else 1
+    qa = sorted((h for h in nucleos if 0 not in h), key=lambda h: (nucleos[h], h), reverse=True)[:carriles + 1]
     ocupadas = {c for h in qa for c in h}
-    print(qa[0][0], qa[1][0], ",".join(str(c) for c in activas if c not in ocupadas))
+    print(",".join(str(h[0]) for h in qa[:-1]), qa[-1][0], ",".join(str(c) for c in activas if c not in ocupadas))
 PY
 ) || { echo "Se necesitan al menos 4 núcleos físicos." >&2; exit 1; }
 
@@ -103,7 +105,7 @@ if [[ -n "$TURBO" && "${QA_TURBO:-0}" != 1 ]]; then
   TURBO_ANTES="$(cat "$TURBO")"
   echo "$SIN_TURBO" > "$TURBO" || { echo "!! No se pudo desactivar el turbo." >&2; TURBO_ANTES=""; }
 fi
-for n in "$CPU_PY" "$CPU_DB"; do
+for n in ${CPU_PY//,/ } "$CPU_DB"; do
   f="$SYS/cpu$n/cpufreq/scaling_governor"
   [[ -e "$f" ]] || continue
   GOBERNADOR["$f"]="$(cat "$f")"
@@ -128,6 +130,6 @@ echo ">> Aislado: pytest en CPU $CPU_PY, PostgreSQL en CPU $CPU_DB ($IP), tu esc
 CASA="$(getent passwd "$SUDO_USER" | cut -d: -f6)"
 systemd-run --scope --quiet --collect --slice=qa.slice -- \
   setpriv --reuid="$SUDO_UID" --regid="$SUDO_GID" --init-groups -- \
-  env HOME="$CASA" USER="$SUDO_USER" LOGNAME="$SUDO_USER" QA_AISLADO=1 \
+  env HOME="$CASA" USER="$SUDO_USER" LOGNAME="$SUDO_USER" QA_AISLADO=1 QA_CPUS="$CPU_PY" \
       DB_HOST="$IP" POSTGRES_DB=oev POSTGRES_USER=oev POSTGRES_PASSWORD=oev \
   taskset -c "$CPU_PY" "$@"
