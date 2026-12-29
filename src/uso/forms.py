@@ -50,8 +50,13 @@ class FiltroIndicadoresForm(forms.Form):
     def clean(self):
         datos = super().clean()
         desde, hasta = datos.get("desde"), datos.get("hasta")
-        if desde and hasta and hasta < desde:
-            self.add_error("hasta", "Tiene que ser igual o posterior a Desde.")
+        if desde and hasta:
+            if hasta < desde:
+                self.add_error("hasta", "Tiene que ser igual o posterior a Desde.")
+            elif desde.year < 2000 or hasta.year > 2100:
+                self.add_error("hasta", "Elige fechas entre 2000 y 2100.")
+            elif (hasta - desde).days >= 366:
+                self.add_error("hasta", "El período puede tener como máximo 366 días.")
         return datos
 
     def periodo(self):

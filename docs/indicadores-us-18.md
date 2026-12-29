@@ -153,7 +153,7 @@ defecto, por horas aprobadas (ADR-18-19).
 
 | Dato | Definición |
 |---|---|
-| Período | Rango de fechas de reserva elegido; por defecto, el mes en curso. |
+| Período | Rango de fechas de reserva elegido, de hasta 366 días; por defecto, el mes en curso. |
 | Hora del cálculo | Cuándo se calcularon los indicadores. |
 | Último check-out | El `registrado_en` más reciente. |
 | Cobertura del check-out | Tickets confirmados y terminados con check-out / tickets confirmados y terminados del período. |
