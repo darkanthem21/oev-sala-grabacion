@@ -135,7 +135,7 @@ código.
 
 ## Comportamiento
 
-Las secciones siguientes describen los escenarios con diagramas de secuencia de US-01 a US-17 y US-20. Los [casos de uso](tests/casos-de-uso.md#diagramas-de-casos-de-uso) también incluyen US-18 y US-19.
+Las secciones siguientes describen los escenarios con diagramas de secuencia de US-01 a US-18 y US-20. Los [casos de uso](tests/casos-de-uso.md#diagramas-de-casos-de-uso) también incluyen US-19.
 
 ### Consultar indicadores de ocupación (US-18)
 
@@ -978,6 +978,47 @@ Este diagrama llega hasta que el listado queda publicado. Lo que hace después e
 personal de apoyo con él está en
 [Check-out de un bloque terminado](#check-out-de-un-bloque-terminado-us-14) y en
 [Completar el checklist](#completar-el-checklist-de-cierre-de-la-sala-us-15).
+
+### Ver los indicadores de uso (US-18)
+
+La pestaña **Indicadores** de Configuración es de solo lectura: cada indicador
+se calcula al pedir la página, sin tablas propias ni caché. Vive en `uso`, como
+Sanciones (US-12), porque necesita la agenda, las solicitudes y el check-out.
+Las definiciones están en [indicadores-us-18.md](indicadores-us-18.md) y las
+decisiones en
+[adr-us-18](adr/adr-us-18-indicador-visual-de-ocupacion.md).
+
+![Ver los indicadores de uso](diagramas/us-18/ver-indicadores.png)
+
+El diagrama sigue lo que `uso.indicadores` le pide a los demás. Las reglas que
+ya existen no se repiten: el estado de una solicitud y si se canceló tarde los
+responde `solicitudes`, qué alcanza un bloqueo lo responde `agenda` y qué es un
+incidente lo dice `uso.services`. Los indicadores que se calculan en memoria con
+esas filas, como el flujo, la presión de demanda o la tabla de Unidades, no se
+dibujan porque no le piden nada a nadie.
+
+La oferta es la que hubo en cada fecha, no la de hoy: los bloques vigentes ese
+día menos los que alcanzó un bloqueo (ADR-G-34). La comparación vuelve a leer
+el período en vez de usar las primeras filas, porque puede ir cortado en los
+días transcurridos (ADR-18-21).
+
+La página hace a lo más 19 consultas, 20 con una unidad elegida, tenga las
+solicitudes que tenga: las del diagrama y tres de la sesión, el usuario y su
+rol. Si un período no tiene solicitudes, no se piden sus tickets.
+
+### Filtrar y ordenar los indicadores (US-18)
+
+Aplicar los filtros, elegir un atajo y ordenar la tabla de Unidades son el mismo
+`GET`, y los tres vuelven a calcular todo. Un filtro que no sirve no deja la
+pantalla vacía: se ve el mes en curso con el error marcado.
+
+![Filtrar y ordenar los indicadores](diagramas/us-18/filtrar-indicadores.png)
+
+La unidad no filtra todo: la tasa de conflicto y la tabla de Unidades necesitan
+las solicitudes de todas (ADR-18-12). Por eso el cálculo las lee completas y
+separa las de la unidad en memoria. Sin JavaScript, el formulario y los enlaces
+cargan la página completa. El recuadro del mapa de presión, al pasar el cursor,
+es solo del navegador (`indicadores.js`) y no llama al servidor.
 
 ## Estructura
 

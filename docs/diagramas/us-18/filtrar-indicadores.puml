@@ -1,0 +1,77 @@
+@startuml filtrar-indicadores
+!include ../estilo.iuml
+hide footbox
+autonumber
+title Filtrar y ordenar los indicadores (US-18)
+
+actor "Administrador" as A
+participant "<b>panel de indicadores</b>\n<size:11>uso/indicadores/_contenido.html</size>" as P <<presentación>>
+participant "<b>uso.views</b>\n<size:11>uso/views.py</size>" as N <<presentación>>
+participant "<b>uso.forms</b>\n<size:11>uso/forms.py</size>" as F <<presentación>>
+participant "<b>uso.indicadores</b>\n<size:11>uso/indicadores/</size>" as I <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+== Aplicar filtros o un atajo ==
+A -> P ++ : elige fechas o unidad y pulsa "Aplicar", o pulsa un atajo
+P -> N ++ : $comentario("hx-get")\nGET /configuracion/indicadores/?desde=…&hasta=…&area=… → panel_indicadores(request)
+N -> F ++ : FiltroIndicadoresForm(request.GET)
+return filtros
+N -> F ++ : filtros.periodo()
+opt viene una unidad
+  F -> D ++ : $comentario("la unidad elegida tiene que existir")\nSELECT personas_area
+  return fila
+end
+alt filtros válidos
+  F --> N -- : desde, hasta, area
+else una fecha o la unidad no sirve, o "Hasta" es anterior a "Desde"
+  F --> N : $comentario("el mes en curso, y el error queda en el formulario")\nself.por_defecto, area
+end
+N -> I ++ : calcular(desde, hasta, area, …)
+ref over I, D : Ver los indicadores de uso: las lecturas y el cálculo
+return datos
+N --> P -- : 200 · uso/indicadores/_contenido.html
+P -> P : $comentario("la dirección queda con los filtros y se puede compartir (AC5)")\nhx-push-url="true"
+P -> P : $comentario("htmx reemplaza los filtros y los gráficos, no la página")\nhx-target="#indicadores" hx-swap="outerHTML"
+P --> A : los indicadores del período, o los del mes en curso con el error marcado
+deactivate P
+
+== Ordenar la tabla de Unidades ==
+A -> P ++ : clic en el encabezado de una columna
+P -> N ++ : $comentario("el enlace ya trae los filtros que se están viendo")\nGET /configuracion/indicadores/?desde=…&hasta=…&orden=-usadas → panel_indicadores(request)
+N -> F ++ : FiltroIndicadoresForm(request.GET)
+return filtros
+N -> F ++ : filtros.periodo()
+return desde, hasta, area
+N -> I ++ : $comentario("una columna que no existe cae en la de por defecto")\nnormalizar_orden(request.GET.get("orden"))
+return orden
+N -> I ++ : calcular(desde, hasta, area, orden=orden)
+ref over I, D : Ver los indicadores de uso: las lecturas y el cálculo
+return datos
+N --> P -- : 200 · uso/indicadores/_contenido.html
+P --> A : la tabla ordenada, con los mismos filtros
+deactivate P
+
+== Volver al período anterior ==
+A -> P ++ : botón Atrás del navegador
+alt htmx guarda esa página
+  P --> A : la página guardada, sin llamar al servidor
+else ya no la guarda
+  P -> N ++ : $comentario("con HX-History-Restore-Request")\nGET /configuracion/indicadores/?desde=…&hasta=… → panel_indicadores(request)
+  N -> F ++ : FiltroIndicadoresForm(request.GET)
+  return filtros
+  N -> F ++ : filtros.periodo()
+  return desde, hasta, area
+  N -> I ++ : calcular(desde, hasta, area, …)
+  ref over I, D : Ver los indicadores de uso: las lecturas y el cálculo
+  return datos
+  N --> P -- : 200 · uso/indicadores/panel.html
+  P --> A : la página completa de ese período
+end
+deactivate P
+note right of N
+  Con HX-Request la vista responde solo el
+  contenido. Al volver atrás htmx envía también
+  HX-History-Restore-Request, y esa cabecera es
+  la que pide la página completa.
+end note
+@enduml

@@ -1,0 +1,96 @@
+@startuml ver-indicadores
+!include ../estilo.iuml
+hide footbox
+autonumber
+title Ver los indicadores de uso (US-18)
+
+actor "Administrador" as A
+participant "<b>uso.views</b>\n<size:11>uso/views.py</size>" as N <<presentación>>
+participant "<b>uso.forms</b>\n<size:11>uso/forms.py</size>" as F <<presentación>>
+participant "<b>uso.indicadores</b>\n<size:11>uso/indicadores/</size>" as I <<dominio>>
+participant "<b>solicitudes</b>\n<size:11>solicitudes/models.py</size>" as M <<dominio>>
+participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as G <<dominio>>
+participant "<b>uso</b>\n<size:11>uso/services.py</size>" as V <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+
+A -> N ++ : GET /configuracion/indicadores/ → panel_indicadores(request)
+N -> F ++ : FiltroIndicadoresForm(request.GET)
+F -> I ++ : $comentario("sin fechas en la dirección, el mes en curso")\nperiodo_por_defecto(hoy)
+return desde, hasta
+return filtros
+N -> F ++ : filtros.periodo()
+return desde, hasta, area
+
+N -> I ++ : calcular(desde, hasta, area, …)
+I -> D ++ : $comentario("las solicitudes con fecha de reserva en el período, con su unidad")\nSELECT solicitudes_solicitud ⋈ personas_area
+return filas
+I -> D ++ : $comentario("prefetch: sus tickets, con el bloque y el check-out")\nSELECT solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout
+return filas
+I -> D ++ : $comentario("los bloques que fueron parte de la jornada en el período")\nSELECT agenda_bloque
+return filas
+I -> G ++ : Bloqueo.objects.entre(desde, hasta)
+return bloqueos
+I -> D ++ : SELECT agenda_bloqueo ⋈ agenda_bloque
+return filas
+loop cada bloque vigente de cada fecha, por cada bloqueo
+  I -> G ++ : $comentario("lo bloqueado no cuenta como ofrecido")\nbloqueo.cubre(fecha, bloque.inicio, bloque.pk)
+  return cubierto
+end
+loop cada solicitud
+  I -> M ++ : $comentario("el mismo estado que ve el solicitante")\nsolicitud.estado_clave
+  return clave
+  opt la canceló el solicitante
+    I -> M ++ : $comentario("a tiempo, o tarde y la sala se desperdició")\nsolicitud.cancelar_cuenta_inasistencia
+    return tarde
+  end
+end
+
+opt el período ya empezó
+  I -> I : $comentario("si está en curso, los dos se cortan en los días transcurridos, para comparar tramos iguales")\ncorte = min(hasta, hoy); a_desde, a_hasta = periodo_anterior(desde, hasta)
+  loop el período y el anterior
+    I -> D ++ : SELECT solicitudes_solicitud
+    return filas
+    I -> D ++ : SELECT solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout
+    return filas
+    loop cada solicitud
+      I -> M ++ : solicitud.estado_clave
+      return clave
+    end
+    I -> D ++ : SELECT agenda_bloque
+    return filas
+    I -> G ++ : Bloqueo.objects.entre(d, h)
+    return bloqueos
+    I -> D ++ : SELECT agenda_bloqueo ⋈ agenda_bloque
+    return filas
+  end
+  note right of I
+    Como arriba, también pregunta si cada
+    cancelación fue tarde y, con los bloqueos
+    leídos, qué cubre cada uno.
+  end note
+end
+
+I -> D ++ : $comentario("hasta cuándo hay datos de uso (AC6)")\nSELECT uso_checkout
+return ultimo
+I -> D ++ : $comentario("las resueltas que se crearon en el período, para el tiempo de respuesta")\nSELECT solicitudes_solicitud
+return filas
+opt algún ticket se usó
+  I -> V ++ : $comentario("qué es un incidente lo define US-12")\nincidentes()
+  return incidentes
+  I -> D ++ : SELECT uso_fotointegridad ⋈ uso_checkout
+  return filas
+end
+return datos
+
+N -> I ++ : $comentario("mes en curso, mes anterior y últimos 3 meses")\natajos()
+return atajos
+N -> D ++ : $comentario("las opciones del filtro de unidad")\nSELECT personas_area
+return filas
+N --> A : 200 · uso/indicadores/panel.html
+deactivate N
+note right of N
+  Solo lectura: nada se guarda, y cada
+  visita vuelve a calcular con lo que hay
+  en la base en ese momento.
+end note
+@enduml
