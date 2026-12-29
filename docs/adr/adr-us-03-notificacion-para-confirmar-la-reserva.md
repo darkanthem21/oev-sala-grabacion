@@ -11,7 +11,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
 | ADR-03-02 | Botones del mensaje y confirmación en dos pasos | Interpretación | Aceptado |
-| ADR-03-03 | Aviso de la cancelación a quien aprobó la reserva | Criterio abierto | Propuesto |
+| ADR-03-03 | Aviso de la cancelación a quien aprobó la reserva | Criterio abierto | Aceptado en parte |
 | ADR-03-04 | Desde cuándo aparece la alerta en la plataforma y qué dice | Interpretación | Aplicado |
 
 ---
@@ -54,7 +54,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado en parte |
 | Tipo | Criterio abierto |
 | Propone | QA |
 | Criterios | US-03 AC4 ("Flujo análogo si se da clic en «Cancelar reserva»") |
@@ -69,11 +69,18 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 
 **Propuesta.** Opción 1: el aviso le dice a la Oficina que el bloque quedó libre, y otra solicitud puede aprovecharlo.
 
-**Decisión.** Pendiente. Mientras tanto, el diagrama de US-03b no dibuja el aviso: lo nombra en una nota que apunta a este ADR.
+**Decisión.** Aceptada en parte:
+
+- *Decidido (registrado el 2026-12-29, a pedido de QA).* Opción 1: el aviso por correo a quien aprobó la reserva es parte de US-03.
+- *Pendiente.* A quién va el aviso si esa persona ya no tiene el rol o su cuenta está desactivada.
+
+Hasta que se aplique, el diagrama de US-03b no dibuja el aviso: lo nombra en una nota que apunta a este ADR.
 
 **Historial.**
 
 - **2026-12-24. Propuesto.**
+- **2026-12-29. Aceptado en parte.** La decisión es anterior: unas las tomó el equipo y otras las pidió el cliente, y no quedó anotado cuál fue el caso de esta ni su fecha. Se registra ahora porque el sistema ya funciona así.
+- **2026-12-29. Falta para Aplicado.** Decidir lo pendiente, escribir el aviso en US-03 AC4 y dibujarlo en el diagrama de US-03b.
 
 ---
 

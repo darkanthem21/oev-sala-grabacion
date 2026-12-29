@@ -44,6 +44,7 @@ ADR-G-22 dibujó la sanción automática como US-12b, una extensión del check-o
 **Historial.**
 
 - **2026-12-24. Propuesto.**
+- **2026-12-29. Actualización.** Una parte de la opción 2 ya existe desde `460cc54`, y el contexto no la nombra: el panel de Sanciones marca «Llega al umbral de N» a quien alcanza las inasistencias de Reglas, y decide el administrador. Cuenta inasistencias y no incidentes. Sigue por definir qué se cuenta, cuántos y por cuánto tiempo se sanciona.
 
 ---
 

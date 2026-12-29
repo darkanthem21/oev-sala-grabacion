@@ -1107,7 +1107,7 @@
     - ===================
 
 #### Notas:
-> Único caso de concurrencia con hilos (ADR-G-12): los demás simulan la simultaneidad en secuencia. Requiere PostgreSQL, porque SQLite serializa las escrituras y el choque no ocurre; con SQLite el caso se salta. Las consultas de los hilos no entran en las métricas de la fase de ejecución, que solo mide la conexión del hilo principal.
+> Usa hilos, igual que los casos de carga y de concurrencia agregados después (ADR-G-12); los demás simulan la simultaneidad en secuencia. Requiere PostgreSQL, porque SQLite serializa las escrituras y el choque no ocurre; con SQLite el caso se salta. Las consultas de los hilos no entran en las métricas de la fase de ejecución, que solo mide la conexión del hilo principal.
 >
 > La protección contra el doble envío viene del bloqueo de la cuenta que `63c714a` agregó en `guardar_solicitud_completa` para US-10: de `8d11c4c` a `50acfac` el caso fallaba de forma intermitente y desde `63c714a` pasa siempre. Si ese bloqueo se quita, la carrera vuelve y este caso es el único que la detecta, solo en PostgreSQL (ADR-G-12).
 >

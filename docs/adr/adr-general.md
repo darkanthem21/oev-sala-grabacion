@@ -121,18 +121,18 @@ El contexto y las opciones anteriores se conservan, aunque ya no describan el si
 | ADR-G-18 | Cambios de la jornada frente a solicitudes ya enviadas | US-04, US-17 | Conflicto | Aceptado |
 | ADR-G-19 | Qué vista es el registro de las resoluciones | US-07, US-11 | Interpretación | Propuesto |
 | ADR-G-20 | Dónde ve el administrador los bloques sin check-out | US-15, US-14 | Criterio abierto | Propuesto |
-| ADR-G-21 | Cómo muestra el historial del solicitante una inasistencia | US-15, US-09 | Criterio abierto | Propuesto |
+| ADR-G-21 | Cómo muestra el historial del solicitante una inasistencia | US-15, US-09 | Criterio abierto | Aceptado |
 | ADR-G-22 | Una historia, un caso de uso, con un solo actor iniciador | Todas; divide US-03, US-06, US-07, US-08, US-11 y US-15 | Interpretación | Aplicado |
 | ADR-G-24 | Lo que un criterio deja abierto no va en los diagramas de casos de uso | Todas; retira US-12b | Interpretación | Aplicado |
 | ADR-G-25 | Plazo de confirmación: hora de la tarea, fin de semana y feriados | US-03, US-04, US-17 | Interpretación | Aceptado en parte |
 | ADR-G-26 | Qué datos de una solicitud resuelta se congelan | US-11, US-09, US-04 | Interpretación | Propuesto |
 | ADR-G-27 | En qué fase se mide el parseo de la respuesta | Todas | Alcance de las pruebas | Propuesto |
-| ADR-G-28 | Imagen en una inasistencia y observaciones obligatorias del check-out | US-20, US-15 | Criterio abierto | Propuesto |
+| ADR-G-28 | Imagen en una inasistencia y observaciones obligatorias del check-out | US-20, US-15 | Criterio abierto | Aceptado |
 | ADR-G-29 | Qué es un reporte de incidente y qué es su tipo | US-16, US-13, US-12 | Conflicto | Propuesto |
 | ADR-G-30 | Corrección de un check-out ya enviado | US-16, US-13, US-15 | Conflicto | Aceptado en parte |
 | ADR-G-31 | Respaldo sin conexión del check-out y su envío diferido | US-15, US-16 | Conflicto | Aceptado en parte |
 | ADR-G-32 | Cómo se calculan los indicadores de ocupación | US-18, US-19 | Criterio abierto | Propuesto |
-| ADR-G-33 | Lista de indicadores de ocupación | US-18, US-19 | Criterio abierto | Propuesto |
+| ADR-G-33 | Lista de indicadores de ocupación | US-18, US-19 | Criterio abierto | Aceptado |
 | ADR-G-34 | Vigencia de los bloques y jornada de las fechas pasadas | US-18, US-04, US-17, US-19 | Diseño | Aplicado |
 | ADR-G-35 | Consultas del check-out que ningún criterio pide | US-20, US-16, US-13, US-15 | Criterio abierto | Propuesto |
 | ADR-G-38 | Defectos conocidos: CI los omite y se vigilan en producción | US-02 a US-08, US-12 a US-17, US-20 | Alcance de las pruebas | Aplicado |
@@ -158,6 +158,7 @@ Un número retirado no se reutiliza. Los mensajes de commit anteriores todavía 
 | ADR-15-04 | ADR-G-15 | Volvió a su número original |
 | ADR-15-05 | ADR-G-31 | Renumerado al alcanzar a US-16 |
 | ADR-18-01 | ADR-G-34 | Fusionado: el mismo problema y la misma opción |
+| ADR-18-02 | ADR-18-10 y ADR-G-05 | Eliminado: proponía no contar en Sanciones la ausencia del check-out, y ADR-G-05 ya había decidido contarla. ADR-18-10 conserva la métrica del dashboard |
 
 ---
 
@@ -240,7 +241,7 @@ Un número retirado no se reutiliza. Los mensajes de commit anteriores todavía 
 
 **Propuesta.** Opción 3: el máximo por solicitud es un dato del formulario y el tope mensual depende de criterio humano. Requiere decidir antes ADR-G-07.
 
-**Decisión.** Aceptada (2026-12-18): opción 3. El máximo de bloques por solicitud se rechaza y el tope mensual se marca.
+**Decisión.** Aceptada (2026-12-29), a pedido de QA: opción 2. Tanto el máximo de bloques por solicitud como el tope mensual se marcan: la solicitud se registra y el validador ve la marca.
 
 **Historial.**
 
@@ -248,6 +249,8 @@ Un número retirado no se reutiliza. Los mensajes de commit anteriores todavía 
 - **2026-12-18. Aceptado.** Se acepta la propuesta de QA.
 - **2026-12-24. Actualización.** Por confirmar (auditoría de US-04 en `de79529`). `758fc2d` (PR #69) marcó las dos cosas: el tope mensual (`sobre_tope_mensual`, «Supera el tope mensual» en el panel del validador) y también el máximo de bloques por solicitud (`sobre_bloques_por_solicitud`). Lo segundo es la opción 2, no la 3 aceptada: con el máximo en 2, el asistente acepta 3 bloques, avisa en el paso 3 y registra la solicitud. Reglas dice además «Por encima de este número también llega marcada». US-04 AC7-003 falla por eso (su Observación QA, Alta). El equipo confirma la opción 3 y se corrige el código, o reabre este ADR; si elige marcar, se reescriben US-04 AC7 y AC7-003 y el defecto desaparece. US-04 AC7-001 ya no está pendiente: la marca del tope mensual existe.
 - **2026-12-29. Falta para Aplicado.** Confirmar el punto anterior, que sigue igual en `ca92549`: el máximo por solicitud se marca, y US-04 AC7-003 falla. La marca del tope mensual ya cumple la opción 3, y US-04 AC7-001 pasa.
+- **2026-12-29. Decisión cambiada.** Desde el 2026-12-18 valía la opción 3: rechazar la solicitud que supera el máximo de bloques y marcar la que supera el tope mensual. Ahora se marcan las dos, como hace el sistema desde `758fc2d`. El cambio viene de conversaciones del equipo y del cliente, y no quedó anotado de cuál de los dos ni su fecha.
+- **2026-12-29. Falta para Aplicado.** Reescribir US-04 AC7 y AC7-003, que todavía piden el rechazo, y agregar en US-07 el caso de la marca. Con eso AC7-003 deja de ser un defecto: se quitan su Observación QA, su etiqueta `vigilar_en_produccion` y su fila en ADR-G-38. También hay que corregir el comentario de `src/configuracion/models.py`, que da este punto por confirmar.
 
 ---
 
@@ -320,6 +323,7 @@ La distribución por estado de US-18 muestra las inasistencias. Si reutiliza `So
 **Historial.**
 
 - **2026-12-18. Propuesto.**
+- **2026-12-29. Actualización.** El contexto dice que el tope por usuario no se aplica, y ya no es así: desde `758fc2d` (PR #69) la solicitud que lo supera llega al validador con la marca «Supera el tope mensual» (ADR-G-04). Los otros dos candidatos siguen sin existir. Si el candidato de AC6 es este mismo tope se decide en ADR-04-02.
 
 ---
 
@@ -350,6 +354,7 @@ La distribución por estado de US-18 muestra las inasistencias. Si reutiliza `So
 - **2026-12-18. Propuesto.**
 - **2026-12-18. Aceptado.** Se acepta la propuesta de QA.
 - **2026-12-29. Falta para Aplicado.** US-04 AC7 tiene la decisión desde `c8f2537`, y el límite por persona funciona desde `758fc2d` (PR #69). Falta el límite por área (US-04 AC7-002), que no está implementado. US-04 AC7-003 falla por lo que hay que confirmar en ADR-G-04.
+- **2026-12-29. Actualización.** ADR-G-04 ya no está por confirmar: el máximo por solicitud se marca y no se rechaza. US-04 AC7-003 falla porque todavía pide el rechazo, y hay que reescribirlo.
 
 ---
 
@@ -752,7 +757,7 @@ Con cualquiera de las dos se agrega a US-08 AC4 el caso de D-2: la cuenta recibe
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Criterio abierto |
 | Propone | QA |
 | Criterios | US-15 AC6 ("la reserva debe quedar registrada como inasistencia en el historial del solicitante"); el historial es Mis solicitudes (US-09) |
@@ -767,12 +772,14 @@ Con cualquiera de las dos se agrega a US-08 AC4 el caso de D-2: la cuenta recibe
 
 **Propuesta.** Opción 2, con el texto que escriba quien corrija AC6-001 y revise QA, como en ADR-G-14. US-15 AC6-001 suma el oráculo de la ausencia y US-09 AC5-003 exige el texto de las otras dos causas.
 
-**Decisión.** Pendiente.
+**Decisión.** Aceptada (registrada el 2026-12-29), a pedido de QA: opción 2. Cada causa tiene su texto.
 
 **Historial.**
 
 - **2026-12-20. Propuesto.**
 - **2026-12-29. Actualización.** Desde `313e7a0` el historial muestra «Ausente (inasistencia)» cuando la ausencia vale para todos los bloques. Es la opción 2, implementada sin que este ADR se decidiera. Ningún caso verifica todavía ese texto. Con ese commit la ausencia ya cuenta y US-15 AC6-001, que el contexto da por fallido, pasa. Sigue en Propuesto: que el código lo haga no reemplaza la decisión del equipo.
+- **2026-12-29. Aceptado.** La decisión es anterior: unas las tomó el equipo y otras las pidió el cliente, y no quedó anotado cuál fue el caso de esta ni su fecha. Se registra ahora porque el sistema ya funciona así.
+- **2026-12-29. Falta para Aplicado.** Que US-15 AC6-001 compruebe «Ausente (inasistencia)», y que US-09 AC5-003 exija el texto exacto de las otras dos causas.
 
 ---
 
@@ -1051,7 +1058,7 @@ La auditoría de US-18 y US-19 en `4792cf3` agrega dos situaciones. Ninguna se h
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Criterio abierto |
 | Propone | QA |
 | Criterios | US-20 AC4 (observaciones e imagen de la sala no modificables) y AC5 (asistencia en todo check-out); US-15 AC3 (observaciones e imagen de evidencia) |
@@ -1078,11 +1085,13 @@ La auditoría de US-18 y US-19 en `4792cf3` agrega dos situaciones. Ninguna se h
 
 **Propuesta.** Opciones 1 y 3, mantener lo de hoy en los dos puntos: si nadie usó la sala no hay cierre que documentar, y es lo que describe el manual.
 
-**Decisión.** Pendiente.
+**Decisión.** Aceptada (registrada el 2026-12-29), a pedido de QA: opciones 1 y 3. La inasistencia se registra sin imagen ni observaciones, y las observaciones finales son obligatorias, con un mínimo de 10 caracteres.
 
 **Historial.**
 
 - **2026-12-24. Propuesto.**
+- **2026-12-29. Aceptado.** La decisión es anterior: unas las tomó el equipo y otras las pidió el cliente, y no quedó anotado cuál fue el caso de esta ni su fecha. Se registra ahora porque el sistema ya funciona así.
+- **2026-12-29. Falta para Aplicado.** Escribir las dos reglas en US-20 AC4.
 
 ---
 
@@ -1276,7 +1285,7 @@ Para la foto y el segundo envío, opciones 2 y 5: se mantienen las dos reglas ac
   | Punto | Propuesta de desarrollo | Diferencia con la de QA |
   | --- | --- | --- |
   | 1 y 7 | ADR-18-08 y ADR-18-12 | Mide en horas y muestra tres tasas (asignada, confirmada y usada), con la usada como principal |
-  | 2 | ADR-18-02 y ADR-18-08 | La reserva a la que nadie asistió no suma a la tasa usada, que es la principal |
+  | 2 | ADR-18-08 y ADR-18-10 | La reserva a la que nadie asistió no suma a la tasa usada, que es la principal |
   | 3 | ADR-18-09 y ADR-18-19 | Ordena por horas aprobadas y no por solicitadas; se puede cambiar el orden |
   | 4 | ADR-18-10 | Un solo estado por solicitud, pero en un flujo por etapas |
   | 5 | ADR-18-04 y ADR-18-11 | Divide lo pedido por lo ofrecido, en franjas de una hora |
@@ -1290,7 +1299,7 @@ Para la foto y el segundo envío, opciones 2 y 5: se mantienen las dos reglas ac
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Criterio abierto |
 | Propone | QA |
 | Criterios | US-18 AC8 ("La lista definitiva de indicadores debe confirmarla el cliente antes de estimar: esta historia es hoy una épica"); US-19 AC1 (exporta los indicadores del dashboard) |
@@ -1305,12 +1314,14 @@ Para la foto y el segundo envío, opciones 2 y 5: se mantienen las dos reglas ac
 
 **Propuesta.** Llevar al cliente la opción 1 como lista inicial y registrar aquí su respuesta, con fecha. Al aceptarse, US-18 AC8-001 pierde la etiqueta `decision_pendiente`.
 
-**Decisión.** Pendiente.
+**Decisión.** Aceptada (registrada el 2026-12-29), a pedido de QA: opción 2. La lista es la de `docs/indicadores-us-18.md`, que según ese documento aprobó el cliente el 2026-12-28.
 
 **Historial.**
 
 - **2026-12-28. Propuesto.**
 - **2026-12-29. Actualización.** `docs/indicadores-us-18.md` (`5fd9b20`) dice que el cliente aprobó los indicadores el 2026-12-28 y divide la épica en US-18 (núcleo, AC1 a AC7) y US-18b a US-18e, con US-18f descartada. Es una lista más larga que la de la opción 1, así que corresponde a la opción 2. Para cerrar este ADR falta que el equipo lo confirme, escribir los criterios de US-18b a US-18e, que siguen «Por definir», y ajustar US-18 AC8-001 y US-19 AC1-005.
+- **2026-12-29. Aceptado.** El equipo da por buena la lista que aprobó el cliente. De esa aprobación solo hay constancia en `docs/indicadores-us-18.md`.
+- **2026-12-29. Falta para Aplicado.** Escribir la lista en US-18 AC8 y los criterios de US-18b a US-18e, que siguen «Por definir», y ajustar US-18 AC8-001 y US-19 AC1-005.
 
 ---
 

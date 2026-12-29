@@ -13,7 +13,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 | ADR-07-01 | Largo mínimo del motivo de rechazo | Valor sin criterio | Aplicado |
 | ADR-07-02 | Rechazo de solicitudes en competencia de varios bloques | Interpretación | Aplicado |
 | ADR-07-03 | Solicitud pendiente que nadie resuelve | Interpretación | Aceptado |
-| ADR-07-04 | Aviso al solicitante de una solicitud aprobada | Criterio abierto | Propuesto |
+| ADR-07-04 | Aviso al solicitante de una solicitud aprobada | Criterio abierto | Aceptado |
 
 ---
 
@@ -109,7 +109,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Criterio abierto |
 | Propone | QA |
 | Criterios | US-07 AC3 ("aprobar a lo más una solicitud por bloque y fecha"), AC4 ("ese motivo debe llegarle al solicitante") |
@@ -124,8 +124,12 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 
 **Propuesta.** Opción 1: con la aprobación, el solicitante sabe que cuenta con la sala, y US-03 le pide confirmar después una reserva de la que no se le avisó.
 
-**Decisión.** Pendiente. Mientras tanto, los diagramas de US-07a y US-07b no dibujan el aviso de la aprobación: lo nombran en una nota que apunta a este ADR.
+**Decisión.** Aceptada (registrada el 2026-12-29), a pedido de QA: opción 1. El aviso de la aprobación es parte de US-07.
+
+Hasta que se aplique, los diagramas de US-07a y US-07b no dibujan el aviso: lo nombran en una nota que apunta a este ADR.
 
 **Historial.**
 
 - **2026-12-24. Propuesto.**
+- **2026-12-29. Aceptado.** La decisión es anterior: unas las tomó el equipo y otras las pidió el cliente, y no quedó anotado cuál fue el caso de esta ni su fecha. Se registra ahora porque el sistema ya funciona así.
+- **2026-12-29. Falta para Aplicado.** Escribir el aviso en US-07 AC3, con un caso propio, y dibujarlo en los diagramas de US-07a y US-07b.

@@ -10,7 +10,6 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-18
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
-| ADR-18-02 | "No asistió" como métrica propia | Interpretación | Implementado |
 | ADR-18-03 | Las horas de ticket como unidad de medida | Diseño | Implementado |
 | ADR-18-04 | Grilla de una hora con prorrateo | Diseño | Implementado |
 | ADR-18-05 | Sin proyección de la demanda | Interpretación | Implementado |
@@ -34,62 +33,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-18
 
 Las definiciones de cada indicador están en `docs/indicadores-us-18.md` y el diseño de la pantalla, en `docs/diseno-dashboard-us-18.md`.
 
-Desarrollo implementó los ADR 18-02 a 18-22 como propuesta (fases B y C), sin esperar la decisión, así que su revisión es retroactiva: si el equipo decide otra opción, cambia el código. «Implementado» dice que la propuesta está en la pantalla, no que esté aprobada.
-
----
-
-## ADR-18-02. "No asistió" como métrica propia
-
-| Campo | Valor |
-| --- | --- |
-| Estado | Implementado |
-| Tipo | Interpretación |
-| Propone | Desarrollo |
-| Criterios | US-18 AC3 |
-| Casos afectados | `uso/tests/test_indicadores.py`: `test_confirmada_segun_su_check_out`, `test_la_tasa_de_paso_de_cada_etapa` |
-
-**Contexto.** El personal de apoyo registra con `asistio=False` que una persona no llegó a una reserva confirmada, y el sistema le responde "Inasistencia registrada". Pero `Solicitud.objects.inasistencias()` cuenta solo dos casos:
-
-- la aceptada que llegó a su día sin confirmar;
-- la cancelada desde el lunes de su semana.
-
-Ese registro no suma en el panel de Sanciones, no acerca a nadie al umbral de `inasistencias_para_sancion` y no aparece en la línea de tiempo de la persona. Confirmar y faltar no se cuenta, y cancelar tarde sí.
-
-**Opciones.**
-
-1. **Agregar `asistio=False` a `inasistencias()`.**
-2. **Medirlo en el dashboard como "no asistió"**, sin cambiar `inasistencias()`.
-
-**Propuesta.** Opción 2. La opción 1 cambia lo que ven el solicitante, el validador, el personal de apoyo y el administrador:
-
-- el estado de la solicitud;
-- los correos;
-- el panel de Sanciones y su umbral;
-- y todo `asistio=False` ya registrado empezaría a contar el mismo día.
-
-Esa decisión le corresponde al equipo en otra historia.
-
-*Sentido de "inasistencia" en el dashboard.* En el dashboard, "inasistencia" significa solo `asistio=False`: la persona confirmó y no llegó. El estado de una solicitud con algún ticket así se llama "no asistió". Las otras dos situaciones que `inasistencias()` cuenta conservan su propio nombre: "no confirmada" y "cancelada tarde". Son salidas de la etapa de compromiso del flujo (ADR-18-10). La categoría "inasistencias" que pide AC3 se cubre con "no asistió".
-
-*Tasa de no asistencia.* Solicitudes en "no asistió" sobre las confirmadas terminadas con check-out ("no asistió" + "usada"), con su n. Se cuenta en solicitudes, igual que el resto del flujo (ADR-18-03). La "confirmada sin check-out aún" no entra: no se sabe si la persona llegó. El flujo la muestra como su complemento, la asistencia.
-
-*Diferencia con Sanciones.* El panel de Sanciones usa "inasistencia" en el sentido amplio de `inasistencias()`: no confirmada y cancelada tarde, sin `asistio=False`. Las dos cifras miden cosas distintas y no deben coincidir:
-
-| Situación | Sanciones | Dashboard |
-| --- | --- | --- |
-| No confirmada | Inasistencia | "No confirmada", salida del compromiso |
-| Cancelada tarde | Inasistencia | "Cancelada tarde", salida del compromiso |
-| Confirmó y no llegó (`asistio=False`) | No cuenta | "No asistió", salida del uso |
-
-`inasistencias()` y el panel de Sanciones no cambian.
-
-**Decisión.** Pendiente.
-
-**Historial.**
-
-- **2026-12-28. Propuesto.**
-- **2026-12-29. Implementado.** La propuesta de desarrollo está en la pantalla. Falta la decisión del equipo.
-- **2026-12-29. Actualización.** El contexto y la tabla de diferencias describen `inasistencias()` antes de `313e7a0` (PR #83), que llegó a `main` por otra rama. Desde ese commit, la función también cuenta la reserva confirmada con ausencia en todos sus bloques (ADR-G-05): es la opción 1. La ausencia ya suma en Sanciones, así que la fila «Confirmó y no llegó» de la tabla no vale para ese caso. Al decidir este ADR hay que revisar esa diferencia.
+Desarrollo implementó los ADR 18-03 a 18-22 como propuesta (fases B y C), sin esperar la decisión, así que su revisión es retroactiva: si el equipo decide otra opción, cambia el código. «Implementado» dice que la propuesta está en la pantalla, no que esté aprobada.
 
 ---
 
@@ -366,7 +310,7 @@ La diferencia entre la tasa asignada y la usada no es la capacidad desperdiciada
 **Contexto.** AC3 pide la distribución en aprobadas, rechazadas, canceladas e inasistencias. Esa división tiene tres problemas:
 
 - **Las categorías se superponen.** Según `inasistencias()`, una cancelación desde el lunes de la semana de la reserva es a la vez cancelada e inasistencia, así que la distribución no suma el total.
-- **"Inasistencia" tiene dos sentidos en el sistema:** el de las sanciones (no confirmada o cancelada tarde) y el del check-out (`asistio=False`, ADR-18-02).
+- **"Inasistencia" tiene dos sentidos en el sistema:** el de las sanciones (no confirmada o cancelada tarde) y el del check-out (`asistio=False`).
 - **Faltan estados:** las pendientes, las retiradas, las reservas que todavía no llegan a su fecha y las canceladas por la administración al quitar horario.
 
 La primera versión de este ADR agrupaba los estados excluyentes en las cinco categorías del AC, en una barra. La barra mezclaba momentos distintos: una "aprobada" por venir y una usada quedaban en el mismo grupo, y no se veía en qué paso se pierde la sala.
@@ -388,7 +332,7 @@ La primera versión de este ADR agrupaba los estados excluyentes en las cinco ca
 - **Cuadre.** En cada etapa, entran = avanzan + salen + siguen en curso, y lo que avanza es lo que entra a la etapa siguiente.
 - **Lo que sigue en curso no es una salida.** La confirmada sin check-out aún todavía puede recibir su check-out; mientras no lo tenga, no se sabe si se usó.
 - **Las cancelaciones salen todas en el compromiso.** Al cancelar, la confirmación se sobrescribe, así que no se sabe si una cancelada había confirmado antes. Por eso ninguna cancelación aparece en la etapa de uso.
-- **Tasa de paso.** Cada etapa muestra su tasa con su n, que es el indicador de esa etapa: la tasa de aprobación (ADR-18-09), la de confirmación (ADR-18-16) y la de uso, que es 1 menos la tasa de no asistencia (ADR-18-02). Algunas salidas no entran en el denominador de su tasa: las retiradas, las canceladas por la administración y las canceladas cuyo plazo de confirmación no venció.
+- **Tasa de paso.** Cada etapa muestra su tasa con su n, que es el indicador de esa etapa: la tasa de aprobación (ADR-18-09), la de confirmación (ADR-18-16) y la de uso, que es 1 menos la tasa de no asistencia. Algunas salidas no entran en el denominador de su tasa: las retiradas, las canceladas por la administración y las canceladas cuyo plazo de confirmación no venció.
 
 *Las categorías de AC3.* | AC3 | En el flujo |
 | --- | --- |
@@ -399,7 +343,9 @@ La primera versión de este ADR agrupaba los estados excluyentes en las cinco ca
 
 Las demás salidas no caben en las categorías de AC3 y se muestran con su nombre: la retirada y la vencida sin resolver, en la etapa Solicitud, y la no confirmada, en el compromiso.
 
-*Sentido de "inasistencia".* En el dashboard, "inasistencia" significa solo `asistio=False` (ADR-18-02). La no confirmada y la cancelada tarde aparecen como salidas del compromiso, con su propio nombre, y no como inasistencias. El panel de Sanciones sí las cuenta como inasistencias, así que sus cifras no coinciden con las del dashboard y no deben compararse.
+*Tasa de no asistencia.* Solicitudes en "no asistió" sobre las confirmadas terminadas con check-out ("no asistió" + "usada"), con su n. Se cuenta en solicitudes, y una con algún ticket `asistio=False` queda en "no asistió". La "confirmada sin check-out aún" no entra: no se sabe si la persona llegó.
+
+*Sentido de "inasistencia".* En el dashboard, "inasistencia" significa solo `asistio=False`: la persona confirmó y no llegó. La no confirmada y la cancelada tarde aparecen como salidas del compromiso, con su propio nombre, y no como inasistencias. El panel de Sanciones sí las cuenta como inasistencias, así que sus cifras no coinciden con las del dashboard y no deben compararse.
 
 *Consecuencias.* - El estado "por venir" se divide en "por confirmar" (aceptada sin confirmar, antes de su fecha) y "por venir" (confirmada con algún ticket sin terminar).
 - La barra de estados se reemplaza por la tarjeta del flujo, y el detalle de los estados pasa a la tabla de la tarjeta.
@@ -412,6 +358,7 @@ Las demás salidas no caben en las categorías de AC3 y se muestran con su nombr
 - **2026-12-28. Propuesto.**
 - **2026-12-28. Propuesta cambiada.** De la opción 2, los estados agrupados en las categorías del AC en una barra, a la opción 3 (`16e41ae`).
 - **2026-12-29. Implementado.** La propuesta de desarrollo está en la pantalla. Falta la decisión del equipo.
+- **2026-12-29. Fusionado.** Se elimina ADR-18-02, «"No asistió" como métrica propia». Proponía que la ausencia del check-out no contara en Sanciones, pero ADR-G-05 ya había decidido que cuenta, y el sistema la cuenta desde `313e7a0`. Aquí queda lo que el dashboard sigue usando: el estado "no asistió" y su tasa.
 
 ---
 
