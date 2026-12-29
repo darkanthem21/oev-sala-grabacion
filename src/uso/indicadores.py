@@ -10,7 +10,8 @@ Las reglas que ya existen no se repiten. La no confirmada sale de
 y el alcance de un bloqueo de `Bloqueo.cubre`.
 """
 from collections import Counter, defaultdict
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
+from statistics import median
 
 from django.db.models import Prefetch, Q
 from django.utils import timezone
@@ -263,6 +264,16 @@ def _tasa(parte, total):
             "atenuada": total < N_MINIMO}
 
 
+def _tasa_horas(parte, total, casos):
+    """ADR-18-19: una tasa en horas (minutos de entrada), con las horas de su
+    denominador. Se atenúa por la cantidad de solicitudes detrás, no por las
+    horas: diez horas pueden ser una sola solicitud."""
+    if not total:
+        return None
+    return {"valor": parte / total, "porcentaje": round(100 * parte / total), "horas": total / 60,
+            "parte_horas": parte / 60, "n": casos, "atenuada": casos < N_MINIMO}
+
+
 def _ancho(parte, total):
     """El ancho de una barra para CSS, siempre con punto decimal."""
     return f"{min(100, 100 * parte / total) if total else 0:.2f}%"
@@ -433,13 +444,20 @@ def presion(propias, ofrecido):
 
 
 # ADR-18-19: las columnas de la tabla de Unidades, todas en horas. Cada una se
-# puede ordenar con ?orden=clave (de menor a mayor) o ?orden=-clave. No lleva
-# tasa de aprobación: se confundiría con la del flujo, que es en solicitudes.
+# puede ordenar con ?orden=clave (de menor a mayor) o ?orden=-clave. Las tasas
+# también son en horas y lo dicen en el rótulo, para no confundirse con las
+# del flujo, que son en solicitudes.
 COLUMNAS_UNIDADES = [
     ("solicitadas", "Horas solicitadas"),
     ("aprobadas", "Horas aprobadas"),
+    ("aprobacion", "% h aprobadas"),
+    ("confirmacion", "% h confirmadas"),
     ("usadas", "Horas de uso"),
+    ("no_asistencia", "% h no asistidas"),
 ]
+# Las columnas que son tasas en horas (US-18b). Una tasa atenuada o sin casos
+# va al final en cualquier sentido: no es un valor que se pueda comparar.
+TASAS_UNIDADES = {"aprobacion", "confirmacion", "no_asistencia"}
 ORDEN_UNIDADES = "-aprobadas"
 
 
@@ -460,6 +478,10 @@ def _ordenar(filas, orden):
     filas = sorted(filas, key=lambda f: f["nombre"])
     if campo == "nombre":
         return sorted(filas, key=lambda f: f["nombre"], reverse=descendente)
+    if campo in TASAS_UNIDADES:
+        comparables = [f for f in filas if f[campo] and not f[campo]["atenuada"]]
+        resto = [f for f in filas if not (f[campo] and not f[campo]["atenuada"])]
+        return sorted(comparables, key=lambda f: f[campo]["valor"], reverse=descendente) + resto
     return sorted(filas, key=lambda f: f[campo], reverse=descendente)
 
 
@@ -480,31 +502,199 @@ def columnas_unidades(orden):
     return columnas
 
 
-def unidades(todas, orden=ORDEN_UNIDADES):
+def unidades(todas, orden=ORDEN_UNIDADES, claves=None, ahora=None):
     """AC2, ADR-18-09, ADR-18-19: una fila por unidad, con las horas de cada
-    etapa. Cuenta también sus solicitudes aceptadas, que son las aprobadas
-    del flujo. No se filtra por área (ADR-18-12)."""
+    etapa y, desde US-18b, la aprobación, la confirmación y la no asistencia
+    en horas. Cuenta
+    también sus solicitudes aceptadas, que son las aprobadas del flujo. No se
+    filtra por área (ADR-18-12)."""
     orden = normalizar_orden(orden)
+    ahora = ahora or timezone.now()
+    hoy = timezone.localdate(ahora)
+    claves = claves if claves is not None else {s.pk: estado(s, ahora) for s in todas}
     por_area = {}
     for s in todas:
         fila = por_area.setdefault(s.area_id, {
             "area_id": s.area_id, "nombre": s.area.nombre,
             "solicitadas": 0, "aprobadas": 0, "usadas": 0, "aceptadas": 0,
+            # Minutos que pasan, minutos del total y solicitudes, por tasa.
+            "apro": [0, 0, 0], "conf": [0, 0, 0], "asist": [0, 0, 0],
         })
         aceptada = s.estado_validacion == Validacion.ACEPTADA
         fila["aceptadas"] += aceptada
-        for t in s.solicitudes_bloques.all():
+        tickets = list(s.solicitudes_bloques.all())
+        for t in tickets:
             m = _minutos(t)
             fila["solicitadas"] += m
             fila["aprobadas"] += m if aceptada else 0
             fila["usadas"] += m if _usado(t) else 0
+        horas_de = sum(_minutos(t) for t in tickets)
+        # Aprobación (ADR-18-09), en horas: sobre las resueltas, también por conflicto.
+        if s.estado_validacion in (Validacion.ACEPTADA, Validacion.RECHAZADA):
+            fila["apro"][0] += horas_de if aceptada else 0
+            fila["apro"][1] += horas_de
+            fila["apro"][2] += 1
+        # Confirmación (ADR-18-16), en horas: las del denominador de la tasa de paso.
+        if aceptada and s.fecha <= hoy:
+            confirmada = s.estado_confirmacion == Confirmacion.CONFIRMADA
+            if confirmada or claves[s.pk] in TASA_DE_PASO["compromiso"][0]:
+                fila["conf"][0] += horas_de if confirmada else 0
+                fila["conf"][1] += horas_de
+                fila["conf"][2] += 1
+        # No asistencia (ADR-18-02), en horas: cada ticket con check-out cuenta por lo suyo.
+        if s.estado_confirmacion == Confirmacion.CONFIRMADA:
+            con_checkout = [(t, _checkout(t)) for t in tickets if _checkout(t) is not None]
+            for t, c in con_checkout:
+                fila["asist"][0] += 0 if c.asistio else _minutos(t)
+                fila["asist"][1] += _minutos(t)
+            fila["asist"][2] += bool(con_checkout)
     filas = list(por_area.values())
     tope = max((f["solicitadas"] for f in filas), default=0)
     for f in filas:
+        f["aprobacion"] = _tasa_horas(*f.pop("apro"))
+        f["confirmacion"] = _tasa_horas(*f.pop("conf"))
+        f["no_asistencia"] = _tasa_horas(*f.pop("asist"))
         for etapa in ("solicitadas", "aprobadas", "usadas"):
             f[f"ancho_{etapa}"] = _ancho(f[etapa], tope)
             f[etapa] /= 60
     return {"filas": _ordenar(filas, orden), "orden": orden, "columnas": columnas_unidades(orden)}
+
+
+# --- US-18b: compromiso y uso ---
+
+# Las causas de la capacidad desperdiciada (ADR-18-17), en el orden y con el
+# color de las salidas del flujo.
+CAUSAS_DESPERDICIO = [
+    ("no-confirmada", "No confirmada", "no-confirmada"),
+    ("cancelada-tarde", "Cancelada tarde", "desperdicio"),
+    ("no-asistio", "No asistió", "desperdicio"),
+]
+
+
+def desperdicio(propias, claves, ahora):
+    """ADR-18-17: horas aprobadas que no se usaron ni se liberaron a tiempo,
+    por causa, sobre las horas aprobadas sin las canceladas por la
+    administración. Cada ticket cuenta por lo suyo (ADR-18-03): en una
+    confirmada, solo el ticket con asistio=False es no asistido. Las horas
+    confirmadas y terminadas sin check-out van aparte: no se sabe si se
+    usaron."""
+    base = casos = sin_checkout = 0
+    causas = dict.fromkeys((c for c, _, _ in CAUSAS_DESPERDICIO), 0)
+    for s in propias:
+        if s.estado_validacion != Validacion.ACEPTADA or claves[s.pk] == "cancelada-administracion":
+            continue
+        casos += 1
+        for t in s.solicitudes_bloques.all():
+            m = _minutos(t)
+            base += m
+            if claves[s.pk] in ("no-confirmada", "cancelada-tarde"):
+                causas[claves[s.pk]] += m
+            elif s.estado_confirmacion == Confirmacion.CONFIRMADA and _terminado(t, ahora):
+                checkout = _checkout(t)
+                if checkout is None:
+                    sin_checkout += m
+                elif not checkout.asistio:
+                    causas["no-asistio"] += m
+    total = sum(causas.values())
+    return {
+        "aprobadas": base / 60,
+        "horas": total / 60,
+        "tasa": _tasa_horas(total, base, casos),
+        "causas": [{"clave": c, "nombre": n, "color": color, "horas": causas[c] / 60,
+                    "ancho": _ancho(causas[c], total)} for c, n, color in CAUSAS_DESPERDICIO],
+        "sin_checkout": sin_checkout / 60,
+    }
+
+
+# ADR-18-20: los tramos de la anticipación de la cancelación, en horas, con
+# su rótulo. El límite superior se excluye.
+TRAMOS_CANCELACION = [(24, "Menos de 1 día"), (72, "1 a 3 días"), (168, "3 a 7 días"), (float("inf"), "7 días o más")]
+
+
+def anticipacion_cancelacion(propias, claves):
+    """ADR-18-20: cuánto antes del primer bloque se canceló, en horas. Sin las
+    canceladas por la administración, que no tienen fecha de cancelación."""
+    valores = []
+    for s in propias:
+        if claves[s.pk] not in ("cancelada-a-tiempo", "cancelada-tarde") or s.cancelada_en is None:
+            continue
+        tickets = list(s.solicitudes_bloques.all())
+        if not tickets:
+            continue
+        inicio = timezone.make_aware(datetime.combine(s.fecha, min(t.bloque.inicio for t in tickets)))
+        valores.append((inicio - s.cancelada_en).total_seconds() / 3600)
+    if not valores:
+        return {"n": 0, "mediana": None, "tramos": []}
+    cuenta = Counter(next(i for i, (tope, _) in enumerate(TRAMOS_CANCELACION) if v < tope) for v in valores)
+    mayor = max(cuenta.values())
+    return {
+        "n": len(valores),
+        "mediana": median(valores),
+        "mediana_dias": median(valores) / 24,
+        "atenuada": len(valores) < N_MINIMO,
+        "tramos": [{"nombre": nombre, "cantidad": cuenta[i], "ancho": _ancho(cuenta[i], mayor)}
+                   for i, (_, nombre) in enumerate(TRAMOS_CANCELACION)],
+    }
+
+
+def periodo_anterior(desde, hasta):
+    """El período de igual duración inmediatamente antes. Si el período son
+    meses enteros, los mismos meses de antes: noviembre para diciembre, y no
+    los 31 días previos."""
+    fin_de_mes = (hasta + timedelta(days=1)).day == 1
+    if desde.day == 1 and fin_de_mes:
+        meses = (hasta.year - desde.year) * 12 + hasta.month - desde.month + 1
+        indice = desde.year * 12 + desde.month - 1 - meses
+        anterior = date(indice // 12, indice % 12 + 1, 1)
+        return anterior, desde - timedelta(days=1)
+    largo = hasta - desde
+    return desde - largo - timedelta(days=1), desde - timedelta(days=1)
+
+
+def _con_signo(numero):
+    """+3, −3 o 0, con el signo menos tipográfico."""
+    return f"+{numero}" if numero > 0 else (f"−{-numero}" if numero < 0 else "0")
+
+
+def _delta(actual, anterior):
+    """La diferencia entre dos tasas en puntos porcentuales, o None si alguna
+    tiene menos de N_MINIMO casos."""
+    if not actual or not anterior or actual["atenuada"] or anterior["atenuada"]:
+        return None
+    pp = actual["porcentaje"] - anterior["porcentaje"]
+    return {"pp": pp, "texto": f"{_con_signo(pp)} pp", "anterior": anterior}
+
+
+def comparacion(desde, hasta, area, ahora, flujo_actual=None):
+    """Comparación con el período anterior (US-18b): creadas, las tres tasas
+    de paso y la ocupación usada. En el período en curso, los dos períodos se
+    cortan en los días ya transcurridos, para comparar tramos iguales. Un
+    período que todavía no empieza no se compara."""
+    hoy = timezone.localdate(ahora)
+    if desde > hoy:
+        return None
+    corte = min(hasta, hoy)
+    a_desde, a_hasta = periodo_anterior(desde, hasta)
+    a_corte = min(a_hasta, a_desde + (corte - desde))
+
+    def medir(d, h):
+        propias = list(solicitudes(d, h, area))
+        return flujo(propias, ahora), ocupacion(propias, oferta(d, h))
+
+    (f_act, o_act), (f_ant, o_ant) = medir(desde, corte), medir(a_desde, a_corte)
+    creadas = None
+    if f_act["creadas"] >= N_MINIMO and f_ant["creadas"] >= N_MINIMO:
+        diferencia = f_act["creadas"] - f_ant["creadas"]
+        relativa = round(100 * diferencia / f_ant["creadas"])
+        creadas = {"diferencia": diferencia, "relativa": relativa,
+                   "texto": f"{_con_signo(diferencia)} ({_con_signo(relativa)} %)",
+                   "anterior": f_ant["creadas"], "actual": f_act["creadas"]}
+    return {
+        "desde": a_desde, "hasta": a_corte, "corte": corte, "en_curso": corte < hasta,
+        "creadas": creadas,
+        "tasas": {e["clave"]: _delta(e["tasa"], ea["tasa"]) for e, ea in zip(f_act["etapas"], f_ant["etapas"])},
+        "ocupacion": _delta(o_act["etapas"][2]["tasa"], o_ant["etapas"][2]["tasa"]),
+    }
 
 
 def cobertura(propias, ahora):
@@ -522,7 +712,7 @@ SECCIONES = [
     ("resumen", "Resumen", ["flujo", "ocupacion"]),
     ("demanda", "Demanda", ["presion"]),
     ("asignacion", "Asignación", []),
-    ("compromiso", "Compromiso y uso", []),
+    ("compromiso", "Compromiso y uso", ["desperdicio", "cancelacion"]),
     ("unidades", "Unidades", ["unidades"]),
 ]
 
@@ -539,6 +729,11 @@ def calcular(desde, hasta, area=None, ahora=None, orden=ORDEN_UNIDADES):
     todas = list(solicitudes(desde, hasta).select_related("area"))
     propias = [s for s in todas if area is None or s.area_id == area.pk]
     ofrecido = oferta(desde, hasta)
+    claves = {s.pk: estado(s, ahora) for s in todas}
+    comparada = comparacion(desde, hasta, area, ahora)
+    del_flujo = flujo(propias, ahora)
+    for etapa in del_flujo["etapas"]:
+        etapa["delta"] = comparada["tasas"][etapa["clave"]] if comparada else None
     ultimo = Checkout.objects.order_by("-registrado_en").values_list("registrado_en", flat=True).first()
     return {
         "desde": desde,
@@ -548,9 +743,12 @@ def calcular(desde, hasta, area=None, ahora=None, orden=ORDEN_UNIDADES):
         "ultimo_checkout": ultimo,
         "cobertura": cobertura(propias, ahora),
         "ocupacion": ocupacion(propias, ofrecido),
-        "flujo": flujo(propias, ahora),
+        "flujo": del_flujo,
         "presion": presion(propias, ofrecido),
-        "unidades": unidades(todas, orden),
+        "unidades": unidades(todas, orden, claves, ahora),
+        "desperdicio": desperdicio(propias, claves, ahora),
+        "cancelacion": anticipacion_cancelacion(propias, claves),
+        "comparacion": comparada,
         "secciones": secciones(),
     }
 

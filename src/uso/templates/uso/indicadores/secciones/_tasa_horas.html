@@ -1,0 +1,2 @@
+{# Una tasa en horas de la tabla de Unidades (ADR-18-19): "94 % de 70 h". #}
+<td class="numero{% if tasa.atenuada %} atenuada{% endif %}" data-titulo="{{ titulo }}">{% if tasa %}{{ tasa.porcentaje }} % <span class="suave">de {{ tasa.horas|floatformat:"-1" }} h</span>{% else %}<span class="suave">—</span>{% endif %}</td>

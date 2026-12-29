@@ -1,0 +1,66 @@
+{% comment %}
+  US-18b, sección Compromiso y uso (ADR-18-14). La tasa de confirmación y la
+  de asistencia ya están en el flujo, como tasas de paso, y no se repiten aquí.
+  Esta sección dice cuánta sala se desperdició y con cuánta anticipación se
+  cancela.
+{% endcomment %}
+<div class="rejilla">
+  {# --- ADR-18-17: capacidad desperdiciada --- #}
+  <section class="marco grafico" aria-labelledby="t-desperdicio">
+    <h4 id="t-desperdicio">Capacidad desperdiciada</h4>
+    {% with d=datos.desperdicio %}
+      {% if d.tasa %}
+        <p class="cifra-principal{% if d.tasa.atenuada %} atenuada{% endif %}">{{ d.tasa.porcentaje }} %</p>
+        <p class="bajo-cifra"><span class="con-explicacion" tabindex="0" aria-describedby="explica-desperdicio">{{ d.horas|floatformat:"-1" }} h de {{ d.aprobadas|floatformat:"-1" }} h aprobadas
+          <span class="explicacion" role="tooltip" id="explica-desperdicio">
+            <strong>Horas desperdiciadas sobre horas aprobadas</strong>
+            Desperdiciadas son las horas aprobadas que no se usaron ni se liberaron a tiempo. No cuentan las canceladas por la administración. Las confirmadas sin check-out aún van aparte: no se sabe si se usaron.
+          </span></span></p>
+        <ul class="barras">
+          {% for c in d.causas %}
+            <li>
+              <span><span class="muestra salida-{{ c.color }}"></span>{{ c.nombre }}</span>
+              <span class="barra-pista" aria-hidden="true"><span class="barra-relleno salida-{{ c.color }}" style="--ancho: {{ c.ancho }}"></span></span>
+              <span class="valor">{{ c.horas|floatformat:"-1" }} h</span>
+            </li>
+          {% endfor %}
+          {% if d.sin_checkout %}
+            <li class="suave">
+              <span><span class="muestra en-curso sin-registro"></span>Sin check-out aún</span>
+              <span></span>
+              <span class="valor">{{ d.sin_checkout|floatformat:"-1" }} h</span>
+            </li>
+          {% endif %}
+        </ul>
+      {% else %}
+        <p class="vacio">Sin horas aprobadas en el período.</p>
+      {% endif %}
+    {% endwith %}
+  </section>
+
+  {# --- ADR-18-20: anticipación de la cancelación --- #}
+  <section class="marco grafico" aria-labelledby="t-cancelacion">
+    <h4 id="t-cancelacion">Anticipación de la cancelación</h4>
+    {% with c=datos.cancelacion %}
+      {% if c.n %}
+        <p class="cifra-principal{% if c.atenuada %} atenuada{% endif %}">{% if c.mediana >= 48 %}{{ c.mediana_dias|floatformat:"-1" }} días{% else %}{{ c.mediana|floatformat:"0" }} h{% endif %}</p>
+        <p class="bajo-cifra"><span class="con-explicacion" tabindex="0" aria-describedby="explica-cancelacion">mediana antes del primer bloque <span class="suave">(n = {{ c.n }})</span>
+          <span class="explicacion" role="tooltip" id="explica-cancelacion">
+            <strong>Mediana del tiempo entre la cancelación y el primer bloque</strong>
+            La mitad de las cancelaciones se hizo con menos anticipación y la otra mitad con más. Cancelar desde el lunes de la semana de la reserva cuenta como cancelada tarde. No cuentan las canceladas por la administración.
+          </span></span></p>
+        <ul class="barras">
+          {% for t in c.tramos %}
+            <li>
+              <span>{{ t.nombre }}</span>
+              <span class="barra-pista" aria-hidden="true"><span class="barra-relleno avanza" style="--ancho: {{ t.ancho }}"></span></span>
+              <span class="valor">{{ t.cantidad }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="vacio">Sin cancelaciones en el período.</p>
+      {% endif %}
+    {% endwith %}
+  </section>
+</div>

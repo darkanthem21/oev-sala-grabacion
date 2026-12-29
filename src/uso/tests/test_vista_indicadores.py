@@ -225,7 +225,7 @@ def test_unidades_se_ordenan_por_cualquier_columna(orden, esperado):
     assert [f["nombre"] for f in indicadores._ordenar(FILAS, orden)] == esperado
 
 
-@pytest.mark.parametrize("orden", [None, "", "area", "-", "--aprobadas", "-aprobacion"])
+@pytest.mark.parametrize("orden", [None, "", "area", "-", "--aprobadas", "tasa"])
 def test_un_orden_desconocido_cae_al_de_por_defecto(orden):
     assert indicadores.normalizar_orden(orden) == "-aprobadas"
 
@@ -244,7 +244,7 @@ def test_los_enlaces_de_orden_conservan_los_filtros(client, escenario, civil):
     html = respuesta.content.decode()
     assert respuesta.context["datos"]["unidades"]["orden"] == "usadas"
     consulta = f"desde={LUNES.isoformat()}&amp;hasta={DOMINGO.isoformat()}&amp;area={civil.pk}"
-    for orden in ("nombre", "-solicitadas", "-aprobadas", "-usadas"):
+    for orden in ("nombre", "-solicitadas", "-aprobadas", "-aprobacion", "-confirmacion", "-usadas", "-no_asistencia"):
         assert f"?{consulta}&amp;orden={orden}" in html
     assert 'aria-sort="ascending"' in html
     # Aplicar otro filtro o tomar un atajo conserva el orden elegido. Cada
@@ -260,16 +260,16 @@ def test_las_secciones_sin_indicadores_no_se_muestran(client):
     client.force_login(_usuario("admin@uach.cl", Rol.ADMINISTRADOR))
     html = client.get(PANEL).content.decode()
     titulos = [s["titulo"] for s in indicadores.secciones()]
-    assert titulos == ["Resumen", "Demanda", "Unidades"]
+    assert titulos == ["Resumen", "Demanda", "Compromiso y uso", "Unidades"]
     posiciones = [html.index(f'class="titulo-seccion">{t}<') for t in titulos]
     assert posiciones == sorted(posiciones)
-    assert "Asignación<" not in html and "Compromiso y uso<" not in html
+    assert "Asignación<" not in html
 
 
 def test_una_seccion_se_muestra_cuando_tiene_indicadores(monkeypatch):
     secciones = [(c, t, ["x"] if c == "asignacion" else i) for c, t, i in indicadores.SECCIONES]
     monkeypatch.setattr(indicadores, "SECCIONES", secciones)
-    assert [s["clave"] for s in indicadores.secciones()] == ["resumen", "demanda", "asignacion", "unidades"]
+    assert [s["clave"] for s in indicadores.secciones()] == ["resumen", "demanda", "asignacion", "compromiso", "unidades"]
 
 
 def test_sin_datos_la_pantalla_lo_dice(client, bloque):

@@ -39,7 +39,10 @@
                 </td>
                 <td class="numero" data-titulo="Solicitadas">{{ f.solicitadas|floatformat:"-1" }} h</td>
                 <td class="numero" data-titulo="Aprobadas">{{ f.aprobadas|floatformat:"-1" }} h</td>
+                {% include "uso/indicadores/secciones/_tasa_horas.html" with tasa=f.aprobacion titulo="% h aprobadas" %}
+                {% include "uso/indicadores/secciones/_tasa_horas.html" with tasa=f.confirmacion titulo="% h confirmadas" %}
                 <td class="numero" data-titulo="De uso">{{ f.usadas|floatformat:"-1" }} h</td>
+                {% include "uso/indicadores/secciones/_tasa_horas.html" with tasa=f.no_asistencia titulo="% h no asistidas" %}
               </tr>
             {% endfor %}
           </tbody>

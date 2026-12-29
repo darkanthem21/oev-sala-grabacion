@@ -173,6 +173,11 @@ Resumen, Demanda y Unidades.
        sale, contra ADR-18-10, y las salidas chicas quedarían ilegibles.
      - "Ver tabla" abre todos los estados de cada etapa, también los que
        están en cero, con su porcentaje de lo que entra.
+   - **Comparación con el período anterior** (US-18b): en gris y en
+     `--txt-xs`, bajo las creadas ("+24 (+27 %)"), junto a cada tasa de paso
+     ("+8 pp") y bajo la ocupación. En el período en curso dice "a la fecha":
+     compara solo los días transcurridos, y la cifra grande es del período
+     completo. El recuadro dice qué tramos se compararon y el valor anterior.
    - **Ocupación** (AC1), a todo el ancho: la usada como cifra principal a la
      izquierda y, a la derecha, la barra con las tres etapas superpuestas
      sobre la pista de lo ofrecido y su leyenda.
@@ -186,10 +191,24 @@ Resumen, Demanda y Unidades.
      "sin oferta" y "poca oferta".
    - Las filas parten en la jornada mínima y se alargan a toda hora con oferta
      o demanda en el período (ADR-18-04).
-4. **Unidades** (AC2, ADR-18-19): una tabla con una fila por unidad.
-   - Tres columnas en horas: horas solicitadas, horas aprobadas y horas de
-     uso. Entre el nombre y las cifras, la barra de etapas. Sin tasa de
-     aprobación: se confundía con la del flujo (ADR-18-19).
+4. **Compromiso y uso** (US-18b): dos tarjetas de media fila. La tasa de
+   confirmación y la de asistencia no se repiten: ya están en el flujo.
+   - **Capacidad desperdiciada** (ADR-18-17): el porcentaje como cifra
+     principal y, debajo, las horas desperdiciadas sobre las aprobadas. Una
+     barra por causa (no confirmada, cancelada tarde, no asistió), con el
+     color de su salida en el flujo y su largo como parte del desperdicio.
+     Aparte y en gris, con la trama, las horas sin check-out aún.
+   - **Anticipación de la cancelación** (ADR-18-20): la mediana, en horas o en
+     días, y una barra en tinta por tramo con su cantidad.
+   - Las explicaciones van en la línea bajo la cifra y no en la cifra: el
+     subrayado punteado sobre 64 px pesaba más que el número.
+5. **Unidades** (AC2, ADR-18-19): una tabla con una fila por unidad.
+   - En horas: horas solicitadas, horas aprobadas, % h aprobadas, % h
+     confirmadas, horas de uso y % h no asistidas. Las tasas se escriben
+     "89 % de 28,5 h" y se atenúan con menos de 5 solicitudes detrás: la "h"
+     del rótulo y de la cifra las separa de las del flujo, que son en
+     solicitudes (ADR-18-19). Entre el nombre y las cifras, la barra de
+     etapas.
    - Cada encabezado es un enlace con `?orden=`, que conserva los filtros y
      recarga con htmx. La columna ordenada lleva `aria-sort`, peso 500 y una
      flecha. La primera vez, las cifras se ordenan de mayor a menor y el
@@ -269,7 +288,6 @@ Resumen, Demanda y Unidades.
 
 ## Fuera de esta fase
 
-Las secciones Asignación y Compromiso y uso, la comparación con el período
-anterior y las series en el tiempo son de las historias derivadas (US-18b a
-18f). Cuando lleguen, usan esta misma paleta: las salidas conservan su color en
+La sección Asignación y las series en el tiempo son de las historias
+derivadas (US-18c a 18f). Cuando lleguen, usan esta misma paleta: las salidas conservan su color en
 cualquier gráfico.

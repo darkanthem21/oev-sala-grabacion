@@ -6,7 +6,7 @@
   {# --- AC3: flujo de solicitudes --- #}
   <section class="marco grafico ancho" aria-labelledby="t-flujo">
     <h4 id="t-flujo">Flujo de solicitudes</h4>
-    {% with f=datos.flujo %}
+    {% with f=datos.flujo comp=datos.comparacion %}
       {% if f.creadas %}
         {% comment %}
           Cascada: una fila por etapa, todas a la escala de las creadas.
@@ -15,7 +15,16 @@
         <ol class="cascada">
           {% for e in f.etapas %}
             <li class="escalon">
-              <p class="escalon-entran"><span class="escalon-rotulo">{{ e.rotulo_entran }}</span> <span class="escalon-cifra">{{ e.entran }}</span></p>
+              <div class="escalon-entran">
+                <p><span class="escalon-rotulo">{{ e.rotulo_entran }}</span> <span class="escalon-cifra">{{ e.entran }}</span></p>
+                {% if forloop.first and comp.creadas %}
+                  <p class="delta"><span class="con-explicacion" tabindex="0" aria-describedby="explica-creadas">{{ comp.creadas.texto }}{% if comp.en_curso %} a la fecha{% endif %}
+                    <span class="explicacion" role="tooltip" id="explica-creadas">
+                      <strong>{{ comp.creadas.actual }} creadas, frente a {{ comp.creadas.anterior }} en el período anterior</strong>
+                      {% include "uso/indicadores/secciones/_periodo_anterior.html" %}
+                    </span></span></p>
+                {% endif %}
+              </div>
               <div class="escalon-barra">
                 <div class="segmentada" role="img"
                      aria-label="{{ e.rotulo_avanzan }} {{ e.avanzan }}{% for s in e.salidas %}{% if s.cantidad %}, {{ s.nombre }} {{ s.cantidad }}{% endif %}{% endfor %}{% for s in e.en_curso %}{% if s.cantidad %}, {{ s.nombre }} {{ s.cantidad }}{% endif %}{% endfor %}">
@@ -49,8 +58,12 @@
                       <strong>Usadas sobre confirmadas con check-out{% if e.tasa %}: {{ e.tasa.parte }} de {{ e.tasa.n }}{% endif %}</strong>
                       Con check-out son las usadas y las que no asistieron. No cuentan las por venir ni las confirmadas sin check-out aún.
                     {% endif %}
+                    {% with d=e.delta %}{% if d %}
+                      <span class="explicacion-anterior">Período anterior: {{ d.anterior.porcentaje }} % (n = {{ d.anterior.n }}). {% include "uso/indicadores/secciones/_periodo_anterior.html" %}</span>
+                    {% endif %}{% endwith %}
                   </span>
                 </span>
+                {% with d=e.delta %}{% if d %}<span class="delta">{{ d.texto }}</span>{% endif %}{% endwith %}
               </p>
             </li>
           {% endfor %}
@@ -89,6 +102,13 @@
             <div>
               <p class="cifra-principal{% if usada.tasa.atenuada %} atenuada{% endif %}">{{ usada.tasa.porcentaje }} %</p>
               <p class="bajo-cifra">usada de {{ o.ofrecidas|floatformat:"-1" }} h ofrecidas</p>
+              {% with d=datos.comparacion.ocupacion %}{% if d %}
+                <p class="delta"><span class="con-explicacion" tabindex="0" aria-describedby="explica-ocupacion-anterior">{{ d.texto }} {% if datos.comparacion.en_curso %}a la fecha{% else %}vs. anterior{% endif %}
+                  <span class="explicacion" role="tooltip" id="explica-ocupacion-anterior">
+                    <strong>Período anterior: {{ d.anterior.porcentaje }} %</strong>
+                    {% include "uso/indicadores/secciones/_periodo_anterior.html" with comp=datos.comparacion %}
+                  </span></span></p>
+              {% endif %}{% endwith %}
             </div>
           {% endwith %}
           <div>

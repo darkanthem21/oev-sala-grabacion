@@ -1,6 +1,6 @@
 """US-18: la base de cálculo de los indicadores (docs/indicadores-us-18.md)."""
 
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 import pytest
 from django.utils import timezone
@@ -328,3 +328,71 @@ def test_sin_solicitudes_el_flujo_queda_en_cero():
     f = _flujo([])
     assert f["creadas"] == 0
     assert all(e["entran"] == 0 and e["tasa"] is None for e in f["etapas"])
+
+
+# --- US-18b: compromiso y uso ---
+
+
+def _claves(propias):
+    return {s.pk: indicadores.estado(s, timezone.now()) for s in propias}
+
+
+def test_la_capacidad_desperdiciada_suma_sus_tres_causas(todos_los_estados):
+    d = indicadores.desperdicio(todos_los_estados, _claves(todos_los_estados), timezone.now())
+    bloque = todos_los_estados[0].solicitudes_bloques.all()[0]
+    horas = indicadores._minutos(bloque) / 60
+    # Diez aprobadas sin la cancelada por la administración, un ticket cada una.
+    assert d["aprobadas"] == 10 * horas
+    assert {c["clave"]: c["horas"] for c in d["causas"]} == {
+        "no-confirmada": horas, "cancelada-tarde": horas, "no-asistio": horas}
+    assert (d["tasa"]["porcentaje"], d["tasa"]["n"]) == (30, 10)
+    # La confirmada sin check-out aún no es desperdicio: va aparte.
+    assert d["sin_checkout"] == horas
+
+
+def test_la_anticipacion_de_la_cancelacion_no_cuenta_a_la_administracion(todos_los_estados):
+    c = indicadores.anticipacion_cancelacion(todos_los_estados, _claves(todos_los_estados))
+    # Dos canceladas a tiempo y una tarde; la de la administración no tiene fecha.
+    assert c["n"] == 3
+    assert sum(t["cantidad"] for t in c["tramos"]) == 3
+    assert c["atenuada"]
+
+
+def test_las_tasas_de_unidades_se_miden_en_horas(todos_los_estados):
+    fila = indicadores.unidades(todos_los_estados)["filas"][0]
+    # Aprobación: once aprobadas de trece resueltas (la rechazada por conflicto
+    # cuenta; la retirada y la pendiente, no). Como en el flujo.
+    assert round(fila["aprobacion"]["valor"], 4) == round(11 / 13, 4)
+    assert fila["aprobacion"]["n"] == 13
+    # Con un ticket del mismo largo por solicitud, la tasa en horas es la del flujo: 4 de 7.
+    assert round(fila["confirmacion"]["valor"], 4) == round(4 / 7, 4)
+    assert fila["confirmacion"]["n"] == 7
+    # No asistencia: un ticket no asistido de tres con check-out, con menos de 5 casos.
+    assert round(fila["no_asistencia"]["valor"], 4) == round(1 / 3, 4)
+    assert fila["no_asistencia"]["atenuada"]
+
+
+@pytest.mark.parametrize("desde, hasta, esperado", [
+    (date(2026, 12, 1), date(2026, 12, 31), (date(2026, 11, 1), date(2026, 11, 30))),
+    (date(2026, 10, 1), date(2026, 12, 31), (date(2026, 7, 1), date(2026, 9, 30))),
+    (date(2026, 1, 1), date(2026, 1, 31), (date(2025, 12, 1), date(2025, 12, 31))),
+    (date(2026, 12, 10), date(2026, 12, 16), (date(2026, 12, 3), date(2026, 12, 9))),
+])
+def test_el_periodo_anterior_tiene_la_misma_duracion(desde, hasta, esperado):
+    assert indicadores.periodo_anterior(desde, hasta) == esperado
+
+
+def test_un_periodo_que_no_empieza_no_se_compara():
+    hoy = timezone.localdate()
+    assert indicadores.comparacion(hoy + timedelta(days=1), hoy + timedelta(days=7), None, timezone.now()) is None
+
+
+def test_sin_casos_suficientes_no_hay_diferencia():
+    hoy = timezone.localdate()
+    c = indicadores.comparacion(hoy - timedelta(days=6), hoy, None, timezone.now())
+    assert c["creadas"] is None and c["ocupacion"] is None
+    assert all(d is None for d in c["tasas"].values())
+
+
+def test_el_signo_de_una_diferencia():
+    assert [indicadores._con_signo(n) for n in (3, -3, 0)] == ["+3", "−3", "0"]

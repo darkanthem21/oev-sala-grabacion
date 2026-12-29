@@ -158,12 +158,12 @@
 .en-curso.sin-registro { --color: var(--flujo-sin-registro); }
 .cascada { margin: var(--esp-3) 0 0; padding: 0; list-style: none; }
 .escalon {
-  display: grid; grid-template-columns: 9rem minmax(0, 1fr) 13rem;
+  display: grid; grid-template-columns: 9rem minmax(0, 1fr) 16rem;
   gap: var(--esp-1) var(--esp-4); align-items: start; padding: var(--esp-3) 0;
 }
 .escalon + .escalon { border-top: 1px solid var(--borde); }
 .escalon p { margin: 0; }
-.escalon-entran { display: flex; align-items: baseline; justify-content: space-between; gap: var(--esp-2); }
+.escalon-entran > p:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: var(--esp-2); }
 .escalon-rotulo { font-size: var(--txt-sm); color: var(--tinta-suave); }
 .escalon-cifra {
   font-family: var(--fuente-titulo); font-weight: 700; font-size: 1.5rem;
@@ -246,13 +246,33 @@
 }
 .con-explicacion:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; border-radius: 2px; }
 .explicacion {
-  display: none; position: absolute; z-index: 5; top: calc(100% + 6px); right: 0;
+  display: none; position: absolute; z-index: 5; top: calc(100% + 6px); left: 0;
   width: max-content; max-width: min(20rem, 80vw); padding: var(--esp-2) var(--esp-3);
   border-radius: var(--radio); background: var(--tinta); color: var(--superficie);
   font-size: var(--txt-xs); line-height: 1.45; text-align: left; white-space: normal; cursor: auto;
 }
+/* Las tasas del flujo están a la derecha de su fila: el recuadro crece hacia la izquierda. */
+.escalon-tasa .explicacion { left: auto; right: 0; }
 .explicacion strong { display: block; margin-bottom: var(--esp-1); font-size: var(--txt-sm); font-weight: 500; }
 .con-explicacion:hover .explicacion, .con-explicacion:focus .explicacion { display: block; }
+
+/* Comparación con el período anterior (US-18b): gris, porque subir o bajar
+ * no es bueno ni malo por sí solo. */
+.delta { margin: 0; font-size: var(--txt-xs); color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+.escalon-tasa .delta { margin-left: var(--esp-2); white-space: nowrap; }
+.explicacion-anterior { display: block; margin-top: var(--esp-1); }
+
+/* Barras por fila (capacidad desperdiciada, anticipación de la cancelación):
+ * el nombre, la barra sobre su pista y la cifra. */
+.barras { margin: var(--esp-3) 0 0; padding: 0; list-style: none; font-size: var(--txt-sm); }
+.barras li {
+  display: grid; grid-template-columns: 10rem minmax(0, 1fr) 4.5rem; gap: var(--esp-3);
+  align-items: center; padding: var(--esp-1) 0;
+}
+.barras li > span:first-child { display: flex; align-items: center; gap: var(--esp-2); }
+.barras .valor { text-align: right; font-variant-numeric: tabular-nums; }
+.barra-pista { display: block; height: .625rem; border-radius: var(--radio); background: var(--etapa-pista); overflow: hidden; }
+.barra-relleno { display: block; height: 100%; width: var(--ancho); background: var(--color); }
 
 /* --- AC2: tabla de Unidades (ADR-18-19). Las horas de cada etapa;
  * cada encabezado es un enlace que ordena. --- */
@@ -271,14 +291,15 @@
 .unidades .contexto .etapas { opacity: .4; }
 
 @media (forced-colors: active) {
-  .etapas, .etapas .etapa, .segmentada .bloque, .celda, .muestra { border: 1px solid CanvasText; }
+  .etapas, .etapas .etapa, .segmentada .bloque, .celda, .muestra, .barra-pista { border: 1px solid CanvasText; }
+  .barra-relleno { background: CanvasText; }
 }
 
 /* Bajo el escritorio, cada fila de la cascada pone la cifra y la tasa en una
  * línea y la barra debajo, a todo el ancho. La pista es la misma en todas. */
 @media (max-width: 64rem) {
   .escalon { grid-template-columns: minmax(0, 1fr) auto; }
-  .escalon-entran { justify-content: flex-start; }
+  .escalon-entran > p:first-child { justify-content: flex-start; }
   .escalon-tasa { grid-column: 2; grid-row: 1; text-align: right; }
   .escalon-barra { grid-column: 1 / -1; }
 }
@@ -291,6 +312,7 @@
   .unidades .columnas .barra-celda { display: none; }
   .unidades .columnas { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-4); padding-bottom: var(--esp-2); border-bottom: 1px solid var(--borde); }
   .unidades .columnas th { border: 0; padding: 0; text-align: left; }
+  .barras li { grid-template-columns: 8.5rem minmax(0, 1fr) 4rem; gap: var(--esp-2); }
   .unidades tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-1) var(--esp-2); padding: var(--esp-2) 0; border-bottom: 1px solid var(--borde); }
   .unidades tbody th, .unidades tbody td { border: 0; padding: 0; }
   .unidades tbody th, .unidades tbody .barra-celda { grid-column: 1 / -1; width: auto; }
