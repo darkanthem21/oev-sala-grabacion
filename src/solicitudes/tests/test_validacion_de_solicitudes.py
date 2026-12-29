@@ -10,8 +10,8 @@ from django.utils import timezone
 from personas.models import Rol
 from solicitudes.models import Solicitud
 from utiles_pruebas import (
-    bloque, cerrar, cliente, crear_area, crear_usuario, datos_json, dom, eliminar, fecha_base, post_datos,
-    post_horario, solicitud_directa, url,
+    bloque, cerrar, cliente, crear_area, crear_usuario, datos_json, dom, eliminar, fecha_base, marcar_bloques,
+    post_datos, post_horario, solicitud_directa, url,
 )
 
 pytestmark = [pytest.mark.django_db, pytest.mark.us07]
@@ -148,7 +148,7 @@ def test_ac1_003_ninguna_pendiente_fuera_de_alcance(fases):
         # Otra pendiente cuyo bloque de las 09:40 se desactivó después de pedirlo.
         quitado = bloque(fecha, "09:40")
         sin_bloque = solicitud_directa(solicitante, area, fecha, [quitado])
-        type(quitado).objects.filter(pk=quitado.pk).update(activo=False)
+        marcar_bloques([quitado], activo=False)
 
     try:
         with fases.ejecucion():
@@ -170,7 +170,7 @@ def test_ac1_003_ninguna_pendiente_fuera_de_alcance(fases):
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
             # Reactivar el bloque y eliminar las solicitudes, los usuarios y el área de prueba.
-            type(quitado).objects.filter(pk=quitado.pk).update(activo=True)
+            marcar_bloques([quitado], activo=True)
             eliminar(usuarios=[validador, solicitante], areas=[area])
 
 

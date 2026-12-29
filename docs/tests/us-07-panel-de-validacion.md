@@ -155,7 +155,7 @@
     - memoria_peak_mb:sum_90
 
 #### Notas:
-> La pendiente con su bloque desactivado se arma con `update()`, como queda cuando el administrador quita un bloque de la jornada.
+> La pendiente con su bloque desactivado se arma con `marcar_bloques()`, que lo deja como cuando el administrador quita un bloque de la jornada: inactivo y con su fin de vigencia (ADR-P-04).
 >
 > Ajuste de salud: El panel del validador carga en cada apertura datos y plantillas de otras historias. Desde el objetivo de cada métrica, de los bloques por área de US-05 (`7770bef`) y las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +1 de los +1 (`7770bef`) y `memoria_peak_mb` +84,3 de los +84,6 KB (`7770bef` y `758fc2d`), que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 

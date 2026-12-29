@@ -32,6 +32,7 @@ from utiles_pruebas import eliminar as _eliminar
 from utiles_pruebas import fecha_base as _fecha_base
 from utiles_pruebas import jornada_semanal as _jornada_semanal
 from utiles_pruebas import ficha as _ficha
+from utiles_pruebas import marcar_bloques as _marcar_bloques
 from utiles_pruebas import post_confirmacion as _post_confirmacion
 from utiles_pruebas import post_datos as _post_datos
 from utiles_pruebas import post_horario as _post_horario
@@ -671,8 +672,7 @@ def test_ac3_008_bloques_invalidos_o_manipulados(fases):
         valido = _bloque(fecha, "08:10")
         # Bloque de las 17:10 de la fecha pedible desactivado.
         desactivado = _bloque(fecha, "17:10")
-        desactivado.activo = False
-        desactivado.save()
+        _marcar_bloques([desactivado], activo=False)
         # Bloque de las 08:10 del día siguiente (otro día de la semana).
         otro_dia = _bloque(fecha + timedelta(days=1), "08:10")
         # Bloque de las 11:10 bloqueado por mantención en la fecha pedible.
@@ -719,8 +719,7 @@ def test_ac3_008_bloques_invalidos_o_manipulados(fases):
             client.logout()
             client.cookies.clear()
             # Reactivar el bloque de las 17:10.
-            desactivado.activo = True
-            desactivado.save()
+            _marcar_bloques([desactivado], activo=True)
             # Eliminar el bloqueo, las solicitudes, los usuarios y las áreas de prueba creados en base de datos.
             _eliminar(usuarios=[usuario, otro], areas=[area, otra_area], otros=[bloqueo])
 
@@ -1934,12 +1933,12 @@ def _calendario(client, fecha):
 def _desactivar_dia(dia):
     """Desactiva los bloques de plantilla de ese día de la semana y los devuelve."""
     bloques = list(Bloque.objects.filter(activo=True, dia=dia, **_jornada_semanal(Bloque)))
-    Bloque.objects.filter(id__in=[b.id for b in bloques]).update(activo=False)
+    _marcar_bloques(bloques, activo=False)
     return bloques
 
 
 def _reactivar(bloques):
-    Bloque.objects.filter(id__in=[b.id for b in bloques]).update(activo=True)
+    _marcar_bloques(bloques, activo=True)
 
 
 def _limites():

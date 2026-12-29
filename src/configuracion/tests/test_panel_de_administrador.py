@@ -14,8 +14,8 @@ from personas.models import Rol
 from solicitudes.models import Solicitud
 from utiles_pruebas import (
     avisos, bloque, celdas, cerrar, cliente, crear_area, crear_usuario, dom, eliminar,
-    fecha_base, filas_de_tabla, horarios_ofrecidos, jornada_semanal, post_confirmacion, post_datos, post_horario,
-    seleccionable, solicitud_directa, url, calendario, datos_json, enviar_solicitud,
+    fecha_base, filas_de_tabla, horarios_ofrecidos, jornada_semanal, marcar_bloques, post_confirmacion,
+    post_datos, post_horario, seleccionable, solicitud_directa, url, calendario, datos_json, enviar_solicitud,
 )
 
 pytestmark = [pytest.mark.django_db, pytest.mark.us04]
@@ -143,7 +143,7 @@ def test_ac1_002_cambio_y_retiro_de_un_bloque(fases):
             cerrar(client, cliente_solicitante)
             # Restaurar los bloques originales y eliminar el bloque nuevo, los usuarios y el área de prueba.
             Bloque.objects.filter(dia=fecha.weekday(), **jornada_semanal(Bloque), inicio=time(17, 10), termino=time(18, 30)).delete()
-            Bloque.objects.filter(pk__in=[ultimo.pk, penultimo.pk]).update(activo=True)
+            marcar_bloques([ultimo, penultimo], activo=True)
             eliminar(usuarios=[admin, solicitante], areas=[area])
 
 
@@ -533,7 +533,7 @@ def test_ac3_002_bloque_cambiado_con_solicitudes(fases, django_capture_on_commit
             # Restaurar el bloque original, eliminar el nuevo, la solicitud, los usuarios y el área de prueba.
             eliminar(usuarios=[admin, solicitante], areas=[area])
             Bloque.objects.filter(dia=fecha.weekday(), **jornada_semanal(Bloque), inicio=time(17, 10), termino=time(18, 30)).delete()
-            Bloque.objects.filter(pk=pedido.pk).update(activo=True)
+            marcar_bloques([pedido], activo=True)
 
 
 def test_ac3_003_cambio_del_limite_de_bloques(fases):
@@ -647,7 +647,7 @@ def test_ac3_005_bloque_quitado_con_reserva_aprobada(fases, django_capture_on_co
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
             # Reponer el bloque y eliminar la reserva, los usuarios y el área de prueba.
-            Bloque.objects.filter(pk=pedido.pk).update(activo=True)
+            marcar_bloques([pedido], activo=True)
             eliminar(usuarios=[admin, solicitante], areas=[area])
 
 

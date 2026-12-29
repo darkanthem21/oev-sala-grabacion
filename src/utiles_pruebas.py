@@ -20,6 +20,7 @@ from django.apps import apps
 from django.contrib.auth.models import Group
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
 
 CLAVE = "ClaveValida123"
 
@@ -221,6 +222,18 @@ def bloques_del_dia(fecha):
     from agenda.models import Bloque
 
     return list(Bloque.objects.filter(activo=True, dia=fecha.weekday(), **jornada_semanal(Bloque)).order_by("inicio"))
+
+
+def marcar_bloques(bloques, activo):
+    """Activa o desactiva esos bloques directamente en la base. Desde `37d0a86` uno
+    inactivo exige `vigente_hasta` y uno activo no la admite; antes el campo no
+    existía (ADR-P-04)."""
+    from agenda.models import Bloque
+
+    campos = {"activo": activo}
+    if any(c.name == "vigente_hasta" for c in Bloque._meta.get_fields()):
+        campos["vigente_hasta"] = None if activo else timezone.localdate()
+    Bloque.objects.filter(pk__in=[b.pk for b in bloques]).update(**campos)
 
 
 def url(nombre, *args, **query):
