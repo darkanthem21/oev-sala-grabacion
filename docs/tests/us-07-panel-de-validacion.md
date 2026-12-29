@@ -233,8 +233,6 @@
 
 #### Notas:
 > El asistente no deja pedir sábados ni domingos y `Solicitud.clean` valida la fecha solo al crear, pero la administración de Django permite cambiar la fecha de una pendiente sin validarla. El caso arma ese estado con `update()`.
->
-> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_competencia_por_el_mismo_bloque`

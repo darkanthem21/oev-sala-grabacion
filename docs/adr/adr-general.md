@@ -1428,7 +1428,7 @@ Se descartan:
 | Tipo | Alcance de las pruebas |
 | Propone | QA |
 | Criterios | Ninguno cambia |
-| Casos afectados | Los 44 de la tabla |
+| Casos afectados | Los 43 de la tabla |
 
 **Contexto.** Hasta el 2026-12-29, las pruebas que documentan un defecto quedaban activas y fallaban en CI hasta corregir el código (qa-1, 8.6, y qa-5, 4.1). El job `publicar` de `.github/workflows/imagen.yml` depende del job `pruebas`: con esas pruebas en `main`, no se publica ninguna imagen, ni siquiera la que corrige uno de los defectos.
 
@@ -1446,7 +1446,7 @@ Se descartan:
 - CI ejecuta `pytest -q --skip-vigilar-en-produccion`. Sin esa opción, las pruebas etiquetadas se ejecutan.
 - Para ver cómo están los defectos: `pytest -m vigilar_en_produccion`.
 
-*Ojo.* Omitir la prueba no corrige el defecto: **los 44 llegan a producción**, y CI ya no avisa si alguno empeora. Los de prioridad Alta incumplen un criterio en su flujo principal o les falta una función que el criterio exige.
+*Ojo.* Omitir la prueba no corrige el defecto: **los 43 llegan a producción**, y CI ya no avisa si alguno empeora. Los de prioridad Alta incumplen un criterio en su flujo principal o les falta una función que el criterio exige.
 
 *Cómo entra y sale un caso.* - Entra solo si el defecto está comprobado, con su fila en esta tabla y su Nota en el documento de la historia. Una prueba que falla porque quedó desactualizada se corrige; no se etiqueta.
 - Sale en el mismo pull request que corrige el defecto: se quitan la etiqueta, la Nota y la fila. Desde ahí CI vuelve a protegerlo.
@@ -1478,7 +1478,6 @@ La prioridad es la Etiqueta QA del caso (qa-5, 5.1). Nueve casos entraron sin pr
 | US-05 AC1-005 | Media | Un identificador de área no numérico responde `500` |
 | US-06 AC7-002 | Media | Mis solicitudes no explica que el bloque se asignó a otra solicitud; el correo sí |
 | US-06 AC8-004 | Media | Mis solicitudes no dice desde cuándo se puede resolver la disputa |
-| US-07 AC1-006 | Media | El panel del validador responde `500` en fin de semana con una pendiente de ese fin de semana |
 | US-08 AC6-002 | Media | Desde `/admin/` se puede renombrar o borrar el grupo Administrador |
 | US-11 AC4-005 | Media | Editar un bloque en `/admin/` cambia el horario de resoluciones ya tomadas |
 | US-12 AC3-008 | Media | Una sanción con término en la última fecha posible produce un error (`OverflowError`) |
@@ -1505,6 +1504,7 @@ La prioridad es la Etiqueta QA del caso (qa-5, 5.1). Nueve casos entraron sin pr
 
 - **2026-12-29. Aplicado.** Se decidió y se aplicó el mismo día.
 - **2026-12-29. Actualización.** Entran US-06 AC7-002 y AC8-004, a pedido de QA: la lista pasa de 42 a 44. Los dos defectos existen desde `9cf198f` (PR #86), y sus casos se escribieron después de la decisión.
+- **2026-12-29. Actualización.** Sale US-07 AC1-006, corregido: quedan 43.
 
 ---
 

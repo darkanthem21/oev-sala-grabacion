@@ -49,7 +49,7 @@ def cargar(hoy=None):
     primera = _lunes(hoy) + timedelta(weeks=1 if hoy.weekday() >= 5 else 0)
     pendientes = (
         Solicitud.objects
-        .filter(estado_validacion=Solicitud.EstadoValidacion.PENDIENTE, fecha__gte=hoy,
+        .filter(estado_validacion=Solicitud.EstadoValidacion.PENDIENTE, fecha__gte=max(hoy, primera),
                 solicitudes_bloques__isnull=False)
         .distinct()
         .con_detalle()
