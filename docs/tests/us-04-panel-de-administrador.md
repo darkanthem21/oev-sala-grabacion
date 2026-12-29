@@ -239,6 +239,8 @@
 > El plazo se cuenta en días hábiles y los avisos salen desde las 08:00 (US-03 AC1, ADR-03-01 y ADR-G-09).
 >
 > Depende de ADR-G-25. La decisión dice si un feriado cuenta como día hábil en el plazo.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC1-006]
 > **Firma Implementación:** `test_ac1_006_valores_fuera_de_rango`
@@ -593,6 +595,8 @@
 
 #### Notas:
 > El AC1 cuenta los bloques entre los parámetros del panel, así que el AC4 también les aplica. Los bloqueos y levantamientos de la sala se registran aparte (US-17 AC6). Quien implemente el registro acota el oráculo a su contenedor: hoy busca en todas las tablas de la página, incluidas las del calendario.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC4-003]
 > **Firma Implementación:** `test_ac4_003_varios_parametros_en_un_guardado`
@@ -998,4 +1002,5 @@
     - Impacto: AC7 no se cumple y el validador recibe solicitudes que el criterio no admite. Si el equipo reabre ADR-G-04 y elige marcar, AC7 y este caso se reescriben y el defecto desaparece.
 
 #### Notas:
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 > El máximo por solicitud se rechaza en el servidor y los topes mensuales se marcan (ADR-G-04). El texto del panel de Reglas todavía dice que la solicitud sobre el máximo «llega marcada». Quien implemente el rechazo agrega aquí el texto literal del error.

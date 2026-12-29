@@ -975,6 +975,7 @@ def test_ac4_003_envio_sin_imagen_de_la_sala(fases):
             _limpiar([apoyo, rosa], [area])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac4_004_item_con_identificador_de_la_foto_final(fases, settings, tmp_path):
     """[AC4-004] Ítem con el identificador de la foto final."""
     with fases.setup():

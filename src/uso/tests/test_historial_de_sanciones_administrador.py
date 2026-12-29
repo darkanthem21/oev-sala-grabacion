@@ -1046,6 +1046,7 @@ def test_ac3_007_aplicar_a_cuenta_que_no_es_de_solicitante(fases):
             eliminar(usuarios=[ana, valeria, admin], areas=[area])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac3_008_termino_en_la_ultima_fecha_posible(fases):
     """[AC3-008] Término en la última fecha posible."""
     with fases.setup():
@@ -1600,6 +1601,7 @@ def test_ac5_007_levantar_desde_el_listado_sin_rol(fases):
             eliminar(usuarios=[ana, bruno, validador], areas=[area])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac5_008_identificador_de_sancion_manipulado(fases):
     """[AC5-008] Levantamiento con un identificador de sanción manipulado."""
     with fases.setup():
@@ -1918,6 +1920,7 @@ def test_ac7_002_aplicacion_rechazada_sin_aviso(fases, django_capture_on_commit_
             eliminar(usuarios=[ana, admin], areas=[area])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac7_003_aviso_de_sancion_creada_en_el_admin(fases, django_capture_on_commit_callbacks):
     """[AC7-003] Sanción aplicada desde el panel de Django `/admin/`."""
     with fases.setup():

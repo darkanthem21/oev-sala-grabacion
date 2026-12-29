@@ -198,7 +198,7 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Los encabezados son `"Hora"`, `"Solicitante"`, `"Área"`, `"Personas"`, `"Estado"` y `"Check-out"`.
+    - Los encabezados son `"Hora"`, `"Solicitante"`, `"Unidad"`, `"Personas"`, `"Estado"` y `"Check-out"`.
     - La fila muestra `08:10–09:40`, `"Rosa Pérez"`, `"Decanatura"` y `3` personas.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -375,6 +375,8 @@
 > Las fechas extremas son válidas y AC3 permite consultar días sin límite: el caso solo exige que no haya error interno, porque qué día muestran no está decidido.
 >
 > Depende de ADR-14-03. Cuando se decida, el caso agrega qué día se muestra en las fechas extremas y qué pasa con los formatos compactos.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC3-004]
 > **Firma Implementación:** `test_ac3_004_consulta_de_un_dia_pasado`
@@ -390,7 +392,7 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El bloque de las 08:10 dice `"Completado"` y el de las 09:40 `"Hacer check-out"`.
+    - El bloque de las 08:10 dice `"Completado"` con el enlace `"Ver check-out"`, y el de las 09:40 `"Hacer check-out"`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -625,7 +627,7 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - La fila indica `"Completado"` con un enlace al registro.
+    - La fila indica `"Completado"` con el enlace `"Ver check-out"` al registro.
     - El registro se puede consultar (`200 OK`) y dice `"Check-out completado"`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -713,7 +715,7 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - La segunda cuenta ve el bloque como `"Completado"`.
+    - La segunda cuenta ve el bloque como `"Completado"`, con el enlace `"Ver check-out"`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================

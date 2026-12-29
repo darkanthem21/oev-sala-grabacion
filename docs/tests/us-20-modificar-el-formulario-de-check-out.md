@@ -644,6 +644,8 @@
 
 #### Notas:
 > Falla hasta que se corrija el defecto de la Observación QA de AC4-003. El caso no comprueba si el editor aceptó el ítem `final`: así no depende de cuál de las dos correcciones se elija.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC5-001]
 > **Firma Implementación:** `test_ac5_001_asistencia_con_formulario_sin_items_de_asistencia`

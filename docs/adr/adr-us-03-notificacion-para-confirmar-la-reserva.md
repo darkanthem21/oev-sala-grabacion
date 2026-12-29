@@ -6,13 +6,14 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 | --- | --- |
 | Documento de casos | `docs/tests/us-03-notificacion-para-confirmar-la-reserva.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-05 (inasistencia), ADR-G-09 (plazo configurable), ADR-G-12 (concurrencia), ADR-G-25 (feriados en el plazo) |
+| Decisiones generales que también la afectan | ADR-G-05 (inasistencia), ADR-G-09 (plazo configurable), ADR-G-12 (concurrencia), ADR-G-25 (feriados en el plazo), ADR-G-38 (defectos que CI omite) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
 | ADR-03-01 | Hora de la tarea y avisos que caen en fin de semana | Interpretación | Aceptado |
 | ADR-03-02 | Botones del mensaje y confirmación en dos pasos | Interpretación | Aceptado |
 | ADR-03-03 | Aviso de la cancelación a quien aprobó la reserva | Criterio abierto | Propuesto |
+| ADR-03-04 | Desde cuándo aparece la alerta en la plataforma y qué dice | Interpretación | Aplicado |
 
 ---
 
@@ -86,3 +87,30 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 **Propuesta de QA.** Opción 1: el aviso le dice a la Oficina que el bloque quedó libre, y otra solicitud puede aprovecharlo.
 
 **Decisión.** Pendiente. Mientras tanto, el diagrama de US-03b no dibuja el aviso: lo nombra en una nota que apunta a este ADR.
+
+---
+
+## ADR-03-04. Desde cuándo aparece la alerta en la plataforma y qué dice
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Aplicado |
+| Tipo | Interpretación |
+| Criterios | US-03 AC2 («enviar la notificación por correo electrónico […] y también como una alerta dentro de la plataforma web») |
+| Casos afectados | US-03 AC2-002, AC2-003 y AC2-004 |
+
+**Contexto.** Dos cambios de `main` hicieron fallar los tres casos:
+
+- **Cuándo aparece.** Hasta `06f7858` (PR #82, 2026-12-26) la alerta salía recién cuando la tarea enviaba el recordatorio. Ahora sale cuando la reserva entra al plazo de confirmación, aunque el correo falle o la tarea esté detenida. AC2-002 exigía que antes del recordatorio no hubiera alerta.
+- **Qué dice.** Desde `1683119` (PR #74, 2026-12-21), con una sola reserva la alerta incluye su fecha («Tienes 1 reserva por confirmar, el miércoles 06/01.») y su enlace es «Confirmar asistencia», directo a esa reserva. Con varias, no cambia.
+
+**Opciones.**
+
+1. **La alerta depende del plazo.** Los casos se ajustan a los dos cambios.
+2. **La alerta depende del recordatorio.** Se revierte `06f7858`. Si el correo falla, el solicitante no se entera por ninguna vía y su reserva termina como inasistencia.
+
+**Propuesta de QA.** Opción 1: AC2 pide los dos avisos y no dice que uno dependa del otro.
+
+**Decisión.** Opción 1 - Aceptada (2026-12-29), a pedido de QA. AC2-002 comprueba que la alerta está antes y después del recordatorio, y suma a un solicitante con su reserva fuera del plazo, que no debe verla.
+
+**Pendiente en otro ADR.** La alerta cuenta el plazo en días corridos, igual que la tarea. Al corregirlo a días hábiles (ADR-03-01) hay que cambiar los dos: `por_confirmar()` (`src/solicitudes/models.py`) y el recordatorio.

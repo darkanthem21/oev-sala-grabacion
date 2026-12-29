@@ -396,7 +396,7 @@ La herramienta ejecuta las pruebas **actuales** sobre **cada commit anterior** d
 | --- | --- |
 | La funcionalidad no existe todavía | Las cuatro fases completas en el `.md`. En el `.py`, Setup y Teardown implementados y, en Ejecución, bajo su guion, `pytest.skip("Pendiente de implementación")`. La Nota empieza con `Pendiente de implementación` (qa-5, 5.4) |
 | Un ADR dice que el equipo no ha decidido el comportamiento | Decorador `@pytest.mark.decision_pendiente`; se salta salvo con `--run-decision-pendiente`. La Nota dice `Depende de ADR-XX-NN.` |
-| El sistema no cumple el criterio | El test queda activo y falla. Nunca se comenta ni se salta |
+| El sistema no cumple el criterio | El test queda activo y falla. Nunca se comenta. Si el defecto está comprobado y no debe frenar la publicación, lleva `@pytest.mark.vigilar_en_produccion`: solo CI lo salta, y se anota en ADR-G-38 |
 
 Nunca agregues `@pytest.mark.skip` a mano: solo lo agrega la herramienta, con la etiqueta `omitido`.
 

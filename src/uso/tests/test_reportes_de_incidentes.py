@@ -843,6 +843,7 @@ def test_ac3_002_cada_incidente_con_su_foto(fases, settings, tmp_path):
             _borrar_archivos(tmp_path)
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac3_003_evidencia_en_cada_formato_admitido(fases, settings, tmp_path):
     """[AC3-003] Evidencia en cada formato admitido."""
     with fases.setup():

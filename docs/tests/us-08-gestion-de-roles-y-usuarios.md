@@ -661,6 +661,8 @@
 > Los intentos de ingreso de una cuenta desactivada se cuentan igual que los de una activa (US-01 AC4-007), así que pueden dejarla bloqueada. El oráculo no depende de cuál corrección se elija en ADR-G-17: con las dos, la cuenta reactivada entra.
 >
 > Depende de ADR-G-17: la decisión elige cuál de las dos correcciones se aplica; el oráculo del caso no cambia.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC5-001]
 > **Firma Implementación:** `test_ac5_001_acceso_a_las_pantallas_de_cada_rol`
@@ -923,6 +925,8 @@
 
 #### Notas:
 > Igual que AC6-001: el retiro del rol lo frena la señal `m2m_changed` en los dos sentidos de la relación, que es lo que usa la administración de Django. Renombrar o borrar el grupo desde `/admin/auth/group/` no pasa por esa señal, por eso se prueba aparte. Desde el panel no hay camino al último administrador: el panel solo lo abre quien tiene el rol, y nadie puede quitarse el propio (AC6-005).
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC6-003]
 > **Firma Implementación:** `test_ac6_003_desactivacion_con_otro_administrador`

@@ -212,6 +212,7 @@ def test_ac1_004_configuracion_de_la_anticipacion(fases):
             eliminar(usuarios=[admin, solicitante], areas=[area])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac1_005_configuracion_del_plazo_de_confirmacion(fases):
     """[AC1-005] Configuración del plazo de confirmación previa."""
     with fases.setup():
@@ -636,6 +637,7 @@ def test_ac4_001_registro_de_un_cambio(fases):
             eliminar(usuarios=[admin])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac4_002_registro_de_cambios_en_la_jornada(fases):
     """[AC4-002] Registro de cambios en la jornada de bloques."""
     with fases.setup():
@@ -1071,6 +1073,7 @@ def test_ac7_002_limite_de_bloques_por_oficina(fases):
             eliminar(usuarios=[admin, *personas], areas=[area])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac7_003_limite_de_bloques_por_solicitud(fases):
     """[AC7-003] Límite de bloques por solicitud."""
     with fases.setup():

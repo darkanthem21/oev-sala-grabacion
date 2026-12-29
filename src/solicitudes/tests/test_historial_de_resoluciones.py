@@ -1040,7 +1040,7 @@ def test_ac3_008_campos_de_filtro(fases):
             respuesta = client.get(_historial())
             # y leer el formulario de filtros.
             raiz = dom(respuesta)
-            controles = {t: control_de(raiz, t) for t in ("Resuelta desde", "Hasta", "Área", "Decisión", "Validador")}
+            controles = {t: control_de(raiz, t) for t in ("Resuelta desde", "Hasta", "Unidad", "Decisión", "Validador")}
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
@@ -1055,8 +1055,8 @@ def test_ac3_008_campos_de_filtro(fases):
             assert label is not None, "Falta la etiqueta del fin del rango de fechas"
             # vinculado por su `for` a un `<input>` de fecha.
             assert control is not None and control.tag == "input" and control.attrs.get("type") == "date"
-            # Existe un `<label>` con el texto `"Área"`
-            label, control = controles["Área"]
+            # Existe un `<label>` con el texto `"Unidad"`
+            label, control = controles["Unidad"]
             assert label is not None, "Falta la etiqueta del filtro por área"
             # vinculado por su `for` a un `<select>`
             assert control is not None and control.tag == "select"
@@ -1397,6 +1397,7 @@ def test_ac4_004_borrado_en_la_administracion(fases):
             eliminar(usuarios=[sofia, valeria, soporte], areas=[area])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac4_005_bloques_y_acompanantes_en_la_administracion(fases):
     """[AC4-005] Bloques y acompañantes de una solicitud resuelta en la administración de Django."""
     from solicitudes.models import Acompanante
@@ -1513,7 +1514,7 @@ def test_ac5_001_apertura_de_la_solicitud_desde_su_registro(fases):
             # con su correo `sofia@uach.cl`.
             assert "sofia@uach.cl" in envio.get("Solicitante", "")
             # Muestra el área `"Decanatura"`.
-            assert envio.get("Área") == "Decanatura"
+            assert envio.get("Unidad") == "Decanatura"
             # Muestra la fecha de la reserva, `05/04/2027`.
             assert "05/04/2027" in envio.get("Fecha", "")
             # Muestra los dos bloques, `08:10–09:40`

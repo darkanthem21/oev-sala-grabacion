@@ -9,7 +9,7 @@ from agenda.models import Bloque
 from personas.models import Area, Rol, Usuario
 from solicitudes.models import Solicitud
 from utiles_pruebas import (
-    avisos, bloque, celdas, cerrar, cliente, crear_area, crear_usuario, dom, eliminar,
+    avisos, bloque, celdas, cerrar, cliente, crear_area, crear_usuario, dom, eliminar, encabezados,
     elegir_area, fecha_base, ficha, filas_de_tabla, horarios_ofrecidos, post_datos, post_horario,
     jornada_semanal, post_confirmacion, seleccionable, solicitud_directa, titulo, url, calendario,
 )
@@ -27,13 +27,18 @@ def _admin(correo="admin@uach.cl", **extra):
 
 
 def _fila_area(raiz, nombre):
-    """La fila del listado de áreas cuyo nombre coincide, como lista de celdas."""
+    """La fila del listado de áreas cuyo nombre coincide, con cada celda bajo su encabezado."""
     tabla = raiz.primero("section", clase="areas").primero("table")
-    return next((f for f in filas_de_tabla(tabla) if f and f[0] == nombre), None)
+    fila = next((f for f in filas_de_tabla(tabla) if f and f[0] == nombre), None)
+    return dict(zip(encabezados(tabla), fila)) if fila else None
 
 
 def _post_area(client, accion, area=None, **datos):
+    """Envía una acción del panel de áreas. Al crear y al editar va la prioridad
+    3, la que trae puesta el formulario, salvo que el caso dé otra."""
     envio = {"accion": accion, **datos}
+    if accion in ("crear", "editar"):
+        envio.setdefault("prioridad", 3)
     if area is not None:
         envio["area"] = area if isinstance(area, (int, str)) else area.pk
     return client.post(url("panel_areas"), envio, follow=True)
@@ -73,22 +78,23 @@ def test_ac1_001_creacion_de_un_area(fases):
     area = None
     try:
         with fases.ejecucion():
-            # Enviar `POST` a `/configuracion/areas/` con `accion=crear`, nombre `"Instituto de Informática"` y una nota.
-            respuesta = _post_area(client, "crear", nombre="Instituto de Informática", nota="Graba en la tarde.")
+            # Enviar `POST` a `/configuracion/areas/` con `accion=crear`, nombre `"Instituto de Informática"`, prioridad `2` y una nota.
+            respuesta = _post_area(client, "crear", nombre="Instituto de Informática", prioridad=2,
+                                   nota="Graba en la tarde.")
 
         with fases.verificacion():
-            # La respuesta final retorna `200 OK` con el aviso `"Creaste el área «Instituto de Informática»."`.
+            # La respuesta final retorna `200 OK` con el aviso `"Creaste la unidad «Instituto de Informática»."`.
             assert respuesta.status_code == 200
-            assert "Creaste el área «Instituto de Informática»." in avisos(dom(respuesta))
-            # El área existe, está activa y conserva su nota.
+            assert "Creaste la unidad «Instituto de Informática»." in avisos(dom(respuesta))
+            # El área existe, está activa y conserva su prioridad y su nota.
             area = Area.objects.filter(nombre="Instituto de Informática").first()
             assert area is not None and area.activa
-            assert area.nota == "Graba en la tarde."
+            assert area.prioridad == 2 and area.nota == "Graba en la tarde."
             # Tiene un identificador propio (clave primaria numérica).
             assert isinstance(area.pk, int) and area.pk > 0
             # El listado muestra la fila del área con estado `"Activa"`.
             fila = _fila_area(dom(respuesta), "Instituto de Informática")
-            assert fila is not None and fila[3] == "Activa"
+            assert fila is not None and fila["Estado"] == "Activa"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -157,12 +163,12 @@ def test_ac1_003_nombre_vacio_o_duplicado(fases):
             renombrar = _post_area(client, "editar", otra, nombre="decanatura", nota="")
 
         with fases.verificacion():
-            # El nombre vacío y el de solo espacios avisan `"Escribe el nombre del área. No se guardó nada."`.
-            assert "Escribe el nombre del área. No se guardó nada." in avisos(dom(vacio))
-            assert "Escribe el nombre del área. No se guardó nada." in avisos(dom(espacios))
-            # El duplicado avisa `"Ya existe un área con ese nombre. No se guardó nada."`, al crear y al editar.
-            assert "Ya existe un área con ese nombre. No se guardó nada." in avisos(dom(duplicado))
-            assert "Ya existe un área con ese nombre. No se guardó nada." in avisos(dom(renombrar))
+            # El nombre vacío y el de solo espacios avisan `"Escribe el nombre de la unidad. No se guardó nada."`.
+            assert "Escribe el nombre de la unidad. No se guardó nada." in avisos(dom(vacio))
+            assert "Escribe el nombre de la unidad. No se guardó nada." in avisos(dom(espacios))
+            # El duplicado avisa `"Ya existe una unidad con ese nombre. No se guardó nada."`, al crear y al editar.
+            assert "Ya existe una unidad con ese nombre. No se guardó nada." in avisos(dom(duplicado))
+            assert "Ya existe una unidad con ese nombre. No se guardó nada." in avisos(dom(renombrar))
             # No se creó ninguna área y la editada conserva su nombre.
             assert Area.objects.count() == areas_antes
             otra.refresh_from_db()
@@ -199,7 +205,7 @@ def test_ac1_004_desactivacion_y_reactivacion(fases):
                     in avisos(dom(desactivar)))
             # El área sigue existiendo, inactiva, y el listado la muestra con estado `"Inactiva"`.
             assert activa_tras_desactivar is False
-            assert fila_inactiva is not None and fila_inactiva[3] == "Inactiva"
+            assert fila_inactiva is not None and fila_inactiva["Estado"] == "Inactiva"
             # Reactivar avisa `"Reactivaste «Decanatura». Vuelve a ofrecerse al pedir."` y el área queda activa.
             assert "Reactivaste «Decanatura». Vuelve a ofrecerse al pedir." in avisos(dom(reactivar))
             area.refresh_from_db()
@@ -212,6 +218,7 @@ def test_ac1_004_desactivacion_y_reactivacion(fases):
             eliminar(usuarios=[admin], areas=[area])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac1_005_accion_repetida_o_desconocida(fases):
     """[AC1-005] Acción repetida, desconocida o sobre un área inexistente."""
     from personas.models import CambioArea
@@ -412,7 +419,7 @@ def test_ac2_003_retiro_de_una_de_sus_areas(fases):
             # El usuario queda solo con `"Decanatura"`.
             assert list(docente.areas.values_list("nombre", flat=True)) == ["Decanatura"]
             # El asistente fija `"Decanatura"` como área de la solicitud nueva.
-            assert ficha(paso2).get("Área académica") == "Decanatura"
+            assert ficha(paso2).get("Unidad académica") == "Decanatura"
             # La solicitud ya enviada conserva `"Educación Continua"`.
             solicitud.refresh_from_db()
             assert solicitud.area_id == continua.pk
@@ -453,16 +460,16 @@ def test_ac2_004_solicitante_sin_area_activa(fases):
                 "Rosa María", "rosa@uach.cl", [Rol.SOLICITANTE], [rectoria]))
 
         with fases.verificacion():
-            # Sin áreas, la página retorna `200 OK` con `"Un solicitante necesita al menos un área activa para pedir la sala."`.
+            # Sin áreas, la página retorna `200 OK` con `"Un solicitante necesita al menos una unidad activa para pedir la sala."`.
             assert sin_areas.status_code == 200
-            assert "Un solicitante necesita al menos un área activa para pedir la sala." in sin_areas.content.decode()
+            assert "Un solicitante necesita al menos una unidad activa para pedir la sala." in sin_areas.content.decode()
             # Con el área inactiva, la página retorna `200 OK` sin crear la cuenta.
             assert con_inactiva.status_code == 200
             # No se creó ninguna de las dos cuentas.
             assert not Usuario.objects.filter(email__in=["sinarea@uach.cl", "inactiva@uach.cl"]).exists()
             # Con la cuenta existente, la página retorna `200 OK` con el mismo mensaje y la cuenta no cambia.
             assert existente.status_code == 200
-            assert "Un solicitante necesita al menos un área activa para pedir la sala." in existente.content.decode()
+            assert "Un solicitante necesita al menos una unidad activa para pedir la sala." in existente.content.decode()
             rosa.refresh_from_db()
             assert rosa.first_name == "Rosa" and list(rosa.areas.values_list("pk", flat=True)) == [rectoria.pk]
     finally:
@@ -494,8 +501,8 @@ def test_ac2_005_conteo_de_personas_por_area(fases):
 
         with fases.verificacion():
             # `"Decanatura"` cuenta `2` personas y `"Educación Continua"` cuenta `1`.
-            assert fila_decanatura[2] == "2"
-            assert fila_continua[2] == "1"
+            assert fila_decanatura["Personas"] == "2"
+            assert fila_continua["Personas"] == "1"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -761,10 +768,10 @@ def test_ac5_002_instalacion_sin_areas_fijas(fases):
                 _post_area(client, "crear", nombre=nombre, nota="")
 
         with fases.verificacion():
-            # La instalación no trae áreas y el panel lo dice con `"Todavía no hay áreas. Sin un área activa, nadie puede solicitar la sala."`.
+            # La instalación no trae áreas y el panel lo dice con `"Todavía no hay unidades. Sin una unidad activa, nadie puede solicitar la sala."`.
             assert existentes == 0
             assert vacio is not None
-            assert vacio.texto == "Todavía no hay áreas. Sin un área activa, nadie puede solicitar la sala."
+            assert vacio.texto == "Todavía no hay unidades. Sin una unidad activa, nadie puede solicitar la sala."
             # El nombre del área no tiene opciones fijas en el modelo.
             assert not Area._meta.get_field("nombre").choices
             # Las áreas creadas son exactamente las registradas por el administrador.
@@ -803,8 +810,8 @@ def test_ac5_003_validacion_contra_los_datos_cargados(fases):
             assert respuesta.status_code == 200
             # La fila de `"Educación Continua"` reconoce el área.
             assert any("uno@uach.cl" in " ".join(f) and "Educación Continua" in f for f in filas)
-            # La fila de `"Área Fantasma"` marca el error `"No existe el área «Área Fantasma»."`.
-            assert any("dos@uach.cl" in " ".join(f) and "No existe el área «Área Fantasma»." in " ".join(f) for f in filas)
+            # La fila de `"Área Fantasma"` marca el error `"No existe la unidad «Área Fantasma»."`.
+            assert any("dos@uach.cl" in " ".join(f) and "No existe la unidad «Área Fantasma»." in " ".join(f) for f in filas)
             # No se creó ninguna cuenta.
             assert not Usuario.objects.filter(email__in=["uno@uach.cl", "dos@uach.cl"]).exists()
     finally:

@@ -18,7 +18,7 @@ from utiles_pruebas import (
 pytestmark = [pytest.mark.django_db, pytest.mark.us14]
 
 EstadoV, EstadoC = Solicitud.EstadoValidacion, Solicitud.EstadoConfirmacion
-ENCABEZADOS = ["Hora", "Solicitante", "Área", "Personas", "Estado", "Check-out"]
+ENCABEZADOS = ["Hora", "Solicitante", "Unidad", "Personas", "Estado", "Check-out"]
 DIAS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
          "noviembre", "diciembre")
@@ -273,11 +273,11 @@ def test_ac2_001_presencia_y_semantica_de_los_datos(fases):
             columnas = encabezados(raiz.primero("table", clase="bloques"))
 
         with fases.verificacion():
-            # Los encabezados son `"Hora"`, `"Solicitante"`, `"Área"`, `"Personas"`, `"Estado"` y `"Check-out"`.
+            # Los encabezados son `"Hora"`, `"Solicitante"`, `"Unidad"`, `"Personas"`, `"Estado"` y `"Check-out"`.
             assert columnas == ENCABEZADOS
             # La fila muestra `08:10–09:40`, `"Rosa Pérez"`, `"Decanatura"` y `3` personas.
             fila = filas[0]
-            assert (fila["Hora"], fila["Solicitante"], fila["Área"], fila["Personas"]) == (
+            assert (fila["Hora"], fila["Solicitante"], fila["Unidad"], fila["Personas"]) == (
                 "08:10–09:40", "Rosa Pérez", "Decanatura", "3")
     finally:
         with fases.teardown():
@@ -306,7 +306,7 @@ def test_ac2_002_coherencia_con_la_solicitud(fases):
 
         with fases.verificacion():
             # Cada fila trae exactamente los datos de su propia solicitud.
-            assert [(f["Solicitante"], f["Área"], f["Personas"]) for f in filas] == [
+            assert [(f["Solicitante"], f["Unidad"], f["Personas"]) for f in filas] == [
                 ("Rosa Pérez", "Decanatura", "2"), ("Luis Soto", "Educación Continua", "4")]
     finally:
         with fases.teardown():
@@ -363,7 +363,7 @@ def test_ac2_004_robustez_ante_caracteres_maliciosos(fases):
             assert "<script>alert(1)</script>" not in html and "<b>Área</b>" not in html
             # La fila los muestra como texto.
             assert filas[0]["Solicitante"] == "<script>alert(1)</script>"
-            assert filas[0]["Área"] == "<b>Área</b>"
+            assert filas[0]["Unidad"] == "<b>Área</b>"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -439,6 +439,7 @@ def test_ac3_002_navegacion_entre_dias(fases):
             eliminar(usuarios=[apoyo], areas=[area])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac3_003_fecha_invalida(fases):
     """[AC3-003] Fecha inválida en la dirección."""
     with fases.setup():
@@ -485,9 +486,9 @@ def test_ac3_004_consulta_de_un_dia_pasado(fases):
             filas, _ = _tabla(client, pasada)
 
         with fases.verificacion():
-            # El bloque de las 08:10 dice `"Completado"` y el de las 09:40 `"Hacer check-out"`.
+            # El bloque de las 08:10 dice `"Completado"` con el enlace `"Ver check-out"`, y el de las 09:40 `"Hacer check-out"`.
             assert [(f["Hora"], f["Check-out"]) for f in filas] == [
-                ("08:10–09:40", "Completado"), ("09:40–11:10", "Hacer check-out")]
+                ("08:10–09:40", "Completado Ver check-out"), ("09:40–11:10", "Hacer check-out")]
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -774,12 +775,12 @@ def test_ac6_001_bloque_con_checkout_completado(fases):
             detalle = client.get(enlace.attrs["href"])
 
         with fases.verificacion():
-            # La fila indica `"Completado"` con un enlace al registro.
-            assert filas[0]["Check-out"] == "Completado"
+            # La fila indica `"Completado"` con el enlace `"Ver check-out"` al registro.
+            assert filas[0]["Check-out"] == "Completado Ver check-out"
             assert enlace.attrs["href"] == url("checkout_apoyo", registro.ticket.ticket)
             # El registro se puede consultar (`200 OK`) y dice `"Check-out completado"`.
             assert detalle.status_code == 200
-            assert dom(detalle).primero("p", clase="completado").texto == "Check-out completado"
+            assert dom(detalle).primero(clase="completado").texto == "Check-out completado"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -877,8 +878,8 @@ def test_ac6_004_estado_compartido_entre_el_personal(fases):
             filas, _ = _tabla(cliente_otra, ayer)
 
         with fases.verificacion():
-            # La segunda cuenta ve el bloque como `"Completado"`.
-            assert filas[0]["Check-out"] == "Completado"
+            # La segunda cuenta ve el bloque como `"Completado"`, con el enlace `"Ver check-out"`.
+            assert filas[0]["Check-out"] == "Completado Ver check-out"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies de ambos clientes HTTP.

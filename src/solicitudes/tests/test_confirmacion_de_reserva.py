@@ -107,6 +107,7 @@ def _formulario_de_accion(respuesta, boton):
 # AC1 — Identificación diaria de las reservas por confirmar
 # ---------------------------------------------------------------------------
 
+@pytest.mark.vigilar_en_produccion
 def test_ac1_001_reservas_a_dos_dias(fases):
     """[AC1-001] Reservas aprobadas a dos días de su fecha (Happy Path)."""
     with fases.setup():
@@ -141,6 +142,7 @@ def test_ac1_001_reservas_a_dos_dias(fases):
             eliminar(usuarios=personas, areas=[area])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac1_002_reservas_fuera_del_plazo(fases):
     """[AC1-002] Reservas fuera del plazo."""
     with fases.setup():
@@ -293,6 +295,7 @@ def test_ac1_005_recuperacion_tras_tarea_detenida(fases):
             eliminar(usuarios=[persona], areas=[area])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac1_006_plazo_tomado_de_la_configuracion(fases):
     """[AC1-006] Plazo tomado de la configuración."""
     with fases.setup():
@@ -366,35 +369,45 @@ def test_ac2_002_alerta_dentro_de_la_plataforma(fases):
         # Reloj fijado en el lunes siguiente a las 10:00 durante todo el caso: "hoy" es ese lunes y "a dos días", el miércoles.
         reloj = _con_reloj(_lunes_a_las(time(10, 0)))
         reloj.start()
-        # Reserva aceptada sin confirmar a dos días de hoy y su solicitante con sesión iniciada.
+        # Reserva aceptada sin confirmar de `rosa@uach.cl` a dos días de hoy, con su sesión iniciada.
         Parametros.cargar()
-        area, (rosa,) = _base("rosa@uach.cl")
-        _reserva(rosa, area)
+        area, (rosa, luis) = _base("rosa@uach.cl", "luis@uach.cl")
+        reserva = _reserva(rosa, area)
         client = cliente(rosa)
+        # Reserva aceptada sin confirmar de `luis@uach.cl` a nueve días de hoy, fuera del plazo de confirmación, con su sesión iniciada.
+        _reserva(luis, area, dias=9)
+        client_luis = cliente(luis)
 
     try:
         with fases.ejecucion():
-            # Leer la franja de reservas por confirmar antes y después de correr la tarea.
+            # Leer la franja de reservas por confirmar de `luis@uach.cl`.
+            franja_luis = _franja(client_luis)
+            # Leer la franja de `rosa@uach.cl` antes y después de correr la tarea.
             antes = _franja(client)
             _recordar(URL_BASE)
             despues = _franja(client)
 
         with fases.verificacion():
-            # Antes del recordatorio no hay franja.
-            assert antes is None
-            # Después aparece con `role="status"` y el texto `"Tienes 1 reserva por confirmar."`.
-            assert despues is not None and despues.attrs.get("role") == "status"
-            assert despues.primero("strong").texto == "Tienes 1 reserva por confirmar."
-            # Con un enlace a `/solicitar/mis-solicitudes/?vista=proximas`.
-            assert despues.primero("a").attrs["href"] == "/solicitar/mis-solicitudes/?vista=proximas"
+            # A `luis@uach.cl`, con su reserva fuera del plazo, no se le muestra ninguna franja.
+            assert franja_luis is None
+            # A `rosa@uach.cl` le aparece desde antes del recordatorio, con `role="status"` y el texto `"Tienes 1 reserva por confirmar, el miércoles <dd/mm>."`.
+            esperado = f"Tienes 1 reserva por confirmar, el miércoles {reserva.fecha:%d/%m}."
+            assert antes is not None and antes.attrs.get("role") == "status"
+            assert antes.primero("strong").texto == esperado
+            # Después del recordatorio sigue con el mismo texto.
+            assert despues is not None and despues.primero("strong").texto == esperado
+            # Con el enlace `"Confirmar asistencia"` a la página para confirmar esa reserva.
+            enlace = despues.primero("a")
+            assert enlace.texto == "Confirmar asistencia"
+            assert enlace.attrs["href"] == url("confirmar_solicitud", reserva.pk)
     finally:
         with fases.teardown():
             # Restaurar el reloj.
             reloj.stop()
-            # Cerrar sesión y limpiar cookies del cliente HTTP.
-            cerrar(client)
-            # Eliminar la reserva, el usuario y el área de prueba.
-            eliminar(usuarios=[rosa], areas=[area])
+            # Cerrar sesión y limpiar cookies de ambos clientes HTTP.
+            cerrar(client, client_luis)
+            # Eliminar las reservas, los usuarios y el área de prueba.
+            eliminar(usuarios=[rosa, luis], areas=[area])
 
 
 def test_ac2_003_alerta_que_desaparece(fases):
@@ -424,8 +437,8 @@ def test_ac2_003_alerta_que_desaparece(fases):
         with fases.verificacion():
             # Primero dice `"Tienes 3 reservas por confirmar."`.
             assert con_tres == "Tienes 3 reservas por confirmar."
-            # Tras confirmar una y cancelar otra dice `"Tienes 1 reserva por confirmar."`.
-            assert con_una == "Tienes 1 reserva por confirmar."
+            # Tras confirmar una y cancelar otra dice `"Tienes 1 reserva por confirmar, el miércoles <dd/mm>."`.
+            assert con_una == f"Tienes 1 reserva por confirmar, el miércoles {tres.fecha:%d/%m}."
             # El día de la reserva ya no se muestra.
             assert el_dia is None
     finally:
@@ -447,7 +460,7 @@ def test_ac2_004_alerta_solo_para_su_dueno(fases):
         # Reserva recordada de `rosa@uach.cl` y otro solicitante `luis@uach.cl` con sesión iniciada.
         Parametros.cargar()
         area, (rosa, luis) = _base("rosa@uach.cl", "luis@uach.cl")
-        _reserva(rosa, area)
+        reserva = _reserva(rosa, area)
         _recordar(URL_BASE)
         client = cliente(luis)
         # `rosa@uach.cl` con sesión iniciada en otro cliente HTTP (control).
@@ -463,8 +476,9 @@ def test_ac2_004_alerta_solo_para_su_dueno(fases):
         with fases.verificacion():
             # No se le muestra ninguna franja.
             assert franja is None
-            # A `rosa@uach.cl` sí: `"Tienes 1 reserva por confirmar."`.
-            assert franja_rosa is not None and franja_rosa.primero("strong").texto == "Tienes 1 reserva por confirmar."
+            # A `rosa@uach.cl` sí: `"Tienes 1 reserva por confirmar, el miércoles <dd/mm>."`.
+            assert franja_rosa is not None
+            assert franja_rosa.primero("strong").texto == f"Tienes 1 reserva por confirmar, el miércoles {reserva.fecha:%d/%m}."
     finally:
         with fases.teardown():
             # Restaurar el reloj.
@@ -479,6 +493,7 @@ def test_ac2_004_alerta_solo_para_su_dueno(fases):
 # AC3 — Contenido y acciones del mensaje
 # ---------------------------------------------------------------------------
 
+@pytest.mark.vigilar_en_produccion
 def test_ac3_001_resumen_de_la_reserva(fases):
     """[AC3-001] Resumen de la reserva en el mensaje (Happy Path)."""
     with fases.setup():
@@ -513,6 +528,7 @@ def test_ac3_001_resumen_de_la_reserva(fases):
             eliminar(usuarios=[rosa], areas=[area])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac3_002_botones_de_confirmar_y_cancelar(fases):
     """[AC3-002] Botones «Confirmar asistencia» y «Cancelar reserva»."""
     with fases.setup():

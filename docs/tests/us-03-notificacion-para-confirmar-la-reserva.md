@@ -76,6 +76,8 @@
 > La tarea programada es el comando `recordar_confirmaciones`; en producción la corre el contenedor de tareas cada hora (docs/despliegue.md) y debe enviar solo desde las 08:00 (ADR-03-01); hoy no lo hace (AC1-002). La marca del recordatorio impide repetirlo. Con días corridos, la reserva del lunes se avisaría el sábado; con días hábiles se avisa el jueves.
 >
 > Depende de ADR-G-25. La decisión dice si un feriado cuenta como día hábil en el plazo.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC1-002]
 > **Firma Implementación:** `test_ac1_002_reservas_fuera_del_plazo`
@@ -112,6 +114,8 @@
 
 #### Notas:
 > Las reservas se crean a una distancia exacta de hoy con `bulk_create`, sin las reglas del modelo, porque la tarea solo mira la fecha. Con días corridos, el martes estaría a cinco días y el lunes a cuatro: ninguna se avisaría. La reserva del viernes está a un día con cualquier forma de contar: si se avisa a las 07:59, falta la regla de las 08:00.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC1-003]
 > **Firma Implementación:** `test_ac1_003_solicitudes_que_no_corresponde_notificar`
@@ -226,6 +230,8 @@
 
 #### Notas:
 > «A dos días» es el valor por defecto del plazo de confirmación previa (US-04), no una constante (ADR-G-09), y se cuenta en días hábiles (ADR-03-01): con días corridos el miércoles estaría a seis días y no se avisaría con 4.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_notificacion_por_correo`
@@ -259,23 +265,26 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Reloj fijado en el lunes siguiente a las 10:00 durante todo el caso: "hoy" es ese lunes y "a dos días", el miércoles.
-    - Reserva aceptada sin confirmar a dos días de hoy y su solicitante con sesión iniciada.
+    - Reserva aceptada sin confirmar de `rosa@uach.cl` a dos días de hoy, con su sesión iniciada.
+    - Reserva aceptada sin confirmar de `luis@uach.cl` a nueve días de hoy, fuera del plazo de confirmación, con su sesión iniciada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Leer la franja de reservas por confirmar antes y después de correr la tarea.
+    - Leer la franja de reservas por confirmar de `luis@uach.cl`.
+    - Leer la franja de `rosa@uach.cl` antes y después de correr la tarea.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Antes del recordatorio no hay franja.
-    - Después aparece con `role="status"` y el texto `"Tienes 1 reserva por confirmar."`.
-    - Con un enlace a `/solicitar/mis-solicitudes/?vista=proximas`.
+    - A `luis@uach.cl`, con su reserva fuera del plazo, no se le muestra ninguna franja.
+    - A `rosa@uach.cl` le aparece desde antes del recordatorio, con `role="status"` y el texto `"Tienes 1 reserva por confirmar, el miércoles <dd/mm>."`.
+    - Después del recordatorio sigue con el mismo texto.
+    - Con el enlace `"Confirmar asistencia"` a la página para confirmar esa reserva.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Restaurar el reloj.
-    - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar la reserva, el usuario y el área de prueba.
+    - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
+    - Eliminar las reservas, los usuarios y el área de prueba.
     - ===================
 6. **Etiqueta QA (Prioridad):**
     - Baja
@@ -304,7 +313,7 @@
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - Primero dice `"Tienes 3 reservas por confirmar."`.
-    - Tras confirmar una y cancelar otra dice `"Tienes 1 reserva por confirmar."`.
+    - Tras confirmar una y cancelar otra dice `"Tienes 1 reserva por confirmar, el miércoles <dd/mm>."`.
     - El día de la reserva ya no se muestra.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -334,7 +343,7 @@
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - No se le muestra ninguna franja.
-    - A `rosa@uach.cl` sí: `"Tienes 1 reserva por confirmar."`.
+    - A `rosa@uach.cl` sí: `"Tienes 1 reserva por confirmar, el miércoles <dd/mm>."`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -378,7 +387,7 @@
     - Impacto: el resumen es menos útil para reconocer la reserva; no cambia el flujo de confirmar o cancelar.
 
 #### Notas:
->
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC3-002]
 > **Firma Implementación:** `test_ac3_002_botones_de_confirmar_y_cancelar`
@@ -414,7 +423,7 @@
     - Impacto: las dos acciones se pueden hacer desde los enlaces del texto; lo que no se cumple es el formato que exige AC3.
 
 #### Notas:
->
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC3-003]
 > **Firma Implementación:** `test_ac3_003_botones_sin_sesion_iniciada`

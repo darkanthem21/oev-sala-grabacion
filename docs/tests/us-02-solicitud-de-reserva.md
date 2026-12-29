@@ -114,7 +114,7 @@
     - Muestra directamente el título `"Paso 1: Selecciona fecha y horario"`.
     - No ofrece el enlace para cambiar de área (`/solicitar/area/?cambiar=1`).
     - El paso 1 avanza con redirección `302` a `/solicitar/?paso=2`.
-    - La ficha del solicitante muestra `"Área académica"` = `"Comunicación Audiovisual"`.
+    - La ficha del solicitante muestra `"Unidad académica"` = `"Comunicación Audiovisual"`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -149,8 +149,8 @@
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - La respuesta retorna código HTTP `200 OK`.
-    - Existe `<label>` con texto `"Área académica"` vinculado a un `<select name="area">`.
-    - La opción vacía dice `"Selecciona un área académica"`.
+    - Existe `<label>` con texto `"Unidad académica"` vinculado a un `<select name="area">`.
+    - La opción vacía dice `"Selecciona una unidad académica"`.
     - Las opciones elegibles son exactamente `"Comunicación Audiovisual"` y `"Magíster en Educación"`.
     - No se ofrecen `"Programa de Música"` (desactivada) ni `"Ingeniería Civil"` (ajena).
     - ===================
@@ -289,7 +289,7 @@
     - ===================
     - La respuesta retorna código HTTP `200 OK` con el título `"Paso 2: Datos de la actividad"`.
     - Bloques solicitados: el resumen del horario muestra `"Bloques: 08:10 - 09:40"`.
-    - Área académica: la ficha muestra `"Área académica"` = `"Comunicación Audiovisual"`.
+    - Área académica: la ficha muestra `"Unidad académica"` = `"Comunicación Audiovisual"`.
     - Motivo: existe `<label>` con texto `"Motivo de la solicitud"`
     - vinculado a un `<textarea name="motivo">` con atributo `required`.
     - Requerimientos: existe un `<label>` cuyo texto incluye `"requerimientos"`
@@ -758,8 +758,8 @@
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - La elección redirige con `302` a `/solicitar/`.
-    - El paso 2 muestra `"Área académica"` = `"Magíster en Educación"`.
-    - El resumen del paso 3 muestra `"Área académica"` = `"Magíster en Educación"`.
+    - El paso 2 muestra `"Unidad académica"` = `"Magíster en Educación"`.
+    - El resumen del paso 3 muestra `"Unidad académica"` = `"Magíster en Educación"`.
     - La solicitud se registra con el área `"Magíster en Educación"` y no con `"Comunicación Audiovisual"`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -793,8 +793,8 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - La respuesta retorna `200 OK` con el título `"Selecciona el área académica"`.
-    - Muestra el error `"Por favor, selecciona un área académica para continuar."`.
+    - La respuesta retorna `200 OK` con el título `"Selecciona la unidad académica"`.
+    - Muestra el error `"Por favor, selecciona una unidad académica para continuar."`.
     - El asistente sigue sin área: `/solicitar/` redirige con `302` a `/solicitar/area/`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -858,7 +858,7 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El selector de cambio responde `200 OK` con el título `"Selecciona el área académica"`.
+    - El selector de cambio responde `200 OK` con el título `"Selecciona la unidad académica"`.
     - El cambio redirige con `302` a `/solicitar/`.
     - El horario elegido se descartó: `/solicitar/?paso=2` redirige con `302` a `/solicitar/?paso=1`.
     - El paso 1 no trae ninguna fecha elegida (`input#input-fecha-seleccionada` vacío) ni bloques marcados.
@@ -897,9 +897,9 @@
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - Los `GET` al selector redirigen con `302` a `/solicitar/`.
-    - `/solicitar/?cambiar=1` muestra el paso 1 (`200 OK`) sin el enlace `"Cambiar área"`.
+    - `/solicitar/?cambiar=1` muestra el paso 1 (`200 OK`) sin el enlace `"Cambiar unidad"`.
     - El envío forzado del selector redirige con `302` a `/solicitar/` sin aplicar el área ajena.
-    - El paso 2 sigue mostrando `"Área académica"` = `"Comunicación Audiovisual"`.
+    - El paso 2 sigue mostrando `"Unidad académica"` = `"Comunicación Audiovisual"`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -1567,6 +1567,8 @@
 
 #### Notas:
 > Los encabezados se comprueban al final para que, si fallan, el resultado muestre antes si el fin de semana se puede elegir. El caso usa el mes de la primera fecha pedible y el siguiente, sea cual sea el día en que corre.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC7-004]
 > **Firma Implementación:** `test_ac7_004_navegacion_entre_meses_dentro_de_limites`

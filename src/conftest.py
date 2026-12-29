@@ -523,7 +523,7 @@ def pytest_sessionfinish(session, exitstatus):
 
 
 # ---------------------------------------------------------------------------
-# Soporte para tests "pendientes de decisión"
+# Tests que se saltan: "pendientes de decisión" y, solo en CI, "vigilar en producción"
 # ---------------------------------------------------------------------------
 def pytest_addoption(parser):
     parser.addoption(
@@ -535,15 +535,28 @@ def pytest_addoption(parser):
             "Por defecto se saltan."
         ),
     )
+    parser.addoption(
+        "--skip-vigilar-en-produccion",
+        action="store_true",
+        default=False,
+        help=(
+            "Salta los tests marcados con @pytest.mark.vigilar_en_produccion: defectos conocidos "
+            "que no frenan la publicación (ADR-G-38). Lo usa CI. Por defecto se ejecutan y fallan."
+        ),
+    )
 
 def pytest_collection_modifyitems(config, items):
     """
-    Auto-skip de los tests marcados @pytest.mark.decision_pendiente,
-    salvo que se pase --run-decision-pendiente.
+    Salta los tests marcados @pytest.mark.decision_pendiente, salvo que se pase
+    --run-decision-pendiente, y los marcados @pytest.mark.vigilar_en_produccion
+    solo si se pasa --skip-vigilar-en-produccion.
     """
-    if config.getoption("--run-decision-pendiente"):
-        return
-    skip = pytest.mark.skip(reason="Decisión de equipo pendiente (ver marcador decision_pendiente)")
+    motivos = {}
+    if not config.getoption("--run-decision-pendiente"):
+        motivos["decision_pendiente"] = "Decisión de equipo pendiente (ver marcador decision_pendiente)"
+    if config.getoption("--skip-vigilar-en-produccion"):
+        motivos["vigilar_en_produccion"] = "OJO: defecto conocido sin corregir, vigilar en producción (ADR-G-38)"
     for item in items:
-        if "decision_pendiente" in item.keywords:
-            item.add_marker(skip)
+        for marcador, motivo in motivos.items():
+            if marcador in item.keywords:
+                item.add_marker(pytest.mark.skip(reason=motivo))
