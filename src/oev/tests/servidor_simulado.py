@@ -114,30 +114,47 @@ class ServidorSimulado:
             connection.close()
 
 
-def restaurar_datos_iniciales():
-    """Repone los datos que cargan las migraciones (roles, bloques de la jornada).
+_datos_iniciales = None
 
-    Una prueba con transacciones reales vacía la base al terminar. Si los roles siguen
-    ahí, la base no se vació y no hay nada que reponer.
+
+def guardar_datos_iniciales(pruebas):
+    """Copia los datos que cargan las migraciones (roles, bloques de la jornada).
+
+    Solo hace falta si se ejecuta más de una prueba con transacciones reales: cada una
+    vacía la base al terminar. La herramienta QA ejecuta una por proceso y no los copia.
     """
+    global _datos_iniciales
+    from django.contrib.auth.models import Group
+
+    con_transacciones = [p for p in pruebas if (marca := p.get_closest_marker("django_db"))
+                         and marca.kwargs.get("transaction")]
+    if _datos_iniciales is None and len(con_transacciones) > 1 and Group.objects.exists():
+        _datos_iniciales = connection.creation.serialize_db_to_string()
+
+
+def restaurar_datos_iniciales():
+    """Repone los datos iniciales. Si los roles siguen ahí, la base no se vació y no hay
+    nada que reponer."""
     from django.contrib.auth.models import Group
     from django.core.management import call_command
 
-    iniciales = getattr(connection, "_test_serialized_contents", None)
-    if not iniciales or Group.objects.exists():
+    if not _datos_iniciales or Group.objects.exists():
         return
     # Primero se quita lo que el vaciado anterior volvió a crear (tipos de contenido y
     # permisos): tiene otros identificadores y chocaría con los datos iniciales. Las
     # secuencias siguen donde iban, para que lo nuevo no repita un identificador repuesto.
     call_command("flush", verbosity=0, interactive=False, reset_sequences=False, inhibit_post_migrate=True)
-    connection.creation.deserialize_db_from_string(iniciales)
+    connection.creation.deserialize_db_from_string(_datos_iniciales)
 
 
 @pytest.fixture(scope="module")
-def base_restaurada(django_db_setup, django_db_blocker):
-    """Repone los datos iniciales al terminar el archivo. Es de módulo porque el vaciado
-    ocurre después de cerrar las fixtures de cada prueba. Sin esto, la siguiente prueba
-    con transacciones reales de otro archivo (US-02 AC5-007) empezaría sin bloques."""
+def base_restaurada(request, django_db_setup, django_db_blocker):
+    """Guarda los datos iniciales antes de la primera prueba con transacciones reales del
+    archivo y los repone al terminarlo. Es de módulo porque el vaciado ocurre después de
+    cerrar las fixtures de cada prueba. Una prueba con transacciones reales que no use
+    `servidor` (US-02 AC5-007) la pide con `usefixtures`."""
+    with django_db_blocker.unblock():
+        guardar_datos_iniciales(request.session.items)
     yield
     with django_db_blocker.unblock():
         restaurar_datos_iniciales()

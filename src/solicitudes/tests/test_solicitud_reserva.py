@@ -1516,6 +1516,7 @@ def test_ac5_006_solicitud_pendiente_propia_repetida(fases):
             _eliminar(usuarios=[usuario], areas=[area])
 
 
+@pytest.mark.usefixtures("base_restaurada")
 @pytest.mark.django_db(transaction=True)
 def test_ac5_007_doble_envio_simultaneo(fases):
     """[AC5-007] Doble envío simultáneo."""
