@@ -1,6 +1,10 @@
 # 1. Índice de Pruebas
 
-El detalle de los casos de prueba, sus precondiciones y su trazabilidad paso a paso se documentan en `docs/tests/`, junto con los archivos de métricas generados tras la ejecución de la batería automatizada.
+El detalle de los casos de prueba, sus precondiciones y su trazabilidad paso a paso se documentan en `docs/tests/`. Los CSV de métricas se generan localmente y Git los ignora.
+
+## Resultados de ejecución
+
+El [resumen de la corrida](tests/ejecucion/resumen.md) enlaza cada ficha con los resultados por caso. Incluye las pruebas que CI omite por el ADR-G-38.
 
 ## Historias de Usuario y Suites
 
@@ -29,7 +33,7 @@ El detalle de los casos de prueba, sus precondiciones y su trazabilidad paso a p
 
 > **Ayudas compartidas:** las pruebas de todas las historias importan de `src/utiles_pruebas.py` la lectura del HTML, la creación de datos de prueba y la limpieza. No es un archivo de pruebas.
 
-> **Pruebas sin historia:** `src/personas/tests/test_carga.py` tiene tres pruebas de la lectura de la planilla de usuarios. No llevan marcador ni documento de casos, así que `pytest` las ejecuta, pero la medición por historia no las incluye.
+> **Pruebas sin historia:** las pruebas de carga de usuarios, vigencia de bloques e indicadores carecen de marcador de historia y de ficha. El [detalle de pruebas sin ficha](tests/ejecucion/resumen.md#pruebas-sin-ficha) las incluye en el total de pytest.
 
 > **Nota:** Los documentos de prueba siguen la convención de nombres `docs/tests/us-XX-<slug>.md`, tomando como referencia [`docs/tests/us-01-inicio-de-sesion.md`](tests/us-01-inicio-de-sesion.md).
 
