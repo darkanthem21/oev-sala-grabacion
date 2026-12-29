@@ -117,4 +117,6 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 
 **Decisión.** Opción 1 - Aceptada (2026-12-29), a pedido de QA. AC2-002 comprueba que la alerta está antes y después del recordatorio, y suma a un solicitante con su reserva fuera del plazo, que no debe verla.
 
+**Novedad (2026-12-29).** Los diagramas de casos de uso y la tabla de relaciones de `docs/tests/casos-de-uso.md` seguían la opción 2: la alerta salía del recordatorio y US-03a era precondición de US-03b. Ahora siguen esta decisión: la alerta está en US-03b y las dos partes quedan unidas solo por los botones del correo (ADR-G-22).
+
 **Pendiente en otro ADR.** La alerta cuenta el plazo en días corridos, igual que la tarea. Al corregirlo a días hábiles (ADR-03-01) hay que cambiar los dos: `por_confirmar()` (`src/solicitudes/models.py`) y el recordatorio.

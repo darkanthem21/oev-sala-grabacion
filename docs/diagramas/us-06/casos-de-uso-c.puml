@@ -1,0 +1,23 @@
+@startuml casos-de-uso-c
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Administrador" as A
+
+rectangle "US-06c Definir la prioridad de las áreas" {
+  usecase "Definir la prioridad\nde un área\n<size:10><color:#616E7C>AC1</color></size>" as PRI
+  usecase "Reordenar las disputas\nabiertas\n<size:10><color:#616E7C>AC1</color></size>" as ORD
+}
+
+actor "Validador" as V
+
+note as DEP
+  Dependencia: la prioridad es un
+  dato del área de US-05 (AC1).
+end note
+
+A --> PRI
+PRI ..> ORD : <<include>>
+ORD --> V
+PRI .. DEP
+@enduml

@@ -35,6 +35,7 @@ los defectos conocidos se omiten en CI y se siguen ejecutando en local
 | [US-03 Notificación para confirmar la reserva solicitada](tests/us-03-notificacion-para-confirmar-la-reserva.md) | 20 |
 | [US-04 Panel de administrador](tests/us-04-panel-de-administrador.md) | 32 |
 | [US-05 Definición de áreas académicas](tests/us-05-definicion-de-areas-academicas.md) | 26 |
+| [US-06 Prioridad entre áreas y disputa hasta el corte](tests/us-06-prioridad-entre-areas-y-disputa-hasta-el-corte.md) | 30 |
 | [US-07 Panel de validación de solicitudes](tests/us-07-panel-de-validacion.md) | 32 |
 | [US-08 Gestión de roles y usuarios](tests/us-08-gestion-de-roles-y-usuarios.md) | 42 |
 | [US-09 Historial de Solicitudes (para el solicitante)](tests/us-09-historial-de-solicitudes-para-el-solicitante.md) | 19 |
@@ -49,8 +50,6 @@ los defectos conocidos se omiten en CI y se siguen ejecutando en local
 | [US-18 Indicador visual de ocupación](tests/us-18-indicador-visual-de-ocupacion.md) | 30 |
 | [US-19 Exportar calendario y métricas](tests/us-19-exportar-calendario-y-metricas.md) | 30 |
 | [US-20 Modificar el formulario de check-out](tests/us-20-modificar-el-formulario-de-check-out.md) | 22 |
-
-US-06 (prioridad entre unidades) está en el sistema y todavía no tiene documento de casos.
 
 Las métricas de rendimiento se generan en local y no se versionan. Lo que se
 concluye de cada medición queda en los propios casos (Observación QA y Notas) y en

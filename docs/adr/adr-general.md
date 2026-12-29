@@ -513,6 +513,8 @@ Queda pendiente reescribir US-04 AC3 en el backlog y en su documento de casos, y
 
 **Falta para pasar a Aplicado (2026-12-29).** US-04 AC3 ya dice lo que se decidió, en su documento de casos y desde `dc7224a`, y US-04 AC3-005 prueba la reserva aprobada que se cancela. Los cuatro casos afectados pasan. Falta copiar US-04 AC3 y US-17 AC4 en el backlog. El diagrama de US-04 todavía cita este ADR: con el criterio escrito, le corresponde citar AC3 (ADR-G-24).
 
+**Novedad (2026-12-29).** El diagrama de casos de uso de US-04 ya cita AC3. Solo falta el backlog.
+
 ---
 
 ## ADR-G-19. Qué vista es el registro de las resoluciones
@@ -616,6 +618,8 @@ Un caso de uso tiene un solo actor iniciador, que persigue un objetivo. US-03 ti
 
 > El tercer punto de la propuesta (un rol que hace parte de lo que hace otro no es un segundo iniciador) lo reemplaza ADR-G-23.
 
+**Novedad (2026-12-29).** La alerta de la plataforma (US-03 AC2-002 a AC2-004) pasa de US-03a a US-03b. ADR-03-04 decidió que aparece cuando la reserva entra al plazo de confirmación, sin esperar la tarea, así que no la inicia el Planificador de tareas: la ve el Solicitante al entrar. US-03a conserva AC1, AC2-001 y la parte de AC3 sobre el mensaje, y deja de ser precondición de US-03b.
+
 ---
 
 ## ADR-G-23. Un actor iniciador por caso de uso: división de las historias
@@ -662,6 +666,18 @@ Divisiones:
 | US-15 | US-15a Personal de apoyo; US-15b Administrador |
 
 > ADR-G-24 retira US-12b: la sanción automática sale de US-12 AC8, que es una pregunta abierta (ADR-12-01). US-12 queda con un solo actor iniciador y no se divide.
+
+**Aplicación a US-06 (2026-12-29).** US-06 ya tiene documento de casos, con dos «Como» y tres actores que inician algo:
+
+| Parte | Actor iniciador | Criterios |
+| --- | --- | --- |
+| US-06a | Validador, del primer «Como» | AC2 a AC7 |
+| US-06b | Solicitante, del segundo «Como» | AC2, AC3, AC8 y AC9 |
+| US-06c | Administrador, que define la prioridad de cada área | AC1 |
+
+US-06 nombra solo al validador como quien resuelve (AC4, AC5 y AC9), así que no hay una parte para el Administrador que resuelve solicitudes, como US-07b.
+
+US-03a deja de ser precondición de US-03b, que es la razón por la que lleva la letra a (ADR-03-04). Las letras no cambian, para no romper las referencias.
 
 ---
 
@@ -714,6 +730,15 @@ Divisiones:
 | US-18 | AC8 va en una nota | ADR-G-33 (propuesto) |
 | US-19 | AC7 va en una nota. Otra dice que está abierto qué guarda el registro y quién lo ve | ADR-19-04 y ADR-19-03 (propuestos) |
 | US-20 | Nota nueva: las consultas del check-out sin criterio | ADR-G-35 (nuevo, propuesto) |
+
+**Los casos vuelven a citar el criterio (2026-12-29).** Los criterios que faltaban ya están escritos, así que ningún diagrama cita un ADR en lugar de un criterio:
+
+| Diagrama | Qué cambia | ADR |
+| --- | --- | --- |
+| US-04 | «Rechazar o cancelar las solicitudes afectadas» cita AC3 | ADR-G-18 (aceptado) |
+| US-08a | «Cargar cuentas desde una planilla» cita AC8 y AC9; el correo de la cuenta nueva, AC1 y AC9 | ADR-08-04 (aceptado) |
+| US-03a, US-03b | La alerta pasa a US-03b, con una nota que explica por qué no depende del recordatorio | ADR-03-04 (aplicado) |
+| US-06a, US-06b, US-06c | Nuevos, con todos sus criterios | ADR-G-23 (aplicado) |
 
 ---
 

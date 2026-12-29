@@ -6,8 +6,8 @@ actor "Administrador" as A
 
 rectangle "US-08a Gestionar las cuentas y sus roles" {
   usecase "Crear una cuenta\ncon sus roles\n<size:10><color:#616E7C>AC1 y AC2</color></size>" as CRE
-  usecase "Enviar el enlace para\ncrear la contraseña\n<size:10><color:#616E7C>AC1</color></size>" as BIE
-  usecase "Cargar cuentas\ndesde una planilla\n<size:10><color:#616E7C>ADR-08-04</color></size>" as PLA
+  usecase "Enviar el enlace para\ncrear la contraseña\n<size:10><color:#616E7C>AC1 y AC9</color></size>" as BIE
+  usecase "Cargar cuentas\ndesde una planilla\n<size:10><color:#616E7C>AC8 y AC9</color></size>" as PLA
   usecase "Editar una cuenta\ny sus roles\n<size:10><color:#616E7C>AC3 y AC6</color></size>" as EDI
   usecase "Dar acceso a las\npantallas de sus roles\n<size:10><color:#616E7C>AC5</color></size>" as ACC
   usecase "Desactivar o reactivar\nuna cuenta\n<size:10><color:#616E7C>AC4 y AC6</color></size>" as DES

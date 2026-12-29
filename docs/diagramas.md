@@ -100,14 +100,31 @@ en el Catálogo Tipográfico no aparece `JetBrainsMono NF`, el código de las
 flechas sale con otra fuente monoespaciada: hay que instalar una versión que
 traiga ese nombre antes de compilar.
 
-Desde la raíz del repositorio, la imagen queda al lado de su `.puml`:
+Desde la raíz del repositorio, la imagen queda al lado de su `.puml`. El comando
+depende del tipo de diagrama:
+
+| Diagrama | Cómo se compila |
+|---|---|
+| Secuencia | Con `PLANTUML_LIMIT_SIZE`. Sin esa variable PlantUML corta la imagen a 4096 px por lado, sin avisar, y muchos la pasan |
+| Casos de uso | Con `-Playout=smetana`, el motor de disposición que trae PlantUML. No necesitan Graphviz: con él los elementos quedan en otras posiciones |
+| `estructura/` y `qa/` | Con Graphviz |
 
 ```sh
-plantuml -tpng docs/diagramas/us-10/*.puml
+# Un diagrama de secuencia
+PLANTUML_LIMIT_SIZE=16384 plantuml -tpng docs/diagramas/us-10/solicitar-sancionado.puml
+
+# Todos los de casos de uso
+plantuml -Playout=smetana -tpng docs/diagramas/us-*/casos-de-uso*.puml
+
+# La arquitectura, el modelo de datos y el protocolo QA
+plantuml -tpng docs/diagramas/estructura/{arquitectura,modelo-datos}.puml docs/diagramas/qa/protocolo-qa.puml
 ```
 
-Los de `estructura/`, `qa/` y los de casos de uso necesitan además Graphviz, que
-`brew install plantuml` trae consigo. Conviene una versión reciente: la 2.43, que
+Las imágenes de casos de uso están compiladas con PlantUML 1.2026.10 y sin
+JetBrainsMono NF, así que sus `<<include>>` y `<<extend>>` salen en Noto Sans. Con
+esa versión y sin esa fuente se obtiene la misma imagen, píxel a píxel.
+
+`brew install plantuml` trae Graphviz consigo. Conviene una versión reciente: la 2.43, que
 instalan varias distribuciones de Linux, da vuelta las puntas de algunas
 relaciones del modelo de datos y la imagen queda con cardinalidades equivocadas.
 Con la 16.1 sale bien.

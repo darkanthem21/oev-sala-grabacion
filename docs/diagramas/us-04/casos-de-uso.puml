@@ -6,7 +6,7 @@ actor "Administrador" as A
 
 rectangle "US-04 Panel de administrador" {
   usecase "Configurar la jornada\nde bloques\n<size:10><color:#616E7C>AC1 a AC3</color></size>" as JOR
-  usecase "Rechazar o cancelar las\nsolicitudes afectadas\n<size:10><color:#616E7C>ADR-G-18</color></size>" as AFE
+  usecase "Rechazar o cancelar las\nsolicitudes afectadas\n<size:10><color:#616E7C>AC3</color></size>" as AFE
   usecase "Configurar los parámetros\ndel sistema\n<size:10><color:#616E7C>AC1 a AC4 y AC7</color></size>" as PAR
   usecase "Editar los términos\ny condiciones\n<size:10><color:#616E7C>AC5</color></size>" as TER
   usecase "Consultar el registro\nde cambios\n<size:10><color:#616E7C>AC4</color></size>" as REG

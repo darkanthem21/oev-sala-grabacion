@@ -126,3 +126,5 @@ La carga en lote solo la prueba US-05 AC5-003, por el área que asigna, y el ree
 **Decisión.** Opción 1 - Aceptada (registrada el 2026-12-22). Es una decisión posterior al kickoff, que se añadió tras conversaciones con el cliente: por eso ningún criterio de US-08 la nombra. Queda pendiente escribir los criterios en el backlog y en el documento de casos de US-08, con sus casos. Hasta entonces, el diagrama de casos de uso de US-08a cita este ADR en el caso de uso «Cargar cuentas desde una planilla» (ADR-G-24).
 
 **Falta para pasar a Aplicado (2026-12-29).** Los criterios AC8 y AC9 y sus ocho casos están en el documento de US-08 desde `dc7224a`, y los casos pasan. Conservan los números que ya citaban el código y este ADR. Falta copiarlos en el backlog. El diagrama de US-08a todavía cita este ADR: con el criterio escrito, le corresponde citar AC8 y AC9 (ADR-G-24).
+
+**Novedad (2026-12-29).** El diagrama de casos de uso de US-08a ya cita AC8 y AC9. Solo falta el backlog.
