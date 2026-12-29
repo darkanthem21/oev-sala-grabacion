@@ -11,6 +11,13 @@ class BloqueAdmin(admin.ModelAdmin):
     list_filter = ["dia", "activo"]
     ordering = ["dia", "inicio"]
 
+    def get_readonly_fields(self, request, obj=None):
+        # US-11 AC4: el historial lee las horas del bloque original.
+        campos = super().get_readonly_fields(request, obj)
+        if obj and obj.solicitudes_bloques.filter(solicitud__resuelta_en__isnull=False).exists():
+            return (*campos, "inicio", "termino")
+        return campos
+
 
 @admin.register(Bloqueo)
 class BloqueoAdmin(admin.ModelAdmin):

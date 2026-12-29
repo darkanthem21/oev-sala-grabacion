@@ -936,8 +936,6 @@
 >
 > Depende de ADR-G-26. Con las opciones 1 y 2, el caso queda como está; con la opción 3, se quitan los pasos que editan el bloque de la agenda y su Observación QA.
 >
-> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
->
 > El paso que edita el bloque en `/admin/` es posterior a la última medición completa de `main`, donde el caso figura aprobado sin ese paso. El defecto existe desde `b706282`: la próxima medición lo mostrará fallando desde ese commit, y no es una regresión reciente.
 
 ### [AC5-001]

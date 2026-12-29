@@ -155,6 +155,8 @@ def _datos_bloque(bloque, inicio, termino):
     datos = {"dia": bloque.dia, "inicio": inicio, "termino": termino}
     if bloque.activo:
         datos["activo"] = "on"
+    if hasattr(bloque, "vigente_desde"):
+        datos["vigente_desde"] = bloque.vigente_desde.isoformat()
     if hasattr(bloque, "fecha"):
         datos["fecha"] = bloque.fecha.isoformat() if bloque.fecha else ""
     if hasattr(bloque, "areas"):
@@ -1397,7 +1399,6 @@ def test_ac4_004_borrado_en_la_administracion(fases):
             eliminar(usuarios=[sofia, valeria, soporte], areas=[area])
 
 
-@pytest.mark.vigilar_en_produccion
 def test_ac4_005_bloques_y_acompanantes_en_la_administracion(fases):
     """[AC4-005] Bloques y acompañantes de una solicitud resuelta en la administración de Django."""
     from solicitudes.models import Acompanante

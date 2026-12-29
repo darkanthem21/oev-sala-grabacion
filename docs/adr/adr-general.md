@@ -135,7 +135,7 @@ El contexto y las opciones anteriores se conservan, aunque ya no describan el si
 | ADR-G-33 | Lista de indicadores de ocupación | US-18, US-19 | Criterio abierto | Propuesto |
 | ADR-G-34 | Vigencia de los bloques y jornada de las fechas pasadas | US-18, US-04, US-17, US-19 | Diseño | Aplicado |
 | ADR-G-35 | Consultas del check-out que ningún criterio pide | US-20, US-16, US-13, US-15 | Criterio abierto | Propuesto |
-| ADR-G-38 | Defectos conocidos: CI los omite y se vigilan en producción | US-02 a US-08, US-11 a US-17, US-20 | Alcance de las pruebas | Aplicado |
+| ADR-G-38 | Defectos conocidos: CI los omite y se vigilan en producción | US-02 a US-08, US-12 a US-17, US-20 | Alcance de las pruebas | Aplicado |
 | ADR-G-39 | Con qué número se cita un criterio en el código, los diagramas y los documentos | Todas; corrige US-01 a US-03, US-05, US-07, US-08, US-10 a US-12 y US-15 | Interpretación | Aplicado |
 
 ## Números retirados
@@ -990,9 +990,9 @@ Para los feriados, opción 5: la sala no funciona en un feriado cargado, y es la
 | Tipo | Interpretación |
 | Propone | QA |
 | Criterios | US-11 AC2 (datos de cada registro), AC4 ("Los registros deben ser de solo lectura") y AC5 ("abrir la solicitud original completa tal como fue enviada"); repercute en el historial del solicitante (US-09) y en la administración de la agenda (US-04, ADR-G-18) |
-| Casos afectados | US-11 AC4-005 (con el paso del horario falla), AC5-001 |
+| Casos afectados | US-11 AC4-005, AC5-001 |
 
-**Contexto.** El registro de una resolución muestra las horas del bloque y el nombre del área leyéndolos en vivo. Un bloque de la jornada que usan solicitudes resueltas se puede editar en el lugar en `/admin/agenda/bloque/<id>/change/`: al cambiar el de 09:40 a 11:10 por 09:45 a 11:05, el historial y el detalle de la solicitud ya resuelta pasan a decir «09:45–11:05», sin que la solicitud cambie ni el registro lo diga (Observación QA de US-11 AC4-005, Media). El panel de la agenda evita ese cambio: `agenda.services.cambiar` no edita en el lugar, «así las reservas que ya pasaron siguen diciendo la hora que tuvieron», y ADR-G-18 pide ver antes las solicitudes afectadas. Con el área pasa lo mismo: renombrarla cambia el nombre en los registros. Solo se llega por `/admin/`, con la cuenta técnica o un superusuario. Viene de la auditoría de US-11 en `de79529`.
+**Contexto.** El registro de una resolución muestra las horas del bloque y el nombre del área leyéndolos en vivo. Hasta el 2026-12-29, un bloque de la jornada que usan solicitudes resueltas se podía editar en el lugar en `/admin/agenda/bloque/<id>/change/`: al cambiar el de 09:40 a 11:10 por 09:45 a 11:05, el historial y el detalle de la solicitud ya resuelta pasaban a decir «09:45–11:05», sin que la solicitud cambiara ni el registro lo dijera (Observación QA de US-11 AC4-005, Media). El panel de la agenda evita ese cambio: `agenda.services.cambiar` no edita en el lugar, «así las reservas que ya pasaron siguen diciendo la hora que tuvieron», y ADR-G-18 pide ver antes las solicitudes afectadas. Con el área pasa lo mismo: renombrarla cambia el nombre en los registros. Solo se llega por `/admin/`, con la cuenta técnica o un superusuario. Viene de la auditoría de US-11 en `de79529`.
 
 **Opciones.**
 
@@ -1009,6 +1009,7 @@ En las tres hay que decir si el nombre del área se congela o se muestra siempre
 **Historial.**
 
 - **2026-12-24. Propuesto.**
+- **2026-12-29. Actualización.** `BloqueAdmin` ya aplica la opción 1 cuando el bloque tiene solicitudes resueltas, y US-11 AC4-005 pasa. La decisión sigue pendiente.
 
 ---
 
@@ -1428,7 +1429,7 @@ Se descartan:
 | Tipo | Alcance de las pruebas |
 | Propone | QA |
 | Criterios | Ninguno cambia |
-| Casos afectados | Los 43 de la tabla |
+| Casos afectados | Los 42 de la tabla |
 
 **Contexto.** Hasta el 2026-12-29, las pruebas que documentan un defecto quedaban activas y fallaban en CI hasta corregir el código (qa-1, 8.6, y qa-5, 4.1). El job `publicar` de `.github/workflows/imagen.yml` depende del job `pruebas`: con esas pruebas en `main`, no se publica ninguna imagen, ni siquiera la que corrige uno de los defectos.
 
@@ -1446,7 +1447,7 @@ Se descartan:
 - CI ejecuta `pytest -q --skip-vigilar-en-produccion`. Sin esa opción, las pruebas etiquetadas se ejecutan.
 - Para ver cómo están los defectos: `pytest -m vigilar_en_produccion`.
 
-*Ojo.* Omitir la prueba no corrige el defecto: **los 43 llegan a producción**, y CI ya no avisa si alguno empeora. Los de prioridad Alta incumplen un criterio en su flujo principal o les falta una función que el criterio exige.
+*Ojo.* Omitir la prueba no corrige el defecto: **los 42 llegan a producción**, y CI ya no avisa si alguno empeora. Los de prioridad Alta incumplen un criterio en su flujo principal o les falta una función que el criterio exige.
 
 *Cómo entra y sale un caso.* - Entra solo si el defecto está comprobado, con su fila en esta tabla y su Nota en el documento de la historia. Una prueba que falla porque quedó desactualizada se corrige; no se etiqueta.
 - Sale en el mismo pull request que corrige el defecto: se quitan la etiqueta, la Nota y la fila. Desde ahí CI vuelve a protegerlo.
@@ -1479,7 +1480,6 @@ La prioridad es la Etiqueta QA del caso (qa-5, 5.1). Nueve casos entraron sin pr
 | US-06 AC7-002 | Media | Mis solicitudes no explica que el bloque se asignó a otra solicitud; el correo sí |
 | US-06 AC8-004 | Media | Mis solicitudes no dice desde cuándo se puede resolver la disputa |
 | US-08 AC6-002 | Media | Desde `/admin/` se puede renombrar o borrar el grupo Administrador |
-| US-11 AC4-005 | Media | Editar un bloque en `/admin/` cambia el horario de resoluciones ya tomadas |
 | US-12 AC3-008 | Media | Una sanción con término en la última fecha posible produce un error (`OverflowError`) |
 | US-12 AC5-008 | Media | Un identificador de sanción no numérico produce un error (`ValueError`) |
 | US-12 AC7-003 | Media | Una sanción creada en `/admin/` no avisa a la persona |
@@ -1505,6 +1505,7 @@ La prioridad es la Etiqueta QA del caso (qa-5, 5.1). Nueve casos entraron sin pr
 - **2026-12-29. Aplicado.** Se decidió y se aplicó el mismo día.
 - **2026-12-29. Actualización.** Entran US-06 AC7-002 y AC8-004, a pedido de QA: la lista pasa de 42 a 44. Los dos defectos existen desde `9cf198f` (PR #86), y sus casos se escribieron después de la decisión.
 - **2026-12-29. Actualización.** Sale US-07 AC1-006, corregido: quedan 43.
+- **2026-12-29. Actualización.** Sale US-11 AC4-005, corregido: quedan 42.
 
 ---
 
