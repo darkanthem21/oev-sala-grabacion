@@ -62,7 +62,7 @@ Al marcar un horario se habilita el botón para avanzar. La selección todavía 
 
 **Si dos personas piden el mismo bloque**
 
-El horario puede recibir otras solicitudes mientras siga abierto. La Oficina revisa las coincidencias y decide a quién asignarlo. Comprueba la respuesta en «Mis solicitudes» antes de contar con la sala.
+En «Mis solicitudes» verás un aviso y el plazo para pedir ese horario. La prioridad de la unidad y la hora de envío sirven de referencia. La Oficina decide a quién asignarlo.
 
 ![Seleccionar uno o varios bloques](capturas/a-hora.png)
 
@@ -140,7 +140,7 @@ La aceptación incluye un enlace a la reserva. Si aún falta confirmar, recibir�
 
 ## 12. Cancelar una reserva aceptada
 
-Si no utilizarás la sala, entra en «Cancelar reserva». Comprueba la fecha y lee el aviso antes de confirmar la cancelación.
+Antes de que empiece el primer bloque, pulsa «Cancelar reserva». Revisa la fecha y el aviso antes de confirmar.
 
 **Qué sucede**
 

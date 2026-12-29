@@ -214,11 +214,11 @@ Aparecen los cierres con incumplimientos, del más reciente al más antiguo. Par
 
 ## 18. Interpretar los indicadores de uso
 
-Si tu instalación incluye «Indicadores», selecciona el período y, si corresponde, la unidad. Pulsa «Aplicar». También puedes usar los accesos a períodos frecuentes.
+En «Indicadores», completa «Desde» y «Hasta», elige «Unidad» y pulsa «Aplicar». También puedes elegir el mes en curso, el anterior o los últimos 3 meses.
 
 **Qué sucede**
 
-El panel actualiza los resultados. Comprueba las fechas, la hora del cálculo y el último check-out antes de comparar períodos. Si la pestaña no aparece, consulta la versión instalada con soporte.
+En «Resumen», sigue el flujo de solicitudes creadas, aprobadas, confirmadas y usadas. Pulsa «Ver tabla» para leer las cifras. Revisa la hora del cálculo y el último check-out.
 
 **Ocupación usada**
 
@@ -235,6 +235,20 @@ Indica qué proporción de los bloques confirmados y terminados tiene registro d
 **Filtro por unidad**
 
 El filtro limita las horas de uso a la unidad elegida. La oferta sigue siendo la de toda la sala. El porcentaje expresa la parte de la capacidad total que utilizó esa unidad.
+
+**Demanda y validación**
+
+Compara las horas solicitadas y usadas por semana o mes. En el mapa por día y hora, un valor mayor que 1 indica que se pidió más de lo ofrecido. Revisa la tasa de conflicto, la anticipación del envío y el tiempo de respuesta.
+
+**Compromiso y uso**
+
+Revisa las horas desperdiciadas por falta de confirmación, cancelación tardía o ausencia. Las otras tarjetas muestran con cuánta anticipación se canceló y qué porcentaje de usos tuvo incidentes.
+
+**Unidades**
+
+Pulsa el encabezado de una columna para ordenar las unidades por nombre, solicitudes u horas solicitadas, aprobadas o usadas. Esta tabla permite comparar todas las unidades aunque hayas filtrado por una.
+
+![Indicadores de uso](capturas/m-indicadores.png)
 
 ## 19. Recuperar la contraseña
 
