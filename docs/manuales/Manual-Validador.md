@@ -76,13 +76,13 @@ El panel sugiere un orden por prioridad. Tú decides. «Aprobar a…» muestra l
 
 **Plazo y prioridad**
 
-En las versiones que muestran el plazo de disputa, revisa hasta cuándo pueden llegar solicitudes. Puedes resolver antes, pero aún podrían llegar otras. La prioridad 1 es la más alta. A igual prioridad, se muestra primero la solicitud enviada antes.
+Revisa el plazo que aparece sobre las solicitudes. Puedes resolver antes del cierre, pero aún podrían llegar otras. La prioridad 1 es la más alta. A igual prioridad, aparece primero la solicitud enviada antes.
 
 ![Comparar solicitudes con tope](capturas/v-tope.png)
 
 ## 7. Revisar a quién afecta la decisión
 
-Lee el resumen de quién obtiene el horario y quién lo pierde. Si hay un error, pulsa «Volver». Escribe el motivo del rechazo y pulsa «Confirmar» solo cuando corresponda.
+Revisa a quién afecta la decisión. Para corregirla, pulsa «Volver». Escribe el motivo del rechazo y pulsa «Confirmar» si apruebas o «Confirmar rechazo» si solo rechazas.
 
 **Qué sucede**
 

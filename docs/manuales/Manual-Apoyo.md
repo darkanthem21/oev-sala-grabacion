@@ -44,7 +44,7 @@ Elige el día trabajado y localiza la fila por solicitante y hora. Pulsa «Hacer
 
 **Qué sucede**
 
-Cada horario tiene su propio cierre. En este ejemplo, dos filas seguidas pertenecen a la misma persona y se registran por separado.
+Cada bloque confirmado y terminado tiene su propio cierre. Si la reserva se canceló o no se confirmó, no corresponde hacer el check-out.
 
 ![Abrir un bloque pendiente](capturas/p-22.png)
 
@@ -94,7 +94,7 @@ Si vuelves al listado en la misma pestaña, revisa los textos y las respuestas r
 
 ## 9. Documentar un incumplimiento
 
-Marca «No» en la pregunta correspondiente. Describe lo ocurrido con al menos 10 caracteres y adjunta una foto JPEG, PNG o WebP de hasta 5 MB. Repite por cada incumplimiento.
+Por cada «No», describe lo ocurrido con al menos 10 caracteres y adjunta una foto JPEG, PNG o WebP. Si supera los 5 MB, el navegador la achica al seleccionarla.
 
 **Qué sucede**
 
