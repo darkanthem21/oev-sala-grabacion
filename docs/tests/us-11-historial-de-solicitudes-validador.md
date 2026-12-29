@@ -974,6 +974,8 @@
 > Depende de ADR-G-26. Con las opciones 1 y 2, el caso queda como está; con la opción 3, se quitan los pasos que editan el bloque de la agenda y su Observación QA.
 >
 > El paso que edita el bloque en `/admin/` es posterior a la última medición completa de `main`, donde el caso figura aprobado sin ese paso. El defecto existe desde `b706282`: la próxima medición lo mostrará fallando desde ese commit, y no es una regresión reciente.
+>
+> Desde `ed1621b` la página de `/admin/` exige «vigente desde» (ADR-G-34) y el caso lo envía con su valor actual. Sin ese dato el horario no cambia y el caso pasaría aunque el defecto siga.
 
 ### [AC5-001]
 > **Firma Implementación:** `test_ac5_001_apertura_de_la_solicitud_desde_su_registro`

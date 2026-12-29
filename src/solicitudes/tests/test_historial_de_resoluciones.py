@@ -152,16 +152,18 @@ def _bloques(tr):
 
 def _datos_bloque(bloque, inicio, termino):
     """El formulario de `/admin/` de un bloque con otro horario y lo demás como estaba.
-    `fecha` y `areas` llegaron después que el historial: se envían solo si existen."""
+    `fecha`, `areas` y `vigente_desde` llegaron después que el historial: se envían solo si
+    existen. Sin `vigente_desde`, que es obligatorio, el formulario se rechazaría y el caso
+    pasaría sin haber editado nada."""
     datos = {"dia": bloque.dia, "inicio": inicio, "termino": termino}
     if bloque.activo:
         datos["activo"] = "on"
-    if hasattr(bloque, "vigente_desde"):
-        datos["vigente_desde"] = bloque.vigente_desde.isoformat()
     if hasattr(bloque, "fecha"):
         datos["fecha"] = bloque.fecha.isoformat() if bloque.fecha else ""
     if hasattr(bloque, "areas"):
         datos["areas"] = [area.pk for area in bloque.areas.all()]
+    if hasattr(bloque, "vigente_desde"):
+        datos["vigente_desde"] = bloque.vigente_desde.isoformat()
     return datos
 
 
