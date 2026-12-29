@@ -544,3 +544,24 @@ def test_sin_usos_no_hay_incidentes(persona, area):
     i = indicadores.incidentes_uso(list(indicadores.solicitudes(LUNES_PASADO, LUNES_PASADO)),
                                    LUNES_PASADO, LUNES_PASADO, timezone.now())
     assert i == {"usos": 0}
+
+
+# --- niveles de alerta ---
+
+
+def test_un_tramo_malo_se_colorea_solo_si_tiene_casos():
+    tramos = indicadores._tramos([2, 30, 200], indicadores.TRAMOS_RESPUESTA)
+    assert [t["nivel"] for t in tramos] == [None, None, None, "alto"]
+    tramos = indicadores._tramos([2, 100], indicadores.TRAMOS_RESPUESTA)
+    assert [t["nivel"] for t in tramos] == [None, None, "medio", None]
+
+
+def test_los_meses_de_incidentes_se_colorean_por_umbral_y_con_base_suficiente(monkeypatch, con_incidentes):
+    # Tres usos, dos con incidente (67 %): sobre el umbral alto, pero con menos
+    # de N_MINIMO usos no se colorea.
+    desde = (LUNES_PASADO.replace(day=1) - timedelta(days=1)).replace(day=1)
+    meses = indicadores.incidentes_uso(con_incidentes, desde, HOY, timezone.now())["meses"]
+    assert all(m["nivel"] is None for m in meses)
+    monkeypatch.setattr(indicadores, "N_MINIMO", 1)
+    meses = indicadores.incidentes_uso(con_incidentes, desde, HOY, timezone.now())["meses"]
+    assert {m["nivel"] for m in meses if m["usos"]} == {"alto"}

@@ -330,3 +330,19 @@ cualquier gráfico.
 - Las barras van en tinta. El mes en curso o cortado por el período va con la
   barra a media opacidad (`.barras li.incompleto`).
 - Sin desglose por sección ni por pregunta (ADR-18-18).
+
+## Niveles de alerta
+
+El color cálido marca solo lo que es un problema por definición, nunca la
+barra más grande, que puede ser la deseable (ADR-18-06, ADR-18-18).
+
+| Nivel | Token | Dónde |
+|---|---|---|
+| Medio | `--precaucion` (`#e3994c`), el naranjo claro del manual | Tiempo de respuesta "3 a 7 días"; un mes de incidentes desde 15 % |
+| Alto | `--marca` (`#e15200`) | Tiempo de respuesta "7 días o más"; cancelación "Menos de 1 día"; un mes de incidentes desde 25 % |
+
+- El manual no tiene un amarillo puro: el verde oliva (`#aebe4c`) se leería
+  como algo bueno, así que el nivel medio es el naranjo claro.
+- Un tramo con nivel y sin casos queda en tinta, y un mes de incidentes con
+  menos de 5 usos no se colorea.
+

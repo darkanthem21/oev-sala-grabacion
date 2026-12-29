@@ -580,7 +580,11 @@ def desperdicio(propias, claves, ahora):
 
 # ADR-18-20: los tramos de la anticipación de la cancelación, en horas, con
 # su rótulo. El límite superior se excluye.
-TRAMOS_CANCELACION = [(24, "Menos de 1 día"), (72, "1 a 3 días"), (168, "3 a 7 días"), (float("inf"), "7 días o más")]
+# El tercer valor de un tramo es su nivel de alerta, si lo tiene: "medio"
+# (naranjo claro) o "alto" (naranjo). Se colorea el tramo malo por
+# definición, no el más grande.
+TRAMOS_CANCELACION = [(24, "Menos de 1 día", "alto"), (72, "1 a 3 días"), (168, "3 a 7 días"),
+                      (float("inf"), "7 días o más")]
 
 
 def anticipacion_cancelacion(propias, claves):
@@ -597,15 +601,12 @@ def anticipacion_cancelacion(propias, claves):
         valores.append((inicio - s.cancelada_en).total_seconds() / 3600)
     if not valores:
         return {"n": 0, "mediana": None, "tramos": []}
-    cuenta = Counter(next(i for i, (tope, _) in enumerate(TRAMOS_CANCELACION) if v < tope) for v in valores)
-    mayor = max(cuenta.values())
     return {
         "n": len(valores),
         "mediana": median(valores),
         "mediana_dias": median(valores) / 24,
         "atenuada": len(valores) < N_MINIMO,
-        "tramos": [{"nombre": nombre, "cantidad": cuenta[i], "ancho": _ancho(cuenta[i], mayor)}
-                   for i, (_, nombre) in enumerate(TRAMOS_CANCELACION)],
+        "tramos": _tramos(valores, TRAMOS_CANCELACION),
     }
 
 
@@ -788,15 +789,21 @@ SECCIONES = [
 # --- US-18d: validación de solicitudes ---
 
 INF = float("inf")
-# El tiempo de respuesta, en horas: los mismos tramos de la cancelación.
-TRAMOS_RESPUESTA = [(24, "Menos de 1 día"), (72, "1 a 3 días"), (168, "3 a 7 días"), (INF, "7 días o más")]
+# El tiempo de respuesta, en horas: los mismos tramos de la cancelación. Una
+# respuesta de más de 3 días deja poco margen para confirmar.
+TRAMOS_RESPUESTA = [(24, "Menos de 1 día"), (72, "1 a 3 días"), (168, "3 a 7 días", "medio"),
+                    (INF, "7 días o más", "alto")]
+
+
 def _tramos(valores, tramos):
     """Cuántos valores caen en cada tramo (límite superior excluido), con el
-    ancho de su barra relativo al tramo mayor."""
-    cuenta = Counter(next(i for i, (tope, _) in enumerate(tramos) if v < tope) for v in valores)
+    ancho de su barra relativo al tramo mayor. Un tramo con nivel de alerta lo
+    lleva solo si tiene casos."""
+    cuenta = Counter(next(i for i, (tope, *_) in enumerate(tramos) if v < tope) for v in valores)
     mayor = max(cuenta.values(), default=0)
-    return [{"nombre": nombre, "cantidad": cuenta[i], "ancho": _ancho(cuenta[i], mayor)}
-            for i, (_, nombre) in enumerate(tramos)]
+    return [{"nombre": nombre, "cantidad": cuenta[i], "ancho": _ancho(cuenta[i], mayor),
+             "nivel": (nivel[0] if nivel and cuenta[i] else None)}
+            for i, (_, nombre, *nivel) in enumerate(tramos)]
 
 
 def tiempo_respuesta(desde, hasta, area=None):
@@ -825,6 +832,11 @@ def tiempo_respuesta(desde, hasta, area=None):
 
 
 # --- US-18e: incidentes ---
+
+# Los niveles de alerta del porcentaje de usos con incidente: desde 15 %,
+# naranjo claro; desde 25 %, naranjo. Un mes con menos de N_MINIMO usos no se
+# colorea: con una base tan chica, el porcentaje no dice nada.
+NIVELES_INCIDENTES = [(0.25, "alto"), (0.15, "medio")]
 
 def _meses(desde, hasta):
     """El primer día de cada mes que toca el rango."""
@@ -862,7 +874,10 @@ def incidentes_uso(propias, desde, hasta, ahora):
                       **_medida([t for t, fecha in usos.items() if inicio <= fecha <= fin])})
     tope = max((m["con_incidente"]["valor"] for m in meses if m["con_incidente"]), default=0)
     for m in meses:
-        m["ancho"] = _ancho(m["con_incidente"]["valor"] if m["con_incidente"] else 0, tope)
+        tasa = m["con_incidente"]
+        m["ancho"] = _ancho(tasa["valor"] if tasa else 0, tope)
+        m["nivel"] = (next((nivel for umbral, nivel in NIVELES_INCIDENTES if tasa["valor"] >= umbral), None)
+                      if tasa and not tasa["atenuada"] else None)
     return {
         **_medida(list(usos)),
         "meses": meses if len(meses) > 1 else [],

@@ -314,6 +314,9 @@
 /* --- US-18e: el mes en curso o cortado por el período, más tenue: todavía
  * puede cambiar. --- */
 .barras li.incompleto .barra-relleno { opacity: .5; }
+/* Niveles de alerta: el tramo o el mes que es un problema por definición. */
+.nivel-medio { --color: var(--precaucion); }
+.nivel-alto  { --color: var(--marca); }
 /* Cada dato del mes en su columna, alineado entre filas: mes, porcentaje,
  * usos de base, barra e incidentes. Sin "Ver tabla". */
 .barras-detalle li { grid-template-columns: 6.5rem 3rem 6rem minmax(6rem, 1fr) 7.5rem; }
