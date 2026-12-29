@@ -567,10 +567,6 @@
     - Causa: `cancelar_solicitud` (`src/solicitudes/services.py`, línea 593) bloquea la fila con `select_for_update().filter(...).first()`, sin `select_related` ni `prefetch_related`, y `Solicitud.inicio` (`src/solicitudes/models.py`, línea 293) accede a `sb.bloque` de cada bloque.
     - Corrección: leer la fila bloqueada con `select_for_update(of=("self",))` (como en la línea 374), `select_related("solicitante", "resuelta_por", "area")` y `prefetch_related("solicitudes_bloques__bloque")`, y pasar esa instancia a `puede_cancelarse` y a `_avisar_cancelacion`. Ahorro estimado: 3 consultas con 1 bloque y 5 con 3.
     - Impacto: consultas de más en una acción poco frecuente; no cambia el resultado de la cancelación.
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Ver de nuevo los horarios ofrecidos abre el asistente de US-02, así que también mide ese código (y el de US-04 y US-05). Va en Ejecución porque es una petición y el criterio pide ver el horario ofrecido de nuevo.

@@ -1275,8 +1275,6 @@
     - Eliminar los check-outs con sus reportes, la reserva, los usuarios y el área de prueba.
     - Borrar los archivos subidos.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no hay respaldo del check-out en el navegador. Ocurre en JavaScript, así que necesita una prueba de navegador; cómo hacerla depende de ADR-G-13.
@@ -1315,8 +1313,6 @@
     - Eliminar los check-outs con sus reportes, la reserva, los usuarios y el área de prueba.
     - Borrar los archivos subidos.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación (ver AC8-001). Supuesto: las fotografías se vuelven a pedir antes de enviar, la opción que propone QA. La fecha y hora serían las del envío y no las del momento sin conexión: el criterio no lo dice. Que otra persona haya registrado el bloque mientras tanto lo prueba US-15 AC8-004.
@@ -1389,8 +1385,6 @@
     - Eliminar los check-outs con sus reportes, la reserva, los usuarios y el área de prueba.
     - Borrar los archivos subidos.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación (ver AC8-001). La copia contiene datos de un incidente y del solicitante responsable. Misma regla que ADR-G-31 para el check-out.

@@ -273,10 +273,6 @@
     - Causa: `guardar_solicitud_completa` (`src/solicitudes/services.py`, línea 291) carga los bloques sin `prefetch_related("areas")`, y `SolicitudBloque.clean` (`src/solicitudes/models.py`, línea 430) llama a `self.bloque.admite(...)` dos veces por bloque: desde `full_clean` (`services.py`, línea 297) y desde `save` (`models.py`, línea 468).
     - Corrección: `Bloque.objects.filter(id__in=bloques_ids).prefetch_related("areas")` en `services.py`, línea 291. El envío baja de 43 a 42 consultas con 1 bloque y de 71 a 66 con 3.
     - Impacto: solo de rendimiento; con el prefetch, las lecturas de áreas del envío dejan de crecer con el número de bloques. No cambia qué bloques se aceptan.
-8. **Etiquetas:**
-    - consultas_db:sum_60
-    - consultas_lectura:sum_60
-    - memoria_final_mb:sum_40
 
 #### Notas:
 > El criterio exige recorrer dos veces el asistente de US-02, así que casi todo lo medido es de esa historia.
@@ -312,9 +308,6 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar la solicitud, los usuarios y las áreas de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_60
-    - consultas_lectura:sum_60
 
 #### Notas:
 > El paso 1 y el paso 2 son del asistente de US-02 y van en Ejecución porque el criterio es el área que fija el asistente.
@@ -432,9 +425,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y las áreas de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
 
 #### Notas:
 > El selector de área y los pasos 1 y 2 son del asistente de US-02 y van en Ejecución porque el criterio es lo que el asistente acepta: un cambio del asistente cambia también las métricas de este caso. Si baja su salud sin cambios de US-05, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
@@ -495,9 +485,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el superusuario y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
 
 #### Notas:
 > El panel de Django niega el borrado (`has_delete_permission`) y el modelo protege el historial con `PROTECT` en las solicitudes y en `CambioArea`.
@@ -528,9 +515,6 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_70
-    - consultas_lectura:sum_70
 
 #### Notas:
 > Las casillas y las áreas del solicitante se leen dentro de Ejecución porque hacen falta mientras el área está desactivada, antes de reactivarla.
@@ -564,9 +548,6 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_70
-    - consultas_lectura:sum_70
 
 #### Notas:
 > El área nueva se lee dentro de Ejecución porque su identificador hace falta para asociarla a la cuenta. La asociación pasa por el panel de cuentas (US-08).
@@ -686,9 +667,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Quitar las restricciones y eliminar el usuario y las áreas de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
 
 #### Notas:
 > Los bloques ofrecidos y el calendario son del asistente de US-02 y van en Ejecución porque el criterio es lo que se ofrece con cada área: un cambio del asistente cambia también las métricas de este caso. Si baja su salud sin cambios de US-05, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
@@ -720,11 +698,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Quitar las restricciones y eliminar el usuario y las áreas de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > El paso 1 y el paso 2 son del asistente de US-02 y van en Ejecución porque el criterio es lo que el asistente acepta con cada área: un cambio del asistente cambia también las métricas de este caso. Si baja su salud sin cambios de US-05, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
@@ -755,9 +728,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Quitar la restricción y eliminar el usuario y las áreas de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
 
 #### Notas:
 > Las consultas de los horarios ofrecidos abren el paso 1 del asistente de US-02 y van en Ejecución porque el criterio es lo que se ofrece con cada área.
@@ -787,9 +757,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Quitar la restricción y eliminar el usuario y las áreas de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
 
 #### Notas:
 > Las consultas de los bloques ofrecidos abren el paso 1 del asistente de US-02 y van en Ejecución porque el criterio es lo que se ofrece con cada área: un cambio del asistente cambia también las métricas de este caso. Si baja su salud sin cambios de US-05, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
@@ -849,9 +816,6 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Quitar la restricción y eliminar el bloque movido, los usuarios y las áreas de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
 
 #### Notas:
 > El cambio de horario «solo esta semana» crea un bloque con fecha que hereda las áreas del bloque de la jornada (`agenda.services.cambiar`).

@@ -108,9 +108,6 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > «Mis solicitudes» se lee como «solo las mías». Las filas de Ana en cada pestaña son el control: sin ellas, el caso pasaría también con un historial vacío.
@@ -146,9 +143,6 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, el usuario y las áreas de prueba.
     - ===================
-8. **Etiquetas:**
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > El criterio dice «mis solicitudes», sin restringirlas a un área. Elegir el área X antes de abrir el historial deja en la sesión un área elegida: si el historial filtrara por ella, se perdería la fila `#B`.
@@ -234,9 +228,6 @@
     - Causa: `_contexto_historial` (`src/solicitudes/views.py`) arma un `Paginator` que cuenta la pestaña abierta para validar la página, y `proximas.count()` y `anteriores.count()` la vuelven a contar con el mismo filtro para el número de cada pestaña.
     - Corrección: tomar el total de la pestaña abierta de `pagina.paginator.count` y contar solo la otra. Próximas baja de 15 a 14 consultas, Anteriores de 10 a 9 y este caso de 31 a 29.
     - Impacto: solo de rendimiento, una consulta de más en cada carga del historial, incluidas la que sigue a un retiro y las de htmx. Lo que se muestra no cambia.
-8. **Etiquetas:**
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > docs/uso.md dice que el historial muestra 20 solicitudes por página. El oráculo no depende de ese número: pide que entre las páginas estén todas, una vez cada una. 21 es el menor número que obliga a una segunda página.
@@ -272,9 +263,6 @@
     - Restaurar el reloj.
     - Eliminar la solicitud, el usuario y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > La pestaña y la página van en la dirección y se pueden editar a mano. docs/diagramas.md dice que una pestaña desconocida cae en Próximas y una página inválida o fuera de rango, en la primera o la última: con una sola solicitud, todas muestran `#A`.
@@ -593,10 +581,6 @@
     - Restaurar el reloj.
     - Eliminar la solicitud, el usuario y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Cancelar una solicitud es dejar de pedir su horario: docs/uso.md dice que al retirarla «su horario queda libre». La primera lectura del paso 1 es el control: prueba que el bloque estaba retenido por la solicitud. El segundo bloque de la jornada mantiene el día seleccionable aunque el de 08:10 esté pedido.
@@ -713,9 +697,6 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, el usuario y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Supuesto: «pasada» es la de un día anterior a hoy en la hora de Chile; una de hoy sigue en Próximas aunque su bloque ya terminó (docs/uso.md, Mis solicitudes). El criterio no lo define. A las 22:30 de Chile ya es el día siguiente en UTC: si el historial tomara la fecha en UTC, `#B` pasaría a Anteriores y `#C` dejaría de ser próxima.

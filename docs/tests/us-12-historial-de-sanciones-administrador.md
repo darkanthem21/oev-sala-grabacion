@@ -980,11 +980,6 @@
     - Restaurar el reloj.
     - Eliminar la sanción, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_80
-    - consultas_lectura:sum_80
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Levantar es dejar sin efecto la sanción: el caso falla si queda marcada como levantada pero el bloqueo de US-10 sigue mirando solo las fechas. docs/uso.md (Levantar una sanción) dice que la persona puede pedir de inmediato.
@@ -1347,9 +1342,6 @@
     - Restaurar el reloj.
     - Eliminar la sanción, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_80
-    - consultas_lectura:sum_80
 
 #### Notas:
 > «Toda aplicación»: docs/uso.md (Superusuario y panel de Django) dice que el superusuario también crea sanciones en `/admin/`.
@@ -1536,8 +1528,6 @@
     - Restaurar la duración de la sanción en Reglas.
     - Eliminar las sanciones, los check-outs, las reservas, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el criterio es una pregunta pendiente de definir con el cliente y la sanción automática no existe (docs/diagramas.md: espera la decisión de la PO, AC8). Supuesto: la regla será un número de incidentes y una duración, y la duración será la de Reglas, contando el primer día como en docs/uso.md (Aplicar una sanción). El número `3` es un valor de ejemplo: cuando el cliente decida, se reemplaza. Reglas tiene hoy «Inasistencias para sancionar», que cuenta inasistencias y no incidentes.
@@ -1572,8 +1562,6 @@
     - Restaurar la duración de la sanción en Reglas.
     - Eliminar los check-outs, las reservas, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: mismo supuesto que AC8-001. Ana queda con `2` incidentes, uno menos que el umbral de ejemplo.

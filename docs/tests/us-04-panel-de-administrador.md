@@ -87,10 +87,6 @@
     - Causa: `_contexto` (`src/agenda/views.py`, línea 303) llama a `plantilla_semanal()` y después a `jornada()` (`src/agenda/models.py`, línea 314), que la vuelve a llamar. Desde `7770bef` cada lectura arrastra el prefetch de áreas.
     - Corrección: que `jornada()` reciba la plantilla ya leída, o leerla una sola vez en `_contexto` y derivar de ella la jornada. Ahorra 2 consultas y unos 95 KB por render.
     - Impacto: lo pagan todos los guardados de bloques (también AC1-002 y AC1-003). No cambia lo que muestra el panel.
-8. **Etiquetas:**
-    - consultas_db:sum_70
-    - consultas_lectura:sum_70
-    - memoria_peak_mb:sum_60
 
 #### Notas:
 > La consulta de los horarios ofrecidos va en Ejecución porque el criterio es lo que el asistente ofrece: mide también la página del paso 1 de US-02 y los bloques por área de US-05.
@@ -124,10 +120,6 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Restaurar los bloques originales y eliminar el bloque nuevo, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_80
-    - consultas_lectura:sum_80
-    - memoria_peak_mb:sum_50
 
 #### Notas:
 > La consulta de los horarios ofrecidos va en Ejecución porque el criterio es lo que el asistente ofrece: mide también la página del paso 1 de US-02 y los bloques por área de US-05.
@@ -159,10 +151,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el administrador creado en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_70
-    - consultas_lectura:sum_70
-    - memoria_peak_mb:sum_60
 
 #### Notas:
 > Costo explicado: `memoria_final_mb` +294 KB en `7770bef` (los bloques por área de US-05). No lleva ajuste porque la herramienta mide la memoria retenida con PostgreSQL y no se pudo separar qué parte es la lectura repetida de la plantilla semanal, que es de US-04.
@@ -193,11 +181,6 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar los registros de cambio, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_70
-    - consultas_lectura:sum_70
-    - memoria_peak_mb:sum_80
-    - memoria_final_mb:sum_60
 
 #### Notas:
 > La anticipación mínima se configura con el día y la hora límite para pedir y con el desfase en semanas; la prueba cambia el desfase. La lectura del calendario va en Ejecución porque el criterio es lo que ve el solicitante: mide también el calendario de US-02.
@@ -290,11 +273,6 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_60
-    - memoria_final_mb:sum_50
 
 #### Notas:
 > Ajuste de salud: Cada petición rechazada de un usuario con sesión pregunta por su rol. Del cambio de `staff_member_required` a `solo_administradores` de US-08 (`2aa7fc9`) vienen `consultas_db` +8 de 8, `consultas_lectura` +8 de 8, `memoria_peak_mb` +10,3 de 18,6 KB y `memoria_final_mb` +9,1 de 17,4 KB, que no son de US-04. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_60` y `memoria_final_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -461,11 +439,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Restaurar el bloque original, eliminar el nuevo, la solicitud, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Cambiar el horario de un bloque con pedidos encima va en dos tiempos (US-17 AC4): primero la lista de afectadas sin guardar nada; al confirmar, las pendientes se rechazan con aviso por correo y el pedido conserva el bloque original (inactivo) con su horario. El estado del bloque se lee dentro de Ejecución porque hace falta entre los dos envíos.
@@ -530,10 +503,6 @@
     - Causa: `obtener_limites_reserva` (`src/solicitudes/wizard.py`) llama a `primera_fecha_pedible()`, que ya carga `Parametros`, y la carga otra vez para leer `meses_anticipacion`; `motivo_horario_invalido` y `marcas` (`src/solicitudes/services.py`) la repiten. `Parametros.cargar()` consulta la base en cada llamada.
     - Corrección: leer `Parametros` una vez por petición y pasarlo como argumento opcional a `primera_fecha_pedible`, `obtener_limites_reserva` y `marcas`. El paso 1 rechazado baja de 24 a 17 consultas.
     - Impacto: solo de rendimiento, en páginas que usan todos los solicitantes; no cambia ninguna regla. Es la misma causa de US-02 AC10-001 y se corrige una sola vez.
-8. **Etiquetas:**
-    - consultas_db:sum_40
-    - consultas_lectura:sum_40
-    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Los dos envíos del paso 1 son del asistente de US-02 y van en Ejecución porque son el comportamiento bajo prueba.
@@ -785,9 +754,6 @@
     - Causa: `obtener_limites_reserva` (`src/solicitudes/wizard.py`) llama a `primera_fecha_pedible()`, que ya carga `Parametros`, y la carga otra vez para leer `meses_anticipacion`; `motivo_horario_invalido` y `marcas` (`src/solicitudes/services.py`) la repiten. `Parametros.cargar()` consulta la base en cada llamada.
     - Corrección: leer `Parametros` una vez por petición y pasarlo como argumento opcional a `primera_fecha_pedible`, `obtener_limites_reserva` y `marcas`. El paso 3 baja de 18 a 14 consultas.
     - Impacto: solo de rendimiento, en páginas que usan todos los solicitantes; no cambia ninguna regla. Es la misma causa de US-02 AC10-001 y se corrige una sola vez.
-8. **Etiquetas:**
-    - consultas_db:sum_20
-    - consultas_lectura:sum_20
 
 #### Notas:
 > La lectura del paso 3 va en Ejecución porque el criterio es lo que ve el solicitante: mide también la página del asistente de US-02.
@@ -826,9 +792,6 @@
     - Causa: `obtener_limites_reserva` (`src/solicitudes/wizard.py`) llama a `primera_fecha_pedible()`, que ya carga `Parametros`, y la carga otra vez para leer `meses_anticipacion`; `motivo_horario_invalido` y `marcas` (`src/solicitudes/services.py`) la repiten. `Parametros.cargar()` consulta la base en cada llamada.
     - Corrección: leer `Parametros` una vez por petición y pasarlo como argumento opcional a `primera_fecha_pedible`, `obtener_limites_reserva` y `marcas`. El paso 3 baja de 18 a 14 consultas.
     - Impacto: solo de rendimiento, en páginas que usan todos los solicitantes; no cambia ninguna regla. Es la misma causa de US-02 AC10-001 y se corrige una sola vez.
-8. **Etiquetas:**
-    - consultas_db:sum_20
-    - consultas_lectura:sum_20
 
 #### Notas:
 > La lectura del paso 3 va en Ejecución porque el criterio es lo que ve el solicitante: mide también la página del asistente de US-02.
@@ -893,8 +856,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el administrador creado en base de datos.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe el parámetro. Marcado `@pytest.mark.decision_pendiente`: candidato del AC6 sin definir (ADR-G-06). Se prueba como un tope de solicitudes, distinto del tope mensual de bloques, porque ese ya lo prueban AC2-001 (valor por defecto), AC2-002 (edición) y AC7-001 (cómo se aplica, ADR-G-04). Si el equipo decide que es el mismo tope (ADR-04-02), este caso no mide nada propio y se retira.
@@ -919,8 +880,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el administrador creado en base de datos.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe el parámetro. Marcado `@pytest.mark.decision_pendiente`: candidato del AC6 sin definir.
@@ -945,8 +904,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el administrador creado en base de datos.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe el parámetro. Marcado `@pytest.mark.decision_pendiente`: candidato del AC6 sin definir.
@@ -999,8 +956,6 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe un límite de bloques por área.

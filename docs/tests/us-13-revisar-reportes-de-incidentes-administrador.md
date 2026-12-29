@@ -540,8 +540,6 @@
     - Restaurar el reloj.
     - Eliminar los check-outs, las reservas, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el listado no tiene un filtro por fecha. Supuesto: el criterio no dice si el filtro es un día o un rango. El caso vale para las dos lecturas: con un rango, el inicio y el término son el 2027-03-02, y los reportes del día anterior y del siguiente comprueban los dos extremos.
@@ -576,8 +574,6 @@
     - Restaurar el reloj.
     - Eliminar los check-outs, las reservas, los usuarios y las áreas de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el listado no tiene un filtro por área académica.
@@ -611,8 +607,6 @@
     - Restaurar el reloj.
     - Eliminar los check-outs, las reservas, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el listado no tiene un filtro por usuario responsable. Los dos reportes de Ana, con el de Bruno entre medio, aseguran que el filtro reúne todos los de una persona.
@@ -649,8 +643,6 @@
     - Restaurar el reloj.
     - Eliminar los check-outs, las reservas, los usuarios y las áreas de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el listado no tiene estos filtros. Cada una de las otras tres reservas incumple un solo filtro, así que el reporte de más dice cuál se ignoró.
@@ -684,8 +676,6 @@
     - Restaurar el reloj.
     - Eliminar los check-outs, las reservas, los usuarios y las áreas de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el listado no tiene un filtro por área académica. Supuesto: el área de un reporte es la de su reserva. En el listado de sanciones de US-12 el área es la de la persona, y copiar ese filtro haría fallar este caso.
@@ -721,8 +711,6 @@
     - Restaurar el reloj.
     - Eliminar el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el listado no tiene un filtro por fecha. Supuesto: la fecha del filtro es la que AC2 pide mostrar en cada reporte, «fecha y bloque». El criterio también admite la fecha de registro, que es la que usan las semanas del Historial (docs/uso.md).
@@ -757,8 +745,6 @@
     - Restaurar el reloj.
     - Eliminar el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el listado no tiene estos filtros. El criterio no dice qué hacer con un valor desconocido: ignorar el filtro, no mostrar reportes o avisar valen igual. El caso solo exige que no haya un `500`. Hoy pasaría porque el listado ignora los filtros: se activa junto con AC4-001 a AC4-003.
@@ -789,8 +775,6 @@
     - Cerrar la sesión del cliente HTTP.
     - Eliminar los usuarios y las áreas de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el listado no tiene estos filtros. El criterio no fija los textos de las etiquetas ni si el usuario se elige de una lista o se escribe: los tres textos son los del criterio y quien implemente los filtros los confirma o los cambia en el caso (ADR-G-14).
@@ -825,8 +809,6 @@
     - Restaurar el reloj.
     - Eliminar la sanción, el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el reporte no permite sancionar; hoy se hace en el detalle de la persona de la pestaña Sanciones (US-12 AC3). Supuesto: «sin salir de la vista» se lee como que el administrador sigue en el reporte después de sancionar, con o sin recarga de la página.
@@ -864,8 +846,6 @@
     - Restaurar el reloj.
     - Eliminar el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el reporte no tiene un formulario de sanción. Los tres datos son los que US-12 AC3 pide para aplicar una sanción, con los textos del formulario que ya existe en el detalle de la persona. El criterio no fija los textos: quien lo implemente los confirma o los cambia en el caso (ADR-G-14).
@@ -900,8 +880,6 @@
     - Restaurar el reloj.
     - Eliminar la sanción, los check-outs, las reservas, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el reporte no permite sancionar. Las reglas de la sanción las prueba US-12 AC3; aquí se prueba que el rechazo tampoco saca al administrador de la vista. Que dos sanciones no se cruzan lo dice docs/uso.md (Aplicar una sanción).
@@ -931,8 +909,6 @@
     - Restaurar el reloj.
     - Eliminar la sanción, el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el reporte no permite sancionar. US-12 AC3-005 prueba el envío repetido desde el detalle de la persona, que es otra entrada.
@@ -966,8 +942,6 @@
     - Restaurar el reloj.
     - Eliminar el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el reporte no permite sancionar. El personal de apoyo es el riesgo propio de esta entrada: ya puede leer el reporte en su propia página (docs/uso.md, Consultar las faltas de integridad), y un permiso compartido con la lectura le permitiría sancionar. Hoy pasaría porque nadie puede sancionar desde el reporte: se activa junto con AC5-001.
@@ -1098,8 +1072,6 @@
     - Restaurar el reloj.
     - Eliminar la sanción, el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el reporte no indica si derivó en una sanción y una sanción no guarda de qué reporte viene. Supuesto: un reporte «derivó en una sanción» cuando la sanción se aplicó desde él (AC5). El envío va en Ejecución porque hoy no se puede hacer en Setup; cuando exista AC5, pasa a Setup. El criterio no dice qué identifica a la sanción: se toman el motivo y el periodo.
@@ -1137,8 +1109,6 @@
     - Restaurar el reloj.
     - Eliminar las sanciones, los check-outs, las reservas, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: mismo supuesto que AC7-001. El caso falla si el reporte muestra las sanciones del solicitante en vez de la que derivó de él.
@@ -1174,8 +1144,6 @@
     - Restaurar el reloj.
     - Eliminar la sanción, el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: mismo supuesto que AC7-001. El criterio dice «si ya derivó»: haberla levantado no cambia que derivó. Sin el estado, el administrador creería que la sanción sigue vigente. Levantar no borra la sanción (docs/uso.md, Levantar una sanción).

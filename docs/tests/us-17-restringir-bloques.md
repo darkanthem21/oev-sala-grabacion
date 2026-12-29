@@ -97,11 +97,6 @@
     - Causa: `BloqueoForm.clean` (`src/agenda/forms.py`) lee la jornada para saber si queda algo que bloquear, y `_contexto` (`src/agenda/views.py`) la vuelve a leer para dibujar la respuesta. `full_clean` corre en el formulario y otra vez en `services.bloquear`.
     - Corrección: que `BloqueoForm.clean` consulte solo si existe un bloque libre en el rango, sin traer las áreas. La segunda validación protege a los otros llamadores de `bloquear` y puede quedarse.
     - Impacto: solo de rendimiento, 1 o 2 consultas de más por bloqueo. Lo nota solo el administrador al bloquear.
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_60
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Flujo principal del criterio. El día tiene dos bloques para detectar un bloqueo de «todo el día» que cubra solo el primero. El reloj se fija para que la fecha sea siempre futura. El texto del aviso no lo fija el criterio: es el de docs/uso.md (Bloquear fechas de la sala).
@@ -139,11 +134,6 @@
     - Restaurar el reloj.
     - Eliminar cualquier bloqueo registrado y el usuario de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Los motivos los fija el criterio, en minúsculas: se comparan sin distinguir mayúsculas. Los nombres de las tres opciones de «Qué bloquear» son los de docs/uso.md, porque el criterio dice qué se puede bloquear pero no cómo se rotula. Las opciones son grupos de botones de radio: el grupo se rotula con su `<legend>` y cada opción con un `<label>` asociado a su `<input>`, por `for` o envolviéndolo, que en HTML son equivalentes. Por eso no se exige `<label for>` como en un campo suelto (docs/pruebas.md, 2.3).
@@ -177,11 +167,6 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo y el usuario de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_60
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > El segundo bloque del día es el control: un bloqueo de un bloque que deje fuera el día entero haría fallar el último guion.
@@ -225,11 +210,6 @@
     - Causa: `Bloqueo.periodo` (`src/agenda/models.py`, línea 245) compara el mes de los extremos y no el año.
     - Corrección: escribir el año cuando los extremos son de años distintos. Con el límite de un año de AC1-006, el caso queda casi eliminado.
     - Impacto: confunde, pero no cambia qué fechas se bloquean.
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_60
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Valores límite del rango: el primer y el último día dentro, y los días hábiles justo antes y justo después fuera. El rango empieza un martes para que el día anterior también tenga jornada.
@@ -337,11 +317,6 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo y el usuario de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_50
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > El doble clic se reproduce con dos peticiones en secuencia: la segunda usa la pantalla de antes del primer envío. docs/uso.md dice que no se puede bloquear algo que ya está bloqueado entero.
@@ -374,9 +349,6 @@
     - Restaurar el reloj.
     - Eliminar cualquier bloqueo registrado y los usuarios de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
 
 #### Notas:
 > El validador también aprueba y rechaza, pero bloquear es del administrador según el criterio.
@@ -407,8 +379,6 @@
     - Restaurar el reloj.
     - Eliminar cualquier bloqueo registrado y el usuario de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > El cliente de pruebas de Django no revisa el token salvo que se le pida: por eso el Setup lo exige.
@@ -542,11 +512,6 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo y el usuario de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Flujo principal del criterio. «Distinguido visualmente» se lee como una marca en el HTML que solo tiene el bloque bloqueado; el bloque libre del mismo día es el control.
@@ -666,9 +631,6 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo y el usuario de prueba.
     - ===================
-8. **Etiquetas:**
-    - memoria_peak_mb:sum_80
-    - memoria_final_mb:sum_70
 
 #### Notas:
 > El calendario del personal de apoyo es la vista de bloques del día de US-14. Sin reservas ese día, el bloqueo es lo único que la página tiene que distinguir: así se prueba que no depende de que haya una reserva cancelada por él.
@@ -701,11 +663,6 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo y el usuario de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > El bloque de la jornada se repite todas las semanas y el bloqueo vale para una fecha. Un bloqueo aplicado al día de la semana en vez de a la fecha marcaría también este lunes.
@@ -772,11 +729,6 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo, el usuario y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_60
 
 #### Notas:
 > Flujo principal del criterio. La petición elude el calendario, que no ofrece el bloque para elegirlo: así se prueba la regla del servidor y no solo la pantalla.
@@ -811,9 +763,6 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo, el usuario y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
 
 #### Notas:
 > El bloqueo llega después de elegir el bloque y antes del envío: el envío final tiene que volver a revisar. Es un bloqueo de varios días que empieza en la fecha pedida, para cubrir también ese modo.
@@ -851,9 +800,6 @@
     - Vaciar la bandeja de correo de prueba.
     - Eliminar la solicitud, el bloqueo, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
 
 #### Notas:
 > La solicitud se envió antes del bloqueo, que es como llega al validador una solicitud en un bloque bloqueado. La petición va directo al servidor: la pantalla del validador también avisa, pero el criterio pide que no se pueda aprobar.
@@ -892,11 +838,6 @@
     - Vaciar la bandeja de correo de prueba.
     - Eliminar cualquier bloqueo registrado, la reserva, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_50
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Flujo principal del criterio: advertir antes de confirmar. El botón «Bloquear y avisar» es el de docs/uso.md.
@@ -938,11 +879,6 @@
     - Vaciar la bandeja de correo de prueba.
     - Eliminar el bloqueo, la reserva, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_50
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > La advertencia es del Setup: aquí se mide la confirmación. El criterio pide notificar sin decir por qué medio; docs/uso.md dice que el aviso es por correo. El correo debe decir qué reserva pierde Ana para que la notificación sirva.
@@ -993,11 +929,6 @@
     - Causa: `liberar` (`src/solicitudes/services.py`, línea 394 en `de79529`) registra cada aviso con `transaction.on_commit(partial(...), robust=True)`. Al fallar, Django busca el nombre de la función para anotarlo; un `partial` no lo tiene y ese segundo error corta los avisos restantes.
     - Corrección: registrar una función con nombre o una `lambda` que fije `persona` y `solicitudes`. Conviene corregir juntos los cuatro avisos que se registran así (`_avisar_resolucion`, `_avisar_cancelacion`, `liberar` y `aplicar`, Observación QA de US-12 AC7-001).
     - Impacto: solo ocurre con el correo caído, pero deja personas con la reserva cancelada que no se enteran, y un administrador que cree que el bloqueo no se guardó.
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_50
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Dani (cancelada) y Eva (otra fecha) son los controles de «reservas ya aprobadas» y de «afectados». Una solicitud en revisión no es control: el criterio no dice si se advierte a quien todavía no tiene la reserva aprobada, y el sistema la advierte y la rechaza (docs/diagramas.md). Ana tiene dos reservas para detectar dos correos a la misma persona. Las dos peticiones van en Ejecución porque el caso mide que la advertencia y el aviso coincidan. Que las reservas afectadas quedan canceladas (ADR-G-18) lo prueba AC4-002.
@@ -1039,11 +970,6 @@
     - Vaciar la bandeja de correo de prueba.
     - Eliminar cualquier bloqueo registrado, las reservas, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_50
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > «Advertirlo antes de confirmar» se lee como advertir todo lo que el bloqueo afecta en el momento de confirmar. docs/diagramas.md dice que si las reservas cambiaron entre medio se vuelven a mostrar.
@@ -1122,11 +1048,6 @@
     - Causa: `editar_bloqueo` (`src/agenda/views.py`, línea 622) arma el aviso solo con el bloqueo levantado.
     - Corrección: si otro bloqueo vigente alcanza las mismas fechas, agregarlo al aviso.
     - Impacto: el administrador puede creer que liberó un horario que sigue bloqueado. El solicitante ve los horarios correctos.
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Flujo principal del criterio. «Estado disponible» se comprueba donde importa: el solicitante puede volver a elegir el bloque en esa fecha.
@@ -1194,9 +1115,6 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo y los usuarios de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
 
 #### Notas:
 > Ajuste de salud: Las tres peticiones se rechazan antes de llegar a la vista de US-17. De la lectura del rol de US-08 (`2aa7fc9`) vienen `consultas_db` y `consultas_lectura` +2, toda la subida: una por el solicitante y otra por el validador. Las etiquetas `consultas_db:sum_90` y `consultas_lectura:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -1274,11 +1192,6 @@
     - Causa: `_calendario.html` escribe "Lo bloqueó …" con `b.bloqueado_por.email` (línea 274), y `bloqueos_por_fecha` (`src/agenda/models.py`) solo trae el bloque.
     - Corrección: `select_related("bloque", "bloqueado_por")` en `bloqueos_por_fecha`. La vista queda en 7 consultas con cualquier cantidad, y este caso baja de 27 a 25.
     - Impacto: solo de rendimiento, y crece con los bloqueos del mes. Es la vista por defecto del administrador.
-8. **Etiquetas:**
-    - consultas_db:sum_70
-    - consultas_lectura:sum_70
-    - memoria_peak_mb:sum_70
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Flujo principal del criterio. Supuesto: «la fecha» es la del registro (cuándo se bloqueó), no la fecha bloqueada, que ya está en el bloqueo. El registro visible es el de «Registro (…)» de la vista mensual, según docs/uso.md. El administrador se identifica en el registro por su correo, como lo muestra el proyecto.
@@ -1319,11 +1232,6 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo y los usuarios de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Dos administradores y dos fechas distintas para detectar un levantamiento que sobrescriba los datos del bloqueo o que borre la fila.
@@ -1394,11 +1302,6 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo y los usuarios de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_60
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Identificador manipulado: el formulario no ofrece elegir el responsable, pero la petición lo agrega. El registro solo vale si el responsable es quien tiene la sesión.
@@ -1441,11 +1344,6 @@
     - Causa: `BLOQUEOS_VISIBLES = 8` corta la consulta del paso 1 (`src/solicitudes/views.py`, línea 493). Los bloques sacados de una semana («fuera de jornada») también ocupan lugar en esa lista.
     - Corrección: filtrar por el mes que se mira con `.entre(primer día, último día)` y quitar el corte.
     - Impacto: ocho bloqueos se alcanzan con unos feriados y una mantención semanal. El calendario sigue impidiendo pedir esos días.
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_80
 
 #### Notas:
 > Flujo principal del criterio. docs/uso.md dice que el detalle del bloqueo lo ve el solicitante, y el motivo es una de las tres razones de AC1. El criterio no dice dónde se ve: el caso lo busca en la página del paso 1, donde el solicitante elige el día y el bloque, sin exigir un elemento en particular.
@@ -1481,11 +1379,6 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo, el usuario y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_80
 
 #### Notas:
 > Un día bloqueado entero no se puede seleccionar, así que sus bloques no se abren: el motivo tiene que verse en la página del paso 1. Dónde debe verse no lo dice el criterio, como en AC7-001.
@@ -1520,11 +1413,6 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo, el usuario y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_60
 
 #### Notas:
 > El detalle lo escribe el administrador, pero lo leen todos los solicitantes: un detalle con código no debe ejecutarse en sus navegadores. El guion que verifica el texto escapado es el control: sin él, el caso pasaría también si el detalle no se mostrara.

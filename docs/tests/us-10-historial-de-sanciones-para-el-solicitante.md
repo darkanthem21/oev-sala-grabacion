@@ -395,11 +395,6 @@
     - Restaurar el reloj.
     - Eliminar la sanción, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > El aviso es de la sanción propia: B está sancionado para que el caso falle si el aviso se decide con las sanciones de cualquiera y no con las del usuario de la sesión.
@@ -573,8 +568,6 @@
     - Restaurar el reloj.
     - Eliminar la sanción, el usuario y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > El criterio habla del usuario: la consulta exige su sesión. La redirección a la puerta del solicitante es la de las demás páginas del solicitante (docs/uso.md, Puertas de acceso).
@@ -616,11 +609,6 @@
     - Causa: `solicitar` y `solicitar_area` (`src/solicitudes/views.py`) llaman a `_sancionado`, que consulta `request.user.sancion_vigente`, y después la página incluye `_aviso_sancion.html`, que la vuelve a evaluar. `Usuario.sancion_vigente` (`src/personas/models.py`) no guarda el resultado, a propósito.
     - Corrección: consultar la sanción una vez por petición: que `_sancionado` la deje en la petición y que el aviso la tome de ahí con un procesador de contexto que solo consulte si la vista no lo hizo. No guardarla en el modelo, porque `guardar_solicitud_completa` necesita volver a leerla después de bloquear la cuenta.
     - Impacto: solo de rendimiento, una consulta de más en cada página del formulario (este caso pasa de 22 a 21). No cambia lo que se muestra ni la revalidación del envío.
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Flujo principal del criterio, justo después del límite. Entre la sanción y la consulta solo avanza el reloj: no interviene el administrador ni corre ninguna tarea. Supuesto: «al vencer la fecha de término» es al terminar ese día, porque docs/uso.md dice que la sanción rige hasta las 23:59 de su último día.
@@ -689,12 +677,6 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, la sanción, el usuario y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - duracion_ejecucion:sum_90
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Rehabilitar es volver a poder pedir: el caso falla si la pantalla se desbloquea pero el guardado todavía rechaza la solicitud por la sanción terminada.
@@ -763,8 +745,6 @@
     - Restaurar el reloj.
     - Eliminar la reserva, la sanción, el usuario y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - posible_falso_positivo
 
 #### Notas:
 > Pendiente de decisión del cliente: el criterio dice «Pendiente de confirmar con el cliente». docs/uso.md (Sanciones) y docs/diagramas.md registran una decisión del 20/10 por mantener las reservas aceptadas, recogida en ADR-10-02. El caso prueba esa lectura y se salta hasta que el cliente confirme. Si decide cancelarlas, el caso se reescribe con el oráculo contrario.

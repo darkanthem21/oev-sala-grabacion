@@ -243,8 +243,6 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Restaurar el formulario original y eliminar el usuario de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_db
 
 #### Notas:
 > El cliente de pruebas de Django no revisa el token salvo que se le pida: por eso el Setup lo exige.

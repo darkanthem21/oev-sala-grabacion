@@ -89,8 +89,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. Supuesto: la tasa es la cantidad de bloques con una reserva vigente dividida por la cantidad de bloques que la sala ofreció en el periodo. El criterio no da la fórmula. Todos los bloques duran lo mismo, así que el valor es igual si se mide en horas. Contar solicitudes en vez de bloques daría `20 %`.
@@ -133,8 +131,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. El tercer periodo detecta un denominador fijo de una semana, que daría `40 %`. Que los otros tres indicadores respondan al rango lo prueba AC5-001.
@@ -176,8 +172,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. Una reserva cancelada o que llega a su día sin confirmar libera su horario (docs/uso.md, Confirmar la asistencia): por eso no ocupa la sala. Queda fuera del caso la reserva confirmada a la que nadie asistió según el check-out, porque el criterio no dice si esa sala cuenta como ocupada.
@@ -219,8 +213,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. Supuesto: un bloque bloqueado o quitado no se ofreció, así que no baja la tasa. Con la jornada teórica daría `20 %`; sin descontar solo el bloqueo, `22 %`; sin descontar solo el bloque quitado, `33 %`. El valor del fallo dice qué parte falta.
@@ -262,8 +254,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. El criterio no dice qué mostrar cuando el periodo no tiene bloques: el caso acepta `0 %` o un aviso sin porcentaje, y rechaza un error o una tasa inventada.
@@ -301,8 +291,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. AC1-004 prueba un bloque quitado de una sola semana, que la agenda guarda con su fecha. Este prueba un cambio de la jornada: desde ADR-G-34, cada bloque guarda desde y hasta cuándo vale. Calculada con la jornada de hoy, la tasa daría `20 %`.
@@ -349,8 +337,6 @@
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. El criterio no dice cuál de las dos cantidades ordena el ranking: los datos dan el mismo orden con cualquiera. Decanatura tiene más solicitudes que Educación Continua Online, y es la primera en orden alfabético: contar solicitudes u ordenar por nombre la pondría primera.
@@ -389,8 +375,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. Las áreas no se borran, y las solicitudes de una desactivada no cambian (docs/uso.md, Unidades): su demanda sigue siendo un dato del periodo.
@@ -429,8 +413,6 @@
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. El criterio no dice si un área sin solicitudes se lista: se aceptan las dos formas.
@@ -468,8 +450,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. Riesgo de seguridad propio de un gráfico: sus datos suelen ir dentro de un `<script>`, donde el escape normal de las plantillas no alcanza. El nombre cierra esa etiqueta y abre otra.
@@ -512,8 +492,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. Cada estado tiene una cantidad distinta, para detectar dos estados intercambiados. El criterio habla de solicitudes: la de dos bloques cuenta una vez; contar bloques daría 5 aprobadas.
@@ -555,8 +533,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. El criterio nombra cuatro estados y ninguno es «en revisión» ni «retirada». El caso no prohíbe mostrarlos aparte: solo que se sumen a los cuatro.
@@ -602,8 +578,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. Las tres causas son las de ADR-G-05 (aceptado). Supuesto: en una distribución cada solicitud está en un solo estado, y la inasistencia manda sobre aprobada y cancelada. El criterio no dice en cuál va una reserva cancelada en su semana, que es las dos cosas.
@@ -649,8 +623,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. La jornada tiene solo lunes porque «bloque horario» se puede leer como una hora de cualquier día o como la hora de un día de la semana: así las dos lecturas dan el mismo resultado.
@@ -690,8 +662,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. Una consulta que parte de las solicitudes no ve el bloque que nadie pidió, y mostraría el de las 09:50.
@@ -735,8 +705,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. Supuesto: la demanda es lo que se pidió, se haya aprobado o no. Contando solo lo aprobado, el bloque de las 08:10 pasaría a ser el de menor demanda.
@@ -783,8 +751,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. Supuesto: un bloque horario es su día y sus horas, no su registro en la agenda. El bloque se quita después de usada la primera reserva: quitarlo antes la cancelaría. Contando por registro, el de las 08:10 quedaría partido en 1 y 2, y aparecería como el de menor demanda.
@@ -832,8 +798,6 @@
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. Supuesto: el rango es de la fecha de la reserva y no de la fecha en que se envió la solicitud, porque la tasa de ocupación solo tiene sentido por fecha de uso. Todas las solicitudes se envían el mismo día, fuera del rango: un filtro por la fecha de envío no mostraría ninguna. El rango en la tasa de ocupación lo prueba AC1-002.
@@ -873,8 +837,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. Supuesto: los dos extremos del rango se incluyen, como en el historial de resoluciones (US-11 AC3-002).
@@ -923,8 +885,6 @@
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. Supuesto: la tasa de un área es la parte de los bloques de la sala que ocupó esa área. Sin el filtro, la tasa sería `100 %` y el bloque más pedido, el de las 09:50. La jornada tiene solo lunes para que haya un único bloque de menor demanda con cualquiera de las dos lecturas de «bloque horario» (AC4-001).
@@ -967,8 +927,6 @@
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. La segunda reserva de Bruno falla solo en el rango y la de Sofía solo en el área. Si se pierde el rango, el ranking sube a 3 bloques; si se pierde el área, la tasa sube a `30 %`.
@@ -1009,8 +967,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. El criterio no dice qué hacer con un valor inválido: el caso solo exige que la página no se caiga y permita corregirlo, como US-11 AC3-009.
@@ -1046,8 +1002,6 @@
     - Restaurar el reloj.
     - Eliminar la administradora y las áreas de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. El criterio no fija los textos de las etiquetas: los escribe quien implemente la página, en el mismo pull request (ADR-G-14).
@@ -1086,8 +1040,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. «Cada gráfico» se lee de forma literal: los cuatro llevan los dos datos, y no basta con un encabezado común. El formato de las fechas no lo fija el criterio; quien implemente la página lo ajusta (ADR-G-14).
@@ -1128,8 +1080,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. El criterio no dice qué periodo se muestra al entrar: el caso exige que se diga cuál es y que los datos sean de ese periodo. Para lo segundo, la reserva tiene que quedar fuera del periodo inicial, como con el mes en curso (mayo): si se elige otro que incluya el 05/04/2027, hay que moverla.
@@ -1169,8 +1119,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. A las 23:30 de Chile (UTC−4 en mayo) ya es martes en UTC.
@@ -1209,8 +1157,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. Supuesto: el sistema puede guardar los datos y no recalcularlos en cada consulta, porque el criterio pide su fecha de actualización y no que sean del momento. Lo que no puede es mostrar `10 %` como actualizado el 03/03. Las reservas son futuras: una reserva confirmada ocupa la sala desde que se acepta.
@@ -1240,8 +1186,6 @@
     - Restaurar el reloj.
     - Eliminar la administradora de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. El criterio no dice cómo se llega a la página: se espera un enlace en el panel, donde están las demás tareas de la administración (docs/uso.md, Administrador).
@@ -1279,8 +1223,6 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. El criterio no fija la respuesta (redirección a la entrada o `403`), solo que no se vean los indicadores. Si los gráficos piden sus datos a otra dirección, quien implemente la página la agrega a la Ejecución: proteger solo la página dejaría los datos a la vista.
@@ -1309,8 +1251,6 @@
     - Restaurar el reloj.
     - Eliminar la administradora de prueba.
     - ===================
-8. **Etiquetas:**
-    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la página de indicadores. Marcado `@pytest.mark.decision_pendiente`: el cliente todavía no confirma la lista. Supuesto: mientras tanto, la lista es la de AC1 a AC4. El criterio describe un paso del proyecto y no un comportamiento del sistema: lo que se puede probar es que la página cumpla la lista cuando exista.
