@@ -518,6 +518,7 @@ def test_ac1_005_inasistencia_sin_reporte(fases, settings, tmp_path):
 # AC2 — Datos del reporte
 # ---------------------------------------------------------------------------
 
+@pytest.mark.vigilar_en_produccion
 def test_ac2_001_reporte_con_tipo_descripcion_y_foto(fases, settings, tmp_path):
     """[AC2-001] Reporte enviado con tipo, descripción y fotografía (Happy Path)."""
     with fases.setup():
@@ -571,6 +572,7 @@ def test_ac2_001_reporte_con_tipo_descripcion_y_foto(fases, settings, tmp_path):
             shutil.rmtree(tmp_path, ignore_errors=True)
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac2_002_campos_del_reporte(fases, settings, tmp_path):
     """[AC2-002] Campos del formulario de reporte."""
     with fases.setup():
@@ -681,6 +683,7 @@ def test_ac2_003_evidencia_que_no_es_una_fotografia(fases, settings, tmp_path):
 # AC3 — Tipo de incidente predefinido
 # ---------------------------------------------------------------------------
 
+@pytest.mark.vigilar_en_produccion
 def test_ac3_001_tipo_elegido_de_la_lista(fases, settings, tmp_path):
     """[AC3-001] Tipo elegido de la lista (Happy Path)."""
     with fases.setup():
@@ -733,6 +736,7 @@ def test_ac3_001_tipo_elegido_de_la_lista(fases, settings, tmp_path):
             shutil.rmtree(tmp_path, ignore_errors=True)
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac3_002_tipo_fuera_de_la_lista(fases, settings, tmp_path):
     """[AC3-002] Tipo que no está en la lista."""
     with fases.setup():
@@ -782,6 +786,7 @@ def test_ac3_002_tipo_fuera_de_la_lista(fases, settings, tmp_path):
 # AC4 — Check-out sujeto al reporte completo
 # ---------------------------------------------------------------------------
 
+@pytest.mark.vigilar_en_produccion
 def test_ac4_001_reporte_incompleto(fases, settings, tmp_path):
     """[AC4-001] Reporte al que le falta un dato (Happy Path)."""
     with fases.setup():
@@ -1267,6 +1272,7 @@ def test_ac6_002_autor_y_hora_no_falsificables(fases, settings, tmp_path):
             shutil.rmtree(tmp_path, ignore_errors=True)
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac6_003_reporte_no_editable_por_su_autor(fases, settings, tmp_path):
     """[AC6-003] Intento del autor de cambiar el reporte recién enviado."""
     with fases.setup():
@@ -1317,6 +1323,7 @@ def test_ac6_003_reporte_no_editable_por_su_autor(fases, settings, tmp_path):
             shutil.rmtree(tmp_path, ignore_errors=True)
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac6_004_respuesta_corregida_tras_el_envio(fases, settings, tmp_path):
     """[AC6-004] Check-out corregido a «Sí» después de enviar el reporte."""
     with fases.setup():
@@ -1423,6 +1430,7 @@ def test_ac6_005_reporte_no_editable_por_otras_cuentas(fases, settings, tmp_path
             shutil.rmtree(tmp_path, ignore_errors=True)
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac6_006_inasistencia_tras_el_envio(fases, settings, tmp_path):
     """[AC6-006] Check-out corregido a inasistencia después de enviar el reporte."""
     with fases.setup():
@@ -1473,6 +1481,7 @@ def test_ac6_006_inasistencia_tras_el_envio(fases, settings, tmp_path):
 # AC7 — Aviso al administrador
 # ---------------------------------------------------------------------------
 
+@pytest.mark.vigilar_en_produccion
 def test_ac7_001_aviso_al_administrador(fases, settings, tmp_path, django_capture_on_commit_callbacks):
     """[AC7-001] Aviso de un incidente recién generado (Happy Path)."""
     with fases.setup():
@@ -1523,6 +1532,7 @@ def test_ac7_001_aviso_al_administrador(fases, settings, tmp_path, django_captur
             shutil.rmtree(tmp_path, ignore_errors=True)
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac7_002_destinatarios_del_aviso(fases, settings, tmp_path, django_capture_on_commit_callbacks):
     """[AC7-002] Varias cuentas de administración y de otros roles."""
     with fases.setup():
@@ -1574,6 +1584,7 @@ def test_ac7_002_destinatarios_del_aviso(fases, settings, tmp_path, django_captu
             shutil.rmtree(tmp_path, ignore_errors=True)
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac7_003_aviso_solo_cuando_hay_incidente(fases, settings, tmp_path, django_capture_on_commit_callbacks):
     """[AC7-003] Check-out rechazado, check-out sin problemas y check-out con un incidente."""
     with fases.setup():
@@ -1633,6 +1644,7 @@ def test_ac7_003_aviso_solo_cuando_hay_incidente(fases, settings, tmp_path, djan
             shutil.rmtree(tmp_path, ignore_errors=True)
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac7_004_falla_del_correo(fases, settings, tmp_path, django_capture_on_commit_callbacks):
     """[AC7-004] Falla del servidor de correo al avisar."""
     with fases.setup():
@@ -1687,6 +1699,7 @@ def test_ac7_004_falla_del_correo(fases, settings, tmp_path, django_capture_on_c
             shutil.rmtree(tmp_path, ignore_errors=True)
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac7_005_incidente_generado_por_una_correccion(fases, settings, tmp_path, django_capture_on_commit_callbacks):
     """[AC7-005] Incidente generado al corregir una respuesta."""
     with fases.setup():

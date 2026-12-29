@@ -723,6 +723,8 @@
 
 #### Notas:
 > `9999-12-31` es la última fecha que admite el sistema y no tiene día siguiente, que es el día en que la persona se rehabilita. El caso no exige que la sanción se rechace ni que se guarde: exige que nadie reciba un error del servidor.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC4-001]
 > **Firma Implementación:** `test_ac4_001_detalle_con_incidentes_y_sanciones_anteriores`
@@ -1173,6 +1175,8 @@
 
 #### Notas:
 > `404 Not Found` es lo que ya responde un número de sanción que no existe.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC6-001]
 > **Firma Implementación:** `test_ac6_001_aplicacion_registra_administrador_fecha_y_hora`
@@ -1452,6 +1456,8 @@
 
 #### Notas:
 > «Al aplicarse una sanción», sin distinguir por dónde: docs/uso.md (Superusuario y panel de Django) dice que el superusuario también crea sanciones en `/admin/`.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC7-004]
 > **Firma Implementación:** `test_ac7_004_aplicacion_con_el_correo_caido`

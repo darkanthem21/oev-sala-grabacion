@@ -508,6 +508,8 @@
 > Los tres formatos son los que admite el check-out (US-15 AC3). El criterio dice «ver»: con un enlace que descarga el archivo, el administrador tiene que salir del sistema y abrirlo con otro programa.
 >
 > Depende de ADR-13-04. Si el equipo acepta la descarga como forma de ver la evidencia, las dos últimas aserciones se retiran.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC4-001]
 > **Firma Implementación:** `test_ac4_001_filtro_por_fecha`

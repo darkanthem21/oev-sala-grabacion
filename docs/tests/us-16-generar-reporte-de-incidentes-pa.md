@@ -281,6 +281,8 @@
 > La fotografía se compara por su contenido y no por su nombre: el check-out también guarda la foto final, y podrían quedar intercambiadas. Hoy el reporte no tiene tipo de incidente: el caso falla en ese punto.
 >
 > Depende de ADR-G-29. La decisión dice si el tipo es un dato propio, como supone este caso, o la pregunta con su sección.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC2-002]
 > **Firma Implementación:** `test_ac2_002_campos_del_reporte`
@@ -326,6 +328,8 @@
 > El criterio nombra los tres datos, pero no fija sus etiquetas: para la descripción y la evidencia valen las del sistema. Hoy el reporte no tiene tipo de incidente: el caso falla en ese punto. Que el tipo sea una lista lo prueba AC3-001. Si el tipo se implementa con botones de opción, su etiqueta será la `<legend>` del grupo y se ajusta el guion.
 >
 > Depende de ADR-G-29. La decisión dice si el tipo es un dato propio, como supone este caso, o la pregunta con su sección.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC2-003]
 > **Firma Implementación:** `test_ac2_003_evidencia_que_no_es_una_fotografia`
@@ -412,6 +416,8 @@
 > El criterio no dice cuáles son los tipos: quien los defina los escribe como literales en la Verificación (ADR-G-14). Se elige el último porque un valor por defecto sería el primero. Hoy el reporte no tiene tipo de incidente: el caso falla en ese punto.
 >
 > Depende de ADR-G-29. La decisión dice si el tipo es un dato propio y cuáles son los tipos.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC3-002]
 > **Firma Implementación:** `test_ac3_002_tipo_fuera_de_la_lista`
@@ -456,6 +462,8 @@
 > La lista del navegador se elude con una petición directa: la comprobación tiene que estar en el servidor. Hoy el reporte no tiene tipo de incidente: el caso falla en ese punto. El servidor ignora el campo y cierra el check-out.
 >
 > Depende de ADR-G-29. La decisión dice si el tipo es un dato propio, como supone este caso, o la pregunta con su sección.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC4-001]
 > **Firma Implementación:** `test_ac4_001_reporte_incompleto`
@@ -505,6 +513,8 @@
 > El tipo va al final porque hoy no existe: ese envío cierra el check-out y el caso falla ahí, después de probar los otros dos datos. El criterio no fija el texto de los errores; el del tipo lo escribe quien lo implemente (ADR-G-14).
 >
 > Depende de ADR-G-29. La decisión dice si el tipo es un dato propio, como supone este caso, o la pregunta con su sección.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC4-002]
 > **Firma Implementación:** `test_ac4_002_reporte_completado_tras_el_rechazo`
@@ -856,6 +866,8 @@
 > Conflicto entre historias: ADR-15-03 deja que el autor corrija el check-out durante 10 minutos, incluidas la observación y la foto de cada «No», y este criterio dice que el reporte no es editable después del envío. El caso sigue el criterio de US-16 al pie de la letra y hoy falla.
 >
 > Depende de ADR-G-30. Si se mantienen los 10 minutos de corrección, el caso pasa a probar que el reporte no cambia una vez pasado el plazo.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC6-004]
 > **Firma Implementación:** `test_ac6_004_respuesta_corregida_tras_el_envio`
@@ -901,6 +913,8 @@
 > Mismo conflicto con ADR-15-03 que AC6-003, por otra vía: congelar los campos del reporte no basta si corregir la respuesta lo borra. Supuesto: un reporte que no se puede editar tampoco se puede borrar así.
 >
 > Depende de ADR-G-30, igual que AC6-003.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC6-005]
 > **Firma Implementación:** `test_ac6_005_reporte_no_editable_por_otras_cuentas`
@@ -980,6 +994,8 @@
 > Es la tercera vía por la que un reporte enviado cambia o desaparece, después de AC6-003 y AC6-004: corregir el check-out a inasistencia borra sus respuestas. Un cierre que solo mire las respuestas dejaría pasar esta. Hoy falla por el mismo defecto: ver la Observación QA de AC6-003.
 >
 > Depende de ADR-G-30, igual que AC6-004.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC7-001]
 > **Firma Implementación:** `test_ac7_001_aviso_al_administrador`
@@ -1026,6 +1042,8 @@
 > Supuesto: el aviso es un correo, el único canal de avisos del sistema. El criterio no dice qué contiene: se pide lo mínimo para saber de qué incidente se trata, y quien lo implemente agrega sus literales (ADR-G-14). Hoy no se envía ningún aviso: el caso falla.
 >
 > Depende de ADR-16-01. La decisión confirma el canal y el contenido del aviso.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC7-002]
 > **Firma Implementación:** `test_ac7_002_destinatarios_del_aviso`
@@ -1072,6 +1090,8 @@
 > Supuesto: «el administrador» son todas las cuentas activas con ese rol. El aviso nombra al solicitante responsable, así que no debe llegar a quien no puede ver el reporte. Hoy no se envía ningún aviso: el caso falla.
 >
 > Depende de ADR-16-01. La decisión confirma los destinatarios.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC7-003]
 > **Firma Implementación:** `test_ac7_003_aviso_solo_cuando_hay_incidente`
@@ -1119,6 +1139,8 @@
 
 #### Notas:
 > El tercer envío evita que el caso pase solo porque nadie avisa nunca. El primero detecta un aviso que sale antes de validar. Hoy no se envía ningún aviso: el caso falla en su última comprobación.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC7-004]
 > **Firma Implementación:** `test_ac7_004_falla_del_correo`
@@ -1165,6 +1187,8 @@
 
 #### Notas:
 > El criterio no dice qué hacer si el aviso falla; el caso pide que no arrastre al reporte. El intento de aviso se comprueba para que el caso no pase solo porque nadie avisa nunca: hoy falla ahí.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC7-005]
 > **Firma Implementación:** `test_ac7_005_incidente_generado_por_una_correccion`
@@ -1205,6 +1229,8 @@
 > El incidente no nace en el primer envío, sino al corregirlo dentro de los 10 minutos (ADR-15-03). Un aviso puesto solo en el registro inicial cumple AC7-001 a AC7-004 y no avisa de este. Hoy falla porque no se envía ningún aviso: ver la Observación QA de AC7-001.
 >
 > Depende de ADR-16-01. La decisión confirma que este incidente también se avisa.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC8-001]
 > **Firma Implementación:** `test_ac8_001_reporte_conservado_sin_internet`

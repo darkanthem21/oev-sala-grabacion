@@ -6,7 +6,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-13
 | --- | --- |
 | Documento de casos | `docs/tests/us-13-revisar-reportes-de-incidentes-administrador.md` |
 | Fecha | 2026-12-26 |
-| Decisiones generales que también la afectan | ADR-G-29 (qué es un reporte y su tipo), ADR-G-30 (corrección con un incidente ya enviado), ADR-G-35 (consultas del check-out sin criterio) |
+| Decisiones generales que también la afectan | ADR-G-29 (qué es un reporte y su tipo), ADR-G-30 (corrección con un incidente ya enviado), ADR-G-35 (consultas del check-out sin criterio), ADR-G-38 (defectos que CI omite) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |

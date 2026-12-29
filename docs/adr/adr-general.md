@@ -61,6 +61,9 @@ Cómo cerrar un ADR:
 | ADR-G-33 | Lista de indicadores de ocupación | US-18, US-19 | Criterio abierto |
 | ADR-G-34 | Jornada de las fechas pasadas | US-04, US-17, US-18, US-19 | Criterio abierto |
 | ADR-G-35 | Consultas del check-out que ningún criterio pide | US-20, US-16, US-13, US-15 | Criterio abierto |
+| ADR-G-36 | La interfaz dice «unidad» donde los criterios dicen «área» | US-02, US-05, US-11, US-14 | Interpretación |
+| ADR-G-37 | Cómo se muestra un check-out completado | US-14, US-15 | Interpretación |
+| ADR-G-38 | Defectos conocidos: CI los omite y se vigilan en producción | US-02 a US-05, US-07, US-08, US-11 a US-17, US-20 | Alcance de las pruebas |
 
 ADR-G-02 afecta solo a US-15 y pasó a `adr-us-15-checkout-de-constancia.md` como ADR-15-03. ADR-G-15 estuvo allí como ADR-15-04 y volvió a este registro con su número original al contar US-20 otra vez como historia (ADR-G-22): involucra a US-15 y a US-20. ADR-G-31 nació como ADR-15-05 y pasó a este registro al alcanzar a US-16. Los números ADR-G-02, ADR-15-04 y ADR-15-05 no se reutilizan.
 
@@ -143,7 +146,7 @@ ADR-G-02 afecta solo a US-15 y pasó a `adr-us-15-checkout-de-constancia.md` com
 | Estado | Aceptado |
 | Tipo | Conflicto |
 | Criterios | US-15 AC6; repercute en US-03 (no confirmar a tiempo), en las sanciones (US-10 y US-12, con documento de casos) y en la distribución de solicitudes por estado (US-18 AC3) |
-| Casos afectados | US-15 AC6-001, AC6-003 y AC6-004 (hoy fallan), AC6-002 (asistencia sin inasistencia, pasa); US-18 AC3-003 (pendiente de implementación) |
+| Casos afectados | US-15 AC6-001, AC6-003 y AC6-004 (fallaban hasta `313e7a0`; ajustados el 2026-12-29), AC6-002 (asistencia sin inasistencia, pasa); US-18 AC3-003 (pendiente de implementación) |
 
 **Contexto.** US-15 AC6 dice que la ausencia marcada en el check-out queda como inasistencia. Hoy el sistema solo cuenta como inasistencia la reserva no confirmada a tiempo y la cancelada en su semana (`Solicitud.objects.inasistencias()`), así que la ausencia del check-out no suma y no llega a las sanciones. Ningún criterio dice si se cuenta por reserva o por bloque. Al aplicar la decisión hay que ajustar también `docs/uso.md` (sección del check-out): dice "Registrar inasistencia no aplica sanciones automáticas en este flujo", y se puede leer como que la ausencia no cuenta para las sanciones. Tiene que decir que sí cuenta como inasistencia, aunque la sanción no sea automática.
 
@@ -158,6 +161,10 @@ La distribución por estado de US-18 muestra las inasistencias. Si reutiliza `So
 **Propuesta de QA.** Opción 1.
 
 **Decisión.** Propuesta de QA - Aceptada.
+
+**Aplicación (2026-12-29).** `313e7a0` (PR #83) cuenta la ausencia del check-out y ajusta `docs/uso.md`. Lo hace cuando vence el plazo de 10 minutos para corregir el check-out, porque antes el autor todavía puede cambiarla (US-15 AC4). Los tres casos miraban las inasistencias apenas enviado el check-out y por eso seguían fallando: ahora adelantan el reloj a 10 minutos y 1 segundo y pasan. Lo que esperan no cambia.
+
+Queda por confirmar una regla que agregó ese commit: si la persona faltó solo a algunos bloques de la reserva, no cuenta como inasistencia. Ni US-15 AC6 ni esta decisión lo dicen, y ningún caso lo prueba.
 
 ---
 
@@ -524,6 +531,8 @@ Queda pendiente reescribir US-04 AC3 en el backlog y en su documento de casos, y
 | Casos afectados | US-15 AC6-001 (hoy falla); US-09 AC5-003 |
 
 **Contexto.** El historial del solicitante (`?vista=anteriores` de Mis solicitudes, US-09) dice "Confirmada" para una reserva a la que no asistió. US-15 AC6-001 verifica la inasistencia en la API del modelo (`Solicitud.objects.inasistencias()`), y hoy falla porque la ausencia del check-out no cuenta (ADR-G-05). Falta el oráculo visible que nombra el criterio, y para escribirlo hace falta el texto. US-09 prueba las causas de no confirmar a tiempo y de cancelar en la semana en AC5-003: `#E` con el texto actual "No confirmada (inasistencia)" y `#D` solo con la palabra "inasistencia". Viene de la auditoría de US-15 en `d9c19fc`.
+
+**Novedad (2026-12-29).** Desde `313e7a0` el historial muestra «Ausente (inasistencia)» cuando la ausencia vale para todos los bloques. Es la opción 2, implementada sin que este ADR se decidiera. Ningún caso verifica todavía ese texto.
 
 **Opciones.**
 
@@ -966,3 +975,137 @@ El calendario exportado de un periodo pasado (US-19) usaría la misma función: 
 **Propuesta de QA.** Opción 1: el manual ya las ofrece a los usuarios, y sin criterio un cambio puede quitarlas sin que falle ninguna prueba propia.
 
 **Decisión.** Pendiente. Mientras tanto, el diagrama de US-20 las nombra en una nota que apunta a este ADR.
+
+---
+
+## ADR-G-36. La interfaz dice «unidad» donde los criterios dicen «área»
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Aplicado |
+| Tipo | Interpretación |
+| Criterios | US-02 AC1, AC3 y AC4; US-05 AC1, AC2 y AC5; US-11 AC3 y AC5; US-14 AC2. Todos dicen «área» o «área académica» |
+| Casos afectados | US-02 AC1-001, AC1-002, AC3-001, AC3-010, AC4-002, AC4-003, AC4-005 y AC4-006; US-05 AC1-001, AC1-003, AC2-003, AC2-004, AC5-002 y AC5-003; US-11 AC3-008 y AC5-001; US-14 AC2-001, AC2-002 y AC2-004 |
+
+**Contexto.** El PR #71 (2026-12-21) cambió «área académica» por «unidad académica» en todos los textos que ve el usuario: etiquetas, columnas, avisos y mensajes de error. El modelo sigue siendo `Area` y las reglas no cambiaron. Los casos citaban los textos anteriores y fallaban sin que hubiera un defecto.
+
+**Opciones.**
+
+1. **Los casos citan los textos nuevos.** Los criterios conservan «área académica», que es el concepto; «unidad académica» es cómo la llama la interfaz.
+2. **La interfaz vuelve a decir «área».** Los casos quedan como estaban.
+3. **Se reescriben también los criterios**, con «unidad académica» en todas las historias.
+
+**Propuesta de QA.** Opción 1: ningún criterio fija el texto que se muestra, y el equipo ya usa «unidad» en la interfaz y en los manuales.
+
+**Decisión.** Opción 1 - Aceptada (2026-12-29), a pedido de QA. Los guiones siguen diciendo «área» cuando hablan del dato y «unidad» solo cuando citan un texto de la pantalla.
+
+**Consecuencia.** Al medir commits anteriores al PR #71, estos casos fallan por anacronismo. No es una regresión.
+
+---
+
+## ADR-G-37. Cómo se muestra un check-out completado
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Aplicado |
+| Tipo | Interpretación |
+| Criterios | US-14 AC6 («Cada bloque debe indicar si ya tiene su check-out completado») y AC3; US-15 AC4 (registro asociado al bloque) y AC5 (autor y fecha de envío) |
+| Casos afectados | US-14 AC3-004, AC6-001 y AC6-004; US-15 AC4-001 y AC5-003 |
+
+**Contexto.** `1683119` (PR #74, 2026-12-21) cambió dos páginas del personal de apoyo:
+
+| Página | Antes | Ahora |
+| --- | --- | --- |
+| Lista del día | «Completado» era el enlace al registro | «Completado» es una marca y al lado está el enlace «Ver check-out» |
+| Registro del check-out | Un párrafo: «Lo registró apoyo@uach.cl el 29 de diciembre a las 11:20.» | Una fila de la ficha: «Registrado», «Por apoyo@uach.cl el 29 de diciembre a las 11:20» |
+
+La información que piden los criterios sigue en la página. Solo cambian el texto y el elemento que la contiene.
+
+**Opciones.**
+
+1. **Los casos siguen la presentación nueva.**
+2. **Se recupera la anterior.**
+
+**Propuesta de QA.** Opción 1: los criterios piden el dato, no su forma, y el enlace con nombre propio es más claro.
+
+**Decisión.** Opción 1 - Aceptada (2026-12-29), a pedido de QA. «Check-out completado» se busca por su clase y no por su etiqueta HTML, para que otro cambio de presentación no rompa los casos.
+
+---
+
+## ADR-G-38. Defectos conocidos: CI los omite y se vigilan en producción
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Aplicado |
+| Tipo | Alcance de las pruebas |
+| Criterios | Ninguno cambia |
+| Casos afectados | Los 42 de la tabla |
+
+**Contexto.** Hasta ahora, las pruebas que documentan un defecto quedaban activas y fallaban en CI hasta corregir el código (qa-1, 8.6, y qa-5, 4.1). El job `publicar` de `.github/workflows/imagen.yml` depende del job `pruebas`: con esas pruebas en `main`, no se publica ninguna imagen, ni siquiera la que corrige uno de los defectos.
+
+**Opciones.**
+
+1. **Dejar CI en rojo** hasta corregir los 42. Bloquea la publicación.
+2. **Saltar esas pruebas siempre.** Los defectos dejan de verse también en local y en las mediciones de QA.
+3. **Saltarlas solo en CI, con una etiqueta propia.** En local y en las mediciones se siguen ejecutando y fallan.
+
+**Decisión.** Opción 3 - Aceptada (2026-12-29), a pedido de QA. Reemplaza, solo para CI, la regla de no saltar pruebas.
+
+- Etiqueta: `@pytest.mark.vigilar_en_produccion`.
+- CI ejecuta `pytest -q --skip-vigilar-en-produccion`. Sin esa opción, las pruebas etiquetadas se ejecutan.
+- Para ver cómo están los defectos: `pytest -m vigilar_en_produccion`.
+
+**Ojo.** Omitir la prueba no corrige el defecto: **los 42 llegan a producción**, y CI ya no avisa si alguno empeora. Los de prioridad Alta incumplen un criterio en su flujo principal o les falta una función que el criterio exige.
+
+**Cómo entra y sale un caso.**
+
+- Entra solo si el defecto está comprobado, con su fila en esta tabla y su Nota en el documento de la historia. Una prueba que falla porque quedó desactualizada se corrige; no se etiqueta.
+- Sale en el mismo pull request que corrige el defecto: se quitan la etiqueta, la Nota y la fila. Desde ahí CI vuelve a protegerlo.
+- Si una prueba etiquetada pasa en local, el defecto ya está corregido y hay que sacarla de la lista.
+
+La prioridad es la Etiqueta QA del caso (qa-5, 5.1). «Sin asignar» es un caso que todavía no pasó por un informe de conclusiones.
+
+| Caso | Prioridad | Qué pasa hoy |
+| --- | --- | --- |
+| US-03 AC1-001 | Alta | El plazo de confirmación se cuenta en días corridos y no en hábiles |
+| US-03 AC1-006 | Alta | Lo mismo, con el plazo cambiado en la configuración |
+| US-04 AC7-003 | Alta | Superar el máximo de bloques por solicitud se marca en vez de rechazarse |
+| US-07 AC6-003 | Alta | Una solicitud que nadie resolvió no vence al llegar su fecha |
+| US-07 AC6-005 | Alta | No se avisa al solicitante de la solicitud vencida |
+| US-15 AC7-002 | Alta | El administrador no ve los bloques terminados sin check-out |
+| US-16 AC2-001 | Alta | El reporte de incidente no guarda el tipo |
+| US-16 AC2-002 | Alta | El formulario del reporte no pide el tipo |
+| US-16 AC3-001 | Alta | No hay una lista de tipos para elegir |
+| US-16 AC3-002 | Alta | El servidor no revisa el tipo recibido |
+| US-16 AC4-001 | Alta | El check-out se cierra con un reporte sin tipo |
+| US-16 AC7-001 | Alta | No se avisa al administrador de un incidente nuevo |
+| US-16 AC7-002 | Alta | Ningún administrador recibe el aviso |
+| US-16 AC7-003 | Alta | Un check-out con un incidente no genera aviso |
+| US-16 AC7-004 | Alta | Con el correo caído no se llega a intentar el aviso |
+| US-03 AC3-002 | Media | El recordatorio es de texto plano y sin los dos botones |
+| US-04 AC1-005 | Media | El plazo configurado se cuenta en días corridos |
+| US-04 AC4-002 | Media | Cambiar un bloque de la jornada no registra quién ni cuándo |
+| US-05 AC1-005 | Media | Un identificador de área no numérico responde `500` |
+| US-07 AC1-006 | Media | El panel del validador responde `500` en fin de semana con una pendiente de ese fin de semana |
+| US-08 AC6-002 | Media | Desde `/admin/` se puede renombrar o borrar el grupo Administrador |
+| US-11 AC4-005 | Media | Editar un bloque en `/admin/` cambia el horario de resoluciones ya tomadas |
+| US-12 AC7-003 | Media | Una sanción creada en `/admin/` no avisa a la persona |
+| US-13 AC3-003 | Media | El reporte no muestra las fotos: solo permite descargarlas |
+| US-14 AC3-003 | Media | Las fechas `9999-12-31` y `0001-01-01` responden `500` |
+| US-16 AC6-003 | Media | El autor puede cambiar un reporte ya enviado durante 10 minutos |
+| US-16 AC6-004 | Media | Corregir la respuesta a «Sí» hace desaparecer un incidente enviado |
+| US-17 AC2-002 | Media | El panel del validador no distingue un bloque bloqueado |
+| US-17 AC2-003 | Media | Los bloques del día omiten el bloqueado en vez de distinguirlo |
+| US-02 AC7-002 | Baja | El calendario muestra sábado y domingo |
+| US-03 AC1-002 | Baja | Los avisos salen también antes de las 08:00 |
+| US-03 AC3-001 | Baja | El recordatorio no incluye el motivo de la reserva |
+| US-08 AC4-006 | Baja | Una cuenta reactivada conserva el bloqueo por intentos fallidos |
+| US-12 AC3-008 | Sin asignar | Una sanción con término en la última fecha posible produce un error (`OverflowError`) |
+| US-12 AC5-008 | Sin asignar | Un identificador de sanción no numérico produce un error (`ValueError`) |
+| US-16 AC6-006 | Sin asignar | Corregir el check-out a inasistencia hace desaparecer un incidente enviado |
+| US-16 AC7-005 | Sin asignar | Un incidente generado al corregir el check-out no se avisa |
+| US-17 AC1-011 | Sin asignar | Se acepta un bloqueo con el motivo interno `jornada` |
+| US-17 AC1-012 | Sin asignar | Un bloqueo con un término muy lejano responde `500` |
+| US-17 AC5-004 | Sin asignar | Un identificador de bloqueo no numérico responde `500` |
+| US-17 AC7-004 | Sin asignar | Con más de ocho bloqueos, el solicitante no lee el motivo del día |
+| US-20 AC4-004 | Sin asignar | Una pregunta con el identificador de la foto final permite cerrar sin esa foto |

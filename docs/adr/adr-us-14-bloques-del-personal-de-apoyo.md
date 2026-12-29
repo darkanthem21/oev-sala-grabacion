@@ -6,7 +6,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-14
 | --- | --- |
 | Documento de casos | `docs/tests/us-14-bloques-del-personal-de-apoyo.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-20 (pendientes para el administrador) |
+| Decisiones generales que también la afectan | ADR-G-20 (pendientes para el administrador), ADR-G-36 («unidad» en la interfaz), ADR-G-37 (check-out completado), ADR-G-38 (defectos que CI omite) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |

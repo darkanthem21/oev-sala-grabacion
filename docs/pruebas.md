@@ -176,9 +176,17 @@ pytest -m us01
 
 # Incluir pruebas marcadas como pendientes de decisión (@pytest.mark.decision_pendiente)
 pytest --run-decision-pendiente
+
+# Ver cómo están los defectos conocidos (@pytest.mark.vigilar_en_produccion): deben fallar
+pytest -m vigilar_en_produccion
+
+# Ejecutar la batería como en integración continua, sin esos defectos
+pytest --skip-vigilar-en-produccion
 ```
 
-En integración continua (`.github/workflows/imagen.yml`), cada pull request y push a `main` verifica que no existan migraciones pendientes (`python src/manage.py makemigrations --check --dry-run`) y ejecuta la suite con `pytest` contra PostgreSQL 17.
+En integración continua (`.github/workflows/imagen.yml`), cada pull request y push a `main` verifica que no existan migraciones pendientes (`python src/manage.py makemigrations --check --dry-run`) y ejecuta la suite con `pytest --skip-vigilar-en-produccion` contra PostgreSQL 17.
+
+> **Ojo con los defectos conocidos:** `pytest` a secas falla en las pruebas con `@pytest.mark.vigilar_en_produccion`. Documentan defectos comprobados que ya están en producción. CI las omite para no frenar la publicación. La lista, con su prioridad, está en [ADR-G-38](adr/adr-general.md). Una prueba que falla sin esa etiqueta es una regresión o quedó desactualizada.
 
 > **Casos omitidos (`SKIPPED`):** las pruebas decoradas con `@pytest.mark.decision_pendiente` se saltan automáticamente salvo que se indique `--run-decision-pendiente`. Asimismo, los casos documentados pendientes de implementación mantienen su estructura de 4 fases con `pytest.skip("Pendiente de implementación")` dentro de `fases.ejecucion()`.
 

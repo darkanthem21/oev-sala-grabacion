@@ -767,6 +767,7 @@ def test_ac4_005_imposibilidad_de_eliminar_una_cuenta(fases):
             eliminar(usuarios=[soporte, cuenta])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac4_006_reactivacion_tras_intentos_con_la_cuenta_desactivada(fases):
     """[AC4-006] Reactivación tras intentos de ingreso con la cuenta desactivada."""
     with fases.setup():
@@ -1093,6 +1094,7 @@ def test_ac6_001_desactivacion_del_ultimo_administrador(fases):
             eliminar(usuarios=[admin, soporte])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac6_002_retiro_del_rol_al_ultimo_administrador(fases):
     """[AC6-002] Retiro del rol al último administrador."""
     with fases.setup():

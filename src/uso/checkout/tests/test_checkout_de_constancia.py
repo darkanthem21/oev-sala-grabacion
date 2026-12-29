@@ -17,7 +17,7 @@ from personas.models import Rol
 from solicitudes.models import Solicitud, SolicitudBloque
 from uso.checkout.models import Checkout, FormularioCheckout, FotoIntegridad
 from utiles_pruebas import (
-    avisos, cerrar, cliente, crear_area, crear_usuario, dom, eliminar, fecha_base, filas_de_tabla, jornada_semanal, url,
+    avisos, cerrar, cliente, crear_area, crear_usuario, dom, eliminar, fecha_base, ficha, filas_de_tabla, jornada_semanal, url,
 )
 
 pytestmark = [pytest.mark.django_db, pytest.mark.us15]
@@ -34,6 +34,12 @@ MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto
 def _reloj_en(fecha, hora):
     """Fija la hora del servidor, en la hora de Santiago, en `fecha` a `hora`."""
     return mock.patch("django.utils.timezone.now", return_value=timezone.make_aware(datetime.combine(fecha, hora)))
+
+
+def _plazo_vencido():
+    """Reloj recién pasados los 10 minutos para corregir un check-out registrado ahora:
+    hasta entonces la ausencia no cuenta como inasistencia (ADR-G-05)."""
+    return mock.patch("django.utils.timezone.now", return_value=timezone.now() + timedelta(minutes=10, seconds=1))
 
 
 def _dia_habil_anterior():
@@ -756,7 +762,7 @@ def test_ac4_001_registro_asociado_al_bloque(fases, settings, tmp_path):
             assert registro.ticket.solicitud_id == reserva.pk and registro.ticket.ticket == primero
             assert registro.ticket.fecha == reserva.fecha
             # Al abrirlo desde el bloque se ve `"Check-out completado"`.
-            assert detalle.primero("p", clase="completado").texto == "Check-out completado"
+            assert detalle.primero(clase="completado").texto == "Check-out completado"
             # En la lista del día, el bloque de las 08:10 dice `"Completado"` y el de las 09:40 sigue pendiente.
             filas = [tr.texto for tr in dia.primero("tbody").buscar("tr")]
             assert "Completado" in filas[0] and "Hacer check-out" in filas[1]
@@ -977,10 +983,10 @@ def test_ac5_003_autor_y_hora_visibles(fases, settings, tmp_path):
             raiz = dom(cliente_otra.get(url("checkout_apoyo", codigo)))
 
         with fases.verificacion():
-            # Dice `"Lo registró apoyo@uach.cl el <día> de <mes> a las <hh:mm>."`.
+            # La ficha muestra `"Registrado"` = `"Por apoyo@uach.cl el <día> de <mes> a las <hh:mm>"`.
             local = timezone.localtime(registro.registrado_en)
-            esperada = f"Lo registró apoyo@uach.cl el {local.day} de {MESES[local.month - 1]} a las {local:%H:%M}."
-            assert esperada in [p.texto for p in raiz.buscar("p")]
+            esperada = f"Por apoyo@uach.cl el {local.day} de {MESES[local.month - 1]} a las {local:%H:%M}"
+            assert ficha(raiz).get("Registrado") == esperada
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies de ambos clientes HTTP.
@@ -1009,10 +1015,11 @@ def test_ac6_001_ausencia_registrada_como_inasistencia(fases):
         with fases.verificacion():
             # Se muestra el aviso `"Inasistencia registrada. No se requiere revisión de la sala."`.
             assert "Inasistencia registrada. No se requiere revisión de la sala." in avisos(dom(respuesta))
-            # Leer las inasistencias de Rosa.
-            inasistencias = Solicitud.objects.inasistencias().filter(solicitante=rosa)
+            # Con el plazo de 10 minutos para corregir el check-out ya vencido, leer las inasistencias de Rosa.
+            with _plazo_vencido():
+                inasistencias = list(Solicitud.objects.inasistencias().filter(solicitante=rosa))
             # La reserva cuenta como inasistencia de Rosa.
-            assert list(inasistencias) == [reserva]
+            assert inasistencias == [reserva]
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -1064,8 +1071,9 @@ def test_ac6_003_inasistencia_considerada_para_sancionar(fases):
         with fases.ejecucion():
             # Enviar el check-out con `asistencia=no`.
             client.post(url("checkout_apoyo", codigo), {"asistencia": "no"})
-            # Abrir la pestaña Sanciones `/configuracion/sanciones/` como administrador.
-            sanciones = dom(cliente_admin.get(url("panel_sanciones")))
+            # Con el plazo de 10 minutos para corregirlo ya vencido, abrir la pestaña Sanciones `/configuracion/sanciones/` como administrador.
+            with _plazo_vencido():
+                sanciones = dom(cliente_admin.get(url("panel_sanciones")))
 
         with fases.verificacion():
             # En la fila de Rosa, la columna `"Inasistencias"` dice `1`.
@@ -1093,13 +1101,15 @@ def test_ac6_004_reserva_de_varios_bloques_con_ausencia(fases):
             # Registrar la ausencia en el check-out de ambos bloques.
             for codigo in codigos:
                 client.post(url("checkout_apoyo", codigo), {"asistencia": "no"})
-            inasistencias = Solicitud.objects.inasistencias().filter(solicitante=rosa)
+            # Con el plazo de 10 minutos para corregirlos ya vencido, contar las inasistencias de Rosa.
+            with _plazo_vencido():
+                inasistencias = Solicitud.objects.inasistencias().filter(solicitante=rosa).count()
 
         with fases.verificacion():
             # Se registran dos check-outs de inasistencia.
             assert Checkout.objects.filter(ticket__solicitud=reserva, asistio=False).count() == 2
             # La reserva cuenta como una sola inasistencia.
-            assert inasistencias.count() == 1
+            assert inasistencias == 1
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -1138,6 +1148,7 @@ def test_ac7_001_pendiente_para_el_personal_de_apoyo(fases):
             _limpiar([apoyo, rosa], [area])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac7_002_pendiente_para_el_administrador(fases):
     """[AC7-002] Bloque pendiente para el administrador."""
     with fases.setup():

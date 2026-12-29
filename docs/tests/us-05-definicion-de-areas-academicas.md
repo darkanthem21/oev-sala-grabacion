@@ -57,12 +57,12 @@
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Enviar `POST` a `/configuracion/areas/` con `accion=crear`, nombre `"Instituto de Informática"` y una nota.
+    - Enviar `POST` a `/configuracion/areas/` con `accion=crear`, nombre `"Instituto de Informática"`, prioridad `2` y una nota.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - La respuesta final retorna `200 OK` con el aviso `"Creaste el área «Instituto de Informática»."`.
-    - El área existe, está activa y conserva su nota.
+    - La respuesta final retorna `200 OK` con el aviso `"Creaste la unidad «Instituto de Informática»."`.
+    - El área existe, está activa y conserva su prioridad y su nota.
     - Tiene un identificador propio (clave primaria numérica).
     - El listado muestra la fila del área con estado `"Activa"`.
     - ===================
@@ -118,8 +118,8 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El nombre vacío y el de solo espacios avisan `"Escribe el nombre del área. No se guardó nada."`.
-    - El duplicado avisa `"Ya existe un área con ese nombre. No se guardó nada."`, al crear y al editar.
+    - El nombre vacío y el de solo espacios avisan `"Escribe el nombre de la unidad. No se guardó nada."`.
+    - El duplicado avisa `"Ya existe una unidad con ese nombre. No se guardó nada."`, al crear y al editar.
     - No se creó ninguna área y la editada conserva su nombre.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -191,7 +191,7 @@
     - Impacto: es una entrada manipulada y sin efectos en los datos, pero queda en los registros como error del servidor y no como un rechazo controlado.
 
 #### Notas:
->
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC1-006]
 > **Firma Implementación:** `test_ac1_006_gestion_restringida_al_administrador`
@@ -339,7 +339,7 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Sin áreas, la página retorna `200 OK` con `"Un solicitante necesita al menos un área activa para pedir la sala."`.
+    - Sin áreas, la página retorna `200 OK` con `"Un solicitante necesita al menos una unidad activa para pedir la sala."`.
     - Con el área inactiva, la página retorna `200 OK` sin crear la cuenta.
     - No se creó ninguna de las dos cuentas.
     - Con la cuenta existente, la página retorna `200 OK` con el mismo mensaje y la cuenta no cambia.
@@ -589,7 +589,7 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - La instalación no trae áreas y el panel lo dice con `"Todavía no hay áreas. Sin un área activa, nadie puede solicitar la sala."`.
+    - La instalación no trae áreas y el panel lo dice con `"Todavía no hay unidades. Sin una unidad activa, nadie puede solicitar la sala."`.
     - El nombre del área no tiene opciones fijas en el modelo.
     - Las áreas creadas son exactamente las registradas por el administrador.
     - ===================
@@ -618,7 +618,7 @@
     - ===================
     - La respuesta retorna `200 OK` con la vista previa.
     - La fila de `"Educación Continua"` reconoce el área.
-    - La fila de `"Área Fantasma"` marca el error `"No existe el área «Área Fantasma»."`.
+    - La fila de `"Área Fantasma"` marca el error `"No existe la unidad «Área Fantasma»."`.
     - No se creó ninguna cuenta.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**

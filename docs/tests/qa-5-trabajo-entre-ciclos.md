@@ -123,7 +123,7 @@ Reglas de nombre:
 - No editan los campos 6 y 7: el ciclo siguiente confirma la corrección y el pipeline 4 los quita.
 - No cambian el oráculo de una prueba para que pase: el oráculo es el criterio. Si creen que el criterio está mal, lo llevan al equipo como ADR (4.3).
 - Si la corrección necesita literales nuevos en un caso (mensajes que el criterio no fija), los escriben en el `.md` y en el `.py` en el mismo pull request, con el mismo texto en el guion y en su comentario (qa-2, 5.4). QA los revisa en ese pull request (ADR-G-14).
-- Las pruebas que documentan defectos sin corregir quedan activas y fallan en el CI de `main` hasta que se corrija el código. No se comentan ni se saltan.
+- Las pruebas que documentan defectos sin corregir quedan activas y fallan hasta que se corrija el código. No se comentan. CI salta solo las que llevan `@pytest.mark.vigilar_en_produccion`, que están en la tabla de ADR-G-38. Quien corrige uno de esos defectos quita, en el mismo pull request, la etiqueta, la Nota y la fila.
 
 ### 4.2. QA (el que no desarrolla): las Notas
 
@@ -240,6 +240,7 @@ Cada nota es un párrafo que empieza con `> `; entre dos párrafos va una línea
 
 - **`Depende de ADR-XX-NN.`** Va con una frase sobre qué cambia en el caso según la decisión.
 - **`Pendiente de implementación`**: lo escribe el pipeline 1 en los casos cuya funcionalidad no existe.
+- **`Vigilar en producción (ADR-G-38):`** El caso documenta un defecto que CI omite. Se quita al corregir el defecto.
 
 La diferencia entre un falso positivo y un posible falso positivo: en el falso positivo se sabe con certeza que la métrica se distorsionó y en qué commit, y por eso se corrige con `sum`/`res` o en la prueba. En el posible falso positivo no se sabe cuándo se distorsionó, o si se distorsionó, y por eso no se corrige: solo se marca para inspeccionarlo.
 

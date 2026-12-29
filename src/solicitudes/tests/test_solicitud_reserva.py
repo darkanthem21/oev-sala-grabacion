@@ -127,8 +127,8 @@ def test_ac1_001_solicitante_con_una_sola_area(fases):
             # El paso 1 avanza con redirección `302` a `/solicitar/?paso=2`.
             assert paso1.status_code == 302
             assert paso1["Location"] == "/solicitar/?paso=2"
-            # La ficha del solicitante muestra `"Área académica"` = `"Comunicación Audiovisual"`.
-            assert _ficha(raiz_paso2).get("Área académica") == "Comunicación Audiovisual"
+            # La ficha del solicitante muestra `"Unidad académica"` = `"Comunicación Audiovisual"`.
+            assert _ficha(raiz_paso2).get("Unidad académica") == "Comunicación Audiovisual"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -161,13 +161,13 @@ def test_ac1_002_solicitante_con_multiples_areas(fases):
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert response.status_code == 200
-            # Existe `<label>` con texto `"Área académica"` vinculado a un `<select name="area">`.
-            label, selector = _control_de(raiz, "Área académica")
+            # Existe `<label>` con texto `"Unidad académica"` vinculado a un `<select name="area">`.
+            label, selector = _control_de(raiz, "Unidad académica")
             assert label is not None and selector is not None
             assert selector.tag == "select" and selector.attrs.get("name") == "area"
             opciones = selector.buscar("option")
-            # La opción vacía dice `"Selecciona un área académica"`.
-            assert [o.texto for o in opciones if not o.attrs.get("value")] == ["Selecciona un área académica"]
+            # La opción vacía dice `"Selecciona una unidad académica"`.
+            assert [o.texto for o in opciones if not o.attrs.get("value")] == ["Selecciona una unidad académica"]
             # Las opciones elegibles son exactamente `"Comunicación Audiovisual"` y `"Magíster en Educación"`.
             elegibles = {o.attrs["value"]: o.texto for o in opciones if o.attrs.get("value")}
             assert sorted(elegibles.values()) == ["Comunicación Audiovisual", "Magíster en Educación"]
@@ -370,8 +370,8 @@ def test_ac3_001_presencia_y_semantica_de_los_campos(fases):
             # Bloques solicitados: el resumen del horario muestra `"Bloques: 08:10 - 09:40"`.
             resumen = raiz.primero("div", clase="tarjeta-resumen-horario")
             assert resumen is not None and "Bloques: 08:10 - 09:40" in resumen.texto
-            # Área académica: la ficha muestra `"Área académica"` = `"Comunicación Audiovisual"`.
-            assert _ficha(raiz).get("Área académica") == "Comunicación Audiovisual"
+            # Área académica: la ficha muestra `"Unidad académica"` = `"Comunicación Audiovisual"`.
+            assert _ficha(raiz).get("Unidad académica") == "Comunicación Audiovisual"
             # Motivo: existe `<label>` con texto `"Motivo de la solicitud"`
             label, motivo = _control_de(raiz, "Motivo de la solicitud")
             assert label is not None
@@ -800,7 +800,7 @@ def test_ac3_010_resumen_previo_coherente_con_lo_registrado(fases):
             # Muestra el horario `"08:10 - 09:40, 09:40 - 11:10"`.
             assert ficha.get("Horario") == "08:10 - 09:40, 09:40 - 11:10"
             # Muestra el área `"Comunicación Audiovisual"`, el motivo `"Grabación de cápsula"` y `"2 personas"`.
-            assert ficha.get("Área académica") == "Comunicación Audiovisual"
+            assert ficha.get("Unidad académica") == "Comunicación Audiovisual"
             assert ficha.get("Motivo") == "Grabación de cápsula"
             assert ficha.get("Personas en sala") == "2 personas"
             # Muestra el acompañante `"Camila Rojas · camila.rojas@uach.cl"`.
@@ -1001,10 +1001,10 @@ def test_ac4_002_seleccion_valida_y_persistencia_del_area(fases):
             # La elección redirige con `302` a `/solicitar/`.
             assert eleccion.status_code == 302
             assert eleccion["Location"] == "/solicitar/"
-            # El paso 2 muestra `"Área académica"` = `"Magíster en Educación"`.
-            assert ficha_paso2.get("Área académica") == "Magíster en Educación"
-            # El resumen del paso 3 muestra `"Área académica"` = `"Magíster en Educación"`.
-            assert ficha_paso3.get("Área académica") == "Magíster en Educación"
+            # El paso 2 muestra `"Unidad académica"` = `"Magíster en Educación"`.
+            assert ficha_paso2.get("Unidad académica") == "Magíster en Educación"
+            # El resumen del paso 3 muestra `"Unidad académica"` = `"Magíster en Educación"`.
+            assert ficha_paso3.get("Unidad académica") == "Magíster en Educación"
             # La solicitud se registra con el área `"Magíster en Educación"` y no con `"Comunicación Audiovisual"`.
             assert envio.status_code == 302
             solicitud = Solicitud.objects.get(solicitante=usuario)
@@ -1036,11 +1036,11 @@ def test_ac4_003_envio_del_selector_sin_elegir_area(fases):
             inicio = client.get(reverse("solicitar"))
 
         with fases.verificacion():
-            # La respuesta retorna `200 OK` con el título `"Selecciona el área académica"`.
+            # La respuesta retorna `200 OK` con el título `"Selecciona la unidad académica"`.
             assert response.status_code == 200
-            assert _titulo(_dom(response)) == "Selecciona el área académica"
-            # Muestra el error `"Por favor, selecciona un área académica para continuar."`.
-            assert "Por favor, selecciona un área académica para continuar." in _errores(_dom(response))
+            assert _titulo(_dom(response)) == "Selecciona la unidad académica"
+            # Muestra el error `"Por favor, selecciona una unidad académica para continuar."`.
+            assert "Por favor, selecciona una unidad académica para continuar." in _errores(_dom(response))
             # El asistente sigue sin área: `/solicitar/` redirige con `302` a `/solicitar/area/`.
             assert inicio.status_code == 302
             assert inicio["Location"] == "/solicitar/area/"
@@ -1121,9 +1121,9 @@ def test_ac4_005_cambio_de_area_durante_el_flujo(fases):
             paso1 = client.get(reverse("solicitar"))
 
         with fases.verificacion():
-            # El selector de cambio responde `200 OK` con el título `"Selecciona el área académica"`.
+            # El selector de cambio responde `200 OK` con el título `"Selecciona la unidad académica"`.
             assert selector.status_code == 200
-            assert _titulo(_dom(selector)) == "Selecciona el área académica"
+            assert _titulo(_dom(selector)) == "Selecciona la unidad académica"
             # El cambio redirige con `302` a `/solicitar/`.
             assert cambio.status_code == 302
             assert cambio["Location"] == "/solicitar/"
@@ -1174,15 +1174,15 @@ def test_ac4_006_sin_selector_para_usuarios_de_una_sola_area(fases):
             for response in (selector, selector_cambio):
                 assert response.status_code == 302
                 assert response["Location"] == "/solicitar/"
-            # `/solicitar/?cambiar=1` muestra el paso 1 (`200 OK`) sin el enlace `"Cambiar área"`.
+            # `/solicitar/?cambiar=1` muestra el paso 1 (`200 OK`) sin el enlace `"Cambiar unidad"`.
             assert cambiar.status_code == 200
             assert _titulo(_dom(cambiar)) == "Paso 1: Selecciona fecha y horario"
             assert _dom(cambiar).primero("a", href="/solicitar/area/?cambiar=1") is None
             # El envío forzado del selector redirige con `302` a `/solicitar/` sin aplicar el área ajena.
             assert forzado.status_code == 302
             assert forzado["Location"] == "/solicitar/"
-            # El paso 2 sigue mostrando `"Área académica"` = `"Comunicación Audiovisual"`.
-            assert _ficha(_dom(paso2)).get("Área académica") == "Comunicación Audiovisual"
+            # El paso 2 sigue mostrando `"Unidad académica"` = `"Comunicación Audiovisual"`.
+            assert _ficha(_dom(paso2)).get("Unidad académica") == "Comunicación Audiovisual"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -1990,6 +1990,7 @@ def test_ac7_001_vista_mensual_por_defecto(fases):
             _eliminar(usuarios=[usuario], areas=[area])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac7_002_calendario_restringido_a_dias_habiles(fases):
     """[AC7-002] Calendario restringido a días hábiles."""
     with fases.setup():

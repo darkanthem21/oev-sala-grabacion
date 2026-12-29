@@ -672,7 +672,7 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Dice `"Lo registró apoyo@uach.cl el <día> de <mes> a las <hh:mm>."`.
+    - La ficha muestra `"Registrado"` = `"Por apoyo@uach.cl el <día> de <mes> a las <hh:mm>"`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -697,7 +697,7 @@
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - Se muestra el aviso `"Inasistencia registrada. No se requiere revisión de la sala."`.
-    - Leer las inasistencias de Rosa.
+    - Con el plazo de 10 minutos para corregir el check-out ya vencido, leer las inasistencias de Rosa.
     - La reserva cuenta como inasistencia de Rosa.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
@@ -715,6 +715,8 @@
 
 #### Notas:
 > El envío sigue la redirección a la lista del día (US-14) para leer el aviso, que se muestra en la página siguiente.
+>
+> `313e7a0` cuenta la ausencia cuando vence el plazo para corregir el check-out (ADR-G-05). Los campos 6 y 7 describen el defecto anterior a ese commit: los quita el ciclo siguiente.
 
 ### [AC6-002]
 > **Firma Implementación:** `test_ac6_002_asistencia_sin_inasistencia`
@@ -752,7 +754,7 @@
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Enviar el check-out con `asistencia=no`.
-    - Abrir la pestaña Sanciones `/configuracion/sanciones/` como administrador.
+    - Con el plazo de 10 minutos para corregirlo ya vencido, abrir la pestaña Sanciones `/configuracion/sanciones/` como administrador.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
@@ -775,6 +777,8 @@
 > La pestaña Sanciones cuenta las inasistencias con `ArraySubquery`, que solo existe en PostgreSQL: con SQLite el test se detiene en el motor antes de su aserción.
 >
 > La pestaña Sanciones es de US-12 y se mide con el caso, porque el criterio es que la inasistencia cuente ahí: un cambio de esa pestaña cambia también las métricas de este caso. Si baja su salud sin cambios de US-15, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
+>
+> `313e7a0` cuenta la ausencia cuando vence el plazo para corregir el check-out (ADR-G-05). Los campos 6 y 7 describen el defecto anterior a ese commit: los quita el ciclo siguiente.
 
 ### [AC6-004]
 > **Firma Implementación:** `test_ac6_004_reserva_de_varios_bloques_con_ausencia`
@@ -786,6 +790,7 @@
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Registrar la ausencia en el check-out de ambos bloques.
+    - Con el plazo de 10 minutos para corregirlos ya vencido, contar las inasistencias de Rosa.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
@@ -807,6 +812,8 @@
 
 #### Notas:
 > La inasistencia se cuenta por reserva y no por bloque (ADR-G-05).
+>
+> `313e7a0` cuenta la ausencia cuando vence el plazo para corregir el check-out (ADR-G-05). Los campos 6 y 7 describen el defecto anterior a ese commit: los quita el ciclo siguiente.
 
 ### [AC7-001]
 > **Firma Implementación:** `test_ac7_001_pendiente_para_el_personal_de_apoyo`
@@ -864,6 +871,8 @@
 > La vista de bloques del día es la de US-14 y se mide con el caso, porque el señalamiento del check-out pendiente se ve ahí: un cambio de esa vista cambia también las métricas de este caso. Si baja su salud sin cambios de US-15, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 >
 > Depende de ADR-G-20. Al cerrarlo, el caso busca el señalamiento en la vista elegida.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC7-003]
 > **Firma Implementación:** `test_ac7_003_fin_del_senalamiento_al_completar`

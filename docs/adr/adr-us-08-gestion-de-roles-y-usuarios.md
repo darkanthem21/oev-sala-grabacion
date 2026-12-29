@@ -6,7 +6,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-08
 | --- | --- |
 | Documento de casos | `docs/tests/us-08-gestion-de-roles-y-usuarios.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-01 (cuenta desactivada), ADR-G-10 (puerta frente a roles), ADR-G-12 (concurrencia), ADR-G-17 (intentos de una cuenta desactivada) |
+| Decisiones generales que también la afectan | ADR-G-01 (cuenta desactivada), ADR-G-10 (puerta frente a roles), ADR-G-12 (concurrencia), ADR-G-17 (intentos de una cuenta desactivada), ADR-G-38 (defectos que CI omite) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |

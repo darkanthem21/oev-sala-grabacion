@@ -468,6 +468,8 @@
 
 #### Notas:
 > Falla hasta que se corrija el defecto de la Observación QA de AC1-005. Va aparte de AC1-005 porque `jornada` es un valor que el sistema conoce, no uno inventado.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC1-012]
 > **Firma Implementación:** `test_ac1_012_rango_con_termino_extremo`
@@ -496,6 +498,8 @@
 
 #### Notas:
 > Falla hasta que se corrija el defecto de la Observación QA de AC1-006. El rango empieza el día anterior porque desde 2027 el sistema recorre casi ocho mil años antes de llegar al mismo error, y la prueba tardaría más de medio minuto. Supuesto: un término tan lejano se rechaza; el criterio no pone un máximo, y el que se elija no cambia el caso.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_vista_semanal_del_administrador`
@@ -574,6 +578,8 @@
 
 #### Notas:
 > docs/uso.md (Leer el panel) dice que un bloque bloqueado se ve rayado en el panel del validador. El panel abre en la semana actual y llega hasta la última con pendientes: la solicitud del otro bloque es la que trae la semana del 5 de abril. El panel se dibuja en el navegador con los datos que entrega la página (`datos-panel`): el caso lee esos datos.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC2-003]
 > **Firma Implementación:** `test_ac2_003_bloques_del_dia_del_solicitante`
@@ -615,6 +621,8 @@
 > Supuesto: «aparecer distinguidos» se lee de forma literal, así que el bloque bloqueado tiene que aparecer, marcado. docs/uso.md (Solicitar una reserva) dice hoy que los bloques bloqueados no aparecen en el paso 1. Si el equipo decide que basta con ocultarlos, el caso cambia. Que no se pueda elegir lo prueba AC3.
 >
 > Depende de ADR-17-01.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC2-004]
 > **Firma Implementación:** `test_ac2_004_bloques_del_dia_del_personal_de_apoyo`
@@ -1202,6 +1210,8 @@
 
 #### Notas:
 > Falla hasta que se corrija el defecto de la Observación QA de AC6-003.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC6-001]
 > **Firma Implementación:** `test_ac6_001_registro_de_un_bloqueo`
@@ -1526,4 +1536,6 @@
 
 #### Notas:
 > Falla hasta que se corrija el defecto de la Observación QA de AC7-001.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 

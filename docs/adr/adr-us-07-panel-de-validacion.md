@@ -6,7 +6,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 | --- | --- |
 | Documento de casos | `docs/tests/us-07-panel-de-validacion.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-04 (marca de límites), ADR-G-06 (periodicidad de resolución), ADR-G-11 (prioridad), ADR-G-12 (concurrencia), ADR-G-13 (navegador), ADR-G-19 (registro de las resoluciones) |
+| Decisiones generales que también la afectan | ADR-G-04 (marca de límites), ADR-G-06 (periodicidad de resolución), ADR-G-11 (prioridad), ADR-G-12 (concurrencia), ADR-G-13 (navegador), ADR-G-19 (registro de las resoluciones), ADR-G-38 (defectos que CI omite) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
@@ -14,6 +14,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 | ADR-07-02 | Rechazo de solicitudes en competencia de varios bloques | Interpretación | Aceptado |
 | ADR-07-03 | Solicitud pendiente que nadie resuelve | Interpretación | Aceptado |
 | ADR-07-04 | Aviso al solicitante de una solicitud aprobada | Criterio abierto | Propuesto |
+| ADR-07-05 | Qué se compara de los bloques que recibe el panel | Alcance de las pruebas | Aplicado |
 
 ---
 
@@ -99,3 +100,25 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 **Propuesta de QA.** Opción 1: con la aprobación, el solicitante sabe que cuenta con la sala, y US-03 le pide confirmar después una reserva de la que no se le avisó.
 
 **Decisión.** Pendiente. Mientras tanto, los diagramas de US-07a y US-07b no dibujan el aviso de la aprobación: lo nombran en una nota que apunta a este ADR.
+
+---
+
+## ADR-07-05. Qué se compara de los bloques que recibe el panel
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Aplicado |
+| Tipo | Alcance de las pruebas |
+| Criterios | US-07 AC1 (solicitudes pendientes con sus bloques) |
+| Casos afectados | US-07 AC1-003 |
+
+**Contexto.** El panel recibe los bloques como datos JSON. AC1-003 comparaba la descripción completa del bloque desactivado con `id`, `inicio` y `termino`. `9cf198f` (PR #86, US-06) le agregó `areas`, y el caso empezó a fallar aunque el horario seguía bien.
+
+**Opciones.**
+
+1. **Comparar solo lo que dice el guion**: que el bloque está y que su horario es `09:40 - 11:10`.
+2. **Agregar `areas` a la comparación.** Fallaría de nuevo con el próximo dato que se sume.
+
+**Propuesta de QA.** Opción 1.
+
+**Decisión.** Opción 1 - Aceptada (2026-12-29), a pedido de QA. El guion no cambia.

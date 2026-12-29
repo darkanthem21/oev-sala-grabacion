@@ -717,6 +717,7 @@ def test_ac1_010_bloqueo_de_una_fecha_pasada(fases):
             eliminar(usuarios=[admin])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac1_011_motivo_interno_en_el_formulario(fases):
     """[AC1-011] Motivo interno enviado en el formulario."""
     with fases.setup():
@@ -750,6 +751,7 @@ def test_ac1_011_motivo_interno_en_el_formulario(fases):
             eliminar(usuarios=[admin])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac1_012_rango_con_termino_extremo(fases):
     """[AC1-012] Rango con un término extremo."""
     with fases.setup():
@@ -828,6 +830,7 @@ def test_ac2_001_vista_semanal_del_administrador(fases):
             eliminar(usuarios=[admin])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac2_002_panel_del_validador(fases):
     """[AC2-002] Bloque bloqueado en el panel del validador."""
     with fases.setup():
@@ -873,6 +876,7 @@ def test_ac2_002_panel_del_validador(fases):
             eliminar(usuarios=[validador, solicitante], areas=[area], solicitudes=[pendiente])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac2_003_bloques_del_dia_del_solicitante(fases):
     """[AC2-003] Bloque bloqueado en los bloques del día del solicitante."""
     with fases.setup():
@@ -1623,6 +1627,7 @@ def test_ac5_003_levantamiento_sin_rol_de_administrador(fases):
             eliminar(usuarios=[solicitante, validador], areas=[area])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac5_004_identificador_de_bloqueo_manipulado(fases):
     """[AC5-004] Identificador de bloqueo manipulado."""
     with fases.setup():
@@ -1973,6 +1978,7 @@ def test_ac7_003_detalle_con_codigo_html(fases):
             eliminar(usuarios=[solicitante], areas=[area])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac7_004_motivo_con_mas_de_ocho_bloqueos(fases):
     """[AC7-004] Motivo de un bloqueo con más de ocho vigentes."""
     with fases.setup():

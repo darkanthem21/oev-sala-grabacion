@@ -162,7 +162,9 @@ def test_ac1_003_ninguna_pendiente_fuera_de_alcance(fases):
             lunes = lejana.fecha - timedelta(days=lejana.fecha.weekday())
             assert lunes.isoformat() in datos["semanas"]
             # El bloque desactivado sigue descrito con su horario `09:40 - 11:10`.
-            assert {"id": quitado.pk, "inicio": "09:40", "termino": "11:10"} in datos["bloques"]
+            descrito = next((b for b in datos["bloques"] if b["id"] == quitado.pk), None)
+            assert descrito is not None, "El panel no describe el bloque desactivado"
+            assert (descrito["inicio"], descrito["termino"]) == ("09:40", "11:10")
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -241,6 +243,7 @@ def test_ac1_005_robustez_ante_caracteres_maliciosos(fases):
             eliminar(usuarios=[validador, solicitante], areas=[area])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac1_006_panel_en_fin_de_semana(fases):
     """[AC1-006] Panel en fin de semana con una pendiente de ese fin de semana."""
     with fases.setup():
@@ -1089,6 +1092,7 @@ def test_ac6_002_aprobacion_forzada_desde_el_envio(fases):
             eliminar(usuarios=[solicitante], areas=[area])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac6_003_solicitud_sin_resolver_al_llegar_su_fecha(fases):
     """[AC6-003] Solicitud sin resolver al llegar su fecha."""
     with fases.setup():
@@ -1154,6 +1158,7 @@ def test_ac6_004_aprobacion_por_un_rol_no_autorizado(fases):
 
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac6_005_aviso_de_la_solicitud_vencida(fases):
     """[AC6-005] Aviso de la solicitud vencida."""
     with fases.setup():

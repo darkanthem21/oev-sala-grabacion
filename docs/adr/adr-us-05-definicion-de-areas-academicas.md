@@ -6,7 +6,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 | --- | --- |
 | Documento de casos | `docs/tests/us-05-definicion-de-areas-academicas.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-03 (bloques exclusivos), ADR-G-07 (oficina como área), ADR-G-11 (prioridad del área) |
+| Decisiones generales que también la afectan | ADR-G-03 (bloques exclusivos), ADR-G-07 (oficina como área), ADR-G-11 (prioridad del área), ADR-G-36 («unidad» en la interfaz), ADR-G-38 (defectos que CI omite) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
@@ -14,7 +14,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 | ADR-05-02 | Identificador del área | Interpretación | Propuesto |
 | ADR-05-03 | Nombres de área que difieren solo en tildes o espacios | Interpretación | Propuesto |
 | ADR-05-04 | Mensaje ante un área inactiva | Criterio abierto | Propuesto |
-| ADR-05-05 | Quién edita la prioridad del área | Criterio abierto | Propuesto |
+| ADR-05-05 | Quién edita la prioridad del área | Criterio abierto | Aceptado |
 | ADR-05-06 | La cuenta de soporte en la gestión de áreas | Interpretación | Propuesto |
 
 ---
@@ -108,10 +108,10 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Criterio abierto |
 | Criterios | US-05 AC1 ("Cada área tiene también una prioridad") |
-| Casos afectados | Ninguno hoy |
+| Casos afectados | US-05 AC1-001, AC1-002, AC1-003, AC1-004, AC2-005, AC5-001 y AC5-002 |
 
 **Contexto.** ADR-G-11 fijó que la prioridad de una solicitud es la de su área, y esa prioridad ordena las solicitudes en competencia (US-07 AC2). El panel de áreas no la muestra ni la edita: solo se cambia en la administración de Django (`/admin/`), que no es parte de la interfaz que prueban los casos. Viene de la auditoría de US-05 en `d9c19fc`.
 
@@ -122,7 +122,14 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 
 **Propuesta de QA.** Opción 1: la prioridad decide qué solicitud se sugiere aprobar, y quien la define es el administrador, no la cuenta de soporte.
 
-**Decisión.** Pendiente.
+**Decisión.** Opción 1 - Aceptada (2026-12-29), a pedido de QA, porque el panel ya funciona así desde `001862b` (PR #72, US-06). La escala va de 1 a 99, 1 es la más alta y se puede repetir; el formulario propone 3.
+
+**Aplicación (2026-12-29).** La prioridad pasó a ser obligatoria al crear y al editar, y el listado tiene una columna más. Por eso fallaban siete casos:
+
+- Los que crean o editan un área envían ahora la prioridad 3, la que propone el formulario. AC1-001 envía `2` y comprueba que queda guardada.
+- Los que leen el listado buscan cada dato por el nombre de su columna y no por su posición.
+
+**Falta** para pasar a Aplicado: un caso en AC1 que edite la prioridad y pruebe sus límites (vacía, 0, 100 y un texto).
 
 ---
 

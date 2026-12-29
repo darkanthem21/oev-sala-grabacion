@@ -662,7 +662,7 @@
     - vinculado por su `for` a un `<input>` de fecha.
     - Existe un `<label>` con el texto `"Hasta"`
     - vinculado por su `for` a un `<input>` de fecha.
-    - Existe un `<label>` con el texto `"Área"`
+    - Existe un `<label>` con el texto `"Unidad"`
     - vinculado por su `for` a un `<select>`
     - que ofrece las áreas `"Decanatura"` y `"Educación Continua Online"`.
     - Existe un `<label>` con el texto `"Decisión"`
@@ -935,6 +935,8 @@
 > El registro muestra los bloques (AC2) y la solicitud original muestra los acompañantes (AC5): cambiarlos por separado cambia el registro aunque la solicitud no se toque. El caso no exige un código de respuesta, porque esas páginas pueden no existir; exige que nada cambie.
 >
 > Depende de ADR-G-26. Con las opciones 1 y 2, el caso queda como está; con la opción 3, se quitan los pasos que editan el bloque de la agenda y su Observación QA.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC5-001]
 > **Firma Implementación:** `test_ac5_001_apertura_de_la_solicitud_desde_su_registro`

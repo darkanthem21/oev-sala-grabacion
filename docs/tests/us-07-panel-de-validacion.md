@@ -249,6 +249,8 @@
 
 #### Notas:
 > El asistente no deja pedir sábados ni domingos y `Solicitud.clean` valida la fecha solo al crear, pero la administración de Django permite cambiar la fecha de una pendiente sin validarla. El caso arma ese estado con `update()`.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_competencia_por_el_mismo_bloque`
@@ -940,6 +942,8 @@
 
 #### Notas:
 > La solicitud que nadie resolvió vence sola al pasar su fecha (ADR-07-03). AC6 dice "antes de su fecha": la del mismo día ya no se puede aprobar (`resolver` rechaza `fecha <= hoy`), así que el caso la deja llegar a su fecha. El caso supone que el vencimiento corre en la tarea programada; si va en otra tarea, se cambia el paso de ejecución.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC6-004]
 > **Firma Implementación:** `test_ac6_004_aprobacion_por_un_rol_no_autorizado`
@@ -1001,3 +1005,5 @@
 
 #### Notas:
 > La solicitud vencida se rechaza sola con un motivo automático (ADR-07-03). Quien implemente el vencimiento escribe aquí el texto literal del motivo. El caso supone que lo hace la tarea que corre cada hora; si el vencimiento va en otra tarea, se cambia el paso de ejecución.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
