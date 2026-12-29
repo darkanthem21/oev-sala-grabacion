@@ -243,7 +243,6 @@ def test_ac1_005_robustez_ante_caracteres_maliciosos(fases):
             eliminar(usuarios=[validador, solicitante], areas=[area])
 
 
-@pytest.mark.vigilar_en_produccion
 def test_ac1_006_panel_en_fin_de_semana(fases):
     """[AC1-006] Panel en fin de semana con una pendiente de ese fin de semana."""
     with fases.setup():
