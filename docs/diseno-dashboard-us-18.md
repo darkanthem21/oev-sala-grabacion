@@ -34,8 +34,11 @@ que ya trae `base.html`.
 ## Paleta (ADR-18-07)
 
 Todos los colores salen de variables de `marca.css` con `var()` y
-`color-mix()`, en `uso/static/uso/indicadores.css`; `marca.css` no cambia. Cada
-grupo se validó con un script, con y sin daltonismo simulado.
+`color-mix()`, en `uso/static/uso/indicadores.css`. Para el dashboard se
+agregó a `marca.css` una sola variable, `--azul-profundo` (`#006699`), un
+color del manual de marca que no tenía variable. Va en la sección "Solo
+gráficos" y no se usa en el resto del sistema. Cada grupo se validó con un
+script, con y sin daltonismo simulado.
 
 ### Flujo de solicitudes: avanza, sale, en curso
 
