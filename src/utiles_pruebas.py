@@ -1,5 +1,4 @@
-"""Ayudas compartidas por las pruebas de aceptación (US-01 a US-05, US-07, US-08,
-US-14 y US-15).
+"""Ayudas compartidas por las pruebas de aceptación (US-01 a US-20).
 
 No es un archivo de pruebas: lo importan los `test_*.py`. Reúne la lectura del
 HTML, la creación de datos de prueba y la limpieza, que antes cada archivo

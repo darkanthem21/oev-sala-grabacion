@@ -1,9 +1,10 @@
 """US-19: Exportar calendario y métricas.
 
-La exportación todavía no existe, ni la página de indicadores de US-18: todos los
-casos terminan en `pytest.skip("Pendiente de implementación")` al empezar la
-Ejecución. El Setup y el Teardown sí corren, y el código que sigue al `skip` ya
-está escrito.
+La exportación todavía no existe: todos los casos terminan en
+`pytest.skip("Pendiente de implementación")` al empezar la Ejecución. La página de
+indicadores de US-18 sí existe, desde `3ab1b1c`, pero sin el contrato que se lee
+aquí. El Setup y el Teardown sí corren, y el código que sigue al `skip` ya está
+escrito.
 
 Contrato provisional que leen las ayudas (de `_exportar` en adelante). Quien
 implemente la exportación lo cumple o cambia estas ayudas, no lo que esperan los

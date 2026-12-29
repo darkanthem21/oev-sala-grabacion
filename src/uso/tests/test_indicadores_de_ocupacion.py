@@ -1,12 +1,14 @@
 """US-18: Indicador visual de ocupacion.
 
-La página de indicadores todavía no existe: todos los casos terminan en
+La página de indicadores existe desde `3ab1b1c` (PR #87), pero no sigue el contrato
+de abajo, y las reglas de cálculo que suponen los casos están sin decidir (ADR-G-32
+y ADR-G-33). Mientras tanto, todos los casos terminan en
 `pytest.skip("Pendiente de implementación")` al empezar la Ejecución. El Setup y
 el Teardown sí corren, y el código que sigue al `skip` ya está escrito.
 
 Contrato provisional que leen las ayudas (`_pagina`, `_grafico` y las que siguen).
-Quien implemente la página lo cumple o cambia estas ayudas, no lo que esperan los
-casos (ADR-G-14):
+Quien active los casos adapta la página o estas ayudas, no lo que esperan los casos
+(ADR-G-14):
 
 - la vista se llama `panel_indicadores` (constante `VISTA`; US-19 usa el mismo nombre
   en `test_exportar_calendario_y_metricas.py`) y recibe `desde`, `hasta` y `area`;
@@ -1740,8 +1742,8 @@ def test_ac6_004_datos_que_cambian_entre_dos_consultas(fases):
         _confirmada(valeria, sofia, decanatura, date(2027, 4, 5), "08:10")
         # Con el reloj en el martes 2027-03-02 a las 10:00, Andrea ya abrió la página de indicadores con el periodo del 2027-04-05 al 2027-04-09.
         reloj.mover(date(2027, 3, 2))
-        # La primera consulta se activa junto con el caso: hoy la página no existe. Al
-        # activarlo se quitan esta condición y `_existe_la_pagina`.
+        # La página existe desde `3ab1b1c`: en los commits anteriores no hay qué abrir. Al
+        # activar el caso se quitan esta condición y `_existe_la_pagina`.
         if _existe_la_pagina():
             _pagina(client, "2027-04-05", "2027-04-09")
         # Con el reloj en el miércoles 2027-03-03 a las 09:00, otra reserva confirmada de Sofía para el martes 2027-04-06, con el bloque de las 08:10.

@@ -5,7 +5,8 @@ su observación (la descripción) y su foto de integridad (la evidencia). La
 administradora los ve en Configuración, Check-out, Incidencias.
 
 Todavía no existen el tipo de incidente, el aviso por correo ni el respaldo en
-el navegador. Las pruebas del tipo suponen un control llamado `tipo_<pregunta>`
+el navegador que pide AC8: desde `1d16fb9` la pestaña conserva lo escrito, pero se
+pierde al cerrarla. Las pruebas del tipo suponen un control llamado `tipo_<pregunta>`
 con la etiqueta «Tipo de incidente», como `observacion_<pregunta>` y
 `foto_<pregunta>`. Quien lo implemente lo cumple o cambia `_control_tipo`, no lo
 que esperan los casos. Mientras no exista, `_reporte` arma el reporte sin tipo,
