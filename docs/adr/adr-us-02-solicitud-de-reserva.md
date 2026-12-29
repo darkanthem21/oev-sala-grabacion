@@ -6,15 +6,15 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-02
 | --- | --- |
 | Documento de casos | `docs/tests/us-02-solicitud-de-reserva.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-03 (bloques exclusivos), ADR-G-04 (límites), ADR-G-06 (otros parámetros), ADR-G-07 (límite por oficina y persona), ADR-G-08 (términos), ADR-G-11 (prioridad), ADR-G-12 (concurrencia), ADR-G-14 (textos de AC8), ADR-G-36 («unidad» en la interfaz), ADR-G-38 (defectos que CI omite) |
+| Decisiones generales que también la afectan | ADR-G-03 (bloques exclusivos), ADR-G-04 (límites), ADR-G-06 (otros parámetros), ADR-G-07 (límite por oficina y persona), ADR-G-08 (términos), ADR-G-11 (prioridad), ADR-G-12 (concurrencia), ADR-G-13 (navegador), ADR-G-14 (textos de AC8), ADR-G-36 («unidad» en la interfaz), ADR-G-38 (defectos que CI omite) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
 | ADR-02-01 | Criterio AC2 ausente | Interpretación | Aplicado |
 | ADR-02-02 | Solicitud de un horario en un rango de fechas | Criterio abierto | Aceptado |
-| ADR-02-03 | Motivo y requerimientos: obligatoriedad y largos | Valor sin criterio | Aceptado |
+| ADR-02-03 | Motivo y requerimientos: obligatoriedad y largos | Valor sin criterio | Aplicado |
 | ADR-02-04 | Personas en sala: máximo y datos de cada una | Valor sin criterio | Propuesto |
-| ADR-02-05 | Qué es un día con bloques disponibles | Interpretación | Aceptado |
+| ADR-02-05 | Qué es un día con bloques disponibles | Interpretación | Aplicado |
 | ADR-02-06 | Calendario de lunes a viernes: lo que se ve o lo que se elige | Interpretación | Propuesto |
 
 ---
@@ -69,13 +69,15 @@ AC8-004 pide que el sistema "actúe de forma definida" cuando el horario no est�
 
 **Decisión.** Propuesta de QA - Aceptada.
 
+**Falta para pasar a Aplicado (2026-12-29).** US-02 AC8 tiene los cinco supuestos y la opción 3 desde `a92d655`. Falta implementarlo: sus ocho casos se saltan hasta entonces.
+
 ---
 
 ## ADR-02-03. Motivo y requerimientos: obligatoriedad y largos
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Aceptado |
+| Estado | Aplicado |
 | Tipo | Valor sin criterio |
 | Criterios | US-02 AC3 ("motivo, requerimientos…") |
 | Casos afectados | US-02 AC3-005, AC3-006 |
@@ -87,6 +89,8 @@ AC8-004 pide que el sistema "actúe de forma definida" cuando el horario no est�
 **Propuesta de QA.** Confirmar y escribir los valores en AC3, para que no dependan del código.
 
 **Decisión.** Propuesta de QA - Aceptada.
+
+**Aplicación (2026-12-29).** Pasa de Aceptado a Aplicado. US-02 AC3 tiene los valores desde `a92d655`: motivo obligatorio de hasta 300 caracteres y requerimientos opcionales de hasta 500. Los dos casos pasan.
 
 ---
 
@@ -117,7 +121,7 @@ AC8-004 pide que el sistema "actúe de forma definida" cuando el horario no est�
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Aceptado |
+| Estado | Aplicado |
 | Tipo | Interpretación |
 | Criterios | US-02 AC9 ("solamente los días que tengan bloques disponibles sean seleccionables") |
 | Casos afectados | US-02 AC9-003, AC9-006 |
@@ -132,6 +136,8 @@ AC8-004 pide que el sistema "actúe de forma definida" cuando el horario no est�
 **Propuesta de QA.** Confirmar ambas.
 
 **Decisión.** Propuesta de QA - Aceptada.
+
+**Aplicación (2026-12-29).** Pasa de Aceptado a Aplicado. US-02 AC9 tiene las dos reglas desde `a92d655`. US-02 AC9-006, que el contexto da por fallido, pasa desde `5f55e1f` (PR #68): el calendario descuenta los bloques que el usuario ya pidió.
 
 ---
 

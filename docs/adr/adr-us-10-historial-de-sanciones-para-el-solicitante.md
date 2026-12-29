@@ -39,6 +39,8 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-10
 
 Los criterios y los casos no cambian. Queda pendiente copiar el cambio en el backlog.
 
+**Novedad (2026-12-29).** El mismo criterio se aplicó en `dc7224a` a las tarjetas de US-12, que decía «Deseo», y de US-13 y US-16, que decían «Necesito». Solo cambió esa palabra. Falta copiar las cuatro tarjetas en el backlog, y por eso este ADR sigue en Aceptado.
+
 ---
 
 ## ADR-10-02. Reservas aprobadas antes de la sanción

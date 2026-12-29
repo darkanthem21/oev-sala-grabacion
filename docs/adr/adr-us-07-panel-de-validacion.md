@@ -6,12 +6,12 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 | --- | --- |
 | Documento de casos | `docs/tests/us-07-panel-de-validacion.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-04 (marca de límites), ADR-G-06 (periodicidad de resolución), ADR-G-11 (prioridad), ADR-G-12 (concurrencia), ADR-G-13 (navegador), ADR-G-19 (registro de las resoluciones), ADR-G-38 (defectos que CI omite) |
+| Decisiones generales que también la afectan | ADR-G-04 (marca de límites), ADR-G-06 (periodicidad de resolución), ADR-G-10 (puerta frente a roles), ADR-G-11 (prioridad), ADR-G-12 (concurrencia), ADR-G-13 (navegador), ADR-G-19 (registro de las resoluciones), ADR-G-38 (defectos que CI omite) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
-| ADR-07-01 | Largo mínimo del motivo de rechazo | Valor sin criterio | Aceptado |
-| ADR-07-02 | Rechazo de solicitudes en competencia de varios bloques | Interpretación | Aceptado |
+| ADR-07-01 | Largo mínimo del motivo de rechazo | Valor sin criterio | Aplicado |
+| ADR-07-02 | Rechazo de solicitudes en competencia de varios bloques | Interpretación | Aplicado |
 | ADR-07-03 | Solicitud pendiente que nadie resuelve | Interpretación | Aceptado |
 | ADR-07-04 | Aviso al solicitante de una solicitud aprobada | Criterio abierto | Propuesto |
 | ADR-07-05 | Qué se compara de los bloques que recibe el panel | Alcance de las pruebas | Aplicado |
@@ -22,7 +22,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Aceptado |
+| Estado | Aplicado |
 | Tipo | Valor sin criterio |
 | Criterios | US-07 AC4 ("Rechazar debe exigir un motivo") |
 | Casos afectados | US-07 AC4-002, AC4-005 |
@@ -35,13 +35,15 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 
 **Decisión.** Propuesta de QA - Aceptada.
 
+**Aplicación (2026-12-29).** Pasa de Aceptado a Aplicado. US-07 AC4 pide al menos 10 caracteres desde `a92d655`. Los dos casos pasan.
+
 ---
 
 ## ADR-07-02. Rechazo de solicitudes en competencia de varios bloques
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Aceptado |
+| Estado | Aplicado |
 | Tipo | Interpretación |
 | Criterios | US-07 AC3 ("aprobar a lo más una solicitud por bloque y fecha") |
 | Casos afectados | US-07 AC3-001, AC5-002 |
@@ -56,6 +58,8 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 **Propuesta de QA.** Opción 1: una solicitud describe una actividad y partirla puede dejar horarios que ya no le sirven al solicitante.
 
 **Decisión.** Propuesta de QA - Aceptada.
+
+**Aplicación (2026-12-29).** Pasa de Aceptado a Aplicado. Desde `a92d655`, US-07 AC3 dice que las solicitudes en competencia se rechazan enteras y que las demás no cambian. Los dos casos pasan.
 
 ---
 
@@ -78,6 +82,8 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 **Propuesta de QA.** Opción 2: una solicitud vencida ya no se puede atender y llena la bandeja.
 
 **Decisión.** Propuesta de QA - Aceptada.
+
+**Falta para pasar a Aplicado (2026-12-29).** US-07 AC6 tiene el vencimiento desde `a92d655`. Falta el código: ninguna tarea vence las solicitudes ni avisa al solicitante, y US-07 AC6-003 y AC6-005 fallan.
 
 ---
 

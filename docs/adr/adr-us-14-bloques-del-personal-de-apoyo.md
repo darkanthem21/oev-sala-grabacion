@@ -6,11 +6,11 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-14
 | --- | --- |
 | Documento de casos | `docs/tests/us-14-bloques-del-personal-de-apoyo.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-20 (pendientes para el administrador), ADR-G-36 («unidad» en la interfaz), ADR-G-37 (check-out completado), ADR-G-38 (defectos que CI omite) |
+| Decisiones generales que también la afectan | ADR-G-13 (navegador), ADR-G-20 (pendientes para el administrador), ADR-G-36 («unidad» en la interfaz), ADR-G-37 (check-out completado), ADR-G-38 (defectos que CI omite) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
-| ADR-14-01 | Asignación de los bloques al personal de apoyo | Conflicto | Aceptado |
+| ADR-14-01 | Asignación de los bloques al personal de apoyo | Conflicto | Aplicado |
 | ADR-14-02 | Días que se pueden consultar y estados que se muestran | Interpretación | Aceptado |
 | ADR-14-03 | Fechas extremas y formatos compactos en la consulta de días | Criterio abierto | Propuesto |
 | ADR-14-04 | Reserva no confirmada durante su propio día | Interpretación | Propuesto |
@@ -21,10 +21,10 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-14
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Aceptado |
+| Estado | Aplicado |
 | Tipo | Conflicto |
 | Criterios | US-14 AC7 ("¿Los bloques se asignan a una persona de apoyo en específico o todos ven todos los bloques del día? Pendiente. NO ESTÁ EN EL MODELO DE DATOS"), US-14 AC1 ("los bloques asignados al personal de apoyo") |
-| Casos afectados | US-14 AC7-001; AC1-001 a AC1-003 si se asigna |
+| Casos afectados | US-14 AC7-001; AC1-001 a AC1-003 habrían cambiado con la opción 2 |
 
 **Contexto.** La historia dice "la lista de bloques que me corresponde", pero el modelo no tiene a quién asignar un bloque. AC7-001 prueba el supuesto vigente: todas las cuentas de apoyo ven todos los bloques del día.
 
@@ -37,6 +37,8 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-14
 
 **Decisión.** Propuesta de QA - Aceptada.
 
+**Aplicación (2026-12-29).** Pasa de Aceptado a Aplicado. Desde `a92d655`, US-14 AC7 es una regla y no una pregunta, y AC1 ya no habla de bloques asignados. US-14 AC7-001 pasa. Sigue en pie la condición de la propuesta: revisar la regla si el cliente reporta bloques sin atender.
+
 ---
 
 ## ADR-14-02. Días que se pueden consultar y estados que se muestran
@@ -46,7 +48,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-14
 | Estado | Aceptado |
 | Tipo | Interpretación |
 | Criterios | US-14 AC3 ("al menos los próximos"), AC4, AC5 ("desaparecer de la lista o marcarse como cancelado") |
-| Casos afectados | US-14 AC3-001 a AC3-004, AC4-001, AC5-001, AC5-003 (cancelada por un bloqueo) |
+| Casos afectados | US-14 AC3-001 a AC3-004 (AC3-003 hoy falla), AC4-001, AC5-001, AC5-003 (cancelada por un bloqueo) |
 
 **Contexto.** Tres interpretaciones de los casos:
 
@@ -61,6 +63,8 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-14
 **Propuesta de QA.** Confirmar las tres; si se quiere un límite, que sea el mismo período pedible de las solicitudes.
 
 **Decisión.** Propuesta de QA - Aceptada.
+
+**Falta para pasar a Aplicado (2026-12-29).** US-14 AC3, AC4 y AC5 tienen las tres interpretaciones desde `a92d655`. La consulta «sin límite» no se cumple en las fechas extremas: US-14 AC3-003 falla con un `500`, y ADR-14-03 tiene que decidir qué se muestra.
 
 ---
 

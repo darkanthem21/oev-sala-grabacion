@@ -6,7 +6,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-16
 | --- | --- |
 | Documento de casos | `docs/tests/us-16-generar-reporte-de-incidentes-pa.md` |
 | Fecha | 2026-12-26 |
-| Decisiones generales que también la afectan | ADR-G-29 (qué es un reporte y su tipo), ADR-G-30 (corrección con un incidente ya enviado), ADR-G-31 (envío diferido), ADR-G-35 (consultas del check-out sin criterio), ADR-G-38 (defectos que CI omite) |
+| Decisiones generales que también la afectan | ADR-G-13 (navegador), ADR-G-14 (textos sin implementar), ADR-G-29 (qué es un reporte y su tipo), ADR-G-30 (corrección con un incidente ya enviado), ADR-G-31 (envío diferido), ADR-G-35 (consultas del check-out sin criterio), ADR-G-38 (defectos que CI omite) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |

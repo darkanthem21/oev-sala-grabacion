@@ -6,7 +6,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 | --- | --- |
 | Documento de casos | `docs/tests/us-03-notificacion-para-confirmar-la-reserva.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-05 (inasistencia), ADR-G-09 (plazo configurable), ADR-G-12 (concurrencia), ADR-G-25 (feriados en el plazo), ADR-G-38 (defectos que CI omite) |
+| Decisiones generales que también la afectan | ADR-G-05 (inasistencia), ADR-G-09 (plazo configurable), ADR-G-12 (concurrencia), ADR-G-14 (textos sin implementar), ADR-G-25 (feriados en el plazo), ADR-G-38 (defectos que CI omite) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 | Estado | Aceptado |
 | Tipo | Interpretación |
 | Criterios | US-03 AC1 ("identificar diariamente (a una cierta hora del día) todas las reservas aprobadas cuya fechas estén a dos días") |
-| Casos afectados | US-03 AC1-001, AC1-002, AC1-004 |
+| Casos afectados | US-03 AC1-001, AC1-002 y AC1-006 (hoy fallan), AC1-004 (pasa); US-04 AC1-005 (hoy falla) |
 
 **Contexto.** La tarea `recordar_confirmaciones` corre cada hora en el contenedor de tareas y una marca impide avisar dos veces la misma reserva (AC1-004). Los casos cuentan "a dos días" como días corridos. Con días corridos, el aviso de una reserva del lunes cae el sábado, y el de una del martes, el domingo.
 
@@ -38,6 +38,8 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 **Decisión.** Propuesta de QA - Aceptada.
 
 > `docs/casos-de-uso.md` y su ficha CU-05 ya no existen. ADR-G-22 las reemplazó por US-03a en `docs/tests/casos-de-uso.md`, que cita los criterios y no los repite: ese punto de la propuesta no tiene nada pendiente.
+
+**Falta para pasar a Aplicado (2026-12-29).** US-03 AC1 tiene las dos reglas desde `a92d655`. Falta el código: la tarea cuenta días corridos y envía a cualquier hora. Si un feriado cuenta como día hábil lo decide ADR-G-25. La alerta de la plataforma usa el mismo plazo y cambia a la vez (ADR-03-04).
 
 ---
 
@@ -65,6 +67,8 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-03
 **Propuesta de QA.** Opción 1, y confirmar que Mis solicitudes con el aviso es la "página de éxito". Al aplicarla, actualizar `docs/uso.md` («El recordatorio»), que habla de "dos enlaces" y no de botones.
 
 **Decisión.** Propuesta de QA - Aceptada.
+
+**Falta para pasar a Aplicado (2026-12-29).** US-03 AC3 y AC4 tienen la decisión desde `a92d655`, y el segundo clic y la página de éxito ya funcionan así. Falta el correo HTML con los dos botones: US-03 AC3-002 falla. Al corregirlo hay que actualizar `docs/uso.md`, que sigue hablando de «dos enlaces».
 
 ---
 

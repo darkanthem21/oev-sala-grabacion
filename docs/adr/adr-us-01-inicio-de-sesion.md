@@ -26,7 +26,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 | Estado | Aceptado |
 | Tipo | Conflicto |
 | Criterios | US-01 AC6, AC7 |
-| Casos afectados | US-01 AC6-003, AC6-006, AC6-007, AC6-008, AC7-001 a AC7-008 |
+| Casos afectados | US-01 AC6-002 (el texto del botón, que hoy nombra el enlace), AC6-003, AC6-006, AC6-007, AC6-008, AC7-001 a AC7-008 |
 
 **Contexto.** AC6 pide ofrecer el cambio de contraseña y hoy se hace con un enlace firmado por correo (Django). AC7 se agregó después: "El código tiene 6 dígitos, vence en 10 minutos y sirve una sola vez. Pedir uno nuevo anula el anterior." No dice si el código reemplaza al enlace, si convive con él o si es de otro flujo. Los casos de AC7 suponen que es el código de recuperación y quedan pendientes de implementación.
 
@@ -39,6 +39,8 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 **Propuesta de QA.** Opción 1: un solo mecanismo de recuperación es más fácil de probar y de explicar. Un código corto es más cómodo en el celular que un enlace largo.
 
 **Decisión.** Propuesta de QA - Aceptada.
+
+**Falta para pasar a Aplicado (2026-12-29).** US-01 AC6 y AC7 tienen la decisión desde `a92d655`. Falta implementar el código de 6 dígitos: la recuperación usa todavía el enlace. US-01 AC6-003, AC6-006 a AC6-008 y AC7-001 a AC7-008 se saltan hasta entonces.
 
 ---
 
@@ -68,6 +70,8 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 **Propuesta de QA.** Confirmar los cinco supuestos; para el límite de los 10 minutos, que a los 10:00 exactos ya no sirva. Agregar al criterio el límite de intentos.
 
 **Decisión.** Propuesta de QA - Aceptada.
+
+**Falta para pasar a Aplicado (2026-12-29).** US-01 AC7 tiene los supuestos confirmados desde `a92d655`, con el límite de 5 intentos. Falta implementar el código (ADR-01-01).
 
 ---
 

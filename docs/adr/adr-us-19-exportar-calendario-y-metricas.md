@@ -6,7 +6,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-19
 | --- | --- |
 | Documento de casos | `docs/tests/us-19-exportar-calendario-y-metricas.md` |
 | Fecha | 2026-12-26 |
-| Decisiones generales que también la afectan | ADR-G-27 (en qué fase se leen los archivos), ADR-G-32 (cálculo de los indicadores), ADR-G-33 (lista de indicadores), ADR-G-34 (jornada de las fechas pasadas) |
+| Decisiones generales que también la afectan | ADR-G-14 (textos sin implementar), ADR-G-27 (en qué fase se leen los archivos), ADR-G-32 (cálculo de los indicadores), ADR-G-33 (lista de indicadores), ADR-G-34 (jornada de las fechas pasadas) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ La exportación no existe todavía: todos los casos de US-19 están pendientes d
 | Estado | Propuesto |
 | Tipo | Criterio abierto |
 | Criterios | US-19 AC1 ("exportar el calendario de un periodo seleccionado"), AC5 (datos personales) |
-| Casos afectados | US-19 AC1-001, AC1-003, AC1-004, AC1-008, AC2-005 |
+| Casos afectados | US-19 AC1-001, AC1-003, AC1-004, AC1-008, AC2-005 y AC5-001 |
 
 **Contexto.** El criterio no dice qué estados cuentan como reserva, qué columnas lleva el archivo ni qué periodo se usa si no se elige uno. La página del calendario del administrador (`/configuracion/bloques/`) muestra la jornada y los bloqueos, pero no las reservas ni sus áreas, así que no sirve de modelo. Los casos suponen una fila por bloque reservado o bloqueado, con su fecha, sus horas, su área y su estado.
 

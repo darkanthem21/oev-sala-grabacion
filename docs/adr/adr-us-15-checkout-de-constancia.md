@@ -6,13 +6,13 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-15
 | --- | --- |
 | Documento de casos | `docs/tests/us-15-checkout-de-constancia.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-05 (inasistencia), ADR-G-13 (navegador), ADR-G-15 (ítems mínimos del listado), ADR-G-20 (pendientes para el administrador), ADR-G-21 (inasistencia en el historial), ADR-G-28 (inasistencia y observaciones), ADR-G-30 (corrección con un incidente ya enviado), ADR-G-31 (envío diferido), ADR-G-35 (consultas del check-out sin criterio), ADR-G-37 (check-out completado), ADR-G-38 (defectos que CI omite) |
+| Decisiones generales que también la afectan | ADR-G-05 (inasistencia), ADR-G-12 (concurrencia), ADR-G-13 (navegador), ADR-G-14 (textos sin implementar), ADR-G-15 (ítems mínimos del listado), ADR-G-20 (pendientes para el administrador), ADR-G-21 (inasistencia en el historial), ADR-G-28 (inasistencia y observaciones), ADR-G-30 (corrección con un incidente ya enviado), ADR-G-31 (envío diferido), ADR-G-35 (consultas del check-out sin criterio), ADR-G-37 (check-out completado), ADR-G-38 (defectos que CI omite) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
 | ADR-15-01 | Respaldo del check-out en el navegador | Criterio abierto | Aceptado |
-| ADR-15-02 | Evidencia: observaciones y fotografías | Valor sin criterio | Aceptado |
-| ADR-15-03 | Edición del check-out ya enviado | Conflicto | Aceptado |
+| ADR-15-02 | Evidencia: observaciones y fotografías | Valor sin criterio | Aplicado |
+| ADR-15-03 | Edición del check-out ya enviado | Conflicto | Aplicado |
 
 ADR-15-04 (ítems mínimos del listado de check-out) volvió a `adr-general.md` como ADR-G-15, su número original, porque involucra a US-15 y a US-20. ADR-15-05 (envío diferido: la foto obligatoria y el aviso de rechazo) pasó a `adr-general.md` como ADR-G-31, porque US-16 AC8 pide el mismo respaldo sobre el mismo formulario. Los números ADR-15-04 y ADR-15-05 no se reutilizan.
 
@@ -25,7 +25,7 @@ ADR-15-04 (ítems mínimos del listado de check-out) volvió a `adr-general.md` 
 | Estado | Aceptado |
 | Tipo | Criterio abierto |
 | Criterios | US-15 AC8 ("Que se registre en caché del navegador por si se corta el internet. Se puede enviar cuando vuelva el internet.") |
-| Casos afectados | US-15 AC8-001 a AC8-004 (pendientes de implementación) |
+| Casos afectados | US-15 AC8-001 a AC8-004; US-16 AC8-001 y AC8-004, que toman la misma regla (todos pendientes de implementación) |
 
 **Contexto.** AC8 no está implementado. Faltan reglas para diseñarlo y probarlo:
 
@@ -44,16 +44,18 @@ ADR-15-04 (ítems mínimos del listado de check-out) volvió a `adr-general.md` 
 
 **Decisión.** Propuesta de QA - Aceptada.
 
+**Falta para pasar a Aplicado (2026-12-29).** US-15 AC8 tiene las reglas desde `a92d655`: qué se guarda, hasta cuándo y sin las fotos. Falta implementar el respaldo. Antes hay que decidir en ADR-G-31 cómo llega la foto obligatoria en un envío diferido. La forma de probarlo depende de ADR-G-13.
+
 ---
 
 ## ADR-15-02. Evidencia: observaciones y fotografías
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Aceptado |
+| Estado | Aplicado |
 | Tipo | Valor sin criterio |
 | Criterios | US-15 AC3 ("incluir un campo de observaciones y permitir adjuntar al menos una imagen como evidencia") |
-| Casos afectados | US-15 AC2-005, AC3-001 a AC3-003 |
+| Casos afectados | US-15 AC2-005, AC3-001 a AC3-003; US-16 AC2-003 (toma los mismos formatos y tamaño) |
 
 **Contexto.** AC3 habla de "permitir" una imagen, lo que suena opcional. El sistema exige más, y los casos verifican lo que exige:
 
@@ -71,16 +73,18 @@ La foto final obligatoria llegó con el listado configurable, pero solo cambia l
 
 **Decisión.** Propuesta de QA - Aceptada.
 
+**Aplicación (2026-12-29).** Pasa de Aceptado a Aplicado. US-15 AC3 tiene las tres reglas desde `a92d655`. Los casos afectados pasan. Si la inasistencia también debe llevar foto sigue abierto en ADR-G-28.
+
 ---
 
 ## ADR-15-03. Edición del check-out ya enviado
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Aceptado |
+| Estado | Aplicado |
 | Tipo | Conflicto |
 | Criterios | US-15 AC4 |
-| Casos afectados | US-15 AC4-003 (aplica la opción 2 y prueba además que editar no reinicia el plazo) |
+| Casos afectados | US-15 AC4-003 (aplica la opción 2 y prueba además que editar no reinicia el plazo); repercute en US-16 AC6-003, AC6-004, AC6-006 y AC7-005 |
 
 **Contexto.** US-15 AC4 dice que el registro "no debe ser editable". El sistema permite que su autor lo modifique durante los primeros 10 minutos (`editar_checkout`, solo el autor, plazo que no se reinicia al editar).
 
@@ -94,3 +98,5 @@ La foto final obligatoria llegó con el listado configurable, pero solo cambia l
 **Decisión.** Propuesta de QA - Aceptada.
 
 **Nota.** Esta decisión solo consideró US-15 AC4. US-16 AC6 pide que el reporte de incidente, que es parte del check-out, no se pueda editar después del envío. ADR-G-30 trata ese conflicto.
+
+**Aplicación (2026-12-29).** Pasa de Aceptado a Aplicado. Desde `a92d655`, US-15 AC4 permite que el autor corrija durante 10 minutos, y US-15 AC4-003 pasa. El conflicto con US-16 AC6 sigue abierto en ADR-G-30, que puede acotar esta decisión: US-16 AC6-003, AC6-004 y AC6-006 fallan por él.
