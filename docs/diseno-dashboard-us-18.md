@@ -303,9 +303,9 @@ Resumen, Demanda y Unidades.
 
 ## Fuera de esta fase
 
-La proyección es de la historia derivada US-18f.
-Cuando lleguen, usan esta misma paleta: las salidas conservan su color en
-cualquier gráfico.
+La proyección (US-18f) se descartó (ADR-18-05). Un gráfico que se agregue
+después usa esta misma paleta: las salidas conservan su color en cualquier
+gráfico.
 
 ## Sección Validación de solicitudes (US-18d)
 

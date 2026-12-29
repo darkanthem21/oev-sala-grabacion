@@ -17,7 +17,7 @@ derivada llena una sección del dashboard (ADR-18-14):
 | US-18c demanda | Demanda, Unidades | Tasa de conflicto, series semanales y mensuales, anticipación del envío; columna de solicitudes emitidas en Unidades | Por definir |
 | US-18d validación | Validación de solicitudes | Tiempo de respuesta. Los rechazos por conflicto en horas, la cola, las pendientes vencidas y la capacidad perdida por bloqueos se descartaron (ADR-18-06). La tasa de aprobación está en el flujo y no se repite; el mapa de horas aprobadas se descartó por repetir el de presión (ADR-18-11) | Por definir |
 | US-18e incidentes | Compromiso y uso | Usos con incidente, por mes, con la cantidad de incidentes. Los incidentes por cada 100 usos y el desglose por sección y por pregunta se descartaron (ADR-18-18) | Por definir |
-| US-18f proyección | Demanda | Ocupación y demanda comprometidas; pronóstico con 12 meses de datos reales | Por definir |
+| US-18f proyección | — | Descartada: la demanda comprometida ya se ve en el panel de validación y en el dashboard con un período a futuro, y el pronóstico no es confiable con una sola sala (ADR-18-05) | — |
 
 ## Vocabulario
 
@@ -116,8 +116,6 @@ curso, y lo que avanza entra a la etapa siguiente (ADR-18-10).
 | Tasa de conflicto | Pares bloque-fecha pedidos por dos o más solicitudes / pares bloque-fecha pedidos. Sin retiradas | Reserva | Pares que pidió el área, en conflicto con cualquier área | 18c | 18-15 |
 | Series de demanda y uso | Horas solicitadas y horas de uso por semana (de lunes a domingo) si el período dura menos de 92 días, y por mes si dura más. Sin hitos del calendario académico. Un tramo que el período corta o que no ha terminado se marca como incompleto | Reserva | Sí | 18c | — |
 | Anticipación del envío | Distribución de `fecha − creado_en` (fecha de Chile), en días, en seis tramos (0 a 1, 2 a 3, 4 a 7, 8 a 14, 15 a 30, más de 30), con la mediana y su n. Una solicitud creada después de su fecha no puede ocurrir y queda fuera | Reserva | Sí | 18c | 18-20 |
-| Ocupación y demanda comprometidas | Por semana, desde hoy hasta el límite de la ventana de reserva: horas asignadas y horas pendientes, sobre las horas ofrecidas | Reserva, desde hoy | Sí, en el numerador | 18f | 18-05 |
-| Pronóstico | Pospuesto hasta tener 12 meses de datos reales, con un rango de incertidumbre | — | — | 18f | 18-05 |
 
 ## Validación de solicitudes
 
