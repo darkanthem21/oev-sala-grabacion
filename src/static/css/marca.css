@@ -51,6 +51,9 @@
   --exito-suave:  #9ec089;
   --info:         #68abc2;
 
+  /* --- Solo gráficos. Del manual, sin texto encima --- */
+  --azul-profundo: #006699;  /* 6.3:1 sobre blanco */
+
   /* --- Roles (US-08 AC7): el mismo color en puerta, encabezado y listas --- */
   --rol-solicitante: var(--marca);
   --rol-validacion:  #0097a6;  /* Pantone 320 C. Blanco encima 3.51:1: solo texto grande */

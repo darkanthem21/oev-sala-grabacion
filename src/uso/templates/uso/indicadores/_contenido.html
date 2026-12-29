@@ -2,6 +2,8 @@
   US-18. Filtros y gráficos del dashboard. htmx reemplaza este bloque entero al
   filtrar; sin htmx, el mismo formulario carga la página completa. Cada gráfico
   tiene su tabla con los mismos valores (docs/diseno-dashboard-us-18.md).
+  Las secciones van por etapa del flujo y una sin indicadores no se muestra
+  (ADR-18-14): cada una está en secciones/<clave>.html.
 {% endcomment %}
 {% url 'panel_indicadores' as url_panel %}
 <div id="indicadores" class="indicadores">
@@ -15,6 +17,7 @@
         {% for error in campo.errors %}<p class="error">{{ error }}</p>{% endfor %}
       </div>
     {% endfor %}
+    {% if not orden_por_defecto %}<input type="hidden" name="orden" value="{{ datos.unidades.orden }}">{% endif %}
     <div class="acciones">
       <button class="btn principal" type="submit">Aplicar</button>
     </div>
@@ -23,8 +26,8 @@
   <nav class="atajos" aria-label="Períodos frecuentes">
     {% for nombre, desde, hasta in atajos %}
       {% with consulta="desde="|add:desde.isoformat|add:"&hasta="|add:hasta.isoformat %}
-        <a href="{{ url_panel }}?{{ consulta }}{% if datos.area %}&area={{ datos.area.pk }}{% endif %}"
-           hx-get="{{ url_panel }}?{{ consulta }}{% if datos.area %}&area={{ datos.area.pk }}{% endif %}"
+        <a href="{{ url_panel }}?{{ consulta }}{% if datos.area %}&area={{ datos.area.pk }}{% endif %}{% if not orden_por_defecto %}&orden={{ datos.unidades.orden }}{% endif %}"
+           hx-get="{{ url_panel }}?{{ consulta }}{% if datos.area %}&area={{ datos.area.pk }}{% endif %}{% if not orden_por_defecto %}&orden={{ datos.unidades.orden }}{% endif %}"
            hx-target="#indicadores" hx-swap="outerHTML" hx-push-url="true"
            {% if desde == datos.desde and hasta == datos.hasta %}aria-current="true"{% endif %}>{{ nombre }}</a>
       {% endwith %}
@@ -41,178 +44,10 @@
     {% endwith %}
   </p>
 
-  <div class="rejilla">
-    {# --- AC1: ocupación --- #}
-    <section class="marco grafico" aria-labelledby="t-ocupacion">
-      <h3 id="t-ocupacion">Ocupación</h3>
-      {% with o=datos.ocupacion %}
-        {% if o.ofrecidas %}
-          {% with usada=o.etapas.2 %}
-            <p class="cifra-principal{% if usada.tasa.atenuada %} atenuada{% endif %}">{{ usada.tasa.porcentaje }} %</p>
-            <p class="bajo-cifra">usada de {{ o.ofrecidas|floatformat:"-1" }} h ofrecidas</p>
-          {% endwith %}
-          <div class="etapas" role="img"
-               aria-label="{% for e in o.etapas %}{{ e.nombre }} {{ e.tasa.porcentaje }} %{% if not forloop.last %}, {% endif %}{% endfor %} de las horas ofrecidas">
-            {% for e in o.etapas %}<span class="etapa etapa-{{ forloop.counter }}" style="--ancho: {{ e.ancho }}"></span>{% endfor %}
-          </div>
-          <ul class="leyenda">
-            {% for e in o.etapas %}
-              <li><span class="muestra etapa-{{ forloop.counter }}"></span>{{ e.nombre }}
-                <span class="valor">{{ e.tasa.porcentaje }} %</span>
-                <span class="suave">{{ e.horas|floatformat:"-1" }} h</span></li>
-            {% endfor %}
-          </ul>
-          <details class="ver-tabla">
-            <summary>Ver tabla</summary>
-            <table class="tabla">
-              <thead><tr><th scope="col">Etapa</th><th scope="col" class="numero">Horas</th><th scope="col" class="numero">De lo ofrecido</th></tr></thead>
-              <tbody>
-                <tr><th scope="row">Ofrecida</th><td class="numero">{{ o.ofrecidas|floatformat:"-1" }}</td><td class="numero">100 %</td></tr>
-                {% for e in o.etapas %}
-                  <tr><th scope="row">{{ e.nombre }}</th><td class="numero">{{ e.horas|floatformat:"-1" }}</td><td class="numero">{{ e.tasa.porcentaje }} %</td></tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </details>
-        {% else %}
-          <p class="vacio">Sin horas ofrecidas en el período.</p>
-        {% endif %}
-      {% endwith %}
+  {% for seccion in datos.secciones %}
+    <section class="seccion" aria-labelledby="s-{{ seccion.clave }}">
+      <h3 id="s-{{ seccion.clave }}" class="titulo-seccion">{{ seccion.titulo }}</h3>
+      {% include "uso/indicadores/secciones/"|add:seccion.clave|add:".html" %}
     </section>
-
-    {# --- AC3: distribución por estado --- #}
-    <section class="marco grafico" aria-labelledby="t-estados">
-      <h3 id="t-estados">Solicitudes por estado</h3>
-      {% with d=datos.distribucion %}
-        {% if d.total %}
-          <p class="bajo-titulo">{{ d.total }} solicitud{{ d.total|pluralize:"es" }}</p>
-          <div class="segmentada" role="img"
-               aria-label="{% for g in d.grupos %}{{ g.nombre }} {{ g.cantidad }}{% if not forloop.last %}, {% endif %}{% endfor %}">
-            {% for g in d.grupos %}{% if g.cantidad %}
-              <span class="bloque grupo-{{ g.clave }}" style="--ancho: {{ g.ancho }}">{% if g.rotulo %}{{ g.tasa.porcentaje }} %{% endif %}</span>
-            {% endif %}{% endfor %}
-          </div>
-          <ul class="leyenda">
-            {% for g in d.grupos %}
-              <li><span class="muestra grupo-{{ g.clave }}"></span>{{ g.nombre }} <span class="valor">{{ g.cantidad }}</span></li>
-            {% endfor %}
-          </ul>
-          <details class="ver-tabla">
-            <summary>Ver tabla</summary>
-            <table class="tabla tabla-estados">
-              <thead><tr><th scope="col">Estado</th><th scope="col" class="numero">Solicitudes</th><th scope="col" class="numero">%</th><th scope="col"><span class="sr-only">Proporción</span></th></tr></thead>
-              {% for g in d.grupos %}
-                <tbody>
-                  <tr class="fila-grupo"><th scope="rowgroup" colspan="4"><span class="muestra grupo-{{ g.clave }}"></span>{{ g.nombre }}</th></tr>
-                  {% for e in g.estados %}
-                    <tr{% if not e.cantidad %} class="cero"{% endif %}>
-                      <th scope="row">{{ e.nombre }}</th>
-                      <td class="numero">{{ e.cantidad }}</td>
-                      <td class="numero">{{ e.tasa.porcentaje }} %</td>
-                      <td class="barra-celda"><span class="barra-fina grupo-{{ g.clave }}" style="--ancho: {{ e.ancho }}"></span></td>
-                    </tr>
-                  {% endfor %}
-                </tbody>
-              {% endfor %}
-            </table>
-          </details>
-        {% else %}
-          <p class="vacio">Sin solicitudes en el período.</p>
-        {% endif %}
-      {% endwith %}
-    </section>
-
-    {# --- AC4: presión de demanda --- #}
-    <section class="marco grafico ancho" aria-labelledby="t-presion">
-      <h3 id="t-presion">Presión de demanda por franja</h3>
-      <p class="bajo-titulo">Horas pedidas sobre horas ofrecidas. Bajo 1 sobra oferta y sobre 1 se disputa.</p>
-      {% with p=datos.presion %}
-        {% if p.con_oferta %}
-          <div class="presion">
-            <div class="mapa-marco">
-              <table class="mapa">
-                <caption class="sr-only">Presión de demanda por día y hora</caption>
-                <thead><tr><td></td>{% for dia in p.dias %}<th scope="col" aria-label="{{ dia }}">{{ dia|slice:":3" }}</th>{% endfor %}</tr></thead>
-                <tbody>
-                  {% for fila in p.filas %}
-                    <tr>
-                      <th scope="row">{{ fila.hora }}</th>
-                      {% for c in fila.celdas %}
-                        {% if c.sin_oferta %}
-                          <td class="celda sin-oferta"><span class="sr-only">sin oferta</span></td>
-                        {% else %}
-                          <td class="celda presion-{{ c.clase }}{% if c.destacada %} destacada{% endif %}{% if c.poca_oferta %} poca-oferta{% endif %}">
-                            <span class="sr-only">{{ c.valor|floatformat:2 }}{% if c.poca_oferta %}, ofrecida en {{ c.fechas }} fecha{{ c.fechas|pluralize }}{% endif %}</span>
-                            <span class="dato" aria-hidden="true"><strong>{{ c.valor|floatformat:2 }}</strong> {{ c.dia }} {{ fila.hora }}<br>{{ c.pedidas|floatformat:"-1" }} h pedidas de {{ c.ofrecidas|floatformat:"-1" }}<br>ofrecida en {{ c.fechas }} fecha{{ c.fechas|pluralize }}</span>
-                          </td>
-                        {% endif %}
-                      {% endfor %}
-                    </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            </div>
-            <div class="extremos">
-              <h4>Mayor demanda</h4>
-              <ol>{% for l in p.mayores %}<li>{{ l.dia|capfirst }} {{ l.hora }} <span class="valor">{{ l.valor|floatformat:2 }}</span></li>{% endfor %}</ol>
-              <h4>Menor demanda</h4>
-              <ol>{% for l in p.menores %}<li>{{ l.dia|capfirst }} {{ l.hora }} <span class="valor">{{ l.valor|floatformat:2 }}</span></li>{% endfor %}</ol>
-            </div>
-          </div>
-          <ul class="leyenda escala" aria-label="Escala de presión">
-            {% for c in p.clases %}<li><span class="muestra presion-{{ c.clase }}"></span>{{ c.nombre }}</li>{% endfor %}
-            <li><span class="muestra sin-oferta"></span>sin oferta</li>
-            <li><span class="muestra presion-alta-1 poca-oferta"></span>poca oferta</li>
-          </ul>
-        {% else %}
-          <p class="vacio">Sin horas ofrecidas en el período.</p>
-        {% endif %}
-      {% endwith %}
-    </section>
-
-    {# --- AC2: ranking de unidades --- #}
-    <section class="marco grafico ancho" aria-labelledby="t-ranking">
-      <h3 id="t-ranking">Unidades académicas</h3>
-      <p class="bajo-titulo">Horas solicitadas, aprobadas y usadas. Todas las unidades, aunque se filtre por una.</p>
-      {% if datos.ranking %}
-        <ul class="leyenda">
-          <li><span class="muestra etapa-1"></span>Solicitadas</li>
-          <li><span class="muestra etapa-2"></span>Aprobadas</li>
-          <li><span class="muestra etapa-3"></span>Usadas</li>
-        </ul>
-        <table class="tabla ranking">
-          <thead>
-            <tr>
-              <th scope="col">Unidad</th>
-              <th scope="col"><span class="sr-only">Barras</span></th>
-              <th scope="col" class="numero">Solicitadas</th>
-              <th scope="col" class="numero">Aprobadas</th>
-              <th scope="col" class="numero">Usadas</th>
-              <th scope="col" class="numero">Aprobación</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for f in datos.ranking %}
-              <tr class="{% if datos.area and f.area_id != datos.area.pk %}contexto{% endif %}{% if datos.area and f.area_id == datos.area.pk %} elegida{% endif %}">
-                <th scope="row">{{ f.nombre }}</th>
-                <td class="barra-celda" aria-hidden="true">
-                  <span class="etapas fina">
-                    <span class="etapa etapa-1" style="--ancho: {{ f.ancho_solicitadas }}"></span><span class="etapa etapa-2" style="--ancho: {{ f.ancho_aprobadas }}"></span><span class="etapa etapa-3" style="--ancho: {{ f.ancho_usadas }}"></span>
-                  </span>
-                </td>
-                <td class="numero" data-titulo="Solicitadas">{{ f.solicitadas|floatformat:"-1" }} h</td>
-                <td class="numero" data-titulo="Aprobadas">{{ f.aprobadas|floatformat:"-1" }} h</td>
-                <td class="numero" data-titulo="Usadas">{{ f.usadas|floatformat:"-1" }} h</td>
-                <td class="numero{% if f.tasa.atenuada %} atenuada{% endif %}" data-titulo="Aprobación">
-                  {% if f.tasa %}{{ f.tasa.porcentaje }} % <span class="suave">(n = {{ f.tasa.n }})</span>{% else %}<span class="suave">sin resueltas</span>{% endif %}
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      {% else %}
-        <p class="vacio">Sin solicitudes en el período.</p>
-      {% endif %}
-    </section>
-  </div>
+  {% endfor %}
 </div>

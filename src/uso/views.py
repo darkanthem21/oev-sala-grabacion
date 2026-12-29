@@ -2,6 +2,7 @@
 del administrador (US-12)."""
 
 from datetime import date, timedelta
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import user_passes_test
@@ -190,11 +191,19 @@ def panel_indicadores(request):
     """
     filtros = FiltroIndicadoresForm(request.GET)
     desde, hasta, area = filtros.periodo()
+    orden = indicadores.normalizar_orden(request.GET.get("orden"))
+    # ADR-18-19: los enlaces que ordenan la tabla de Unidades conservan los
+    # filtros que se están viendo.
+    consulta = {"desde": desde.isoformat(), "hasta": hasta.isoformat()}
+    if area:
+        consulta["area"] = area.pk
     contexto = {
         "pestana": "indicadores",
         "filtros": filtros,
-        "datos": indicadores.calcular(desde, hasta, area),
+        "datos": indicadores.calcular(desde, hasta, area, orden=orden),
         "atajos": indicadores.atajos(),
+        "consulta": urlencode(consulta),
+        "orden_por_defecto": orden == indicadores.ORDEN_UNIDADES,
     }
     if request.headers.get("HX-Request") and not request.headers.get("HX-History-Restore-Request"):
         respuesta = render(request, "uso/indicadores/_contenido.html", contexto)

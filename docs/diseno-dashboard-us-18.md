@@ -1,7 +1,9 @@
 # Diseño del dashboard de US-18
 
-Fase 3 del plan: cómo se ve y se lee el dashboard de US-18 núcleo (AC1 a AC7).
-No cambia ninguna otra pantalla. Los indicadores se definen en
+Cómo se ve y se lee el dashboard de US-18 núcleo (AC1 a AC7), reorganizado por
+etapas del flujo (ADR-18-14). La revisión visual se hizo en escritorio
+(1440 px), intermedio (820 px) y celular (375 px). No cambia ninguna otra
+pantalla. Los indicadores se definen en
 `docs/indicadores-us-18.md` y las decisiones están en `docs/adr/US-18.md`.
 
 ## Lo que se reutiliza del sistema
@@ -35,30 +37,73 @@ Todos los colores salen de variables de `marca.css` con `var()` y
 `color-mix()`, en `uso/static/uso/indicadores.css`; `marca.css` no cambia. Cada
 grupo se validó con un script, con y sin daltonismo simulado.
 
-### Grupos de AC3: categóricos
+### Flujo de solicitudes: avanza, sale, en curso
 
-| Orden | Grupo | Token | Origen | Hex |
+Lo que avanza a la etapa siguiente va en tinta y lo que sigue en curso en gris
+(ADR-18-10). Cada salida lleva el color de **quién la causó**, en tres familias,
+y solo con colores del manual: ninguna mezcla. Dentro de una familia, el tono
+más claro va para la salida menos frecuente o menos grave.
+
+| Familia | Estados | Token | Origen | Hex |
 |---|---|---|---|---|
-| 1 | Aprobadas | `--serie-aprobadas` | `--exito` | `#aebe4c` |
-| 2 | Rechazadas | `--serie-rechazadas` | `--alerta` | `#954f72` |
-| 3 | Canceladas | `--serie-canceladas` | `--rol-validacion` (320 C) | `#0097a6` |
-| 4 | Inasistencias | `--serie-inasistencias` | `--marca` (021 C) | `#e15200` |
-| 5 | Sin resolver | `--serie-sin-resolver` | 55 % `--borde`, 45 % `--tinta` | `#8b9497` |
+| Avanza | Aprobadas, confirmadas, usadas | `--flujo-avanza` | `--tinta` | `#2a4451` |
+| La decidió la validación | Rechazada | `--salida-rechazo` | `--alerta`, como en Validación | `#954f72` |
+| | Rechazada por conflicto | `--salida-conflicto` | `--rol-validacion` (320 C): la resuelve la validación al aprobar otra solicitud del bloque | `#0097a6` |
+| Liberó la sala a tiempo | Retirada, cancelada a tiempo | `--salida-liberada` | `--azul-profundo` (manual) | `#006699` |
+| | Cancelada por la administración | `--salida-administracion` | `--info` | `#68abc2` |
+| Desperdició la sala (ADR-18-17) | Cancelada tarde, no asistió | `--salida-desperdicio` | `--marca` (021 C), como la presión alta | `#e15200` |
+| | No confirmada | `--salida-no-confirmada` | `--precaucion` | `#e3994c` |
+| En curso | Pendiente, por confirmar, por venir | `--flujo-en-curso` | 55 % `--borde`, 45 % `--tinta` | `#8b9497` |
+| | Confirmada sin check-out aún | `--flujo-sin-registro` | el gris con trama: no se sabe cómo terminó | |
 
-- Cada grupo se distingue de sus vecinos con visión normal y con daltonismo.
-- El orden es fijo: junto al gris, el turquesa se confunde con él. El azul
-  #006699 quedó descartado porque junto al ciruela se confunde con daltonismo
-  y porque no es variable de la marca.
-- "Sin resolver" es contexto: un gris sin tono, que el validador marca bajo el
-  mínimo de croma a propósito.
-- El verde queda bajo 3:1 sobre blanco. Lo compensan la leyenda, la cifra de
-  cada grupo y la tabla, que siempre están.
-- El ciruela ya significa "rechazada" en el resto del sistema y el verde,
-  "éxito". El dashboard no contradice eso.
+Por qué cambió la primera paleta:
+
+- Agrupaba por tipo de salida, no por la fila: en el compromiso, la no
+  confirmada y la cancelada tarde tenían el mismo naranjo, y las tres
+  cancelaciones el mismo turquesa. En una fila no se distinguían.
+- El turquesa (320 C) es el color del rol de validación. En el flujo
+  significaba cancelación. Ahora marca solo el conflicto, que resuelve la
+  validación.
+- El naranjo oscuro de "no asistió" (`#8f4c24`) era una mezcla que no está en
+  el manual y se leía como café.
+- Ahora el naranjo significa lo mismo en todo el dashboard: algo que hay que
+  mirar. Es la capacidad desperdiciada en el flujo y la sala disputada en el
+  mapa. El ciruela coincide con el de las rechazadas en Validación.
+
+Validación con el script de la paleta, por vecinos y en el orden de cada fila
+(el de `ESTADOS`):
+
+- **Solicitud** (conflicto, rechazada, retirada, pendiente): pasa con visión
+  normal (peor ΔE 18,0). Con daltonismo, el ciruela y el azul profundo quedan
+  a ΔE 6,3 (protan), en la banda de 6 a 8 que se admite con un segundo
+  código: los separa un hueco y cada uno lleva su nombre en la lista.
+  - Se probaron los otros colores del manual para el conflicto. El ciruela
+    al 55 % no está en el manual. `#516e80` se confunde con el ciruela con
+    daltonismo (ΔE 3,0). Los verdes pasan, pero se leen como algo bueno.
+    `#dbd5d0` se confunde con la pista.
+  - Con el turquesa después del ciruela, quedaría junto al azul profundo
+    (ΔE 14,6 con visión normal): por eso el conflicto va primero.
+- **Compromiso** (cancelada tarde, no confirmada, administración, a tiempo,
+  por confirmar): pasa con daltonismo (peor ΔE 11,3). Con visión normal, los
+  dos naranjos quedan a ΔE 14,8, justo bajo el mínimo de 15. Se acepta porque
+  los separa un hueco y cada uno lleva su nombre en la lista.
+- **Uso** (no asistió, por venir, sin check-out aún): pasa. La trama distingue
+  la confirmada sin check-out aún de la por venir, que tienen el mismo gris.
+- Por el orden de cada fila, el azul claro nunca queda junto al gris (ΔE 7,9),
+  el azul profundo nunca toca la tinta (ΔE 13,8) y el turquesa nunca toca el
+  azul profundo.
+- El azul claro y el naranjo claro quedan bajo 3:1 sobre blanco. Se
+  acepta porque cada salida lleva su nombre y su cifra al lado, y está en "Ver
+  tabla".
+- La tinta y los grises quedan fuera del chequeo categórico: no son
+  categorías, sino lo que avanza y el contexto.
+- Se revisó con una maqueta de todas las salidas a la vez, con cifras
+  ilustrativas: ningún período de la base de desarrollo tiene todos los
+  estados.
 
 ### Etapas anidadas: ordinal
 
-Ocupación (asignada ⊇ confirmada ⊇ usada sobre lo ofrecido) y ranking
+Ocupación (asignada ⊇ confirmada ⊇ usada sobre lo ofrecido) y tabla de Unidades
 (solicitadas ⊇ aprobadas ⊇ usadas). Un solo tono, de claro a oscuro: la
 etapa más avanzada es la más oscura.
 
@@ -94,61 +139,92 @@ está en el tooltip y en la tabla.
 
 ## Estructura
 
-Una columna de lectura, de lo general a lo particular, dentro de `.panel`. Desde
-48 rem hacia arriba, las filas con dos gráficos se reparten en dos columnas.
+Una columna de lectura dentro de `.panel`, con las secciones en el orden del
+flujo (ADR-18-14). Cada sección lleva un título `h3` con un filete debajo, y sus
+tarjetas llevan `h4`. Una sección sin indicadores no se muestra: hoy son
+Resumen, Demanda y Unidades.
 
 1. **Cabecera** (AC5, AC6)
    - `h2` "Indicadores de uso".
-   - Una línea de metadatos en `--tinta-suave`: período ("1 al 31 de diciembre
-     de 2026"), "calculado a las 10:42", "último check-out el 27/12 a las
-     18:05" y "cobertura del check-out 92 % (n = 48)".
-   - Los filtros en una fila sobre todos los gráficos: Desde, Hasta, Unidad
-     (todas por defecto) y Aplicar. Al lado, tres atajos: Mes en curso, Mes
-     anterior, Últimos 3 meses. Los filtros afectan todo lo que está debajo.
-2. **Ocupación** (AC1) | **Distribución por estado** (AC3), lado a lado.
-   - Ocupación: la usada como cifra principal (≥ 48 px, Montserrat), con
-     "de N horas ofrecidas" debajo. Una barra sobre la pista de lo ofrecido,
-     con las tres etapas superpuestas desde la misma base. A la derecha, la
-     leyenda con la tasa y las horas de cada etapa.
-   - Estados: barra segmentada alta (28 px) con los cinco grupos en el orden
-     fijo, con su porcentaje dentro del bloque cuando cabe y una leyenda debajo.
-     Más abajo, plegada en "Ver tabla" como la de la ocupación, la tabla de los
-     12 estados agrupados, con su cantidad, su porcentaje y una barra fina sin
-     texto en el color del grupo. Plegada, la tarjeta queda a la altura de la
-     ocupación y no deja un hueco al lado.
-3. **Presión de demanda** (AC4), a todo el ancho.
-   - El mapa es una `<table>`: filas de hora y columnas de día. Cada celda pintada según su clase, con 2 px de hueco.
+   - Los filtros en una fila: Desde, Hasta, Unidad (todas por defecto) y
+     Aplicar. Debajo, tres atajos: Mes en curso, Mes anterior, Últimos 3
+     meses. Los filtros afectan todo lo que está debajo y conservan el orden
+     de la tabla de Unidades.
+   - Una línea de metadatos en `--tinta-suave`: período, hora del cálculo,
+     último check-out y cobertura del check-out.
+2. **Resumen**
+   - **Flujo de solicitudes** (AC3), a todo el ancho, como una cascada: una
+     fila por etapa (creadas, aprobadas, confirmadas), separadas por un filete.
+     Cada fila lleva lo que entra a la etapa en Montserrat de 24 px, una barra
+     de 16 px y, a la derecha, la tasa de paso con su n.
+     - Las tres barras están sobre la misma pista, a la escala de las creadas.
+       Cada barra suma lo que avanza, las salidas y lo que sigue en curso, y la
+       fila siguiente mide lo que avanzó: la pérdida de cada etapa se compara
+       como un largo sobre una base común.
+     - Bajo la barra, las salidas y lo que sigue en curso con su cifra; los
+       estados en cero se omiten. Lo que avanza no se repite, porque es la
+       cifra de la fila siguiente. Solo la última fila lo nombra: "Usadas 131".
+     - Antes eran cuatro pasos en columnas. El cuarto, "Usadas", no tenía
+       etapa después: su cifra repetía la lista de "Confirmadas" y su barra
+       no tenía rótulo. Las barras de cada columna medían unos 250 px y una
+       salida de 18 quedaba en una astilla; ahora usan el ancho de la tarjeta.
+     - Se descartó un Sankey: el flujo no se ramifica ni se junta, solo pierde
+       en cada etapa. Además, lo que sigue en curso se vería como una cinta que
+       sale, contra ADR-18-10, y las salidas chicas quedarían ilegibles.
+     - "Ver tabla" abre todos los estados de cada etapa, también los que
+       están en cero, con su porcentaje de lo que entra.
+   - **Ocupación** (AC1), a todo el ancho: la usada como cifra principal a la
+     izquierda y, a la derecha, la barra con las tres etapas superpuestas
+     sobre la pista de lo ofrecido y su leyenda.
+3. **Demanda**: el mapa de presión (AC4), como en la versión anterior.
+   - El mapa es una `<table>`: filas de hora y columnas de día. Cada celda
+     pintada según su clase, con 2 px de hueco.
    - Las tres celdas de mayor y menor presión llevan un anillo de 2 px en
      `--tinta`. Al lado del mapa, dos listas, "Mayor demanda" y "Menor
      demanda", con el día, la hora y la presión.
-   - La leyenda de la escala va debajo: las siete clases, de "sobra sala" a
-     "se disputa", y las muestras de "sin oferta" y "poca oferta".
+   - La leyenda de la escala va debajo: las siete clases y las muestras de
+     "sin oferta" y "poca oferta".
    - Las filas parten en la jornada mínima y se alargan a toda hora con oferta
-     o demanda en el período, como la Jornada semanal (ADR-18-04).
-4. **Ranking de unidades** (AC2), a todo el ancho.
-   - Una fila por unidad, ordenadas por horas aprobadas: el nombre, la barra de
-     etapas (solicitadas, aprobadas, usadas superpuestas) y, en columnas, las
-     horas de cada etapa y la tasa de aprobación con su n.
+     o demanda en el período (ADR-18-04).
+4. **Unidades** (AC2, ADR-18-19): una tabla con una fila por unidad.
+   - Tres columnas en horas: horas solicitadas, horas aprobadas y horas de
+     uso. Entre el nombre y las cifras, la barra de etapas. Sin tasa de
+     aprobación: se confundía con la del flujo (ADR-18-19).
+   - Cada encabezado es un enlace con `?orden=`, que conserva los filtros y
+     recarga con htmx. La columna ordenada lleva `aria-sort`, peso 500 y una
+     flecha. La primera vez, las cifras se ordenan de mayor a menor y el
+     nombre de la A a la Z; un segundo clic invierte el sentido. Por defecto,
+     por horas aprobadas.
    - No se filtra por unidad (ADR-18-12). Con una unidad elegida, su fila se
      destaca y el resto pasa al gris de contexto.
 
 ### Estados vacíos y de carga
 
-- Período sin solicitudes: cada gráfico muestra `.vacio` con una línea, por
-  ejemplo "Sin solicitudes en el período.". La cabecera y los filtros siguen
-  visibles.
+- Período sin solicitudes: el flujo y la tabla de Unidades muestran `.vacio`
+  con "Sin solicitudes en el período.". La cabecera, los filtros y los títulos
+  de sección siguen visibles.
 - Período sin oferta: el mapa muestra todas las celdas con la trama y la
   ocupación dice "Sin horas ofrecidas en el período." en vez de una tasa.
 - Tasas con n < 5: la cifra va en `--tinta-suave` y con "n = 3" al lado.
 - Carga: el contenido anterior se queda a 0,6 de opacidad mientras htmx espera.
 
+### Pantallas intermedias (48 a 64 rem)
+
+- Cada fila de la cascada pone la cifra y la tasa en una línea y la barra
+  debajo, a todo el ancho. La pista sigue siendo la misma en las tres filas.
+- En la tabla de Unidades, un nombre largo pasa a la línea siguiente: con
+  "Instituto de Electricidad y Electrónica y Automatización Industrial
+  Aplicada" en una sola línea, la tabla ensanchaba la página a 820 px.
+
 ### Pantallas angostas (< 48 rem)
 
-- Todo en una columna.
+- Todo en una columna. La cascada queda como en pantallas intermedias.
+- La ocupación pone la barra debajo de la cifra.
 - El mapa conserva sus 5 columnas; si no cabe, se desliza dentro de su
   `.marco`, con la columna de horas fija.
-- En el ranking, la barra pasa debajo del nombre y las cifras van en una línea
-  debajo de la barra.
+- La tabla de Unidades pasa a una tarjeta por unidad: el nombre, la barra y
+  las tres cifras con su rótulo encima. Los encabezados quedan como una fila
+  de enlaces para ordenar.
 - Los filtros usan la rejilla que se ajusta sola, como en Sanciones.
 
 ## Accesibilidad
@@ -156,36 +232,36 @@ Una columna de lectura, de lo general a lo particular, dentro de `.panel`. Desde
 - **Tabla equivalente:** cada gráfico tiene la suya, con los mismos valores.
   - El mapa de calor ya es una tabla: cada celda lleva su valor en texto
     oculto (`.sr-only`) y su encabezado de fila y de columna.
-  - Ocupación y estados: tabla en un `<details>` "Ver tabla", debajo del
-    gráfico.
-  - El ranking ya es una lista con sus cifras en texto.
+  - Flujo y ocupación: tabla en un `<details>` "Ver tabla", debajo del
+    gráfico. Cada barra del flujo lleva además un `aria-label` con sus
+    estados y cifras.
+  - La tabla de Unidades ya tiene sus cifras en texto.
 - **El color nunca va solo:**
-  - los grupos llevan leyenda y nombre;
+  - cada estado del flujo lleva su nombre y su cifra;
   - las clases de presión tienen leyenda con texto;
   - el destacado de mayor y menor demanda tiene, además del anillo, sus listas
     con texto;
   - una tasa atenuada dice "n = 3".
-- **Tooltips:** solo las celdas del mapa lo tienen. Al pasar el mouse
+- **Tooltips:** las celdas del mapa y las tasas de paso del flujo. En el mapa, al pasar el mouse
   aparece el valor primero, después el día, la hora y las horas pedidas y
   ofrecidas. El tooltip aporta, pero no es la única vía:
   - Las celdas no son paradas de tabulación (serían unas 55 antes de llegar
-    al ranking). Su valor está en el texto oculto de la celda, y el lector de
+    a Unidades). Su valor está en el texto oculto de la celda, y el lector de
     pantalla lo lee al recorrer la tabla.
-  - Las barras de la ocupación, de los estados y del ranking no llevan
-    tooltip: sus cifras ya están escritas al lado, en la leyenda, en "Ver
-    tabla" o en las columnas del ranking.
+  - Excepción: cada tasa de paso del flujo (aprobación, confirmación,
+    asistencia) explica cómo se calcula, con sus cifras ("232 de 286") y lo
+    que queda fuera del denominador. Se abre con el mouse o con el foco del
+    teclado; en el celular, al tocar la tasa. Es CSS, sin JavaScript, y la tasa
+    la anuncia con `aria-describedby`. La tasa lleva un subrayado punteado
+    para que se note que tiene algo debajo.
+  - Las barras de la ocupación, del flujo y de Unidades no llevan tooltip:
+    sus cifras ya están escritas al lado, en la leyenda, en "Ver tabla" o en
+    las columnas de la tabla.
   - El tooltip se dibuja fuera del marco del mapa, fijo y dentro de la
     ventana, para que el desplazamiento lateral del mapa no lo recorte
     (`uso/indicadores.js`).
 - **Texto:** las etiquetas y cifras usan `--tinta` y `--tinta-suave`, nunca el
-  color de la serie. Dentro de un bloque de la barra segmentada, el porcentaje
-  va a 20 px en negrita, como todo texto sobre `--marca` (docs/estilo.md):
-  - en blanco sobre ciruela (5,8:1), naranjo (3,9:1), turquesa (3,5:1) y
-    gris (3,1:1);
-  - en `--tinta` sobre verde (5,0:1).
-
-  Un bloque donde no cabe no lleva número; su valor queda en la leyenda, el
-  tooltip y la tabla.
+  color de la serie. Las barras del flujo no llevan texto encima.
 - **Movimiento:** sin animaciones de entrada. Con `prefers-reduced-motion` no
   cambia nada, porque no hay transiciones que quitar.
 - **Colores forzados:** con `forced-colors`, las barras y los bloques conservan
@@ -193,7 +269,7 @@ Una columna de lectura, de lo general a lo particular, dentro de `.panel`. Desde
 
 ## Fuera de esta fase
 
-La comparación con el período anterior, el embudo y las series en el tiempo son
-de las historias derivadas (US-18b a 18f). Cuando lleguen, usan esta misma
-paleta. La categórica admite hasta cuatro series de color más el gris de
-contexto.
+Las secciones Asignación y Compromiso y uso, la comparación con el período
+anterior y las series en el tiempo son de las historias derivadas (US-18b a
+18f). Cuando lleguen, usan esta misma paleta: las salidas conservan su color en
+cualquier gráfico.

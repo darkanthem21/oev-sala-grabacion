@@ -152,13 +152,21 @@ def test_con_area_el_numerador_es_del_area_y_la_oferta_es_toda(escenario, civil)
     assert [e["horas"] for e in o["etapas"]] == [0, 0, 0]
 
 
-def test_distribucion_en_grupos_excluyentes(escenario):
-    d = indicadores.calcular(LUNES, DOMINGO)["distribucion"]
-    por_grupo = {g["clave"]: g["cantidad"] for g in d["grupos"]}
-    assert d["total"] == 2
-    assert por_grupo == {"aprobadas": 1, "rechazadas": 1, "canceladas": 0, "inasistencias": 0, "sin-resolver": 0}
-    assert list(por_grupo) == list(indicadores.GRUPOS)
-    assert sum(por_grupo.values()) == d["total"]
+def test_flujo_del_escenario(escenario):
+    f = indicadores.calcular(LUNES, DOMINGO)["flujo"]
+    assert f["creadas"] == 2
+    assert [(e["entran"], e["avanzan"], e["salen"], e["siguen"]) for e in f["etapas"]] == [
+        (2, 1, 1, 0), (1, 1, 0, 0), (1, 1, 0, 0),
+    ]
+    assert f["usadas"] == 1
+
+
+def test_las_aprobadas_del_flujo_son_las_aceptadas_de_unidades(escenario, bloque, informatica, civil):
+    _solicitud(civil, bloque, fecha=LUNES + timedelta(days=7), estado_validacion=V.ACEPTADA,
+               estado_confirmacion=C.CANCELADA)
+    _solicitud(informatica, bloque, fecha=LUNES - timedelta(days=7), estado_validacion=V.PENDIENTE)
+    datos = indicadores.calcular(LUNES - timedelta(days=7), DOMINGO + timedelta(days=7))
+    assert datos["flujo"]["etapas"][0]["avanzan"] == sum(f["aceptadas"] for f in datos["unidades"]["filas"]) == 2
 
 
 def test_presion_dos_pedidas_sobre_una_ofrecida(escenario):
@@ -182,13 +190,86 @@ def test_clases_de_presion(valor, clase):
     assert indicadores._clase(valor) == clase
 
 
-def test_ranking_por_horas_aprobadas_ignora_el_filtro(escenario, civil):
-    filas = indicadores.calcular(LUNES, DOMINGO, area=civil)["ranking"]
+def test_unidades_por_horas_aprobadas_ignora_el_filtro(escenario, civil):
+    filas = indicadores.calcular(LUNES, DOMINGO, area=civil)["unidades"]["filas"]
     assert [(f["nombre"], f["solicitadas"], f["aprobadas"], f["usadas"]) for f in filas] == [
         ("Informática", 1, 1, 1), ("Civil", 1, 0, 0),
     ]
-    assert filas[1]["tasa"]["porcentaje"] == 0
+    assert "tasa" not in filas[0]  # la tasa de aprobación está solo en el flujo
     assert filas[0]["ancho_solicitadas"] == "100.00%"
+
+
+# --- Tabla de Unidades (ADR-18-19) ---
+
+
+def _fila(nombre, solicitadas, aprobadas, usadas):
+    return {"nombre": nombre, "solicitadas": solicitadas, "aprobadas": aprobadas, "usadas": usadas}
+
+
+FILAS = [
+    _fila("Civil", 4, 3, 1),
+    _fila("Arte", 6, 1, 2),
+    _fila("Bioquímica", 2, 2, 2),
+    _fila("Derecho", 1, 0, 0),
+]
+
+
+@pytest.mark.parametrize("orden, esperado", [
+    ("-aprobadas", ["Civil", "Bioquímica", "Arte", "Derecho"]),
+    ("solicitadas", ["Derecho", "Bioquímica", "Civil", "Arte"]),
+    ("-usadas", ["Arte", "Bioquímica", "Civil", "Derecho"]),
+    ("nombre", ["Arte", "Bioquímica", "Civil", "Derecho"]),
+    ("-nombre", ["Derecho", "Civil", "Bioquímica", "Arte"]),
+])
+def test_unidades_se_ordenan_por_cualquier_columna(orden, esperado):
+    assert [f["nombre"] for f in indicadores._ordenar(FILAS, orden)] == esperado
+
+
+@pytest.mark.parametrize("orden", [None, "", "area", "-", "--aprobadas", "-aprobacion"])
+def test_un_orden_desconocido_cae_al_de_por_defecto(orden):
+    assert indicadores.normalizar_orden(orden) == "-aprobadas"
+
+
+def test_el_encabezado_ordenado_invierte_el_sentido_y_los_demas_parten_de_mayor_a_menor():
+    columnas = {c["clave"]: c for c in indicadores.columnas_unidades("-solicitadas")}
+    assert (columnas["solicitadas"]["actual"], columnas["solicitadas"]["siguiente"]) == ("descending", "solicitadas")
+    assert (columnas["aprobadas"]["actual"], columnas["aprobadas"]["siguiente"]) == (None, "-aprobadas")
+    assert columnas["nombre"]["siguiente"] == "nombre"
+
+
+def test_los_enlaces_de_orden_conservan_los_filtros(client, escenario, civil):
+    client.force_login(_usuario("admin@uach.cl", Rol.ADMINISTRADOR))
+    filtros = {"desde": LUNES.isoformat(), "hasta": DOMINGO.isoformat(), "area": civil.pk}
+    respuesta = client.get(PANEL, {**filtros, "orden": "usadas"})
+    html = respuesta.content.decode()
+    assert respuesta.context["datos"]["unidades"]["orden"] == "usadas"
+    consulta = f"desde={LUNES.isoformat()}&amp;hasta={DOMINGO.isoformat()}&amp;area={civil.pk}"
+    for orden in ("nombre", "-solicitadas", "-aprobadas", "-usadas"):
+        assert f"?{consulta}&amp;orden={orden}" in html
+    assert 'aria-sort="ascending"' in html
+    # Aplicar otro filtro o tomar un atajo conserva el orden elegido. Cada
+    # atajo lo lleva dos veces: en href y en hx-get.
+    assert '<input type="hidden" name="orden" value="usadas">' in html
+    assert html.count("&orden=usadas") == 2 * len(indicadores.atajos())
+
+
+# --- Secciones (ADR-18-14) ---
+
+
+def test_las_secciones_sin_indicadores_no_se_muestran(client):
+    client.force_login(_usuario("admin@uach.cl", Rol.ADMINISTRADOR))
+    html = client.get(PANEL).content.decode()
+    titulos = [s["titulo"] for s in indicadores.secciones()]
+    assert titulos == ["Resumen", "Demanda", "Unidades"]
+    posiciones = [html.index(f'class="titulo-seccion">{t}<') for t in titulos]
+    assert posiciones == sorted(posiciones)
+    assert "Asignación<" not in html and "Compromiso y uso<" not in html
+
+
+def test_una_seccion_se_muestra_cuando_tiene_indicadores(monkeypatch):
+    secciones = [(c, t, ["x"] if c == "asignacion" else i) for c, t, i in indicadores.SECCIONES]
+    monkeypatch.setattr(indicadores, "SECCIONES", secciones)
+    assert [s["clave"] for s in indicadores.secciones()] == ["resumen", "demanda", "asignacion", "unidades"]
 
 
 def test_sin_datos_la_pantalla_lo_dice(client, bloque):

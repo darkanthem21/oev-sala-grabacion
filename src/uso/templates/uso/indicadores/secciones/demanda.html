@@ -1,0 +1,53 @@
+{% comment %}
+  US-18, sección Demanda (ADR-18-14): la presión de demanda por franja (AC4,
+  ADR-18-11).
+{% endcomment %}
+<div class="rejilla">
+  {# --- AC4: presión de demanda --- #}
+  <section class="marco grafico ancho" aria-labelledby="t-presion">
+    <h4 id="t-presion">Presión de demanda por franja</h4>
+    <p class="bajo-titulo">Horas pedidas sobre horas ofrecidas. Bajo 1 sobra oferta y sobre 1 se disputa.</p>
+    {% with p=datos.presion %}
+      {% if p.con_oferta %}
+        <div class="presion">
+          <div class="mapa-marco">
+            <table class="mapa">
+              <caption class="sr-only">Presión de demanda por día y hora</caption>
+              <thead><tr><td></td>{% for dia in p.dias %}<th scope="col" aria-label="{{ dia }}">{{ dia|slice:":3" }}</th>{% endfor %}</tr></thead>
+              <tbody>
+                {% for fila in p.filas %}
+                  <tr>
+                    <th scope="row">{{ fila.hora }}</th>
+                    {% for c in fila.celdas %}
+                      {% if c.sin_oferta %}
+                        <td class="celda sin-oferta"><span class="sr-only">sin oferta</span></td>
+                      {% else %}
+                        <td class="celda presion-{{ c.clase }}{% if c.destacada %} destacada{% endif %}{% if c.poca_oferta %} poca-oferta{% endif %}">
+                          <span class="sr-only">{{ c.valor|floatformat:2 }}{% if c.poca_oferta %}, ofrecida en {{ c.fechas }} fecha{{ c.fechas|pluralize }}{% endif %}</span>
+                          <span class="dato" aria-hidden="true"><strong>{{ c.valor|floatformat:2 }}</strong> {{ c.dia }} {{ fila.hora }}<br>{{ c.pedidas|floatformat:"-1" }} h pedidas de {{ c.ofrecidas|floatformat:"-1" }}<br>ofrecida en {{ c.fechas }} fecha{{ c.fechas|pluralize }}</span>
+                        </td>
+                      {% endif %}
+                    {% endfor %}
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="extremos">
+            <h5>Mayor demanda</h5>
+            <ol>{% for l in p.mayores %}<li>{{ l.dia|capfirst }} {{ l.hora }} <span class="valor">{{ l.valor|floatformat:2 }}</span></li>{% endfor %}</ol>
+            <h5>Menor demanda</h5>
+            <ol>{% for l in p.menores %}<li>{{ l.dia|capfirst }} {{ l.hora }} <span class="valor">{{ l.valor|floatformat:2 }}</span></li>{% endfor %}</ol>
+          </div>
+        </div>
+        <ul class="leyenda escala" aria-label="Escala de presión">
+          {% for c in p.clases %}<li><span class="muestra presion-{{ c.clase }}"></span>{{ c.nombre }}</li>{% endfor %}
+          <li><span class="muestra sin-oferta"></span>sin oferta</li>
+          <li><span class="muestra presion-alta-1 poca-oferta"></span>poca oferta</li>
+        </ul>
+      {% else %}
+        <p class="vacio">Sin horas ofrecidas en el período.</p>
+      {% endif %}
+    {% endwith %}
+  </section>
+</div>

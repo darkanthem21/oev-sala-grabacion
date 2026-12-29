@@ -196,7 +196,7 @@ def test_aceptada_sin_confirmar(persona, area, confirmacion):
     futura = _solicitud(persona, area, LUNES_PROXIMO, estado_validacion=V.ACEPTADA, estado_confirmacion=confirmacion)
 
     assert _estado(pasada) == "no-confirmada"
-    assert _estado(futura) == "por-venir"
+    assert _estado(futura) == "por-confirmar"
 
 
 @pytest.mark.parametrize(("asistencias", "esperado"), [
@@ -231,5 +231,100 @@ def test_estado_no_hace_consultas_por_solicitud(persona, area, django_assert_num
     assert claves == ["sin-registro"] * 3
 
 
-def test_cada_estado_pertenece_a_un_grupo_de_ac3():
-    assert {grupo for _, grupo in indicadores.ESTADOS.values()} == set(indicadores.GRUPOS)
+def test_cada_estado_pertenece_a_una_etapa_y_solo_las_salidas_llevan_color():
+    for nombre, etapa, papel, color in indicadores.ESTADOS.values():
+        assert etapa in indicadores.ETAPAS
+        assert papel in ("avanza", "sale", "curso")
+        assert (color is not None) == (papel == "sale")
+    assert {etapa for _, etapa, _, _ in indicadores.ESTADOS.values()} == set(indicadores.ETAPAS)
+
+
+# --- flujo (ADR-18-10) ---
+
+
+@pytest.fixture
+def todos_los_estados(area):
+    """Una solicitud en cada estado, dos usadas y una cancelada a tiempo antes
+    de su fecha, que todavía no tiene el plazo de confirmación vencido. Todas
+    piden el mismo bloque: los tickets se crean sin las validaciones de la
+    reserva, que no dejarían pedir un bloque ya asignado."""
+    aceptada = {"estado_validacion": V.ACEPTADA}
+    confirmada = {**aceptada, "estado_confirmacion": C.CONFIRMADA}
+    cancelada = {**aceptada, "estado_confirmacion": C.CANCELADA}
+    personas = (Usuario.objects.create_user(email=f"p{i}@uach.cl", password="x") for i in range(15))
+
+    def _crear(fecha, **campos):
+        solicitud = Solicitud.objects.create(solicitante=next(personas), area=area, motivo="Grabación",
+                                             fecha=fecha, **campos)
+        SolicitudBloque.objects.bulk_create([SolicitudBloque(solicitud=solicitud, bloque=_jornada(fecha, time(8, 10)))])
+        return solicitud
+    _crear(LUNES_PROXIMO)
+    _crear(LUNES_PROXIMO, estado_validacion=V.RETIRADA)
+    _crear(LUNES_PASADO, estado_validacion=V.RECHAZADA)
+    ganadora = _crear(LUNES_PASADO, **confirmada)
+    _checkout(ganadora, True)
+    _crear(LUNES_PASADO, estado_validacion=V.RECHAZADA, asignada_a=ganadora)
+    _crear(LUNES_PASADO, **cancelada, cancelada_en=_a_las(LUNES_PASADO - timedelta(days=3), time(10)))
+    _crear(LUNES_PROXIMO, **cancelada, cancelada_en=_a_las(HOY, time(0, 1)))
+    _crear(LUNES_PASADO, **cancelada, cancelada_en=None)
+    _crear(LUNES_PASADO, **cancelada, cancelada_en=_a_las(LUNES_PASADO, time(0, 1)))
+    _crear(LUNES_PASADO, **aceptada)
+    _crear(LUNES_PROXIMO, **aceptada, estado_confirmacion=C.PENDIENTE)
+    _checkout(_crear(LUNES_PASADO, **confirmada), False)
+    _crear(LUNES_PROXIMO, **confirmada)
+    _crear(LUNES_PASADO, **confirmada)
+    _checkout(_crear(LUNES_PASADO, **confirmada), True)
+    return list(indicadores.solicitudes(LUNES_PASADO, LUNES_PROXIMO))
+
+
+def _flujo(propias):
+    return indicadores.flujo(propias, timezone.now())
+
+
+def _por_estado(etapa):
+    return {e["clave"]: e["cantidad"] for e in etapa["salidas"] + etapa["en_curso"]}
+
+
+def test_cada_etapa_cuadra_y_lo_que_avanza_entra_a_la_siguiente(todos_los_estados):
+    f = _flujo(todos_los_estados)
+    assert f["creadas"] == 15
+    for etapa in f["etapas"]:
+        assert etapa["entran"] == etapa["avanzan"] + etapa["salen"] + etapa["siguen"]
+    for antes, despues in zip(f["etapas"], f["etapas"][1:]):
+        assert antes["avanzan"] == despues["entran"]
+    assert f["etapas"][-1]["avanzan"] == f["usadas"] == 2
+
+
+def test_cada_estado_cae_en_su_etapa(todos_los_estados):
+    solicitud, compromiso, uso = _flujo(todos_los_estados)["etapas"]
+    assert (solicitud["entran"], solicitud["avanzan"]) == (15, 11)
+    assert _por_estado(solicitud) == {"retirada": 1, "rechazada": 1, "rechazada-conflicto": 1, "pendiente": 1}
+    assert (compromiso["entran"], compromiso["avanzan"]) == (11, 5)
+    assert _por_estado(compromiso) == {"cancelada-a-tiempo": 2, "cancelada-administracion": 1, "no-confirmada": 1,
+                                       "cancelada-tarde": 1, "por-confirmar": 1}
+    assert (uso["entran"], uso["avanzan"]) == (5, 2)
+    assert _por_estado(uso) == {"no-asistio": 1, "por-venir": 1, "sin-registro": 1}
+
+
+def test_lo_que_sigue_en_curso_no_es_una_salida(todos_los_estados):
+    solicitud, compromiso, uso = _flujo(todos_los_estados)["etapas"]
+    assert (solicitud["salen"], solicitud["siguen"]) == (3, 1)
+    assert (compromiso["salen"], compromiso["siguen"]) == (5, 1)
+    assert (uso["salen"], uso["siguen"]) == (1, 2)
+
+
+def test_la_tasa_de_paso_de_cada_etapa(todos_los_estados):
+    solicitud, compromiso, uso = _flujo(todos_los_estados)["etapas"]
+    # Aprobación (ADR-18-09): aprobadas sobre resueltas; la retirada no cuenta.
+    assert (solicitud["tasa"]["valor"], solicitud["tasa"]["n"]) == (11 / 13, 13)
+    # Confirmación (ADR-18-16): con el plazo vencido y sin las de la
+    # administración. Las canceladas a tiempo y tarde cuentan como no confirmó.
+    assert (compromiso["tasa"]["valor"], compromiso["tasa"]["n"]) == (4 / 7, 7)
+    # Asistencia (ADR-18-02): usadas sobre usadas y no asistió.
+    assert (uso["tasa"]["valor"], uso["tasa"]["n"]) == (2 / 3, 3)
+
+
+def test_sin_solicitudes_el_flujo_queda_en_cero():
+    f = _flujo([])
+    assert f["creadas"] == 0
+    assert all(e["entran"] == 0 and e["tasa"] is None for e in f["etapas"])

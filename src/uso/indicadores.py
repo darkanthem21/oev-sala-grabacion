@@ -121,29 +121,48 @@ def horas(ticket):
     return (minutos(ticket.bloque.termino) - minutos(ticket.bloque.inicio)) / 60
 
 
-# ADR-18-10: los estados excluyentes, en el orden en que se muestran, con el
-# grupo de AC3 al que pertenecen.
-ESTADOS = {
-    "pendiente": ("Pendiente", "sin-resolver"),
-    "retirada": ("Retirada", "sin-resolver"),
-    "rechazada-conflicto": ("Rechazada por conflicto", "rechazadas"),
-    "rechazada": ("Rechazada", "rechazadas"),
-    "cancelada-administracion": ("Cancelada por la administración", "canceladas"),
-    "cancelada-a-tiempo": ("Cancelada a tiempo", "canceladas"),
-    "cancelada-tarde": ("Cancelada tarde", "inasistencias"),
-    "no-confirmada": ("No confirmada", "inasistencias"),
-    "no-asistio": ("No asistió", "inasistencias"),
-    "por-venir": ("Por venir", "aprobadas"),
-    "usada": ("Usada", "aprobadas"),
-    "sin-registro": ("Confirmada sin registro", "aprobadas"),
+# ADR-18-10: las tres etapas del flujo. Cada una con el nombre de lo que
+# entra y de lo que avanza a la siguiente, y la tasa de paso que la resume.
+ETAPAS = {
+    "solicitud": {"nombre": "Solicitud", "rotulo_entran": "Creadas", "rotulo_avanzan": "Aprobadas",
+                  "rotulo_tasa": "Aprobación"},
+    "compromiso": {"nombre": "Compromiso", "rotulo_entran": "Aprobadas", "rotulo_avanzan": "Confirmadas",
+                   "rotulo_tasa": "Confirmación"},
+    "uso": {"nombre": "Uso", "rotulo_entran": "Confirmadas", "rotulo_avanzan": "Usadas", "rotulo_tasa": "Asistencia"},
 }
 
-GRUPOS = {
-    "aprobadas": "Aprobadas",
-    "rechazadas": "Rechazadas",
-    "canceladas": "Canceladas",
-    "inasistencias": "Inasistencias",
-    "sin-resolver": "Sin resolver",
+# ADR-18-10: los estados excluyentes, con su etapa y lo que hacen en ella:
+# avanza, sale o sigue en curso. Una salida lleva además su color
+# (docs/diseno-dashboard-us-18.md): ciruela o turquesa si la decidió la
+# validación, azul si liberó la sala a tiempo y naranjo si la desperdició
+# (ADR-18-17). Dentro de cada etapa las salidas van en este orden, que es el
+# que pasó la validación de vecinos: el azul claro nunca queda junto al gris
+# y el turquesa nunca toca el azul profundo.
+ESTADOS = {
+    "rechazada-conflicto": ("Rechazada por conflicto", "solicitud", "sale", "conflicto"),
+    "rechazada": ("Rechazada", "solicitud", "sale", "rechazo"),
+    "retirada": ("Retirada", "solicitud", "sale", "liberada"),
+    "pendiente": ("Pendiente", "solicitud", "curso", None),
+    "cancelada-tarde": ("Cancelada tarde", "compromiso", "sale", "desperdicio"),
+    "no-confirmada": ("No confirmada", "compromiso", "sale", "no-confirmada"),
+    "cancelada-administracion": ("Cancelada por la administración", "compromiso", "sale", "administracion"),
+    "cancelada-a-tiempo": ("Cancelada a tiempo", "compromiso", "sale", "liberada"),
+    "por-confirmar": ("Por confirmar", "compromiso", "curso", None),
+    "no-asistio": ("No asistió", "uso", "sale", "desperdicio"),
+    "por-venir": ("Por venir", "uso", "curso", None),
+    "sin-registro": ("Confirmada sin check-out aún", "uso", "curso", None),
+    "usada": ("Usada", "uso", "avanza", None),
+}
+
+# Las salidas que entran en el denominador de la tasa de paso de cada etapa,
+# y si la tasa cuenta solo las reservas con el plazo de confirmación vencido
+# (ADR-18-09, ADR-18-16, ADR-18-02). Las demás salidas se muestran, pero no
+# son un resultado de la etapa: la retirada no llegó a decidirse y la
+# cancelada por la administración no dependió del solicitante.
+TASA_DE_PASO = {
+    "solicitud": ({"rechazada", "rechazada-conflicto"}, False),
+    "compromiso": ({"no-confirmada", "cancelada-a-tiempo", "cancelada-tarde"}, True),
+    "uso": ({"no-asistio"}, False),
 }
 
 
@@ -174,7 +193,9 @@ def estado(solicitud, ahora=None):
 
     Parte de `estado_clave`, que es lo que ven el solicitante y el personal de
     apoyo, y lo abre donde el dashboard necesita distinguir más: el rechazo por
-    conflicto, las tres cancelaciones y lo que pasó con una confirmada.
+    conflicto, las tres cancelaciones y lo que pasó con una confirmada. La
+    aceptada sin confirmar antes de su fecha está "por confirmar"; la
+    confirmada que no termina, "por venir".
     """
     ahora = ahora or timezone.now()
     clave = solicitud.estado_clave
@@ -189,7 +210,7 @@ def estado(solicitud, ahora=None):
             return "cancelada-administracion"
         return "cancelada-tarde" if solicitud.cancelar_cuenta_inasistencia else "cancelada-a-tiempo"
     if clave in ("aceptada", "por-confirmar"):
-        return "por-venir"
+        return "por-confirmar"
     # Confirmada: depende del check-out de cada ticket.
     tickets = list(solicitud.solicitudes_bloques.all())
     if any(not _terminado(t, ahora) for t in tickets):
@@ -238,7 +259,8 @@ def _tasa(parte, total):
     """La tasa en tanto por uno con su n, o None si no hay casos."""
     if not total:
         return None
-    return {"valor": parte / total, "porcentaje": round(100 * parte / total), "n": total, "atenuada": total < N_MINIMO}
+    return {"valor": parte / total, "porcentaje": round(100 * parte / total), "parte": parte, "n": total,
+            "atenuada": total < N_MINIMO}
 
 
 def _ancho(parte, total):
@@ -287,26 +309,49 @@ def ocupacion(propias, ofrecido):
     return {"ofrecidas": ofrecidos_min / 60, "etapas": filas}
 
 
-def distribucion(propias, ahora):
-    """AC3, ADR-18-10: cuántas solicitudes hay en cada estado excluyente,
-    agrupadas en los cinco grupos y en el orden fijo de la paleta."""
-    cuenta = Counter(estado(s, ahora) for s in propias)
-    total = sum(cuenta.values())
-    grupos = []
-    for grupo, nombre in GRUPOS.items():
+def flujo(propias, ahora):
+    """AC3, ADR-18-10: las solicitudes en las tres etapas del flujo.
+
+    Cada etapa dice cuántas entran, cuántas avanzan a la siguiente, cuáles
+    salen (por estado) y cuáles siguen en curso, con su tasa de paso. Lo que
+    entra y lo que avanza se cuenta por la etapa de cada estado, no por
+    diferencia, para que el cuadre de cada etapa sea una comprobación.
+    """
+    hoy = timezone.localdate(ahora)
+    filas = [(estado(s, ahora), s.fecha) for s in propias]
+    cuenta = Counter(clave for clave, _ in filas)
+    orden = list(ETAPAS)
+
+    def _desde(i, vencidas=False):
+        """Las que llegaron a la etapa i o más allá."""
+        return sum(1 for clave, fecha in filas
+                   if orden.index(ESTADOS[clave][1]) >= i and (not vencidas or fecha <= hoy))
+
+    creadas = len(filas)
+    etapas = []
+    for i, (etapa, nombres) in enumerate(ETAPAS.items()):
+        ultima = i == len(orden) - 1
+        avanzan = cuenta["usada"] if ultima else _desde(i + 1)
         estados = [
-            {"clave": clave, "nombre": etiqueta, "cantidad": cuenta[clave],
-             "tasa": _tasa(cuenta[clave], total), "ancho": _ancho(cuenta[clave], total)}
-            for clave, (etiqueta, suyo) in ESTADOS.items() if suyo == grupo
+            {"clave": clave, "nombre": nombre, "papel": papel, "color": color, "cantidad": cuenta[clave],
+             "ancho": _ancho(cuenta[clave], creadas)}
+            for clave, (nombre, suya, papel, color) in ESTADOS.items() if suya == etapa and papel != "avanza"
         ]
-        cantidad = sum(e["cantidad"] for e in estados)
-        grupos.append({
-            "clave": grupo, "nombre": nombre, "cantidad": cantidad, "estados": estados,
-            "tasa": _tasa(cantidad, total), "ancho": _ancho(cantidad, total),
-            # Dentro del bloque solo si cabe: desde un décimo de la barra.
-            "rotulo": total and cantidad / total >= 0.1,
+        salidas = [e for e in estados if e["papel"] == "sale"]
+        en_curso = [e for e in estados if e["papel"] == "curso"]
+        cuentan, vencidas = TASA_DE_PASO[etapa]
+        pasan = (sum(1 for clave, fecha in filas if clave == "usada" and (not vencidas or fecha <= hoy)) if ultima
+                 else _desde(i + 1, vencidas))
+        fallan = sum(1 for clave, fecha in filas if clave in cuentan and (not vencidas or fecha <= hoy))
+        etapas.append({
+            "clave": etapa, **nombres,
+            "entran": _desde(i), "avanzan": avanzan,
+            "salen": sum(e["cantidad"] for e in salidas), "siguen": sum(e["cantidad"] for e in en_curso),
+            "salidas": salidas, "en_curso": en_curso,
+            "ancho_avanzan": _ancho(avanzan, creadas),
+            "tasa": _tasa(pasan, pasan + fallan),
         })
-    return {"total": total, "grupos": grupos}
+    return {"creadas": creadas, "etapas": etapas, "usadas": cuenta["usada"]}
 
 
 def _clase(presion):
@@ -387,32 +432,79 @@ def presion(propias, ofrecido):
     }
 
 
-def ranking(todas):
-    """AC2, ADR-18-09: las unidades por horas aprobadas, con las solicitadas y
-    las usadas, y la tasa de aprobación sobre las resueltas. No se filtra por
-    área (ADR-18-12)."""
+# ADR-18-19: las columnas de la tabla de Unidades, todas en horas. Cada una se
+# puede ordenar con ?orden=clave (de menor a mayor) o ?orden=-clave. No lleva
+# tasa de aprobación: se confundiría con la del flujo, que es en solicitudes.
+COLUMNAS_UNIDADES = [
+    ("solicitadas", "Horas solicitadas"),
+    ("aprobadas", "Horas aprobadas"),
+    ("usadas", "Horas de uso"),
+]
+ORDEN_UNIDADES = "-aprobadas"
+
+
+def _campo(orden):
+    """La columna de un orden: 'usadas' o '-usadas' dan 'usadas'."""
+    return orden[1:] if orden.startswith("-") else orden
+
+
+def normalizar_orden(orden):
+    """El orden pedido si existe; si no, el de por defecto."""
+    claves = {"nombre"} | {clave for clave, _ in COLUMNAS_UNIDADES}
+    return orden if orden and _campo(orden) in claves else ORDEN_UNIDADES
+
+
+def _ordenar(filas, orden):
+    """Por nombre para desempatar y después por la columna pedida."""
+    campo, descendente = _campo(orden), orden.startswith("-")
+    filas = sorted(filas, key=lambda f: f["nombre"])
+    if campo == "nombre":
+        return sorted(filas, key=lambda f: f["nombre"], reverse=descendente)
+    return sorted(filas, key=lambda f: f[campo], reverse=descendente)
+
+
+def columnas_unidades(orden):
+    """Los encabezados de la tabla: el orden en que está y el que pide su
+    enlace. La primera vez, las cifras se ordenan de mayor a menor y el nombre
+    de la A a la Z."""
+    columnas = []
+    for clave, nombre in [("nombre", "Unidad"), *COLUMNAS_UNIDADES]:
+        actual = None
+        if _campo(orden) == clave:
+            actual = "descending" if orden.startswith("-") else "ascending"
+        if actual:
+            siguiente = clave if actual == "descending" else f"-{clave}"
+        else:
+            siguiente = clave if clave == "nombre" else f"-{clave}"
+        columnas.append({"clave": clave, "nombre": nombre, "actual": actual, "siguiente": siguiente})
+    return columnas
+
+
+def unidades(todas, orden=ORDEN_UNIDADES):
+    """AC2, ADR-18-09, ADR-18-19: una fila por unidad, con las horas de cada
+    etapa. Cuenta también sus solicitudes aceptadas, que son las aprobadas
+    del flujo. No se filtra por área (ADR-18-12)."""
+    orden = normalizar_orden(orden)
     por_area = {}
     for s in todas:
         fila = por_area.setdefault(s.area_id, {
             "area_id": s.area_id, "nombre": s.area.nombre,
-            "solicitadas": 0, "aprobadas": 0, "usadas": 0, "aceptadas": 0, "rechazadas": 0,
+            "solicitadas": 0, "aprobadas": 0, "usadas": 0, "aceptadas": 0,
         })
         aceptada = s.estado_validacion == Validacion.ACEPTADA
         fila["aceptadas"] += aceptada
-        fila["rechazadas"] += s.estado_validacion == Validacion.RECHAZADA
         for t in s.solicitudes_bloques.all():
             m = _minutos(t)
             fila["solicitadas"] += m
             fila["aprobadas"] += m if aceptada else 0
             fila["usadas"] += m if _usado(t) else 0
-    filas = sorted(por_area.values(), key=lambda f: (-f["aprobadas"], -f["solicitadas"], f["nombre"]))
+    filas = list(por_area.values())
     tope = max((f["solicitadas"] for f in filas), default=0)
     for f in filas:
-        f["tasa"] = _tasa(f["aceptadas"], f["aceptadas"] + f["rechazadas"])
         for etapa in ("solicitadas", "aprobadas", "usadas"):
             f[f"ancho_{etapa}"] = _ancho(f[etapa], tope)
             f[etapa] /= 60
-    return filas
+    return {"filas": _ordenar(filas, orden), "orden": orden, "columnas": columnas_unidades(orden)}
 
 
 def cobertura(propias, ahora):
@@ -423,7 +515,24 @@ def cobertura(propias, ahora):
     return _tasa(sum(_checkout(t) is not None for t in tickets), len(tickets))
 
 
-def calcular(desde, hasta, area=None, ahora=None):
+# ADR-18-14: las secciones del dashboard, en orden, con los indicadores de
+# cada una. Una sección sin indicadores no se muestra; se llena cuando llega
+# su historia (US-18b a 18f).
+SECCIONES = [
+    ("resumen", "Resumen", ["flujo", "ocupacion"]),
+    ("demanda", "Demanda", ["presion"]),
+    ("asignacion", "Asignación", []),
+    ("compromiso", "Compromiso y uso", []),
+    ("unidades", "Unidades", ["unidades"]),
+]
+
+
+def secciones():
+    """Las secciones que se muestran, como {clave, titulo}."""
+    return [{"clave": clave, "titulo": titulo} for clave, titulo, cuales in SECCIONES if cuales]
+
+
+def calcular(desde, hasta, area=None, ahora=None, orden=ORDEN_UNIDADES):
     """Todo lo que muestra US-18 núcleo, desde una sola lectura de las
     solicitudes del período y de su oferta."""
     ahora = ahora or timezone.now()
@@ -439,9 +548,10 @@ def calcular(desde, hasta, area=None, ahora=None):
         "ultimo_checkout": ultimo,
         "cobertura": cobertura(propias, ahora),
         "ocupacion": ocupacion(propias, ofrecido),
-        "distribucion": distribucion(propias, ahora),
+        "flujo": flujo(propias, ahora),
         "presion": presion(propias, ofrecido),
-        "ranking": ranking(todas),
+        "unidades": unidades(todas, orden),
+        "secciones": secciones(),
     }
 
 
