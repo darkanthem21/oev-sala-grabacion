@@ -11,6 +11,7 @@ El detalle de los casos de prueba, sus precondiciones y su trazabilidad paso a p
 | US-03 Notificación para confirmar la reserva | [us-03-notificacion-para-confirmar-la-reserva.md](tests/us-03-notificacion-para-confirmar-la-reserva.md) | `src/solicitudes/tests/test_confirmacion_de_reserva.py` | `us03` |
 | US-04 Panel de administrador | [us-04-panel-de-administrador.md](tests/us-04-panel-de-administrador.md) | `src/configuracion/tests/test_panel_de_administrador.py` | `us04` |
 | US-05 Definición de áreas académicas | [us-05-definicion-de-areas-academicas.md](tests/us-05-definicion-de-areas-academicas.md) | `src/personas/tests/test_areas_academicas.py` | `us05` |
+| US-06 Prioridad entre áreas y disputa hasta el corte | [us-06-prioridad-entre-areas-y-disputa-hasta-el-corte.md](tests/us-06-prioridad-entre-areas-y-disputa-hasta-el-corte.md) | `src/solicitudes/tests/test_prioridad_y_disputa.py` | `us06` |
 | US-07 Panel de validación de solicitudes | [us-07-panel-de-validacion.md](tests/us-07-panel-de-validacion.md) | `src/solicitudes/tests/test_validacion_de_solicitudes.py` | `us07` |
 | US-08 Gestión de roles y usuarios | [us-08-gestion-de-roles-y-usuarios.md](tests/us-08-gestion-de-roles-y-usuarios.md) | `src/personas/tests/test_gestion_de_usuarios.py` | `us08` |
 | US-09 Historial de solicitudes | [us-09-historial-de-solicitudes-para-el-solicitante.md](tests/us-09-historial-de-solicitudes-para-el-solicitante.md) | `src/solicitudes/tests/test_historial_de_solicitudes.py` | `us09` |
