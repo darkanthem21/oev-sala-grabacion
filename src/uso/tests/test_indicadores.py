@@ -9,6 +9,7 @@ from agenda.models import Bloque, Bloqueo, Dia, Motivo
 from personas.models import Area, Usuario
 from solicitudes.models import Solicitud, SolicitudBloque
 from uso import indicadores
+from uso.indicadores import medidas, resumen
 from uso.models import Checkout
 
 pytestmark = pytest.mark.django_db
@@ -355,7 +356,7 @@ def _claves(propias):
 def test_la_capacidad_desperdiciada_suma_sus_tres_causas(todos_los_estados):
     d = indicadores.desperdicio(todos_los_estados, _claves(todos_los_estados), timezone.now())
     bloque = todos_los_estados[0].solicitudes_bloques.all()[0]
-    horas = indicadores._minutos(bloque) / 60
+    horas = medidas._minutos(bloque) / 60
     # Diez aprobadas sin la cancelada por la administración, un ticket cada una.
     assert d["aprobadas"] == 10 * horas
     assert {c["clave"]: c["horas"] for c in d["causas"]} == {
@@ -396,7 +397,7 @@ def test_sin_casos_suficientes_no_hay_diferencia():
 
 
 def test_el_signo_de_una_diferencia():
-    assert [indicadores._con_signo(n) for n in (3, -3, 0)] == ["+3", "−3", "0"]
+    assert [resumen._con_signo(n) for n in (3, -3, 0)] == ["+3", "−3", "0"]
 
 
 # --- US-18c: demanda ---
@@ -550,9 +551,9 @@ def test_sin_usos_no_hay_incidentes(persona, area):
 
 
 def test_un_tramo_malo_se_colorea_solo_si_tiene_casos():
-    tramos = indicadores._tramos([2, 30, 200], indicadores.TRAMOS_RESPUESTA)
+    tramos = medidas._tramos([2, 30, 200], indicadores.TRAMOS_RESPUESTA)
     assert [t["nivel"] for t in tramos] == [None, None, None, "alto"]
-    tramos = indicadores._tramos([2, 100], indicadores.TRAMOS_RESPUESTA)
+    tramos = medidas._tramos([2, 100], indicadores.TRAMOS_RESPUESTA)
     assert [t["nivel"] for t in tramos] == [None, None, "medio", None]
 
 
@@ -562,6 +563,6 @@ def test_los_meses_de_incidentes_se_colorean_por_umbral_y_con_base_suficiente(mo
     desde = (LUNES_PASADO.replace(day=1) - timedelta(days=1)).replace(day=1)
     meses = indicadores.incidentes_uso(con_incidentes, desde, HOY, timezone.now())["meses"]
     assert all(m["nivel"] is None for m in meses)
-    monkeypatch.setattr(indicadores, "N_MINIMO", 1)
+    monkeypatch.setattr(medidas, "N_MINIMO", 1)
     meses = indicadores.incidentes_uso(con_incidentes, desde, HOY, timezone.now())["meses"]
     assert {m["nivel"] for m in meses if m["usos"]} == {"alto"}

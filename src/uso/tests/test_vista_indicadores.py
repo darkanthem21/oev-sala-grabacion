@@ -11,6 +11,7 @@ from agenda.models import Bloque, Bloqueo, Dia, Motivo
 from personas.models import Area, Rol, Usuario
 from solicitudes.models import Solicitud, SolicitudBloque
 from uso import indicadores
+from uso.indicadores import demanda, franjas, pantalla, tabla_unidades
 from uso.models import Checkout
 
 pytestmark = pytest.mark.django_db
@@ -187,7 +188,7 @@ def test_una_celda_sin_oferta_no_tiene_presion(escenario):
 
 @pytest.mark.parametrize("valor, clase", [(0, "baja-3"), (0.5, "baja-2"), (0.9, "media"), (1, "media"), (1.1, "alta-1"), (5, "alta-3")])
 def test_clases_de_presion(valor, clase):
-    assert indicadores._clase(valor) == clase
+    assert demanda._clase(valor) == clase
 
 
 def test_unidades_por_horas_aprobadas_ignora_el_filtro(escenario, civil):
@@ -222,7 +223,7 @@ FILAS = [
     ("-nombre", ["Derecho", "Civil", "Bioquímica", "Arte"]),
 ])
 def test_unidades_se_ordenan_por_cualquier_columna(orden, esperado):
-    assert [f["nombre"] for f in indicadores._ordenar(FILAS, orden)] == esperado
+    assert [f["nombre"] for f in tabla_unidades._ordenar(FILAS, orden)] == esperado
 
 
 @pytest.mark.parametrize("orden", [None, "", "area", "-", "--aprobadas", "tasa"])
@@ -267,7 +268,7 @@ def test_las_secciones_sin_indicadores_no_se_muestran(client):
 
 def test_una_seccion_sin_indicadores_no_se_muestra(monkeypatch):
     secciones = [(c, t, [] if c == "asignacion" else i) for c, t, i in indicadores.SECCIONES]
-    monkeypatch.setattr(indicadores, "SECCIONES", secciones)
+    monkeypatch.setattr(pantalla, "SECCIONES", secciones)
     assert [s["clave"] for s in indicadores.secciones()] == ["resumen", "demanda", "compromiso", "unidades"]
 
 
@@ -318,7 +319,7 @@ def test_un_bloque_nocturno_alarga_la_grilla_y_la_hora_vacia_queda_sin_oferta(no
 
 
 def test_la_ventana_minima_es_la_de_la_jornada_semanal(bloque, monkeypatch):
-    monkeypatch.setattr(indicadores, "JORNADA_MINIMA", (7 * 60, 20 * 60))
+    monkeypatch.setattr(franjas, "JORNADA_MINIMA", (7 * 60, 20 * 60))
     horas = [f["hora"] for f in indicadores.calcular(LUNES, DOMINGO)["presion"]["filas"]]
     assert (horas[0], horas[-1]) == ("07:00", "19:00")
 
