@@ -14,6 +14,9 @@ En la carpeta de cada historia hay dos tipos de diagrama:
 | Secuencia | Lo que hace el escenario: `enviar-solicitud` | Este documento, en [Comportamiento](#comportamiento) |
 | Casos de uso | `casos-de-uso`, o `casos-de-uso-a`, `-b` y `-c` si la historia se divide por actor (US-03a, US-03b) | [Casos de uso](tests/casos-de-uso.md#diagramas-de-casos-de-uso) |
 
+Dos carpetas no son de una historia: `estructura/`, con la arquitectura y el modelo
+de datos, y `qa/`, con el [protocolo QA](#protocolo-qa).
+
 ### El estilo común: `estilo.iuml`
 
 Todos empiezan con `!include ../estilo.iuml`, así se ven iguales y nadie repite
@@ -103,7 +106,7 @@ Desde la raíz del repositorio, la imagen queda al lado de su `.puml`:
 plantuml -tpng docs/diagramas/us-10/*.puml
 ```
 
-Los de `estructura/` y los de casos de uso necesitan además Graphviz, que
+Los de `estructura/`, `qa/` y los de casos de uso necesitan además Graphviz, que
 `brew install plantuml` trae consigo. Conviene una versión reciente: la 2.43, que
 instalan varias distribuciones de Linux, da vuelta las puntas de algunas
 relaciones del modelo de datos y la imagen queda con cardinalidades equivocadas.
@@ -1007,3 +1010,22 @@ El modelo completo muestra la base y no los modelos: lo que Django valida y la
 base no (como que una sanción no empiece en el futuro) no aparece. Las reglas que sí
 están en la base, como `sancion_termina_despues_de_empezar`, se ven en la
 estructura exportada (ver "Exportar la estructura" en `docs/despliegue.md`).
+
+## Protocolo QA
+
+Resume en cuatro fases cómo se comprueba que el sistema cumple los criterios de
+sus historias. Cada fase dice qué pregunta responde, lo más importante de su
+protocolo, quién la hace y el documento que la detalla.
+
+![Protocolo QA](diagramas/qa/protocolo-qa.png)
+
+| Si la duda es sobre | Fase | Documento |
+|---|---|---|
+| Qué se prueba y cómo se eligen los casos | 1. Escribir | [qa-1](tests/qa-1-escribir-casos-de-prueba.md) |
+| Cómo se mide y de dónde sale el puntaje | 2. Medir | [qa-2](tests/qa-2-medir-y-generar-el-informe.md) |
+| Cómo se sabe si un problema es real | 3. Analizar | [qa-3](tests/qa-3-escribir-el-informe-de-conclusiones.md) |
+| A quién le llega cada hallazgo | 4. Repartir | [qa-4](tests/qa-4-consumir-los-informes-de-conclusiones.md) |
+| Quién corrige y cuándo se vuelve a medir | Entre una vuelta y otra | [qa-5](tests/qa-5-trabajo-entre-ciclos.md) |
+
+El diagrama evita los términos de los documentos: «falsa alarma» es ahí un falso
+positivo, «puntaje» es la salud y «falta decidir» es un ADR.

@@ -1,0 +1,73 @@
+@startuml protocolo-qa
+!include ../estilo.iuml
+left to right direction
+title Protocolo QA: cuatro fases para saber si el sistema cumple lo pedido\n<size:13><color:#616E7C>Cada fase responde una pregunta. Su detalle está en docs/tests, en el documento que nombra.</color></size>
+
+' Colores de estilo.iuml, los mismos de los casos de uso. Las flechas van en Noto Sans y
+' no en la fuente de código, porque aquí llevan palabras.
+skinparam defaultFontName "Noto Sans"
+skinparam defaultFontColor #1F2933
+skinparam defaultFontSize 13
+skinparam titleFontColor #123F6D
+skinparam rectangleBorderColor #123F6D
+skinparam rectangleBackgroundColor #E6EEF7
+skinparam rectangleFontColor #1F2933
+skinparam ArrowColor #52606D
+skinparam ArrowThickness 1
+skinparam ArrowFontSize 12
+skinparam ArrowFontColor #123F6D
+skinparam noteBackgroundColor #FDF8E7
+skinparam noteBorderColor #CDBB7A
+skinparam noteFontSize 12
+skinparam nodesep 45
+skinparam ranksep 80
+
+' Una fase: icono y nombre, la pregunta que responde, lo más importante y dónde seguir.
+!procedure $fase($id, $icono, $nombre, $pregunta, $a, $b, $c, $quien, $doc)
+rectangle $id [
+<$$icono>  <size:20><color:#123F6D><b>$nombre</b></color></size>
+<size:14><b>$pregunta</b></size>
+<size:4> </size>
+----
+* $a
+* $b
+* $c
+----
+<color:#616E7C>$quien</color>
+<color:#123F6D><b>Más detalle: $doc</b></color>
+]
+!endprocedure
+
+sprite $lista <svg viewBox="0 0 40 40"><path d="M8 4 L32 4 L32 36 L8 36 L8 4" fill="#FFFFFF" stroke="#123F6D" stroke-width="2"/><path d="M12 13 L15 16 L20 10 M12 26 L15 29 L20 23 M23 14 L28 14 M23 27 L28 27" fill="none" stroke="#123F6D" stroke-width="2"/></svg>
+sprite $medidor <svg viewBox="0 0 40 40"><path d="M4 30 C4 8 36 8 36 30 L4 30" fill="#FFFFFF" stroke="#123F6D" stroke-width="2"/><path d="M20 30 L28 18 M9 26 L12 26 M20 14 L20 17" fill="none" stroke="#123F6D" stroke-width="2"/></svg>
+sprite $lupa <svg viewBox="0 0 40 40"><path d="M25 25 L36 36" fill="none" stroke="#123F6D" stroke-width="3"/><circle cx="16" cy="16" r="12" fill="#FFFFFF" stroke="#123F6D" stroke-width="2"/><path d="M10 16 L15 21 L22 12" fill="none" stroke="#123F6D" stroke-width="2"/></svg>
+sprite $reparto <svg viewBox="0 0 40 40"><path d="M9 20 L31 7 M9 20 L31 20 M9 20 L31 33" fill="none" stroke="#123F6D" stroke-width="2"/><circle cx="8" cy="20" r="5" fill="#FFFFFF" stroke="#123F6D" stroke-width="2"/><circle cx="32" cy="7" r="4" fill="#FFFFFF" stroke="#123F6D" stroke-width="2"/><circle cx="32" cy="20" r="4" fill="#FFFFFF" stroke="#123F6D" stroke-width="2"/><circle cx="32" cy="33" r="4" fill="#FFFFFF" stroke="#123F6D" stroke-width="2"/></svg>
+
+$fase(F1, "lista", "1. Escribir", "¿Qué tiene que cumplir el sistema?", "Cada criterio tiene sus casos", "Se escriben sin mirar el código", "Cada caso tiene su prueba", "Lo hace una IA", "qa-1")
+$fase(F2, "medidor", "2. Medir", "¿Cómo se comporta el sistema?", "Cada prueba se repite 5 veces", "Siempre se mide igual", "Cada historia recibe un puntaje", "Lo hace una persona", "qa-2")
+$fase(F3, "lupa", "3. Analizar", "¿El problema es real?", "Se revisa prueba por prueba", "Cada defecto se confirma por dos vías", "Lo dudoso queda marcado", "Lo hace una IA", "qa-3")
+$fase(F4, "reparto", "4. Repartir", "¿Quién se hace cargo?", "Defecto: a los desarrolladores", "Falsa alarma: a QA", "Falta decidir: al equipo", "Lo hace una IA", "qa-4")
+
+note as UNA
+  Se hace una sola vez
+  por cada historia nueva.
+  Las fases 2, 3 y 4 se repiten.
+end note
+
+note as VUELTA
+  <b>Entre una vuelta y otra, trabajan las personas</b>
+  * Los desarrolladores corrigen los defectos
+  * QA resuelve las falsas alarmas
+  * El equipo decide lo pendiente
+  <color:#123F6D><b>Más detalle: qa-5</b></color>
+end note
+
+F1 --> F2 : casos y\npruebas
+F2 --> F3 : informe
+F3 --> F4 : conclusiones
+F1 . UNA
+F2 <-- VUELTA : se vuelve\na medir
+VUELTA <-- F4 : hallazgos
+' Orden de las columnas, de arriba abajo
+F3 -[hidden]> VUELTA
+@enduml
