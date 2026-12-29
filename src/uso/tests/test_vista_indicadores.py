@@ -278,6 +278,7 @@ def test_sin_datos_la_pantalla_lo_dice(client, bloque):
     assert html.count("Sin solicitudes en el período.") == 4
     assert "Sin reservas confirmadas terminadas" in html
     assert "Sin solicitudes resueltas enviadas en el período." in html
+    assert "Sin usos con check-out en el período." in html
 
 
 def test_la_pantalla_no_hace_consultas_por_solicitud(client, escenario, bloque, informatica, django_assert_max_num_queries):

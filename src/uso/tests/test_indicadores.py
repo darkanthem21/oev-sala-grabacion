@@ -500,3 +500,63 @@ def test_el_tiempo_de_respuesta_va_por_fecha_de_envio_y_sin_los_rechazos_por_con
 
     assert (r["n"], r["mediana"], r["en_dias"], r["atenuada"]) == (3, 6, False, True)
     assert [t["cantidad"] for t in r["tramos"]] == [2, 1, 0, 0]
+
+
+# --- US-18e: incidentes ---
+
+from uso.models import FotoIntegridad, RespuestaCheckout  # noqa: E402
+
+LISTADO = [
+    {"titulo": "Sala", "preguntas": [{"id": "luces", "texto": "¿Luces apagadas?"}, {"id": "aire", "texto": "¿Aire apagado?"}]},
+    {"titulo": "Equipos", "preguntas": [{"id": "camara", "texto": "¿Cámara guardada?"}]},
+]
+
+
+def _uso(solicitud, hora, asistio=True, no=()):
+    """Un check-out del ticket de esa hora, con una foto por pregunta "No"."""
+    ticket = solicitud.solicitudes_bloques.get(bloque__inicio=hora)
+    checkout = Checkout.objects.create(ticket=ticket, formulario=LISTADO, revision=1, respuestas={}, asistio=asistio)
+    for clave in no:
+        FotoIntegridad.objects.create(checkout=checkout, pregunta=clave, archivo="x.jpg")
+    return checkout
+
+
+@pytest.fixture
+def con_incidentes(persona, area):
+    confirmada = {"estado_validacion": V.ACEPTADA, "estado_confirmacion": C.CONFIRMADA}
+    doble = _solicitud(persona, area, LUNES_PASADO, horas=(time(8, 10), time(9, 40)), **confirmada)
+    _uso(doble, time(8, 10), no=("luces", "camara"))
+    _uso(doble, time(9, 40))
+    simple = _solicitud(persona, area, LUNES_PASADO, horas=(time(11, 10),), **confirmada)
+    checkout = _uso(simple, time(11, 10))
+    # Una foto con su respuesta guardada cuenta igual que una sin ella.
+    respuesta = RespuestaCheckout.objects.create(checkout=checkout, pregunta="luces", texto="¿Luces apagadas?",
+                                                 seccion="Sala", cumple=False)
+    FotoIntegridad.objects.create(checkout=checkout, pregunta="luces", archivo="x.jpg", respuesta=respuesta)
+    falto = _solicitud(persona, area, LUNES_PASADO, horas=(time(14, 10),), **confirmada)
+    _uso(falto, time(14, 10), asistio=False)  # no es un uso
+    return list(indicadores.solicitudes(LUNES_PASADO, LUNES_PASADO))
+
+
+def test_los_incidentes_se_cuentan_por_uso(con_incidentes):
+    i = indicadores.incidentes_uso(con_incidentes, LUNES_PASADO, LUNES_PASADO, timezone.now())
+    assert (i["usos"], i["incidentes"]) == (3, 3)
+    assert (i["con_incidente"]["parte"], i["con_incidente"]["n"]) == (2, 3)
+    assert i["atenuada"]
+    assert i["meses"] == []  # un solo mes: no hay serie
+
+
+def test_los_incidentes_van_por_mes_con_el_mes_en_curso_incompleto(con_incidentes):
+    desde = (LUNES_PASADO.replace(day=1) - timedelta(days=1)).replace(day=1)
+    i = indicadores.incidentes_uso(con_incidentes, desde, HOY, timezone.now())
+    assert len(i["meses"]) >= 2
+    assert sum(m["usos"] for m in i["meses"]) == 3
+    assert sum(m["incidentes"] for m in i["meses"]) == 3
+    assert i["meses"][-1]["incompleto"] and not i["meses"][0]["incompleto"]
+
+
+def test_sin_usos_no_hay_incidentes(persona, area):
+    _solicitud(persona, area, LUNES_PASADO)
+    i = indicadores.incidentes_uso(list(indicadores.solicitudes(LUNES_PASADO, LUNES_PASADO)),
+                                   LUNES_PASADO, LUNES_PASADO, timezone.now())
+    assert i == {"usos": 0}

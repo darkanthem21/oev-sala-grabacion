@@ -16,7 +16,7 @@ derivada llena una sección del dashboard (ADR-18-14):
 | US-18b compromiso y uso | Compromiso y uso, Unidades, Resumen | Tasa de confirmación, tasa de no asistencia, capacidad desperdiciada, anticipación de la cancelación; columnas de confirmación y no asistencia en Unidades; comparación con el período anterior en el Resumen | Por definir |
 | US-18c demanda | Demanda, Unidades | Tasa de conflicto, series semanales y mensuales, anticipación del envío; columna de solicitudes emitidas en Unidades | Por definir |
 | US-18d validación | Validación de solicitudes | Tiempo de respuesta. Los rechazos por conflicto en horas, la cola, las pendientes vencidas y la capacidad perdida por bloqueos se descartaron (ADR-18-06). La tasa de aprobación está en el flujo y no se repite; el mapa de horas aprobadas se descartó por repetir el de presión (ADR-18-11) | Por definir |
-| US-18e incidentes | Compromiso y uso | Incidentes por cada 100 usos, usos con incidente, desglose por sección y pregunta | Por definir |
+| US-18e incidentes | Compromiso y uso | Usos con incidente, por mes, con la cantidad de incidentes. Los incidentes por cada 100 usos y el desglose por sección y por pregunta se descartaron (ADR-18-18) | Por definir |
 | US-18f proyección | Demanda | Ocupación y demanda comprometidas; pronóstico con 12 meses de datos reales | Por definir |
 
 ## Vocabulario
@@ -134,9 +134,7 @@ curso, y lo que avanza entra a la etapa siguiente (ADR-18-10).
 | Tasa de no asistencia | No asistió / (no asistió + usadas), en solicitudes, con su n. Se muestra como su complemento, la asistencia, tasa de paso del uso en el flujo | Reserva | Sí | 18b | 18-02 |
 | Capacidad desperdiciada | Horas de no confirmadas + canceladas tarde + tickets con `asistio=False`, por causa y sobre las horas aprobadas sin las canceladas por la administración. Las horas de confirmada sin check-out aún no se cuentan y se nombran en el recuadro de la proporción: el desperdicio puede ser mayor | Reserva | Sí | 18b | 18-17 |
 | Anticipación de la cancelación | Mediana del inicio del primer bloque − `cancelada_en`, con su n, en horas o en días desde las 48 h. Con su distribución en cuatro tramos: menos de 1 día, 1 a 3, 3 a 7 y 7 días o más. Sin las canceladas por la administración | Reserva | Sí | 18b | 18-20 |
-| Incidentes por cada 100 usos | 100 × incidentes / usos, por mes, con su n | Reserva | Sí | 18e | 18-18 |
 | Usos con incidente | Usos con al menos un incidente / usos, por mes, con su n | Reserva | Sí | 18e | 18-18 |
-| Incidentes por sección y pregunta | Incidentes agrupados por `seccion` y `texto` de la respuesta guardada en el check-out, de mayor a menor | Reserva | Sí | 18e | 18-18 |
 
 ## Unidades
 

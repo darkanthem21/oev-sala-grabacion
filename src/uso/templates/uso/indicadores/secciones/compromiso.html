@@ -1,8 +1,10 @@
 {% comment %}
   US-18b, sección Compromiso y uso (ADR-18-14). La tasa de confirmación y la
   de asistencia ya están en el flujo, como tasas de paso, y no se repiten aquí.
-  Esta sección dice cuánta sala se desperdició y con cuánta anticipación se
-  cancela.
+  Esta sección dice cuánta sala se desperdició, con cuánta anticipación se
+  cancela y con qué frecuencia la sala quedó con algún incidente (US-18e). Sin
+  desglose por sección ni por pregunta: las preguntas de cada incidente están
+  en el historial de incidencias del check-out.
 {% endcomment %}
 <div class="rejilla">
   {# --- ADR-18-17: capacidad desperdiciada --- #}
@@ -56,4 +58,40 @@
       {% endif %}
     {% endwith %}
   </section>
+
+  {# --- ADR-18-18: usos con incidente --- #}
+  {% with i=datos.incidentes %}
+  <section class="marco grafico ancho" aria-labelledby="t-incidentes">
+    <h4 id="t-incidentes">Incidentes</h4>
+    {% if i.usos %}
+      <div class="cifra-al-lado">
+      <div>
+      <p class="cifra-principal{% if i.atenuada %} atenuada{% endif %}">{{ i.con_incidente.porcentaje }} %</p>
+      <p class="bajo-cifra"><span class="con-explicacion" tabindex="0" aria-describedby="explica-incidentes">de {{ i.usos }} uso{{ i.usos|pluralize }} con algún incidente
+        <span class="explicacion" role="tooltip" id="explica-incidentes">
+          <strong>{{ i.con_incidente.parte }} de {{ i.usos }} uso{{ i.usos|pluralize }} con algún incidente, {{ i.incidentes }} incidente{{ i.incidentes|pluralize }} en total</strong>
+          Un uso es un bloque en que la persona asistió y se hizo el check-out. Un incidente es una pregunta del check-out respondida con "No". En un mismo uso puede haber más de uno.
+        </span></span></p>
+      </div>
+      {% if i.meses %}
+        <div>
+        <ul class="barras barras-detalle">
+          {% for m in i.meses %}
+            <li{% if m.incompleto %} class="incompleto"{% endif %}>
+              <span>{{ m.rotulo|capfirst }}{% if m.incompleto %} <span class="suave">en curso</span>{% endif %}</span>
+              <span class="valor{% if m.atenuada %} atenuada{% endif %}">{% if m.con_incidente %}{{ m.con_incidente.porcentaje }} %{% else %}—{% endif %}</span>
+              <span class="suave">de {{ m.usos }} uso{{ m.usos|pluralize }}</span>
+              <span class="barra-pista" aria-hidden="true"><span class="barra-relleno avanza" style="--ancho: {{ m.ancho }}"></span></span>
+              <span class="valor">{{ m.incidentes }} incidente{{ m.incidentes|pluralize }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+        </div>
+      {% endif %}
+      </div>
+    {% else %}
+      <p class="vacio">Sin usos con check-out en el período.</p>
+    {% endif %}
+  </section>
+  {% endwith %}
 </div>

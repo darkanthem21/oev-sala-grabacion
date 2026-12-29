@@ -67,7 +67,7 @@
                       {% else %}
                         <td class="celda presion-{{ c.clase }}{% if c.destacada %} destacada{% endif %}{% if c.poca_oferta %} poca-oferta{% endif %}">
                           <span class="sr-only">{{ c.valor|floatformat:2 }}{% if c.poca_oferta %}, ofrecida en {{ c.fechas }} fecha{{ c.fechas|pluralize }}{% endif %}</span>
-                          <span class="dato" aria-hidden="true"><strong>{{ c.valor|floatformat:2 }}</strong> {{ c.dia }} {{ fila.hora }}<br>{{ c.pedidas|floatformat:"-1" }} h pedidas de {{ c.ofrecidas|floatformat:"-1" }}<br>ofrecida en {{ c.fechas }} fecha{{ c.fechas|pluralize }}</span>
+                          <span class="dato" aria-hidden="true"><strong>{{ c.valor|floatformat:2 }}</strong> {{ c.dia }} {{ fila.hora }}<br>{{ c.pedidas|floatformat:"-1" }} h pedida{{ c.pedidas|pluralize }} de {{ c.ofrecidas|floatformat:"-1" }} h ofrecida{{ c.ofrecidas|pluralize }}<br>en {{ c.fechas }} fecha{{ c.fechas|pluralize }} con oferta</span>
                         </td>
                       {% endif %}
                     {% endfor %}

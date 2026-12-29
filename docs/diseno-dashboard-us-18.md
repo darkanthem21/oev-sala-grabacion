@@ -47,11 +47,11 @@ más claro va para la salida menos frecuente o menos grave.
 | Familia | Estados | Token | Origen | Hex |
 |---|---|---|---|---|
 | Avanza | Aprobadas, confirmadas, usadas | `--flujo-avanza` | `--tinta` | `#2a4451` |
-| La decidió la validación | Rechazada | `--salida-rechazo` | `--alerta`, como en Validación | `#954f72` |
+| La validación no la aprobó | Vencida sin resolver | `--salida-rechazo` | `--alerta` | `#954f72` |
 | | Rechazada por conflicto | `--salida-conflicto` | `--rol-validacion` (320 C): la resuelve la validación al aprobar otra solicitud del bloque | `#0097a6` |
 | Liberó la sala a tiempo | Retirada, cancelada a tiempo | `--salida-liberada` | `--azul-profundo` (manual) | `#006699` |
 | | Cancelada por la administración | `--salida-administracion` | `--info` | `#68abc2` |
-| Desperdició la sala | Cancelada tarde, no asistió (ADR-18-17); vencida sin resolver, que no cuenta en la capacidad desperdiciada porque no llegó a aprobarse | `--salida-desperdicio` | `--marca` (021 C), como la presión alta | `#e15200` |
+| Desperdició la sala o se rechazó | Cancelada tarde, no asistió (ADR-18-17); rechazada, que no cuenta en la capacidad desperdiciada porque no llegó a aprobarse | `--salida-desperdicio` | `--marca` (021 C), como la presión alta | `#e15200` |
 | | No confirmada | `--salida-no-confirmada` | `--precaucion` | `#e3994c` |
 | En curso | Pendiente, por confirmar, por venir | `--flujo-en-curso` | 55 % `--borde`, 45 % `--tinta` | `#8b9497` |
 | | Confirmada sin check-out aún | `--flujo-sin-registro` | el gris con trama: no se sabe cómo terminó | |
@@ -68,24 +68,25 @@ Por qué cambió la primera paleta:
   el manual y se leía como café.
 - Ahora el naranjo significa lo mismo en todo el dashboard: algo que hay que
   mirar. Es la capacidad desperdiciada en el flujo y la sala disputada en el
-  mapa. El ciruela coincide con el de las rechazadas en Validación.
+  mapa, y la rechazada en la primera etapa.
+- Rechazada y vencida sin resolver intercambiaron colores a pedido del
+  usuario: la rechazada en naranjo y la vencida en ciruela.
 
 Validación con el script de la paleta, por vecinos y en el orden de cada fila
 (el de `ESTADOS`):
 
-- **Solicitud** (conflicto, rechazada, retirada, vencida sin resolver,
-  pendiente): la vencida va en naranjo porque es demanda que se perdió sin
-  que nadie decidiera; entre el azul profundo y el gris no forma un par débil.
-  Pasa con visión
-  normal (peor ΔE 18,0). Con daltonismo, el ciruela y el azul profundo quedan
-  a ΔE 6,3 (protan), en la banda de 6 a 8 que se admite con un segundo
-  código: los separa un hueco y cada uno lleva su nombre en la lista.
+- **Solicitud** (conflicto en turquesa, rechazada en naranjo, retirada en
+  azul profundo, vencida sin resolver en ciruela, pendiente en gris): pasa con
+  visión normal (peor ΔE 17,7). Con daltonismo, el azul profundo de la
+  retirada y el ciruela de la vencida quedan a ΔE 6,3 (protan), en la banda
+  de 6 a 8 que se admite con un segundo código: los separa un hueco y cada uno
+  lleva su nombre en la lista.
   - Se probaron los otros colores del manual para el conflicto. El ciruela
     al 55 % no está en el manual. `#516e80` se confunde con el ciruela con
     daltonismo (ΔE 3,0). Los verdes pasan, pero se leen como algo bueno.
     `#dbd5d0` se confunde con la pista.
-  - Con el turquesa después del ciruela, quedaría junto al azul profundo
-    (ΔE 14,6 con visión normal): por eso el conflicto va primero.
+  - El conflicto va primero para que el turquesa no quede junto al azul
+    profundo (ΔE 14,6 con visión normal).
 - **Compromiso** (cancelada tarde, no confirmada, administración, a tiempo,
   por confirmar): pasa con daltonismo (peor ΔE 11,3). Con visión normal, los
   dos naranjos quedan a ΔE 14,8, justo bajo el mínimo de 15. Se acepta porque
@@ -305,7 +306,7 @@ Resumen, Demanda y Unidades.
 
 ## Fuera de esta fase
 
-Los incidentes y la proyección son de las historias derivadas US-18e y 18f.
+La proyección es de la historia derivada US-18f.
 Cuando lleguen, usan esta misma paleta: las salidas conservan su color en
 cualquier gráfico.
 
@@ -320,3 +321,15 @@ cualquier gráfico.
   bloqueos o los rechazos por conflicto en horas (ADR-18-06).
 - **Tiempo de respuesta:** tramos de 1, 3 y 7 días, los mismos de la
   cancelación.
+
+## Incidentes (US-18e)
+
+- Una tarjeta a todo el ancho al final de Compromiso y uso, con la misma
+  disposición que Tiempo de respuesta (`.cifra-al-lado`): el porcentaje de
+  usos con algún incidente a la izquierda, y las barras por mes a la derecha,
+  en columnas alineadas: mes, porcentaje, "de N usos", barra y "N incidentes",
+  sin "Ver tabla". En el celular, el mes, el porcentaje y la base van en una
+  línea, y la barra y los incidentes debajo.
+- Las barras van en tinta. El mes en curso o cortado por el período va con la
+  barra a media opacidad (`.barras li.incompleto`).
+- Sin desglose por sección ni por pregunta (ADR-18-18).

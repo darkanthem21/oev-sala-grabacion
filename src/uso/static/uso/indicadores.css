@@ -311,6 +311,14 @@
 .unidades .contexto { color: var(--tinta-suave); }
 .unidades .contexto .etapas { opacity: .4; }
 
+/* --- US-18e: el mes en curso o cortado por el período, más tenue: todavía
+ * puede cambiar. --- */
+.barras li.incompleto .barra-relleno { opacity: .5; }
+/* Cada dato del mes en su columna, alineado entre filas: mes, porcentaje,
+ * usos de base, barra e incidentes. Sin "Ver tabla". */
+.barras-detalle li { grid-template-columns: 6.5rem 3rem 6rem minmax(6rem, 1fr) 7.5rem; }
+.barras-detalle li > span { white-space: nowrap; }
+
 @media (forced-colors: active) {
   .etapas, .etapas .etapa, .segmentada .bloque, .celda, .muestra, .barra-pista { border: 1px solid CanvasText; }
   .barra-relleno { background: CanvasText; }
@@ -334,6 +342,9 @@
   .unidades .columnas { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-4); padding-bottom: var(--esp-2); border-bottom: 1px solid var(--borde); }
   .unidades .columnas th { border: 0; padding: 0; text-align: left; }
   .barras li { grid-template-columns: 8.5rem minmax(0, 1fr) 4rem; gap: var(--esp-2); }
+  /* Mes, porcentaje y base en una línea; la barra y los incidentes, debajo. */
+  .barras-detalle li { grid-template-columns: minmax(0, 1fr) 3rem 6rem; }
+  .barras-detalle .barra-pista { grid-column: 1 / 3; }
   /* La serie: un rótulo de cada tres, entero, sobre el espacio de los vecinos. */
   .tramo-rotulo { overflow: visible; text-overflow: clip; visibility: hidden; }
   .tramo:nth-child(3n + 1) .tramo-rotulo { visibility: visible; }

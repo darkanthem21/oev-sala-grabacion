@@ -20,6 +20,7 @@ from agenda.models import JORNADA_MINIMA, Bloque, Bloqueo, minutos
 from solicitudes.models import Solicitud, SolicitudBloque
 
 from .models import Checkout
+from .services import incidentes
 
 
 def _vigente(bloque, fecha):
@@ -141,9 +142,9 @@ ETAPAS = {
 # y el turquesa nunca toca el azul profundo.
 ESTADOS = {
     "rechazada-conflicto": ("Rechazada por conflicto", "solicitud", "sale", "conflicto"),
-    "rechazada": ("Rechazada", "solicitud", "sale", "rechazo"),
+    "rechazada": ("Rechazada", "solicitud", "sale", "desperdicio"),
     "retirada": ("Retirada", "solicitud", "sale", "liberada"),
-    "vencida": ("Vencida sin resolver", "solicitud", "sale", "desperdicio"),
+    "vencida": ("Vencida sin resolver", "solicitud", "sale", "rechazo"),
     "pendiente": ("Pendiente", "solicitud", "curso", None),
     "cancelada-tarde": ("Cancelada tarde", "compromiso", "sale", "desperdicio"),
     "no-confirmada": ("No confirmada", "compromiso", "sale", "no-confirmada"),
@@ -821,7 +822,7 @@ SECCIONES = [
     ("resumen", "Resumen", ["flujo", "ocupacion"]),
     ("demanda", "Demanda", ["serie", "presion", "conflicto", "envio"]),
     ("asignacion", "Validación de solicitudes", ["respuesta"]),
-    ("compromiso", "Compromiso y uso", ["desperdicio", "cancelacion"]),
+    ("compromiso", "Compromiso y uso", ["desperdicio", "cancelacion", "incidentes"]),
     ("unidades", "Unidades", ["unidades"]),
 ]
 
@@ -865,6 +866,51 @@ def tiempo_respuesta(desde, hasta, area=None):
     }
 
 
+# --- US-18e: incidentes ---
+
+def _meses(desde, hasta):
+    """El primer día de cada mes que toca el rango."""
+    mes = desde.replace(day=1)
+    while mes <= hasta:
+        yield mes
+        mes = (mes + timedelta(days=32)).replace(day=1)
+
+
+def _ultimo_dia(mes):
+    return (mes + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+
+
+def incidentes_uso(propias, desde, hasta, ahora):
+    """ADR-18-18: el porcentaje de usos con al menos un incidente, en el
+    período y por mes, con la cantidad de incidentes. Un uso es un ticket con
+    check-out que asistió; un incidente, una fila de `services.incidentes()`."""
+    hoy = timezone.localdate(ahora)
+    usos = {t.pk: s.fecha for s in propias for t in s.solicitudes_bloques.all() if _usado(t)}
+    if not usos:
+        return {"usos": 0}
+    por_uso = Counter(incidentes().filter(checkout__ticket_id__in=usos).values_list("checkout__ticket_id", flat=True))
+
+    def _medida(tickets):
+        n, total = len(tickets), sum(por_uso[t] for t in tickets)
+        return {"usos": n, "incidentes": total,
+                "con_incidente": _tasa(sum(1 for t in tickets if por_uso[t]), n), "atenuada": n < N_MINIMO}
+
+    meses = []
+    for inicio in _meses(desde, hasta):
+        fin = _ultimo_dia(inicio)
+        rotulo = f"{MESES[inicio.month - 1]}{'' if inicio.year == hoy.year else f' {inicio.year % 100:02d}'}"
+        meses.append({"rotulo": rotulo, "inicio": max(inicio, desde), "fin": min(fin, hasta),
+                      "incompleto": inicio < desde or fin > hasta or fin >= hoy,
+                      **_medida([t for t, fecha in usos.items() if inicio <= fecha <= fin])})
+    tope = max((m["con_incidente"]["valor"] for m in meses if m["con_incidente"]), default=0)
+    for m in meses:
+        m["ancho"] = _ancho(m["con_incidente"]["valor"] if m["con_incidente"] else 0, tope)
+    return {
+        **_medida(list(usos)),
+        "meses": meses if len(meses) > 1 else [],
+    }
+
+
 def secciones():
     """Las secciones que se muestran, como {clave, titulo}."""
     return [{"clave": clave, "titulo": titulo} for clave, titulo, cuales in SECCIONES if cuales]
@@ -899,6 +945,7 @@ def calcular(desde, hasta, area=None, ahora=None, orden=ORDEN_UNIDADES):
         "unidades": unidades(todas, orden, claves, ahora),
         "desperdicio": desperdicio(propias, claves, ahora),
         "cancelacion": anticipacion_cancelacion(propias, claves),
+        "incidentes": incidentes_uso(propias, desde, hasta, ahora),
         "comparacion": comparada,
         "respuesta": tiempo_respuesta(desde, hasta, area),
         "secciones": secciones(),
