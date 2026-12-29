@@ -745,9 +745,18 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `9cf198f` hasta hoy (`ed1621b`): al rechazar una solicitud porque otra obtuvo el bloque, Mis solicitudes muestra solo el motivo que escribió el validador. Si ese motivo no lo explica, la fila no dice que el bloque se asignó a otra solicitud. El correo sí lo dice.
+    - Causa: `src/solicitudes/templates/solicitudes/_tabla_historial.html` muestra `motivo_resolucion` y no usa `asignada_a`, que ya guarda la solicitud que obtuvo el bloque.
+    - Corrección: en la fila de una rechazada con `asignada_a`, agregar la frase del correo (`"Uno o más de esos bloques se asignaron a otra solicitud."`), sin nombrar a la otra persona.
+    - Impacto: quien no lee el correo no sabe que perdió el bloque frente a otra solicitud y puede creer que la suya tenía un problema.
 
 #### Notas:
 > Supuesto: la explicación no puede depender de lo que escriba el validador, porque el criterio dice que el motivo explica que el bloque se asignó a otra solicitud. US-07 AC4 pide que el validador escriba el motivo y no dice qué debe contener. Conviene decidirlo en un ADR.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC8-001]
 > **Firma Implementación:** `test_ac8_001_rivales_de_un_bloque_con_su_orden`
@@ -864,9 +873,18 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `9cf198f` hasta hoy (`ed1621b`): la fila de una solicitud en disputa muestra la fecha y la hora del corte solo como `"Plazo para pedirlo"`. No dice que desde ese momento se puede resolver.
+    - Causa: el texto de la disputa en `src/solicitudes/templates/solicitudes/_tabla_historial.html` presenta el corte solo como el límite para pedir el bloque.
+    - Corrección: agregar a ese texto que la disputa se puede resolver desde esa fecha y hora.
+    - Impacto: el solicitante ve la fecha, pero no sabe que es también desde cuándo puede esperar una respuesta.
 
 #### Notas:
 > Supuesto: «desde cuándo se puede resolver» es el corte, como la espera que pide la historia. AC5 deja que el validador resuelva antes, así que no es un bloqueo. Hoy la fila presenta el corte solo como `"Plazo para pedirlo"`.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC8-005]
 > **Firma Implementación:** `test_ac8_005_otros_datos_de_los_rivales`

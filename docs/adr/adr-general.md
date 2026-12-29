@@ -65,7 +65,7 @@ Un cambio de estado o un hecho nuevo no necesita otro ADR: se anota al final de 
 | ADR-G-33 | Lista de indicadores de ocupación | US-18, US-19 | Criterio abierto | Propuesto |
 | ADR-G-34 | Jornada de las fechas pasadas | US-04, US-17, US-18, US-19 | Criterio abierto | Propuesto |
 | ADR-G-35 | Consultas del check-out que ningún criterio pide | US-20, US-16, US-13, US-15 | Criterio abierto | Propuesto |
-| ADR-G-38 | Defectos conocidos: CI los omite y se vigilan en producción | US-02 a US-05, US-07, US-08, US-11 a US-17, US-20 | Alcance de las pruebas | Aplicado |
+| ADR-G-38 | Defectos conocidos: CI los omite y se vigilan en producción | US-02 a US-08, US-11 a US-17, US-20 | Alcance de las pruebas | Aplicado |
 
 ADR-G-02 afecta solo a US-15 y pasó a `adr-us-15-checkout-de-constancia.md` como ADR-15-03. ADR-G-15 estuvo allí como ADR-15-04 y volvió a este registro con su número original al contar US-20 otra vez como historia (ADR-G-22): involucra a US-15 y a US-20. ADR-G-31 nació como ADR-15-05 y pasó a este registro al alcanzar a US-16. ADR-G-36 y ADR-G-37 pasaron a `adr-pruebas.md` como ADR-P-01 y ADR-P-02. Los números ADR-G-02, ADR-G-36, ADR-G-37, ADR-15-04 y ADR-15-05 no se reutilizan.
 
@@ -1046,7 +1046,7 @@ El calendario exportado de un periodo pasado (US-19) usaría la misma función: 
 | Estado | Aplicado |
 | Tipo | Alcance de las pruebas |
 | Criterios | Ninguno cambia |
-| Casos afectados | Los 42 de la tabla |
+| Casos afectados | Los 44 de la tabla |
 
 **Contexto.** Hasta ahora, las pruebas que documentan un defecto quedaban activas y fallaban en CI hasta corregir el código (qa-1, 8.6, y qa-5, 4.1). El job `publicar` de `.github/workflows/imagen.yml` depende del job `pruebas`: con esas pruebas en `main`, no se publica ninguna imagen, ni siquiera la que corrige uno de los defectos.
 
@@ -1062,7 +1062,7 @@ El calendario exportado de un periodo pasado (US-19) usaría la misma función: 
 - CI ejecuta `pytest -q --skip-vigilar-en-produccion`. Sin esa opción, las pruebas etiquetadas se ejecutan.
 - Para ver cómo están los defectos: `pytest -m vigilar_en_produccion`.
 
-**Ojo.** Omitir la prueba no corrige el defecto: **los 42 llegan a producción**, y CI ya no avisa si alguno empeora. Los de prioridad Alta incumplen un criterio en su flujo principal o les falta una función que el criterio exige.
+**Ojo.** Omitir la prueba no corrige el defecto: **los 44 llegan a producción**, y CI ya no avisa si alguno empeora. Los de prioridad Alta incumplen un criterio en su flujo principal o les falta una función que el criterio exige.
 
 **Cómo entra y sale un caso.**
 
@@ -1094,6 +1094,8 @@ La prioridad es la Etiqueta QA del caso (qa-5, 5.1). Nueve casos entraron sin pr
 | US-04 AC1-005 | Media | El plazo configurado se cuenta en días corridos |
 | US-04 AC4-002 | Media | Cambiar un bloque de la jornada no registra quién ni cuándo |
 | US-05 AC1-005 | Media | Un identificador de área no numérico responde `500` |
+| US-06 AC7-002 | Media | Mis solicitudes no explica que el bloque se asignó a otra solicitud; el correo sí |
+| US-06 AC8-004 | Media | Mis solicitudes no dice desde cuándo se puede resolver la disputa |
 | US-07 AC1-006 | Media | El panel del validador responde `500` en fin de semana con una pendiente de ese fin de semana |
 | US-08 AC6-002 | Media | Desde `/admin/` se puede renombrar o borrar el grupo Administrador |
 | US-11 AC4-005 | Media | Editar un bloque en `/admin/` cambia el horario de resoluciones ya tomadas |
@@ -1116,3 +1118,5 @@ La prioridad es la Etiqueta QA del caso (qa-5, 5.1). Nueve casos entraron sin pr
 | US-03 AC1-002 | Baja | Los avisos salen también antes de las 08:00 |
 | US-03 AC3-001 | Baja | El recordatorio no incluye el motivo de la reserva |
 | US-08 AC4-006 | Baja | Una cuenta reactivada conserva el bloqueo por intentos fallidos |
+
+**Casos agregados (2026-12-29).** Entran US-06 AC7-002 y AC8-004, a pedido de QA: la lista pasa de 42 a 44. Los dos defectos existen desde `9cf198f` (PR #86), y sus casos se escribieron después de la decisión.

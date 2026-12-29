@@ -1017,6 +1017,7 @@ def test_ac7_001_aprobacion_en_una_disputa_de_tres(fases):
             eliminar(usuarios=[validador, rosa, ana, luis], areas=[decanatura, continua])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac7_002_explicacion_que_recibe_el_solicitante_rechazado(fases, django_capture_on_commit_callbacks):
     """[AC7-002] Explicación que recibe el solicitante rechazado."""
     with fases.setup():
@@ -1188,6 +1189,7 @@ def test_ac8_003_rivales_con_la_misma_prioridad(fases):
             eliminar(usuarios=[rosa, luis], areas=[decanatura, posgrado])
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac8_004_desde_cuando_se_puede_resolver(fases):
     """[AC8-004] Momento desde el que se puede resolver la disputa."""
     with fases.setup():
