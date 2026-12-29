@@ -297,7 +297,7 @@
 }
 .nota-confirmacion strong { color: var(--tinta); }
 
-/* --- US-10 y US-03 AC4: franjas bajo el encabezado --- */
+/* --- US-10 AC3 y US-03 AC2: franjas bajo el encabezado --- */
 /* Avisan un impedimento, no un error: precaución y no alerta. */
 .franja-sancion,
 .franja-confirmar { border-bottom: 1px solid var(--borde); }

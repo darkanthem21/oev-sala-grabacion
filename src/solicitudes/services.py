@@ -246,7 +246,7 @@ def guardar_solicitud_completa(
     datos_reserva: Dict[str, Any],
 ) -> Solicitud:
     """Crea y persiste una nueva Solicitud, sus SolicitudBloque y Acompanantes de forma atómica."""
-    # US-10 T2: la vista ya no muestra el formulario a quien está sancionado.
+    # US-10 AC2: la vista ya no muestra el formulario a quien está sancionado.
     # Esto es para el POST que llega igual, armado a mano o desde una pestaña
     # que quedó abierta antes de la sanción. La fila de la cuenta se bloquea
     # primero y se vuelve a comprobar acá, compartiendo el bloqueo que usa
@@ -440,7 +440,7 @@ def _avisar_resolucion(solicitud, asignada=None, url_base=""):
 def resolver(solicitud_id, aprobar, motivo, quien, url_base=""):
     """US-07: aprueba o rechaza una solicitud entera; devuelve las que cambiaron.
 
-    Aprobar rechaza enteras a sus rivales con el mismo motivo (AC2 y AC4). AC3
+    Aprobar rechaza enteras a sus rivales con el mismo motivo (AC3 y AC4). AC3
     se sostiene con bloqueos de fila: la solicitud y sus rivales se bloquean en
     orden de id, así dos validadores que resuelven el mismo bloque a la vez
     quedan en fila y el segundo ve lo que decidió el primero.
@@ -560,8 +560,8 @@ def motivo_horario_invalido(usuario, fecha, bloques_ids, bloques_texto="", area_
     return None
 
 def _avisar_cancelacion(solicitud):
-    """AC6: el correo a quien aprobó la reserva, cuando la cancelación se
-    confirma."""
+    """US-03 (ADR-03-03): el correo a quien aprobó la reserva, cuando la
+    cancelación se confirma."""
     validador = solicitud.resuelta_por
     # Las aceptadas antes de la migración 0004 no guardan quién las aprobó.
     if validador is None:
@@ -585,7 +585,7 @@ def _avisar_cancelacion(solicitud):
 
 @transaction.atomic
 def cancelar_solicitud(usuario, solicitud_id):
-    """US-03 AC6: quien pidió cancela una reserva aceptada (ver
+    """US-03 AC4: quien pidió cancela una reserva aceptada (ver
     Solicitud.puede_cancelarse). La regla del primer bloque no cabe en un
     UPDATE condicionado, así que la fila se bloquea y se revisa: si en otra
     pestaña confirma al mismo tiempo, una de las dos espera a la otra.

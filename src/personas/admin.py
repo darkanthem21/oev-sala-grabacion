@@ -11,7 +11,7 @@ from .models import Area, CambioArea, CambioUsuario, Sancion, Usuario
 @admin.register(Area)
 class AreaAdmin(admin.ModelAdmin):
     """US-05: la operación diaria va por la pestaña Unidades. Acá queda para
-    arreglar una fila, sin borrar (AC3) y con el mismo registro (AC6)."""
+    arreglar una fila, sin borrar (AC3) y con el mismo registro de cambios."""
 
     list_display = ["nombre", "prioridad", "activa"]
     list_filter = ["activa"]
@@ -63,7 +63,7 @@ class UsuarioAdmin(UserAdmin):
     def has_delete_permission(self, request, obj=None):
         return False
 
-    # AC10: lo hecho acá queda en el mismo registro que la pestaña Usuarios. Los
+    # Lo hecho acá queda en el mismo registro que la pestaña Usuarios. Los
     # roles y las áreas se guardan en `save_related`, después de `save_model`.
     def save_model(self, request, obj, form, change):
         request.cuenta_antes = services.foto_de_cuenta(obj.pk if change else None)

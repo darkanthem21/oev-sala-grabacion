@@ -4,7 +4,7 @@ from .models import Acompanante, Solicitud, SolicitudBloque
 
 
 def _resuelta(solicitud):
-    """US-11 T5: lo resuelto es historial. Ni se borra ni se edita, ni la
+    """US-11 AC4: lo resuelto es historial. Ni se borra ni se edita, ni la
     solicitud ni sus bloques ni sus acompañantes, para que el historial muestre
     lo que se envió y lo que se decidió."""
     return solicitud is not None and solicitud.resuelta_en is not None

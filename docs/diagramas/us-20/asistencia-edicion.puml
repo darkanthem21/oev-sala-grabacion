@@ -2,71 +2,108 @@
 !include ../estilo.iuml
 hide footbox
 autonumber
-title Asistencia y corrección del check-out durante 10 minutos
-actor "Personal de apoyo" as P
-participant "uso.checkout.views" as V <<presentación>>
-participant "uso.checkout.forms" as F <<presentación>>
-participant "uso.checkout.services" as S <<dominio>>
-database "Base de datos" as DB
+title Corregir un check-out durante 10 minutos (US-20)
 
-== Asistencia antes del listado ==
-P -> V: GET /apoyo/checkout/{codigo}/
-V -> DB: Comprobar ticket y check-out pendiente
-V --> P: Registro de asistencia
-P -> V: POST asistencia
-V -> F: Validar elección obligatoria
-alt No asistió
-  V -> DB: Bloquear ticket y configuración
-  V -> S: guardar_reporte(..., asistio=False)
-  S -> DB: Checkout sin respuestas ni evidencias de cierre
-  V --> P: Inasistencia registrada
-else Sí asistió
-  V --> P: Listado y evidencia final
-  P -> V: POST respuestas y evidencias
-  V -> F: Validar preguntas, observaciones, hora y fotos
-  V -> S: guardar_reporte(..., asistio=True)
-  S -> DB: Crear Checkout y detalles de integridad
-  V --> P: Check-out completado
-end
+actor "Personal de apoyo" as A
+participant "<b>uso.checkout.views</b>\n<size:11>uso/checkout/views.py</size>" as N <<presentación>>
+participant "<b>uso.checkout.forms</b>\n<size:11>uso/checkout/forms.py</size>" as F <<presentación>>
+participant "<b>uso</b>\n<size:11>uso/services.py</size>" as U <<dominio>>
+participant "<b>uso.checkout</b>\n<size:11>uso/checkout/services.py</size>\n<size:11>uso/checkout/models.py</size>" as V <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+database "<b>MEDIA_ROOT</b>\n<size:11>fotos del check-out</size>" as S <<persistencia>>
 
-== Abrir la modificación ==
-P -> V: GET /apoyo/checkout/{codigo}/editar/
-V -> DB: Bloquear Checkout existente
-V -> V: Comprobar autor y registrado_en + 10 minutos
-alt Otro usuario o plazo vencido
-  V --> P: 403 · Edición no permitida
-else Autor dentro del plazo
-  V -> F: Precargar asistencia y listado original\nConservar imágenes existentes
-  V --> P: Formulario de modificación y hora límite
+== Abrir la corrección ==
+A -> N ++ : $comentario("«Modificar check-out» en el reporte")\nGET /apoyo/checkout/<codigo>/editar/ → editar_checkout(request, codigo)
+N -> U ++ : bloques_services.buscar(codigo)
+U -> D ++ : SELECT uso_checkout, solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque
+return filas
+return bloque
+break no existe o su check-out no está completado
+  N --> A : 404
 end
-
-== Guardar corrección ==
-P -> V: POST cambios
-V -> DB: Bloquear Checkout y comprobar autor/plazo nuevamente
-V -> F: Validar asistencia y datos requeridos
-alt Inasistencia
-  note right of F: No se exige formulario de integridad.
-else Asistencia
-  F -> F: Validar listado, conservar fotos anteriores\no validar sus reemplazos
-end
-alt Datos inválidos
-  V --> P: Errores sin modificar el registro
-else Datos válidos
-  V -> S: guardar_reporte(..., registro=checkout)
-  S -> DB: Volver a comprobar autor y plazo con fila bloqueada
-  alt Plazo vencido
-    S --> V: PermissionDenied
-    V --> P: 403 · No se guarda la corrección
-  else Edición permitida
-    S -> DB: Crear EdicionCheckout con estado y rutas anteriores
-    S -> DB: Actualizar asistencia, respuestas y fotos vigentes
-    S -> DB: Guardar editado_en y editado_por\nConservar registrado_en original
-    V --> P: 302 · Check-out con marca Editado
+group transaction.atomic()
+  N -> D ++ : SELECT uso_checkout FOR UPDATE
+  return fila
+  N -> V ++ : registro.puede_editar(request.user)
+  V -> V : $comentario("lo registró esta persona y no han pasado 10 minutos desde el registro")\nregistrado_por_id == usuario.pk and ahora <= limite_edicion
+  return puede
+  break lo registró otra persona o el plazo venció
+    N --> A : 403
   end
+  N -> N : $comentario("las preguntas que se respondieron, aunque después se publicara otro listado")\nlistado = SimpleNamespace(secciones=registro.formulario, revision=registro.revision)
+  N -> F ++ : AsistenciaForm(None, initial={"asistencia": "si" | "no"})
+  return asistencia
+  N -> F ++ : CheckoutForm(None, None, listado=listado, registro=registro)
+  F -> D ++ : $comentario("las fotos ya guardadas; no hace falta volver a adjuntarlas")\nSELECT uso_fotointegridad
+  return filas
+  return formulario
 end
-note over V,DB
-  El plazo no se amplía al editar.
-  Los reportes consultan los incumplimientos vigentes.
-  Las fotografías anteriores permanecen referenciadas en el historial.
+N --> A : 200 · uso/checkout/editar.html con lo ya respondido y la hora límite
+deactivate N
+
+== Guardar la corrección ==
+A -> N ++ : $comentario("«Guardar cambios»")\nPOST /apoyo/checkout/<codigo>/editar/ → editar_checkout(request, codigo)
+N -> N : $comentario("repite todo lo de arriba: haberlo abierto a tiempo no permite guardar tarde")\nbuscar(codigo), select_for_update(), puede_editar(request.user)
+break ya no existe o el plazo venció
+  N --> A : 404 o 403
+end
+N -> F ++ : AsistenciaForm(request.POST, …).is_valid()
+return valido
+alt ahora dice que no asistió
+  N -> V ++ : $comentario("el mismo recorrido de abajo, sin respuestas, fotos ni hora de salida")\nguardar_reporte(registro.ticket, listado, {}, request.user, asistio=False, registro=registro)
+  return registro
+  N -> N : messages.success(request, "Check-out editado: inasistencia registrada.")
+  N --> A : 302 · /apoyo/checkout/<codigo>/
+else asistió
+  N -> F ++ : CheckoutForm(request.POST, request.FILES, listado=listado, registro=registro).is_valid()
+  F -> F : $comentario("las reglas del check-out (US-15); una foto que no se reemplaza se conserva")\nclean()
+  return valido
+  break falta algo
+    N -> N : messages.error(request, "Revisa lo indicado. Las fotografías ya registradas se conservan …")
+    N --> A : 200 · uso/checkout/editar.html con cada error junto a su campo
+  end
+  N -> V ++ : guardar_reporte(registro.ticket, listado, formulario.cleaned_data, request.user, registro=registro)
+  group @transaction.atomic
+    V -> D ++ : SELECT uso_checkout FOR UPDATE
+    return fila
+    V -> V : $comentario("otra vez: el plazo pudo vencer; si venció, PermissionDenied y 403")\nregistro.puede_editar(usuario)
+    V -> D ++ : $comentario("las fotos de antes, para anotar cuáles eran")\nSELECT uso_fotointegridad
+    return filas
+    V -> D ++ : $comentario("cómo estaba el reporte, con la dirección de sus fotos")\nINSERT uso_edicioncheckout
+    deactivate D
+    V -> D ++ : $comentario("las respuestas se vuelven a escribir enteras")\nDELETE uso_fotointegridad, uso_respuestacheckout
+    deactivate D
+    V -> V : $comentario("registrado_en no cambia: corregir no da más plazo")\neditado_en = timezone.now(); editado_por = usuario
+    opt se reemplazó la fotografía final
+      V -> V : $comentario("1920 px por lado como máximo")\noptimizar_foto_general(datos["foto_final"])
+      V -> S ++ : checkout/cierre/AAAA/MM/DD/
+      deactivate S
+    end
+    V -> D ++ : UPDATE uso_checkout
+    deactivate D
+    loop cada pregunta
+      V -> D ++ : INSERT uso_respuestacheckout
+      deactivate D
+      opt respondida «No»
+        opt con una foto nueva
+          V -> S ++ : checkout/AAAA/MM/DD/
+          deactivate S
+        end
+        V -> D ++ : INSERT uso_fotointegridad
+        deactivate D
+      end
+    end
+  end
+  return registro
+  N -> N : messages.success(request, "Check-out editado.")
+  N --> A : 302 · /apoyo/checkout/<codigo>/
+end
+deactivate N
+note right of V
+  El reporte muestra «Editado», con autor y fecha.
+  Las fotos reemplazadas siguen en MEDIA_ROOT: la
+  edición guarda su dirección. Hasta que el plazo
+  vence, el administrador no puede descargar el PDF y
+  una ausencia no cuenta como inasistencia (US-12).
 end note
 @enduml

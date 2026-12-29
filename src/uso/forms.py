@@ -7,7 +7,7 @@ from .services import ESTADOS_SANCION
 
 
 class FiltroSancionesForm(forms.Form):
-    """US-12 T4: los filtros del listado de Sanciones.
+    """US-12 AC2: los filtros del listado de Sanciones.
 
     Por GET, como el historial de US-11: la dirección se puede compartir y la
     paginación los conserva. Todos son opcionales.

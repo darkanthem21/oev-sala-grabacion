@@ -11,7 +11,7 @@ from .services import guardar
 ULTIMOS = 15
 
 # Como `personas.permisos.solo_administradores`, escrito acá porque `configuracion`
-# no depende de ningún módulo (README.md).
+# no depende de ningún módulo (docs/diagramas.md, Arquitectura).
 solo_administradores = user_passes_test(
     lambda usuario: usuario.is_authenticated and usuario.es_administrador, login_url="login_gestion",
 )

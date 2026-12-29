@@ -10,10 +10,10 @@ participant "<b>personas.services</b>\n<size:11>personas/services.py</size>" as 
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 A -> N ++ : $comentario("abre la ficha de la cuenta")\nGET /configuracion/usuarios/<id>/ → usuario(request, pk)
-N -> D ++ : get_object_or_404(Usuario, pk=pk)\nSELECT personas_usuario
+N -> D ++ : $comentario("la cuenta, o 404 si no existe")\nSELECT personas_usuario
 return fila
-N -> D ++ : $comentario("AC5: lo que tiene abierto de hoy en adelante")\ncuenta.solicitudes.en_curso(hoy)\nSELECT COUNT(*) FILTER (…) FROM solicitudes_solicitud
-return pendientes, reservas
+N -> D ++ : $comentario("AC4: cuántas pendientes y reservas tiene abiertas de hoy en adelante")\nSELECT COUNT solicitudes_solicitud
+return fila
 N --> A : 200 · personas/usuario.html
 deactivate N
 note over A
@@ -25,17 +25,21 @@ A -> N ++ : $comentario("«Desactivar igual» o «Desactivar cuenta»")\nPOST /c
 N -> V ++ : cambiar_estado_de_cuenta(cuenta, False, request.user)
 group @transaction.atomic
   V -> V : $comentario("nadie se desactiva a sí mismo; otro administrador, solo el superusuario")\n_exigir_que_pueda(usuario, quien)
-  V -> D ++ : Usuario.objects.select_for_update().get(pk=…)\nSELECT personas_usuario … FOR UPDATE
-  return usuario
+  V -> D ++ : $comentario("la cuenta, bloqueada hasta el final")\nSELECT personas_usuario FOR UPDATE
+  return fila
   V -> V : antes = foto_de_cuenta(usuario.pk)
   V -> V ++ : usuario.save(update_fields=["is_active"])
-  V -> D ++ : $comentario("AC6: falla si se va el último administrador activo")\nimpedir_quedar_sin_administrador({usuario.pk})\nSELECT personas_usuario … FOR UPDATE
-  return administradores
-  V -> D ++ : UPDATE personas_usuario SET is_active = false
+  V -> V ++ : $comentario("AC6: falla si se va el último administrador activo")\nimpedir_quedar_sin_administrador({usuario.pk})
+  V -> D ++ : $comentario("los administradores activos")\nSELECT personas_usuario FOR UPDATE
+  return filas
+  deactivate V
+  V -> D ++ : UPDATE personas_usuario
   deactivate D
   deactivate V
-  V -> D ++ : $comentario("AC10")\nregistrar_cambios_de_cuenta(usuario, antes, quien)\nINSERT personas_cambiousuario
+  V -> V ++ : $comentario("una fila por campo que cambia")\nregistrar_cambios_de_cuenta(usuario, antes, quien)
+  V -> D ++ : INSERT personas_cambiousuario
   deactivate D
+  deactivate V
 end
 return cambio
 alt ValidationError

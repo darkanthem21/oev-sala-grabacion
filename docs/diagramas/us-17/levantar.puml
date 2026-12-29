@@ -27,8 +27,8 @@ break el bloqueo ya pasó
   N -> N : messages.error(request, " ".join(error.messages))
   N --> A : 200 · agenda/_calendario.html con el aviso flotante
 end
-V -> D ++ : $comentario("condicionado: dos administradores a la vez no se pisan")\nUPDATE agenda_bloqueo\nWHERE levantado_en IS NULL
-return levantados
+V -> D ++ : $comentario("condicionado: dos administradores a la vez no se pisan")\nUPDATE agenda_bloqueo
+return filas
 break no actualizó ninguna fila
   V --> N : ValidationError("Ese bloqueo ya estaba levantado.")
   N -> N : messages.error(request, " ".join(error.messages))

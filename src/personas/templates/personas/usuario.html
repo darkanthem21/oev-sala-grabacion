@@ -2,7 +2,7 @@
 {% load static %}
 {% block titulo %}{% if cuenta.pk %}Cuenta de {{ cuenta.get_full_name|default:cuenta.email }}{% else %}Nueva cuenta{% endif %} · Configuración{% endblock %}
 {% comment %}
-  US-08 AC2 a AC4. Crear y editar comparten la página. Desactivar, reactivar y
+  US-08 AC1, AC3 y AC4. Crear y editar comparten la página. Desactivar, reactivar y
   reenviar el correo van en un formulario aparte porque no tocan los datos.
 {% endcomment %}
 {% block estilos_seccion %}<link rel="stylesheet" href="{% static 'personas/usuarios.css' %}">{% endblock %}
@@ -107,7 +107,7 @@
 </section>
 
 {% if en_curso.pendientes or en_curso.reservas %}
-{# AC5: lo que tiene abierto, antes de desactivar, para que el administrador decida. #}
+{# AC4: lo que tiene abierto, antes de desactivar, para que el administrador decida. #}
 <dialog id="desactivar-cuenta" class="dialogo" aria-labelledby="desactivar-cuenta-titulo">
   <h2 id="desactivar-cuenta-titulo" class="dialogo-titulo">¿Desactivar la cuenta de {{ nombre }}?</h2>
   <p>

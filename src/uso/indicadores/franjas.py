@@ -18,7 +18,7 @@ DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "doming
 
 
 def _vigente(bloque, fecha):
-    """ADR-18-01: si el bloque era parte de la jornada esa fecha."""
+    """ADR-G-34: si el bloque era parte de la jornada esa fecha."""
     if bloque.vigente_desde > fecha:
         return False
     return bloque.vigente_hasta is None or fecha < bloque.vigente_hasta
@@ -144,8 +144,8 @@ def _mapa(numerador, ofrecido):
     tiene medida aunque tenga numerador.
 
     Las filas cubren la jornada mínima, la misma de la Jornada semanal, y toda
-    hora con oferta o numerador en el período (US-06 AC6: hay bloques fuera
-    del horario laboral)."""
+    hora con oferta o numerador en el período: hay bloques fuera del horario
+    laboral."""
     ofertado = grilla(franjas_ofrecidas(ofrecido))
     fechas, fechas_del_dia = fechas_por_celda(ofrecido)
     celdas = set(numerador) | set(ofertado)

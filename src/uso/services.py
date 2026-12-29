@@ -4,9 +4,8 @@ Cada bloque de la lista es un ticket: un bloque de una solicitud aceptada en una
 fecha (`SolicitudBloque`). El estado de completado se lee de `Checkout` y es
 compartido por todo el personal de apoyo.
 
-AC7 quedó decidido así: todos los del personal de apoyo ven todos los bloques del
-día. Es el supuesto del equipo ("siempre hay personal de apoyo, no se modela su
-disponibilidad") y el modelo de datos no tiene a quién asignarlos.
+AC7, ADR-14-01: todos los del personal de apoyo ven todos los bloques del día. El
+modelo de datos no tiene a quién asignarlos.
 """
 from datetime import date, datetime
 import re
@@ -123,11 +122,11 @@ ESTADOS_SANCION = {
 
 
 def incidentes():
-    """US-12 T2: qué es un incidente, en un solo lugar.
+    """US-12 AC1 (ADR-G-29): qué es un incidente, en un solo lugar.
 
-    Hoy, cada pregunta del check-out respondida «No». No hay tabla propia: US-20
-    guarda una FotoIntegridad por cada «No», en la misma transacción que el
-    check-out, así que contar esas filas es contar las respuestas «No» sin leer
+    Hoy, cada pregunta del check-out respondida «No». No hay tabla propia: el
+    check-out (US-15) guarda una FotoIntegridad por cada «No», en su misma
+    transacción, así que contar esas filas es contar las respuestas «No» sin leer
     el JSON. La pregunta y la observación se leen de la copia del listado que
     guarda el check-out (ver detalle_de). Si el equipo decide otra cosa (solo
     algunas secciones, o un check-out con algún «No» como un solo incidente),
@@ -144,7 +143,7 @@ def _contar(filas, persona):
 
 
 def historial_personas(hoy=None):
-    """US-12 T3: una fila por persona, con todo lo que muestra el listado, en
+    """US-12 AC1: una fila por persona, con todo lo que muestra el listado, en
     una sola consulta.
 
     Entran quienes pueden pedir la sala y quienes alguna vez pidieron o fueron
@@ -159,7 +158,7 @@ def historial_personas(hoy=None):
     sanciones = Sancion.objects.filter(usuario=OuterRef("pk"))
     vigente = sanciones.vigentes(hoy).order_by("-termino", "-id")
     ultima = sanciones.order_by("-inicio", "-id")
-    # Lo que llega al umbral de inasistencias_para_sancion (T9): las posteriores
+    # Lo que llega al umbral de inasistencias_para_sancion (AC8): las posteriores
     # al inicio de su última sanción, porque las de antes ya se sancionaron.
     desde_ultima = Solicitud.objects.inasistencias(hoy).filter(fecha__gt=Coalesce(
         Subquery(Sancion.objects.filter(usuario=OuterRef("solicitante")).order_by("-inicio", "-id").values("inicio")[:1]),
@@ -192,7 +191,7 @@ def historial_personas(hoy=None):
 
 
 def filtrar_personas(personas, area=None, estado=None, texto=""):
-    """Los filtros del listado (T4). El área es un JOIN con
+    """Los filtros del listado (AC2). El área es un JOIN con
     personas_usuario_areas: una persona está a lo más una vez en cada área, y
     los conteos son subconsultas, así que no se repite nadie."""
     if area:
@@ -223,7 +222,7 @@ def _pregunta(checkout, clave):
 
 
 def detalle_de(usuario, hoy=None):
-    """US-12 T5: los incidentes, las inasistencias y las sanciones de una
+    """US-12 AC4: los incidentes, las inasistencias y las sanciones de una
     persona, en una sola línea de tiempo, del más antiguo al más reciente.
     Tres consultas, tenga lo que tenga."""
     hoy = hoy or timezone.localdate()

@@ -3,7 +3,7 @@ from django.contrib import admin
 from .models import Bloque, Bloqueo
 
 
-# RNF 2: quien herede el sistema tiene que poder arreglar una fila mala sin
+# Quien herede el sistema tiene que poder arreglar una fila mala sin
 # llamar a nadie. La operación diaria va por el panel.
 @admin.register(Bloque)
 class BloqueAdmin(admin.ModelAdmin):

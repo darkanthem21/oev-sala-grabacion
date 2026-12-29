@@ -1,4 +1,4 @@
-"""US-18, ADR-18-01: la vigencia de los bloques de la jornada.
+"""US-18, ADR-G-34: la vigencia de los bloques de la jornada.
 
 `quitar`, `cambiar` y reponer dejan dicho desde y hasta qué día un bloque fue
 parte de la jornada, y la base rechaza un bloque inactivo sin esa fecha.

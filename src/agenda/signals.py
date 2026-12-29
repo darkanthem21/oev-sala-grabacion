@@ -1,8 +1,8 @@
 """Lo que agenda necesita de otros módulos sin depender de ellos.
 
 Las solicitudes son de `solicitudes`, que depende de agenda y no al revés
-(README.md). Cuando agenda saca horario (bloquear, quitar o cambiar un bloque),
-pregunta por `pedidos_vivos` a quién le quita la sala y anuncia con
+(docs/diagramas.md, Arquitectura). Cuando agenda saca horario (bloquear, quitar o
+cambiar un bloque), pregunta por `pedidos_vivos` a quién le quita la sala y anuncia con
 `horario_quitado` lo que se confirmó. Las dos las contesta `solicitudes`
 (`services.pedidos_vivos` y `services.liberar`).
 """

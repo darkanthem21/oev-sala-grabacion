@@ -1,0 +1,27 @@
+@startuml casos-de-uso-b
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Superusuario" as SU
+
+rectangle "US-08b Dar o quitar el rol de administrador" {
+  usecase "Dar o quitar el rol\nde administrador\n<size:10><color:#616E7C>AC6</color></size>" as ADM
+  usecase "Editar la cuenta de\notro administrador\n<size:10><color:#616E7C>AC6</color></size>" as EDA
+  usecase "Dar acceso a las\npantallas de sus roles\n<size:10><color:#616E7C>AC5</color></size>" as ACC
+}
+
+actor "Usuario registrado" as U
+
+note as NADM
+  Solo el superusuario da o quita el rol
+  (ADR-08-01). Siempre queda al menos
+  un administrador activo.
+end note
+
+SU --> ADM
+SU --> EDA
+ADM ..> ACC : <<include>>
+EDA ..> ACC : <<include>>
+ACC --> U
+ADM .. NADM
+@enduml

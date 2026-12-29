@@ -63,7 +63,7 @@
                   {% endif %}
                 {% endif %}
               </td>
-              {# T6: una aprobada sin rivales no lleva motivo (US-07); se muestra la raya. #}
+              {# AC2: una aprobada sin rivales no lleva motivo (US-07); se muestra la raya. #}
               <td data-titulo="Motivo">{{ s.motivo_resolucion|default:"—" }}</td>
               <td data-titulo="Validador">{{ s.resuelta_por.get_full_name|default:s.resuelta_por.email }}</td>
               <td data-titulo="Resuelta" class="cifra">

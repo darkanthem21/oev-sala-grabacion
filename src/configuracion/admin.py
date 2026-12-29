@@ -3,7 +3,7 @@ from django.contrib import admin
 from .models import CambioParametro, Parametros
 
 
-# RNF 2, igual que en `agenda`: quien herede el sistema tiene que poder arreglar
+# Igual que en `agenda`: quien herede el sistema tiene que poder arreglar
 # una fila mala sin llamar a nadie. La operación diaria va por el panel.
 @admin.register(Parametros)
 class ParametrosAdmin(admin.ModelAdmin):

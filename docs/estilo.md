@@ -5,15 +5,18 @@ Los valores y el porqué de cada uno están en `src/static/css/marca.css`.
 
 El editor y el reporte del check-out usan estos tokens en
 `src/uso/static/uso/checkout/checkout.css`: Montserrat Bold para títulos,
-Roboto para etiquetas y controles, azul de acción y turquesa institucional
-para botones y bordes. Los errores se muestran con texto oscuro sobre el
-relleno naranja de aviso; el naranja no se usa como texto sobre blanco.
+Roboto para etiquetas y controles, `--accion` para botones y sus bordes, y un
+filete naranjo (`--acento`) sobre cada sección. Los errores se muestran con texto
+oscuro sobre un relleno morado claro (`--alerta-suave`) y un filete morado
+(`--alerta`).
 
-Las pestañas Formulario/Historial y las semanas usan los mismos tokens de marca.
+Las pestañas Formulario, Historial e Incidencias y las semanas usan los mismos
+tokens de marca: la activa lleva el subrayado naranjo (`--acento`).
 La confirmación de publicación es una ventana modal de la página (`dialog`), con
 título Montserrat Bold y texto Roboto. Tiene formato de alerta compacta, esquinas
-redondeadas, borde fino naranja e indicador de advertencia. El botón de confirmar
-usa naranja suavizado con texto oscuro; el celeste queda en el botón secundario.
+redondeadas, borde fino morado (`--alerta`) e indicador de advertencia. El botón de
+confirmar usa el morado claro (`--alerta-suave`) con texto oscuro; el celeste
+(`--info`) queda en el borde del botón secundario.
 Reutiliza los tokens de marca y permite cancelar con Seguir editando o Escape.
 El PDF incorpora el identificador gráfico de la Facultad y usa Montserrat Bold
 y Roboto Regular desde `src/uso/checkout/fonts/`, cuyas licencias se distribuyen
@@ -47,10 +50,12 @@ que el propio PDF define como `#e15200`. El `#dd5829` de la grilla es otro color
 | Texto, botones y links de texto chico | `#2a4451` | 10.3:1 sobre blanco |
 | Texto secundario y borde de campos | `#516e80` | 5.4:1 |
 | Fondo | Blanco, con filetes `#dbd5d0` | |
-| Error, rechazada, tope, bloqueado | `#954f72` | 5.8:1 |
+| Error, rechazada, tope, bloqueado | `#954f72` (`--alerta`) | 5.8:1 |
+| Paso completado del asistente y solicitud aceptada | `#9ec089` (`--exito-suave`) | |
+| Relleno de error y de confirmación en el check-out, solo bajo texto en tinta | `#954f72` al 20 % sobre blanco (`--alerta-suave`) | 7.5:1 |
 | Precaución, éxito, información (solo filetes junto a un texto) | `#e3994c`, `#aebe4c`, `#68abc2` | |
 
-| Rol (US-08 AC7) | Color | Ícono |
+| Rol (US-08, ADR-08-03) | Color | Ícono |
 |---|---|---|
 | Solicitante | `#e15200` | calendar-plus |
 | Validador | `#0097a6` (320 C) | badge-check |

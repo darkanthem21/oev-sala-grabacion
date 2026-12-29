@@ -9,18 +9,22 @@ participant "<b>diálogo de confirmación</b>\n<size:11>solicitudes/mis_solicitu
 participant "<b>solicitudes.views</b>\n<size:11>solicitudes/views.py</size>" as N <<presentación>>
 participant "<b>solicitudes.services</b>\n<size:11>solicitudes/services.py</size>" as V <<dominio>>
 participant "<b>solicitudes.models</b>\n<size:11>solicitudes/models.py</size>\n<size:11>SolicitudQuerySet</size>" as M <<dominio>>
+participant "<b>agenda</b>\n<size:11>agenda/models.py</size>" as G <<dominio>>
+participant "<b>configuracion</b>\n<size:11>configuracion/models.py</size>" as C <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 S -> P ++ : clic en Retirar de una solicitud en revisión
 P -> P : $comentario("htmx pregunta antes de enviar un hx-confirm; se responde con el diálogo propio")\nhtmx:confirm → evento.preventDefault()
 P -> P : pendiente = evento.detail
 P -> P : dialogo.showModal()
+deactivate P
 
 alt Cancelar, Esc o clic fuera del recuadro
-  S -> P : cierra el diálogo
+  S -> P ++ : cierra el diálogo
   P -> P : $comentario("la petición no sale")\npendiente = null
+  deactivate P
 else Retirar solicitud
-  S -> P : clic en Retirar solicitud
+  S -> P ++ : clic en Retirar solicitud
   P -> P : dialogo.close()
   P -> N ++ : $comentario("detalle.issueRequest(true)")\nPOST /solicitar/mis-solicitudes/<id>/retirar/ (HX-Request) → retirar(request, solicitud_id)
   N -> V ++ : retirar_solicitud(request.user, solicitud_id)
@@ -43,12 +47,31 @@ else Retirar solicitud
   return proximas
   N -> M ++ : propias.anteriores(hoy)
   return anteriores
+  opt vista == "proximas"
+    N -> M ++ : proximas.con_disputa()
+    M -> M : $comentario("US-06 AC2: comparte un bloque, el mismo día, con otra pendiente")\nannotate(en_disputa=Exists(…))
+    return proximas
+  end
   N -> M ++ : (proximas if vista == "proximas" else anteriores).con_detalle()
   return solicitudes
   N -> M ++ : $comentario("Paginator(…).get_page(pagina)")\nsolicitudes.count()
   M -> D ++ : SELECT COUNT solicitudes_solicitud
   return filas
   return total
+  opt vista == "proximas"
+    N -> C ++ : Parametros.cargar()
+    C -> D ++ : SELECT configuracion_parametros
+    return fila
+    return parametros
+    N -> M ++ : $comentario("recorrer la página trae sus filas")\nfor solicitud in pagina
+    M -> D ++ : $comentario("las 20 de la página, con su unidad y si están en disputa")\nSELECT solicitudes_solicitud ⋈ personas_area
+    return filas
+    M -> D ++ : $comentario("los bloques de esas 20, con su hora y su check-out (prefetch)")\nSELECT solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout
+    return filas
+    return solicitudes
+    N -> G ++ : $comentario("US-06 AC3: hasta cuándo se puede pedir cada horario en disputa")\nsolicitud.corte = corte_de(solicitud.fecha, parametros)
+    return corte
+  end
   N -> M ++ : proximas.count()
   M -> D ++ : SELECT COUNT solicitudes_solicitud
   return filas
@@ -59,18 +82,14 @@ else Retirar solicitud
   return total_anteriores
   return contexto
   N -> N ++ : render(request, "solicitudes/_tabla_historial.html", contexto)
-  N -> M ++ : $comentario("la plantilla recorre la página")\npagina.object_list
-  M -> D ++ : SELECT solicitudes_solicitud, personas_area
-  return filas
-  M -> D ++ : SELECT solicitudes_solicitudbloque, agenda_bloque
-  return filas
+  N -> M ++ : $comentario("la plantilla recorre la página; en Anteriores, recién acá se consultan sus")\n$comentario("filas")\npagina.object_list
   return solicitudes
   N -> N : $comentario("el mensaje va fuera de banda, a la pila de avisos flotantes")\n<div id="avisos" hx-swap-oob="beforeend">{% include "_avisos.html" %}</div>
   return respuesta
   N --> P -- : 200 · solicitudes/_tabla_historial.html
   P -> P : $comentario("htmx reemplaza la tabla y suma el aviso a #avisos")\nhx-swap="outerHTML" sobre #historial
   P --> S : la fila como Retirada y el aviso flotante
+  deactivate P
 end
-deactivate P
 
 @enduml

@@ -1,0 +1,36 @@
+@startuml casos-de-uso-a
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Validador" as V
+
+rectangle "US-06a Resolver las solicitudes en disputa" {
+  usecase "Revisar cada disputa\nordenada y con su corte\n<size:10><color:#616E7C>AC2 a AC4</color></size>" as DIS
+  usecase "Aprobar una solicitud\nen disputa\n<size:10><color:#616E7C>AC5 y AC7</color></size>" as APR
+  usecase "Confirmar la aprobación\nantes del corte\n<size:10><color:#616E7C>AC5</color></size>" as CNF
+  usecase "Rechazar las demás\nsolicitudes en disputa\n<size:10><color:#616E7C>AC7</color></size>" as REC
+  usecase "Resolver una solicitud\nsin disputa\n<size:10><color:#616E7C>AC6</color></size>" as SIN
+}
+
+label "<$varios>\nSolicitante\nServidor de correo" as S
+
+note as DEP
+  Dependencias:
+  - El panel y la resolución son los de US-07.
+  - La prioridad de cada área es la de US-06c.
+  - El corte sale del plazo para pedir que se
+    configura en US-04.
+end note
+
+V --> DIS
+V --> APR
+V --> SIN
+DIS ... DEP
+APR <.. CNF : <<extend>>
+APR ..> REC : <<include>>
+REC --> S
+' Orden de las columnas, de arriba abajo
+DIS -[hidden]> APR
+APR -[hidden]> SIN
+DEP -[hidden]> S
+@enduml

@@ -1,0 +1,45 @@
+@startuml casos-de-uso-b
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Solicitante" as S
+
+rectangle "US-03b Confirmar o cancelar una reserva" {
+  usecase "Ver la alerta de las\nreservas por confirmar\n<size:10><color:#616E7C>AC2</color></size>" as ALE
+  usecase "Confirmar la asistencia\n<size:10><color:#616E7C>AC4</color></size>" as CON
+  usecase "Abrir la reserva desde\nel recordatorio o la alerta\n<size:10><color:#616E7C>AC3-003 a AC3-005</color></size>" as ABR
+  usecase "Cancelar la reserva\n<size:10><color:#616E7C>AC4</color></size>" as CAN
+}
+
+note as NALE
+  ADR-03-04: la alerta aparece cuando la
+  reserva entra al plazo de confirmación,
+  aunque el recordatorio (US-03a) no haya salido.
+end note
+
+note as PRE
+  Precondiciones:
+  - La reserva está aprobada.
+  - El solicitante tiene sesión. Sin ella, el
+    enlace pide ingresar (US-01) y después
+    vuelve a la acción (AC3-003).
+end note
+
+note as NAVI
+  ADR-03-03: el aviso por correo a quien
+  aprobó la reserva no tiene criterio.
+end note
+
+S --> ALE
+S --> CON
+S --> CAN
+ABR <. CON : <<include>>
+CAN .> ABR : <<include>>
+ALE .. NALE
+ABR .. PRE
+CAN .. NAVI
+' Orden de las columnas, de arriba abajo: la alerta va sobre la confirmación
+CON -[hidden]> ALE
+NALE -[hidden]> PRE
+PRE -[hidden]> NAVI
+@enduml
