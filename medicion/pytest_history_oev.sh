@@ -83,7 +83,7 @@ fi
 # ============================ CONFIGURACIÓN ==================================
 REPO="${REPO:-}"                           # Obligatorio: ruta al repo git (--repo o REPO)
 RAMA="${RAMA:-main}"
-EJECUCIONES="${EJECUCIONES:-7}"            # veces que se ejecuta pytest por versión
+EJECUCIONES="${EJECUCIONES:-5}"            # veces que se ejecuta pytest por versión
 VENV="${VENV:-}"                           # ej: "$REPO/venv" (vacío = python3 del sistema)
 SALIDA="${SALIDA:-$HOME/pytest_history_oev_$(date +%Y%m%d_%H%M%S)}"
 WORKTREE_BASE="${WORKTREE_BASE:-}"         # vacío = /dev/shm si hay espacio, si no /tmp

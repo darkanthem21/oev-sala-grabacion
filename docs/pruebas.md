@@ -205,7 +205,7 @@ En integración continua (`.github/workflows/imagen.yml`), cada pull request y p
 
 Los siete archivos se necesitan entre sí: deben quedar en la misma carpeta.
 
-**De dónde salen.** Son la parte de la herramienta QA que ejecuta las mediciones, copiada sin cambios de su versión `c621004`. Se incluye para que cualquiera pueda repetirlas. El resto de la herramienta (la interfaz y los informes) queda fuera: no hace falta para medir y tiene más código que la aplicación. Los scripts se corrigen en la herramienta y se vuelven a copiar los siete, no se editan aquí. Por eso algunos comentarios nombran su ruta de origen, `features/runner/`, que en este repositorio es `medicion/`.
+**De dónde salen.** Son la parte de la herramienta QA que ejecuta las mediciones, copiada sin cambios de su versión `f48223a`. Se incluye para que cualquiera pueda repetirlas. El resto de la herramienta (la interfaz y los informes) queda fuera: no hace falta para medir y tiene más código que la aplicación. Los scripts se corrigen en la herramienta y se vuelven a copiar los siete, no se editan aquí. Por eso algunos comentarios nombran su ruta de origen, `features/runner/`, que en este repositorio es `medicion/`.
 
 ### Requisitos
 
@@ -249,7 +249,7 @@ bash medicion/pytest_history_oev.sh --repo . --us us01 --reemplazar
 | `--commit <ref>` | Commits o rangos (`a1b2^..c3d4` incluye ambos extremos), separados por coma. Se miden aunque ya tengan resultados. | Los que faltan en el CSV |
 | `--test <nombre>` | Solo esas pruebas, separadas por coma. No toca las filas de las demás. | Todas las de la historia |
 | `--reemplazar` | Descarta los resultados anteriores: los de los commits indicados o, sin `--commit`, los de toda la rama. | No |
-| `--ejecuciones <n>` | Repeticiones por commit. El ciclo QA usa siempre 5 ([qa-2, 3.1](tests/qa-2-medir-y-generar-el-informe.md#31-valores-de-la-consola)): para comparar con sus resultados hay que indicar `5`. | `7` |
+| `--ejecuciones <n>` | Repeticiones por commit. El ciclo QA usa siempre 5 ([qa-2, 3.1](tests/qa-2-medir-y-generar-el-informe.md#31-valores-de-la-consola)): con otro número, los resultados no se comparan con los suyos. | `5` |
 | `--rama <rama>` | Rama cuyo historial se recorre. | `main` |
 
 ### Qué tener en cuenta
