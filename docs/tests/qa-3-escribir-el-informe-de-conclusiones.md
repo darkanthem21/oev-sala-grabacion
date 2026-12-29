@@ -152,7 +152,7 @@ La única salida es el informe, con la estructura de la sección 11.
 - Los casos documentados: `docs/tests/us-XX-*.md`, con sus campos 6 a 8 y sus Notas.
 - Su implementación: el `.py` que indica la ruta de implementación de ese `.md`, más `src/conftest.py` (cómo se mide) y `src/utiles_pruebas.py`.
 - El código de `main` en `<hash7>` y su historia git.
-- Las decisiones: `docs/adr/adr-us-XX-*.md` y `docs/adr/adr-general.md`.
+- Las decisiones: `docs/adr/adr-us-XX-*.md`, `docs/adr/adr-general.md` y `docs/adr/adr-pruebas.md`.
 - Los informes rezagados: `docs/tests/informe_rezagado_*.md`, si existen.
 - El motor de salud, solo en lectura: `../qa-metricas/src/domain.js` (`analyze`, `scoreMetric`, `toleranciaRuido`, `minimoEspecialDe`, `limiteCeroDe`, `puntajeEvolutivo`, `escalonPersistenteDe`, `aplicarAjusteSaludAPuntaje`) y `../qa-metricas/config.json` (`PISO`, `TOLERANCIA_MIN`, `ESCALA_SALUD`, `ESCALA_RELATIVA`, `MIN_ESPECIAL_PERSISTENCIA`, `ETIQUETAS`, `METODOLOGIA`).
 - Los pendientes de la herramienta: `../qa-metricas/docs/pendientes-calculo-de-salud.md`.

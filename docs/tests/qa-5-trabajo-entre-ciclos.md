@@ -102,7 +102,7 @@ Todo lo de QA vive en `docs/tests/` o en `docs/adr/`.
 | Informe de conclusiones | `docs/tests/informe_us-XX_<hash7>_conclusiones.md` | Pipeline 3; el pipeline 4 lo vacía | Sí, durante el ciclo | Lo borra el pipeline 4 al terminar |
 | Plantilla de conclusiones | `docs/tests/plantilla_informe_conclusiones.md` | Nadie: es un ejemplo fijo | Sí | Persiste |
 | Informe rezagado | `docs/tests/informe_rezagado_NN.md` | Pipeline 4, si queda algo sin destino | Sí | Persiste hasta quedar vacío (4.5) |
-| Decisiones | `docs/adr/adr-us-XX-<slug>.md` y `docs/adr/adr-general.md` | El pipeline 4 propone; el equipo decide | Sí | Persisten |
+| Decisiones | `docs/adr/adr-us-XX-<slug>.md`, `docs/adr/adr-general.md` y `docs/adr/adr-pruebas.md` | El pipeline 4 propone; el equipo decide | Sí | Persisten |
 | Pendientes de la herramienta | `../qa-metricas/docs/pendientes-calculo-de-salud.md` (repositorio hermano) | Pipeline 4 | Sí, en `qa-metricas` | Persiste |
 
 Reglas de nombre:

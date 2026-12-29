@@ -6,7 +6,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 | --- | --- |
 | Documento de casos | `docs/tests/us-05-definicion-de-areas-academicas.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-03 (bloques exclusivos), ADR-G-07 (oficina como área), ADR-G-11 (prioridad del área), ADR-G-36 («unidad» en la interfaz), ADR-G-38 (defectos que CI omite) |
+| Decisiones generales que también la afectan | ADR-G-03 (bloques exclusivos), ADR-G-07 (oficina como área), ADR-G-11 (prioridad del área), ADR-G-38 (defectos que CI omite), ADR-P-01 («unidad» en la interfaz) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Decisiones generales (dos o más historias)
 
-Registro de decisiones (ADR) que involucran a dos o más historias de usuario: la causa está en una y la repercusión en otra, o dos criterios piden cosas opuestas. Las decisiones que caben en una sola historia están en `adr-us-XX-<slug>.md`, en esta misma carpeta.
+Registro de decisiones (ADR) que involucran a dos o más historias de usuario: la causa está en una y la repercusión en otra, o dos criterios piden cosas opuestas. Las decisiones que caben en una sola historia están en `adr-us-XX-<slug>.md`, y las que ajustan casos porque cambió el sistema, en `adr-pruebas.md`, en esta misma carpeta.
 
 | Campo | Valor |
 | --- | --- |
@@ -65,11 +65,9 @@ Un cambio de estado o un hecho nuevo no necesita otro ADR: se anota al final de 
 | ADR-G-33 | Lista de indicadores de ocupación | US-18, US-19 | Criterio abierto | Propuesto |
 | ADR-G-34 | Jornada de las fechas pasadas | US-04, US-17, US-18, US-19 | Criterio abierto | Propuesto |
 | ADR-G-35 | Consultas del check-out que ningún criterio pide | US-20, US-16, US-13, US-15 | Criterio abierto | Propuesto |
-| ADR-G-36 | La interfaz dice «unidad» donde los criterios dicen «área» | US-02, US-05, US-11, US-14 | Interpretación | Aplicado |
-| ADR-G-37 | Cómo se muestra un check-out completado | US-14, US-15 | Interpretación | Aplicado |
 | ADR-G-38 | Defectos conocidos: CI los omite y se vigilan en producción | US-02 a US-05, US-07, US-08, US-11 a US-17, US-20 | Alcance de las pruebas | Aplicado |
 
-ADR-G-02 afecta solo a US-15 y pasó a `adr-us-15-checkout-de-constancia.md` como ADR-15-03. ADR-G-15 estuvo allí como ADR-15-04 y volvió a este registro con su número original al contar US-20 otra vez como historia (ADR-G-22): involucra a US-15 y a US-20. ADR-G-31 nació como ADR-15-05 y pasó a este registro al alcanzar a US-16. Los números ADR-G-02, ADR-15-04 y ADR-15-05 no se reutilizan.
+ADR-G-02 afecta solo a US-15 y pasó a `adr-us-15-checkout-de-constancia.md` como ADR-15-03. ADR-G-15 estuvo allí como ADR-15-04 y volvió a este registro con su número original al contar US-20 otra vez como historia (ADR-G-22): involucra a US-15 y a US-20. ADR-G-31 nació como ADR-15-05 y pasó a este registro al alcanzar a US-16. ADR-G-36 y ADR-G-37 pasaron a `adr-pruebas.md` como ADR-P-01 y ADR-P-02. Los números ADR-G-02, ADR-G-36, ADR-G-37, ADR-15-04 y ADR-15-05 no se reutilizan.
 
 ---
 
@@ -1038,60 +1036,6 @@ El calendario exportado de un periodo pasado (US-19) usaría la misma función: 
 **Propuesta de QA.** Opción 1: el manual ya las ofrece a los usuarios, y sin criterio un cambio puede quitarlas sin que falle ninguna prueba propia.
 
 **Decisión.** Pendiente. Mientras tanto, el diagrama de US-20 las nombra en una nota que apunta a este ADR.
-
----
-
-## ADR-G-36. La interfaz dice «unidad» donde los criterios dicen «área»
-
-| Campo | Valor |
-| --- | --- |
-| Estado | Aplicado |
-| Tipo | Interpretación |
-| Criterios | US-02 AC1, AC3 y AC4; US-05 AC1, AC2 y AC5; US-11 AC3 y AC5; US-14 AC2. Todos dicen «área» o «área académica» |
-| Casos afectados | US-02 AC1-001, AC1-002, AC3-001, AC3-010, AC4-002, AC4-003, AC4-005 y AC4-006; US-05 AC1-001, AC1-003, AC2-003, AC2-004, AC5-002 y AC5-003; US-11 AC3-008 y AC5-001; US-14 AC2-001, AC2-002 y AC2-004 |
-
-**Contexto.** El PR #71 (2026-12-21) cambió «área académica» por «unidad académica» en todos los textos que ve el usuario: etiquetas, columnas, avisos y mensajes de error. El modelo sigue siendo `Area` y las reglas no cambiaron. Los casos citaban los textos anteriores y fallaban sin que hubiera un defecto.
-
-**Opciones.**
-
-1. **Los casos citan los textos nuevos.** Los criterios conservan «área académica», que es el concepto; «unidad académica» es cómo la llama la interfaz.
-2. **La interfaz vuelve a decir «área».** Los casos quedan como estaban.
-3. **Se reescriben también los criterios**, con «unidad académica» en todas las historias.
-
-**Propuesta de QA.** Opción 1: ningún criterio fija el texto que se muestra, y el equipo ya usa «unidad» en la interfaz y en los manuales.
-
-**Decisión.** Opción 1 - Aceptada (2026-12-29), a pedido de QA. Los guiones siguen diciendo «área» cuando hablan del dato y «unidad» solo cuando citan un texto de la pantalla.
-
-**Consecuencia.** Al medir commits anteriores al PR #71, estos casos fallan por anacronismo. No es una regresión.
-
----
-
-## ADR-G-37. Cómo se muestra un check-out completado
-
-| Campo | Valor |
-| --- | --- |
-| Estado | Aplicado |
-| Tipo | Interpretación |
-| Criterios | US-14 AC6 («Cada bloque debe indicar si ya tiene su check-out completado») y AC3; US-15 AC4 (registro asociado al bloque) y AC5 (autor y fecha de envío) |
-| Casos afectados | US-14 AC3-004, AC6-001 y AC6-004; US-15 AC4-001 y AC5-003 |
-
-**Contexto.** `1683119` (PR #74, 2026-12-21) cambió dos páginas del personal de apoyo:
-
-| Página | Antes | Ahora |
-| --- | --- | --- |
-| Lista del día | «Completado» era el enlace al registro | «Completado» es una marca y al lado está el enlace «Ver check-out» |
-| Registro del check-out | Un párrafo: «Lo registró apoyo@uach.cl el 29 de diciembre a las 11:20.» | Una fila de la ficha: «Registrado», «Por apoyo@uach.cl el 29 de diciembre a las 11:20» |
-
-La información que piden los criterios sigue en la página. Solo cambian el texto y el elemento que la contiene.
-
-**Opciones.**
-
-1. **Los casos siguen la presentación nueva.**
-2. **Se recupera la anterior.**
-
-**Propuesta de QA.** Opción 1: los criterios piden el dato, no su forma, y el enlace con nombre propio es más claro.
-
-**Decisión.** Opción 1 - Aceptada (2026-12-29), a pedido de QA. «Check-out completado» se busca por su clase y no por su etiqueta HTML, para que otro cambio de presentación no rompa los casos.
 
 ---
 

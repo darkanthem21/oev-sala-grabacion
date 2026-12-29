@@ -6,7 +6,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-04
 | --- | --- |
 | Documento de casos | `docs/tests/us-04-panel-de-administrador.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-04, ADR-G-06, ADR-G-07, ADR-G-08, ADR-G-09, ADR-G-16, ADR-G-18, ADR-G-25, ADR-G-26 y ADR-G-34 (tabla siguiente), ADR-G-38 (defectos que CI omite) |
+| Decisiones generales que también la afectan | ADR-G-04, ADR-G-06, ADR-G-07, ADR-G-08, ADR-G-09, ADR-G-16, ADR-G-18, ADR-G-25, ADR-G-26 y ADR-G-34 (tabla siguiente), ADR-G-38 (defectos que CI omite), ADR-P-04 (fin de vigencia de un bloque) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |

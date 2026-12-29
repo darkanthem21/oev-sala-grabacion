@@ -50,7 +50,7 @@ Sistema de gestión de horarios y uso de la sala de grabación.
 | Actores secundarios | Quienes reciben algo del caso de uso o participan sin iniciarlo, según los criterios o un ADR aceptado (ADR-G-24) |
 | Precondiciones, curso normal y cursos alternos | Los criterios de aceptación y los casos de prueba del documento de la historia |
 | Relaciones | [Relaciones entre casos de uso](#relaciones-entre-casos-de-uso) |
-| Decisiones | `docs/adr/adr-general.md` (dos o más historias) y `docs/adr/adr-us-XX-<slug>.md` (una historia) |
+| Decisiones | `docs/adr/adr-general.md` (dos o más historias), `docs/adr/adr-us-XX-<slug>.md` (una historia) y `docs/adr/adr-pruebas.md` (casos ajustados porque cambió el sistema) |
 
 **Diagramas de secuencia.** Cada caso de uso cita los diagramas de secuencia de su historia,
 en `docs/diagramas/us-XX/`, junto a los de casos de uso. Los de secuencia se dibujan desde el

@@ -6,7 +6,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-02
 | --- | --- |
 | Documento de casos | `docs/tests/us-02-solicitud-de-reserva.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-03 (bloques exclusivos), ADR-G-04 (límites), ADR-G-06 (otros parámetros), ADR-G-07 (límite por oficina y persona), ADR-G-08 (términos), ADR-G-11 (prioridad), ADR-G-12 (concurrencia), ADR-G-13 (navegador), ADR-G-14 (textos de AC8), ADR-G-36 («unidad» en la interfaz), ADR-G-38 (defectos que CI omite) |
+| Decisiones generales que también la afectan | ADR-G-03 (bloques exclusivos), ADR-G-04 (límites), ADR-G-06 (otros parámetros), ADR-G-07 (límite por oficina y persona), ADR-G-08 (términos), ADR-G-11 (prioridad), ADR-G-12 (concurrencia), ADR-G-13 (navegador), ADR-G-14 (textos de AC8), ADR-G-38 (defectos que CI omite), ADR-P-01 («unidad» en la interfaz), ADR-P-04 (fin de vigencia de un bloque) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |

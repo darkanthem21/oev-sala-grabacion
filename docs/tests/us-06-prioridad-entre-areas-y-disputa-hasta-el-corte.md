@@ -87,7 +87,7 @@
     - ===================
 
 #### Notas:
-> La pestaña Áreas se llama `"Unidades"` en la interfaz (ADR-G-36). Que solo el administrador pueda editar áreas lo prueba US-05 AC1-006.
+> La pestaña Áreas se llama `"Unidades"` en la interfaz (ADR-P-01). Que solo el administrador pueda editar áreas lo prueba US-05 AC1-006.
 
 ### [AC1-002]
 > **Firma Implementación:** `test_ac1_002_campo_de_la_prioridad_en_el_formulario`

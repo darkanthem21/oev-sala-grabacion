@@ -62,7 +62,7 @@ Llegas sin contexto. Antes de trabajar, conoces el proyecto y el ciclo QA en est
 5. **Lo propio de tu pipeline**:
    - de `docs/tests/qa-3-escribir-el-informe-de-conclusiones.md`, las secciones 10 (veredictos y destinos) y 11 (estructura del informe): es lo que vas a leer;
    - de `docs/tests/qa-1-escribir-casos-de-prueba.md`, las secciones 7 y 8: las reglas para corregir o agregar un caso (A.2);
-   - el índice de `docs/adr/adr-general.md` y su apartado «Cómo cerrar un ADR»;
+   - el índice de `docs/adr/adr-general.md` y su apartado «Cómo cerrar un ADR», y el índice de `docs/adr/adr-pruebas.md`;
    - `../qa-metricas/docs/pendientes-calculo-de-salud.md`;
    - el informe rezagado vigente, si existe (`docs/tests/informe_rezagado_*.md`).
 
@@ -163,6 +163,7 @@ Agrupa las filas que son lo mismo en varios informes: la misma causa en el mismo
 | Lo repetido | Va a |
 | --- | --- |
 | Una decisión que toca dos o más historias | Un solo ADR en `docs/adr/adr-general.md`, con los casos afectados de todas |
+| Casos que hay que ajustar porque cambió el sistema y no su criterio | Un solo ADR en `docs/adr/adr-pruebas.md`, con los casos afectados de todas las historias |
 | Una mejora de la herramienta | Un solo `P-n` en los pendientes, con la evidencia de todas las historias |
 | Una corrección en `src/conftest.py`, `src/utiles_pruebas.py` o `pytest.ini` | Un solo cambio |
 | Lo transversal sin destino | Un solo punto del rezagado |
@@ -247,7 +248,7 @@ Una etiqueta por guion, con cuatro espacios de sangría. Si ya existe (con `sin_
 
 ### 6.7. A.5: decisión del equipo
 
-- Dónde: un ADR nuevo en `docs/adr/adr-us-XX-<slug>.md` si toca una historia, o en `docs/adr/adr-general.md` si toca dos o más. Si ya hay un ADR sobre lo mismo, se le agregan la evidencia y los casos afectados.
+- Dónde: un ADR nuevo en `docs/adr/adr-us-XX-<slug>.md` si toca una historia, o en `docs/adr/adr-general.md` si toca dos o más. Si se trata de ajustar casos porque cambió el sistema y no su criterio, va en `docs/adr/adr-pruebas.md`, toque las historias que toque. Si ya hay un ADR sobre lo mismo, se le agregan la evidencia y los casos afectados.
 - Formato: el de esos archivos. Fila en la tabla índice; tabla con Estado (**Propuesto**), Tipo, Criterios y Casos afectados; **Contexto.**, **Opciones.**, **Propuesta de QA.** y **Decisión.** Pendiente.
 - El ADR tiene que entenderse solo: el informe de conclusiones se borra al terminar. Cita la auditoría como «auditoría de US-XX en `<hash7>`» y copia la evidencia que necesita.
 - No cambias el estado de un ADR: eso lo decide el equipo (qa-5, 4.3).
@@ -318,7 +319,7 @@ Comprueba cada punto con un comando o un conteo, no de memoria:
 - [ ] Cada A.1 tiene Etiqueta QA y Observación QA con sus cuatro guiones; ningún caso sin hallazgo real tiene los campos 6 y 7.
 - [ ] Cada `posible_falso_positivo`, ajuste o costo explicado tiene su Nota con el prefijo de qa-5, 5.4, y cada Nota `Ajuste de salud:` tiene su etiqueta.
 - [ ] Ningún caso tiene a la vez Observación QA y `posible_falso_positivo`, ni `posible_falso_positivo` con un ajuste.
-- [ ] Cada A.5 está en su ADR, con su fila en la tabla índice; lo que tocaba dos o más historias está en `adr-general.md`, una sola vez.
+- [ ] Cada A.5 está en su ADR, con su fila en la tabla índice; lo que tocaba dos o más historias está en `adr-general.md`, y los casos ajustados porque cambió el sistema, en `adr-pruebas.md`, una sola vez.
 - [ ] Cada B está en los pendientes de la herramienta, una sola vez; el código de `../qa-metricas` no cambió.
 - [ ] El script de qa-2, 5.4 da 0 problemas en cada historia y ningún `.md` perdió casos.
 - [ ] Las pruebas corregidas o nuevas se comprobaron en una copia (5.5).
