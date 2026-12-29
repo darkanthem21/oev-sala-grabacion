@@ -55,9 +55,9 @@ def preparar_entorno_pruebas(django_db_setup):
     """
     Inicializa el entorno una sola vez por sesión antes del primer test:
     - Ejecuta django_db_setup (creación de BD y migraciones).
-    - Precalienta URLs, middlewares, motores y plantillas de Django, estáticos y
-      plugins de PIL para evitar que el primer test pague la carga perezosa en
-      Call y en tracemalloc.
+    - Precalienta URLs, middlewares, motores y plantillas de Django, estáticos,
+      plugins de PIL y los módulos que Django importa en su primer uso, para
+      evitar que el primer test pague la carga perezosa en Call y en tracemalloc.
     """
     from django.contrib.staticfiles.storage import staticfiles_storage
     from django.template import engines
@@ -89,6 +89,42 @@ def preparar_entorno_pruebas(django_db_setup):
                         motor.get_template(ruta.relative_to(carpeta).as_posix())
                     except Exception:
                         pass
+    precargar_modulos_de_primer_uso()
+
+
+def precargar_modulos_de_primer_uso():
+    """
+    Importa lo que Django carga recién la primera vez que lo usa: los procesadores
+    de contexto, los formatos del idioma, el almacenamiento de mensajes, el
+    serializador de la sesión, la vista de error de CSRF y `_strptime` (lectura de
+    fechas). Sin esto caían en la Ejecución del test que los usaba primero (83 KB de
+    mediana en US-01 y US-04), y un cambio en el Setup movía ese costo sin que
+    cambiara el código bajo prueba.
+
+    Cada carga va por separado y sin exigir que funcione: las pruebas también corren
+    sobre commits antiguos, y un módulo que falte no debe impedir la medición.
+    """
+    from importlib import import_module
+
+    from django.conf import settings
+    from django.template import engines
+    from django.utils.formats import get_format_modules
+    from django.utils.module_loading import import_string
+
+    cargas = [
+        lambda: import_module("_strptime"),
+        get_format_modules,
+        lambda: import_string(settings.MESSAGE_STORAGE),
+        lambda: import_string(settings.SESSION_SERIALIZER),
+        lambda: import_string(settings.CSRF_FAILURE_VIEW),
+        *(lambda motor=motor: motor.engine.template_context_processors for motor in engines.all()),
+    ]
+    for cargar in cargas:
+        try:
+            cargar()
+        except Exception:
+            pass
+
 
 def obtener_archivo_csv(marcadores_str):
     """
@@ -114,6 +150,10 @@ class FasesTest:
 
     Memoria: con varios bloques de ejecución, el pico es el mayor de los bloques
     y la memoria final es la suma de lo que cada bloque deja retenido.
+
+    Duplicadas: el final de cada bloque de ejecución corta el conteo, igual que el
+    final de una petición. Un test que corre varias veces una tarea sin peticiones
+    pone cada vuelta en su propio bloque para que no cuenten como repetidas.
     """
 
     def __init__(self):
@@ -122,6 +162,8 @@ class FasesTest:
             'verificacion': 0.0,
         }
         self.consultas_ejecucion = []
+        # Última consulta de cada bloque de ejecución (fronteras del conteo de duplicadas)
+        self.fronteras_ejecucion = []
         self.memoria_peak = 0
         self.memoria_final = 0
         self._profundidad_ejecucion = 0
@@ -170,9 +212,9 @@ class FasesTest:
                 self.memoria_final += actual
             if es_externo:
                 fin_consultas = len(connection.queries_log)
-                self.consultas_ejecucion.extend(
-                    list(connection.queries_log)[inicio_consultas:fin_consultas]
-                )
+                del_bloque = list(connection.queries_log)[inicio_consultas:fin_consultas]
+                self.consultas_ejecucion.extend(del_bloque)
+                self.fronteras_ejecucion.extend(del_bloque[-1:])
 
     def verificacion(self):
         return self._medir('verificacion')
@@ -219,9 +261,9 @@ def contar_duplicadas_por_peticion(queries, fronteras):
     """Cuenta las sentencias SQL repetidas dentro de cada petición, no entre peticiones.
 
     `fronteras` son las consultas del log tras las que empezó o terminó una petición
-    (señales request_started y request_finished). Una sentencia que se repite en peticiones
-    distintas (la sesión, el usuario y sus grupos se leen en cada una) no es un N+1: solo
-    cuentan las repetidas dentro del mismo tramo.
+    (señales request_started y request_finished) o terminó un bloque de ejecución. Una
+    sentencia que se repite en peticiones distintas (la sesión, el usuario y sus grupos se
+    leen en cada una) no es un N+1: solo cuentan las repetidas dentro del mismo tramo.
     """
     ids_frontera = {id(q) for q in fronteras}
     duplicadas = 0
@@ -283,6 +325,8 @@ def recolectar_metricas(request, db):
     # Una frontera que cae en un marcador de transacción pasa a la última consulta real anterior
     fronteras_reales = []
     ultima_real = None
+    if tracker and tracker.usado:
+        fronteras.extend(tracker.fronteras_ejecucion)
     ids_frontera = {id(q) for q in fronteras}
     for q in queries:
         if not es_marcador_transaccion(q.get('sql', '')):
@@ -298,7 +342,7 @@ def recolectar_metricas(request, db):
     tiempo_db_promedio = (tiempo_db_total / total_queries) if total_queries > 0 else 0.0
 
     # Detección simple de N+1: sentencias SQL idénticas dentro de una misma petición
-    # (sin peticiones, todo el tramo medido cuenta como una)
+    # (sin peticiones, cada bloque de ejecución cuenta como una)
     consultas_duplicadas = contar_duplicadas_por_peticion(queries, fronteras_reales)
 
     # Conteo por tipo de operación SQL (Lectura vs Escritura)

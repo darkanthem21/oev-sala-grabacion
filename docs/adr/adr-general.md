@@ -30,7 +30,7 @@ Cómo cerrar un ADR:
 | ADR-G-01 | Mensaje al ingresar con una cuenta desactivada | US-01, US-08 | Conflicto |
 | ADR-G-03 | Bloques exclusivos por área: dónde se prueban | US-02, US-05 | Conflicto |
 | ADR-G-04 | Solicitud que supera un límite: rechazo o marca | US-04, US-02, US-07 | Conflicto |
-| ADR-G-05 | Qué cuenta como inasistencia | US-15, US-03, US-10/US-12 | Conflicto |
+| ADR-G-05 | Qué cuenta como inasistencia | US-15, US-03, US-10/US-12, US-18 | Conflicto |
 | ADR-G-06 | Otros parámetros configurables | US-04, US-02, US-07 | Criterio abierto |
 | ADR-G-07 | Límite de bloques por oficina y por persona | US-04, US-02, US-05 | Criterio abierto |
 | ADR-G-08 | Términos vacíos y evidencia de la aceptación | US-02, US-04 | Criterio abierto |
@@ -54,8 +54,15 @@ Cómo cerrar un ADR:
 | ADR-G-26 | Qué datos de una solicitud resuelta se congelan | US-11, US-09, US-04 | Interpretación |
 | ADR-G-27 | En qué fase se mide el parseo de la respuesta | Todas | Alcance de las pruebas |
 | ADR-G-28 | Imagen en una inasistencia y observaciones obligatorias del check-out | US-20, US-15 | Criterio abierto |
+| ADR-G-29 | Qué es un reporte de incidente y qué es su tipo | US-16, US-13, US-12 | Conflicto |
+| ADR-G-30 | Corrección de un check-out con un incidente ya enviado | US-16, US-13, US-15 | Conflicto |
+| ADR-G-31 | Envío diferido del check-out: la foto obligatoria y el aviso de rechazo | US-15, US-16 | Conflicto |
+| ADR-G-32 | Cómo se calculan los indicadores de ocupación | US-18, US-19 | Criterio abierto |
+| ADR-G-33 | Lista de indicadores de ocupación | US-18, US-19 | Criterio abierto |
+| ADR-G-34 | Jornada de las fechas pasadas | US-04, US-17, US-18, US-19 | Criterio abierto |
+| ADR-G-35 | Consultas del check-out que ningún criterio pide | US-20, US-16, US-13, US-15 | Criterio abierto |
 
-ADR-G-02 afecta solo a US-15 y pasó a `adr-us-15-checkout-de-constancia.md` como ADR-15-03. ADR-G-15 estuvo allí como ADR-15-04 y volvió a este registro con su número original al contar US-20 otra vez como historia (ADR-G-22): involucra a US-15 y a US-20. Los números ADR-G-02 y ADR-15-04 no se reutilizan.
+ADR-G-02 afecta solo a US-15 y pasó a `adr-us-15-checkout-de-constancia.md` como ADR-15-03. ADR-G-15 estuvo allí como ADR-15-04 y volvió a este registro con su número original al contar US-20 otra vez como historia (ADR-G-22): involucra a US-15 y a US-20. ADR-G-31 nació como ADR-15-05 y pasó a este registro al alcanzar a US-16. Los números ADR-G-02, ADR-15-04 y ADR-15-05 no se reutilizan.
 
 ---
 
@@ -135,10 +142,12 @@ ADR-G-02 afecta solo a US-15 y pasó a `adr-us-15-checkout-de-constancia.md` com
 | --- | --- |
 | Estado | Aceptado |
 | Tipo | Conflicto |
-| Criterios | US-15 AC6; repercute en US-03 (no confirmar a tiempo) y en las sanciones (US-10 y US-12, con documento de casos) |
-| Casos afectados | US-15 AC6-001, AC6-003 y AC6-004 (hoy fallan), AC6-002 (asistencia sin inasistencia, pasa) |
+| Criterios | US-15 AC6; repercute en US-03 (no confirmar a tiempo), en las sanciones (US-10 y US-12, con documento de casos) y en la distribución de solicitudes por estado (US-18 AC3) |
+| Casos afectados | US-15 AC6-001, AC6-003 y AC6-004 (hoy fallan), AC6-002 (asistencia sin inasistencia, pasa); US-18 AC3-003 (pendiente de implementación) |
 
 **Contexto.** US-15 AC6 dice que la ausencia marcada en el check-out queda como inasistencia. Hoy el sistema solo cuenta como inasistencia la reserva no confirmada a tiempo y la cancelada en su semana (`Solicitud.objects.inasistencias()`), así que la ausencia del check-out no suma y no llega a las sanciones. Ningún criterio dice si se cuenta por reserva o por bloque. Al aplicar la decisión hay que ajustar también `docs/uso.md` (sección del check-out): dice "Registrar inasistencia no aplica sanciones automáticas en este flujo", y se puede leer como que la ausencia no cuenta para las sanciones. Tiene que decir que sí cuenta como inasistencia, aunque la sanción no sea automática.
+
+La distribución por estado de US-18 muestra las inasistencias. Si reutiliza `Solicitud.objects.inasistencias()` antes de que se corrija US-15 AC6-001, mostrará de menos: con una inasistencia por cada una de las tres causas, la consulta devuelve 2 y no 3 (auditoría de US-18 en `4792cf3`). Conviene corregir US-15 antes de hacer la página.
 
 **Opciones.**
 
@@ -455,7 +464,9 @@ Con cualquiera de las dos se agrega a US-08 AC4 el caso de D-2: la cuenta recibe
 - **US-04.** Cambiar el horario de un bloque o quitarlo de la jornada, con solicitudes encima, se hace en dos tiempos: el administrador ve primero las solicitudes afectadas y, al confirmar, las pendientes se rechazan, las aprobadas se cancelan y cada solicitante recibe un aviso por correo.
 - **US-17.** Un bloqueo que afecta reservas aprobadas se advierte antes de confirmar (AC4) y, al confirmar, las reservas afectadas se cancelan y cada solicitante recibe un aviso por correo.
 
-Queda pendiente reescribir US-04 AC3 en el backlog y en su documento de casos, y US-17 AC4 en el backlog; en el documento de casos de US-17 ya está (consumo de la auditoría de US-17 en `de79529`). Los diagramas de casos de uso citan este ADR donde muestran la cancelación (ADR-G-24).
+Queda pendiente reescribir US-04 AC3 en el backlog y en su documento de casos, y US-17 AC4 en el backlog; en el documento de casos de US-17 ya está (consumo de la auditoría de US-17 en `de79529`). El diagrama de casos de uso de US-04 cita este ADR donde muestra la cancelación (ADR-G-24). El de US-17 lo citó hasta el 2026-12-27: desde entonces cita AC4, que ya la pide.
+
+> CU-08, que nombran el contexto y la opción 2, es de la versión 0.1 de los casos de uso. ADR-G-22 la reemplazó por US-04, así que ya no hay que reescribirla.
 
 ---
 
@@ -644,6 +655,19 @@ Divisiones:
 | US-12 | Sale US-12b; AC8 pasa a una nota | ADR-12-01 (nuevo, propuesto) |
 | US-17 | La cancelación de las reservas afectadas cita el ADR | ADR-G-18 (aceptado) |
 
+**Aplicación a las historias nuevas (2026-12-27).** US-13, US-16, US-18 y US-19 ya tienen documento de casos y diagrama. Cada una tiene un solo actor iniciador, así que ninguna se divide (ADR-G-23). La misma regla da estos cambios:
+
+| Diagrama | Qué lleva | ADR |
+| --- | --- | --- |
+| US-12 | Nota nueva: qué cuenta como un incidente | ADR-G-29 (propuesto) |
+| US-13 | Notas: si el personal de apoyo entra, cuándo un reporte derivó en una sanción, cuántos reportes hay por check-out y desde cuándo se sanciona | ADR-13-03, ADR-13-02, ADR-G-29 y ADR-G-30 (propuestos) |
+| US-15a | Notas nuevas: la corrección con un incidente ya enviado y el envío diferido sin fotos | ADR-G-30 y ADR-G-31 (propuestos) |
+| US-16 | Notas: el tipo y la cantidad de reportes, la corrección, el envío diferido y el aviso. El Servidor de correo no se dibuja, porque el canal está abierto | ADR-G-29, ADR-G-30, ADR-G-31 y ADR-16-01 (propuestos) |
+| US-17 | La cancelación deja de citar el ADR: AC4 ya la pide | ADR-G-18 (aceptado) |
+| US-18 | AC8 va en una nota | ADR-G-33 (propuesto) |
+| US-19 | AC7 va en una nota. Otra dice que está abierto qué guarda el registro y quién lo ve | ADR-19-04 y ADR-19-03 (propuestos) |
+| US-20 | Nota nueva: las consultas del check-out sin criterio | ADR-G-35 (nuevo, propuesto) |
+
 ---
 
 ## ADR-G-25. Los feriados en el plazo de confirmación en días hábiles
@@ -700,9 +724,14 @@ En las tres hay que decir si el nombre del área se congela o se muestra siempre
 | Estado | Propuesto |
 | Tipo | Alcance de las pruebas |
 | Criterios | Ninguno: vale para las pruebas de todas las historias |
-| Casos afectados | Todos los que leen el HTML de la respuesta; en US-09, los 17 que leen el historial o los bloques, y en US-11, 26 en la Ejecución y tres (AC3-009, AC4-003 y AC5-002) en la Verificación |
+| Casos afectados | Todos los que leen el HTML de la respuesta; en US-09, los 17 que leen el historial o los bloques; en US-11, 26 en la Ejecución y tres (AC3-009, AC4-003 y AC5-002) en la Verificación; en US-18, todos menos AC5-005 y AC7-002. También los que leen un archivo descargado: en US-19, AC1-001 a AC1-005, AC1-008, AC2-002 a AC2-005, AC3-001, AC4-001 a AC4-004, AC5-001, AC5-002 y AC7-001 en la Ejecución, y AC3-002 a AC3-005 en la Verificación |
 
 **Contexto.** `docs/pruebas.md` y qa-2 ponen en la Ejecución la acción y el parseo de su respuesta. El árbol del HTML sigue vivo al cerrar la fase, así que buena parte de la memoria que mide el test es la de su propio parseo, y crece con todo el HTML que otras historias agregan a la página. En un `GET` del historial de US-09, el parseo suma de 35 a 40 KB al pico y de 65 a 73 KB a la memoria final; de `29a9106` a `de79529` la página pasó de 8743 a 9471 bytes. Eso agranda los saltos de memoria ajenos que hoy se descuentan con ajustes de salud. qa-1 (7.2) prohíbe las peticiones en Verificación, no leer un HTML ya recibido. Viene de las auditorías de US-09 y US-11 en `de79529`.
+
+La auditoría de US-18 y US-19 en `4792cf3` agrega dos situaciones. Ninguna se ha medido, porque esos casos están pendientes de implementación:
+
+- **La misma página leída varias veces.** En US-18 cada ayuda de lectura vuelve a interpretar la página completa: AC6-001 lo hace 8 veces en la Ejecución.
+- **Archivos descargados.** En US-19 las ayudas descomprimen el Excel, interpretan el CSV y extraen el texto del PDF, y la historia mezcla los dos criterios: AC3-001 lee en la Ejecución y AC3-002, en la Verificación. La decisión vale igual para el HTML y para estos archivos.
 
 **Opciones.**
 
@@ -738,3 +767,202 @@ En las tres hay que decir si el nombre del área se congela o se muestra siempre
 **Propuesta de QA.** Mantener lo de hoy en los dos puntos, (a) y (a): si nadie usó la sala no hay cierre que documentar, y es lo que describe el manual.
 
 **Decisión.** Pendiente.
+
+---
+
+## ADR-G-29. Qué es un reporte de incidente y qué es su tipo
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Conflicto |
+| Criterios | US-16 AC2 (tipo, descripción y evidencia), AC3 ("El tipo de incidente debe elegirse desde una lista predefinida, no como texto libre") y AC1 (cuándo se abre el reporte); US-13 AC1 y AC2 (listado y datos de cada reporte); US-12 AC8 (incidentes que gatillan una sanción, ADR-12-01) |
+| Casos afectados | Por el tipo: US-16 AC2-001, AC2-002, AC3-001, AC3-002 y AC4-001 (hoy fallan); US-13 AC2-001 (pasa). Por la cantidad de reportes: US-16 AC1-003 y AC4-003; US-13 AC1-001, AC1-002, AC1-004, AC2-002 y AC2-003 (pasan) |
+
+**Contexto.** Tres historias usan «incidente» para cosas distintas:
+
+| Historia | Qué cuenta como incidente o reporte |
+| --- | --- |
+| US-16 | Un formulario por cada problema marcado, con un tipo elegido de una lista predefinida |
+| US-13 | Un reporte por check-out, con todas sus preguntas respondidas «No» |
+| US-12 | Cada pregunta respondida «No» es un incidente (ADR-12-01) |
+
+El sistema guarda cada pregunta respondida «No» con su sección, su descripción y su foto (`RespuestaCheckout`), sin un campo de tipo, y el administrador las ve reunidas en una página por check-out. US-13 AC2-001 da por cumplido el «tipo de incidente» con la sección y la pregunta; US-16 AC3-001 exige una lista, y falla. Las dos historias no pueden tener razón a la vez. Además, ningún criterio dice cuáles son los tipos. Viene de las auditorías de US-13 y US-16 en `4792cf3`.
+
+**Opciones para el tipo.**
+
+1. **Un dato propio.** El tipo sale de una lista predefinida, se elige en el check-out y se guarda con el incidente. Cumple US-16 AC3 al pie de la letra. Pide código (Observación QA de US-16 AC3-001), y US-13 AC2-001 pasa a exigir el tipo en el reporte. Los incidentes anteriores quedan sin tipo.
+2. **La pregunta con su sección.** No pide código. Se reescribe US-16 AC3, cambian sus cinco casos del tipo y se cierran sus Observaciones QA.
+
+**Cuáles son los tipos.** Solo con la opción 1. Lista para partir: daño, faltante, orden y limpieza, y otro.
+
+**Opciones para la cantidad.** (a) Un reporte por cada problema, como lo registra hoy el sistema; la página del administrador reúne los de un mismo check-out. (b) Un reporte por check-out, con todos sus problemas: cambian US-16 AC1-003 y AC4-003.
+
+**Propuesta de QA.** Opción 1, con esos cuatro tipos, y (a). Con (a), en US-13 hay que escribir que una fila del listado es un check-out con sus incidentes; sus casos no cambian mientras se mantenga esa agrupación.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-30. Corrección de un check-out con un incidente ya enviado
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Conflicto |
+| Criterios | US-16 AC6 (el reporte "no debe ser editable después del envío"); US-15 AC4 (ADR-15-03, aceptado: el autor corrige durante 10 minutos); US-13 AC5 y AC7 (sanción desde el reporte y su vínculo) |
+| Casos afectados | US-16 AC6-003, AC6-004 y AC6-006 (hoy fallan); US-13 AC5-001 a AC5-004 y AC7-001 a AC7-003 (pendientes de implementación: suponen que el reporte sigue existiendo) |
+
+**Contexto.** ADR-15-03 deja que el autor corrija el check-out durante 10 minutos, y solo consideró US-15 AC4. El reporte de incidente es parte del check-out, y US-16 AC6 pide que no se edite después del envío. En ese plazo el autor puede cambiar la descripción y la foto, o borrar el incidente al corregir la respuesta a «Sí» o el check-out a inasistencia. Reproducido: a los 5 minutos, el reporte que el administrador ya veía sale del listado y su dirección responde `404`. La página avisa «En período de corrección», pero no lo impide. `EdicionCheckout` guarda la descripción anterior y el archivo de la foto, aunque ninguna página los muestra. Cuando el reporte permita sancionar (US-13 AC5), una sanción podría quedar apuntando a un reporte que desapareció. Viene de las auditorías de US-13 y US-16 en `4792cf3`.
+
+**Opciones.**
+
+1. **Se cierra solo el check-out que tiene un incidente.** Si todo quedó en «Sí», el autor conserva sus 10 minutos. Se agrega una condición a `Checkout.puede_editar` (Observación QA de US-16 AC6-003) y se ajusta el alcance de ADR-15-03. Un error de tipeo en un incidente ya no se puede corregir.
+2. **Manda ADR-15-03.** Se reescribe US-16 AC6 como «no editable pasados 10 minutos del registro», cambian sus tres casos y no hay cambios en la edición. La sanción desde el reporte se habilita solo cuando termina el plazo, igual que el PDF.
+
+**Propuesta de QA.** Opción 1. Cumple US-16 AC6, evita avisar al administrador de un incidente que después desaparece y permite sancionar sin esperar. Probada en una copia, no agrega fallos en las pruebas de US-13, US-15 y US-20.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-31. Envío diferido del check-out: la foto obligatoria y el aviso de rechazo
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Conflicto |
+| Criterios | US-15 AC3 (foto final obligatoria), AC8 ("sin las fotos"; "se rechaza sin duplicarlo"), AC4; US-16 AC8 (respaldo del reporte de incidente, en el mismo formulario) |
+| Casos afectados | US-15 AC8-002 y AC8-004 (pendientes de implementación), AC4-002; US-16 AC8-001 y AC8-002 (pendientes de implementación) |
+
+**Contexto.** Dos reglas aceptadas chocan en el respaldo sin conexión. ADR-15-01 no guarda las fotos en el navegador, y ADR-15-02 hace obligatoria la foto final del cierre: un envío diferido llegaría siempre sin foto y se rechazaría. Además, el servidor responde al segundo envío de un bloque con la misma redirección que a un envío aceptado, así que un envío diferido no sabría que fue rechazado, y AC8 pide que "se rechaza". AC4-002 prueba hoy que el servidor no duplica el registro. Viene de la auditoría de US-15 en `d9c19fc`.
+
+US-16 AC8 pide lo mismo que US-15 AC8, porque el reporte de incidente se escribe dentro del check-out: conservar lo escrito sin internet y enviarlo después. El choque es mayor en US-16, porque cada incidente exige además su propia foto (US-16 AC4). Hoy el navegador no guarda nada (`src/uso/static/uso/checkout/reporte.js`), y al reenviar un check-out que ya había llegado el servidor responde `302` a la lista del día, sin aviso, con un solo registro y una sola foto (auditoría de US-16 en `4792cf3`).
+
+**Opciones para la foto.**
+
+1. **Pedir las fotos al volver la conexión.** La copia guarda las respuestas y las observaciones; antes de enviar, el formulario vuelve a pedir las fotos: la final y la de cada incidente. US-15 AC8-002 y US-16 AC8-002 lo verifican.
+2. **Guardar también las fotos en el navegador.** Reemplaza esa parte de ADR-15-01 y hay que resolver la protección de la copia.
+3. **Aceptar el envío diferido sin fotos** y pedirlas después. Es una excepción a ADR-15-02.
+
+**Opciones para el segundo envío.** (a) El servidor responde con un aviso propio que dice que el bloque ya tiene check-out, y US-15 AC4-002 afirma ese aviso en lugar de la redirección; (b) la respuesta no cambia y US-15 AC8-004 solo prueba que no se duplica.
+
+**Propuesta de QA.** Opción 1 y aviso (a): se mantienen las dos reglas aceptadas y quien hizo el envío diferido sabe qué pasó. Una sola implementación sirve para las dos historias. US-15 AC8-002 y AC8-004, y US-16 AC8-001 y AC8-002, se escriben con esta decisión cuando se implemente AC8 (ADR-G-13).
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-32. Cómo se calculan los indicadores de ocupación
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Criterio abierto |
+| Criterios | US-18 AC1 a AC6 (indicadores, filtros y periodo); US-19 AC1 y AC3 (exporta los mismos valores) |
+| Casos afectados | Cambian de valor con otra decisión: US-18 AC1-003, AC1-004, AC3-003, AC4-003, AC4-004, AC5-001 a AC5-004 y AC6-002; US-19 AC1-005, AC2-004, AC3-001 a AC3-003 y AC7-001. Todos pendientes de implementación |
+
+**Contexto.** Los criterios nombran los indicadores, pero no sus reglas. Los casos suponen una lectura y la declaran en su Nota. Con una página de prueba se comprobó que hay reglas que ningún caso fija: los casos de US-18 pasan igual si se cuentan o no como aprobados los bloques cancelados o no confirmados, si se cuentan o no las retiradas en la demanda, si el ranking se ordena por solicitados o por aprobados, y si los datos se guardan o se recalculan. Lo mismo pasa con la reserva a la que nadie asistió. La página no existe todavía. Viene de las auditorías de US-18 y US-19 en `4792cf3`.
+
+**Decisiones y propuesta de QA.**
+
+| Punto | Qué falta decidir | Propuesta de QA | Casos de US-18 |
+| --- | --- | --- | --- |
+| 1 | Fórmula de la tasa | Bloques con una reserva confirmada, sobre los que la sala ofreció. Sin bloques en el periodo, un aviso y no un porcentaje | AC1-001, AC1-004, AC1-005 |
+| 2 | Si ocupa la sala una reserva confirmada a la que nadie asistió | Sí: el horario no quedó libre para otra persona. La ausencia se ve en la distribución | AC1-003 |
+| 3 | Qué ordena el ranking, si lista áreas en cero y qué es un bloque aprobado | Ordena por solicitados; no lista áreas en cero; los cancelados y los no confirmados no cuentan como aprobados | AC2-001, AC2-003 |
+| 4 | Si cada solicitud está en un solo estado | Sí, y la inasistencia manda sobre aprobada y cancelada. En revisión y retiradas no se suman a los cuatro | AC3-002, AC3-003 |
+| 5 | Qué es la demanda y qué es un bloque horario | Todo lo pedido, aprobado o no, sin las retiradas. Un bloque horario es un día de la semana y sus horas | AC4-001, AC4-003, AC4-004 |
+| 6 | A qué fecha se aplica el rango y cuál es el inicial | A la fecha de la reserva, con los dos extremos incluidos. Al entrar, el mes en curso | AC5-001, AC5-002, AC6-002 |
+| 7 | Qué es la tasa de un área | Los bloques que ocupó el área, sobre todos los que ofreció la sala | AC5-003, AC5-004 |
+| 8 | Si el filtro ofrece áreas desactivadas | Sí, como el filtro de Sanciones (`FiltroSancionesForm`): su historial sigue siendo un dato | Ninguno |
+| 9 | Si los datos se guardan o se calculan al abrir la página | Al abrir la página. Guardarlos solo si resulta lenta, con su fecha real | AC6-004 |
+
+**Opciones.** Aceptar la tabla completa, o cambiar puntos sueltos: cada uno se decide por separado y cambia los casos de su fila, y los de US-19 que exportan ese indicador.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-33. Lista de indicadores de ocupación
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Criterio abierto |
+| Criterios | US-18 AC8 ("La lista definitiva de indicadores debe confirmarla el cliente antes de estimar: esta historia es hoy una épica"); US-19 AC1 (exporta los indicadores del dashboard) |
+| Casos afectados | US-18 AC8-001 (pendiente de decisión), US-19 AC1-005 (pendiente de implementación) |
+
+**Contexto.** AC8 pide que el cliente confirme la lista antes de estimar la historia, y no hay constancia de que lo haya hecho. Los casos suponen que la lista es la de US-18 AC1 a AC4: tasa de ocupación, ranking de unidades, distribución de solicitudes por estado y demanda de los bloques horarios. Si sale o entra un indicador, cambian sus casos y los de su exportación. Viene de la auditoría de US-18 en `4792cf3`.
+
+**Opciones.**
+
+1. **Los cuatro indicadores de AC1 a AC4.** Los casos no cambian.
+2. **Otra lista.** Se agregan o retiran criterios y casos en US-18, y US-19 AC1-005 sigue a la lista nueva.
+
+**Propuesta de QA.** Llevar al cliente la opción 1 como lista inicial y registrar aquí su respuesta, con fecha. Al aceptarse, US-18 AC8-001 pierde la etiqueta `decision_pendiente`.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-34. Jornada de las fechas pasadas
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Criterio abierto |
+| Criterios | US-18 AC1 (tasa de ocupación en un periodo elegido); US-04 AC3 (cambios de la jornada); US-17 (restricción de bloques); US-19 AC1 (calendario de un periodo) |
+| Casos afectados | US-18 AC1-006 (pendiente de implementación) |
+
+**Contexto.** La agenda no guarda qué jornada había en cada fecha. `Bloque` tiene `activo`, pero no desde cuándo ni hasta cuándo valió, y `jornada()` y `disponibilidad()` (`src/agenda/models.py`) responden con la jornada de hoy también para una fecha pasada. Las reservas pasadas sí conservan su bloque: el error está en el total de bloques ofrecidos. Si la tasa usa esas funciones, cada cambio de la jornada cambia los periodos anteriores:
+
+| Semana pasada | Cambio posterior | Tasa antes | Tasa después |
+| --- | --- | --- | --- |
+| 1 bloque ocupado de 10 | Se quitan los cinco bloques de las 09:50 | `10 %` | `20 %` |
+| 1 bloque ocupado de 10 | Jornada nueva de 4 bloques por día | `10 %` | `5 %` |
+| 2 bloques ocupados de 2 | Se quita uno | `100 %` | `200 %` |
+
+El calendario exportado de un periodo pasado (US-19) usaría la misma función: un bloque quitado después dejaría de figurar como bloqueado. Viene de las auditorías de US-18 y US-19 en `4792cf3`.
+
+**Opciones.**
+
+1. **Guardar la vigencia de cada bloque**: desde qué fecha y hasta qué fecha vale. `jornada()` la usa para cualquier fecha. Requiere una migración.
+2. **Guardar cada día los bloques que se ofrecieron.** No toca `Bloque`, pero agrega una tarea diaria y una tabla.
+3. **Aceptar que el pasado se calcula con la jornada de hoy** y avisarlo en la página. No pide código, pero la tasa puede pasar de `100 %` y no sirve para justificar decisiones, que es el propósito de US-18. US-18 AC1-006 se retira.
+
+**Propuesta de QA.** Opción 1, y hacerla aunque la página de indicadores se deje para después: los cambios de jornada que se hagan mientras tanto no se podrán reconstruir.
+
+**Decisión.** Pendiente.
+
+---
+
+## ADR-G-35. Consultas del check-out que ningún criterio pide
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Propuesto |
+| Tipo | Criterio abierto |
+| Criterios | US-20 AC1 (sección de gestión del check-out), US-16 AC5 (reporte visible para el administrador), US-13 AC1 y AC2 (listado y datos de cada reporte), US-15 AC7 (bloques sin check-out señalados). Ninguno pide estas páginas |
+| Casos afectados | Ninguno prueba estas páginas por sí mismas. US-15 AC7-003 lee el historial, y dos casos de US-16 abren el reporte del personal de apoyo |
+
+**Contexto.** El sistema tiene consultas del check-out que ningún criterio pide:
+
+| Qué | Quién | Dirección |
+| --- | --- | --- |
+| Historial de check-out de los últimos dos meses | Administrador | `/configuracion/checkout/historial/` |
+| PDF del check-out completo | Administrador | `/configuracion/checkout/historial/<id>/pdf/` |
+| PDF del reporte de incidentes | Administrador | `/configuracion/checkout/incidencias/<id>/pdf/` |
+| Listado de check-outs con incidentes | Personal de apoyo | `/apoyo/incidencias/` |
+| Reporte de faltas de integridad de un check-out | Personal de apoyo | `/apoyo/checkout/<código>/integridad/` |
+
+`docs/uso.md` describe el historial, su PDF y el reporte de faltas de integridad como parte de US-20, cuyos criterios solo hablan del formulario. ADR-13-03 trata otra cosa: si el personal de apoyo puede abrir las páginas del administrador. Viene de la revisión de los diagramas de casos de uso del 2026-12-27 (ADR-G-24).
+
+**Opciones.**
+
+1. **Se escriben como criterios.** El historial y los PDF entran en US-13 o en US-20, y la consulta del personal de apoyo, en US-16, con sus casos. Los diagramas las dibujan como casos de uso.
+2. **Quedan como ayudas sin criterio.** Se dice en `docs/uso.md`, y los diagramas siguen sin dibujarlas.
+
+**Propuesta de QA.** Opción 1: el manual ya las ofrece a los usuarios, y sin criterio un cambio puede quitarlas sin que falle ninguna prueba propia.
+
+**Decisión.** Pendiente. Mientras tanto, el diagrama de US-20 las nombra en una nota que apunta a este ADR.

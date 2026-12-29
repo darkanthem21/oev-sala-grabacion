@@ -17,9 +17,13 @@ El detalle de los casos de prueba, sus precondiciones y su trazabilidad paso a p
 | US-10 Historial de sanciones | [us-10-historial-de-sanciones-para-el-solicitante.md](tests/us-10-historial-de-sanciones-para-el-solicitante.md) | `src/solicitudes/tests/test_historial_de_sanciones.py` | `us10` |
 | US-11 Historial de solicitudes (Validador) | [us-11-historial-de-solicitudes-validador.md](tests/us-11-historial-de-solicitudes-validador.md) | `src/solicitudes/tests/test_historial_de_resoluciones.py` | `us11` |
 | US-12 Historial de sanciones (Administrador) | [us-12-historial-de-sanciones-administrador.md](tests/us-12-historial-de-sanciones-administrador.md) | `src/uso/tests/test_historial_de_sanciones_administrador.py` | `us12` |
+| US-13 Revisar reportes de incidentes (Administrador) | [us-13-revisar-reportes-de-incidentes-administrador.md](tests/us-13-revisar-reportes-de-incidentes-administrador.md) | `src/uso/tests/test_reportes_de_incidentes.py` | `us13` |
 | US-14 Bloques del personal de apoyo | [us-14-bloques-del-personal-de-apoyo.md](tests/us-14-bloques-del-personal-de-apoyo.md) | `src/uso/tests/test_bloques_personal_apoyo.py` | `us14` |
 | US-15 Checkout de constancia | [us-15-checkout-de-constancia.md](tests/us-15-checkout-de-constancia.md) | `src/uso/checkout/tests/test_checkout_de_constancia.py` | `us15` |
+| US-16 Generar reporte de incidentes (PA) | [us-16-generar-reporte-de-incidentes-pa.md](tests/us-16-generar-reporte-de-incidentes-pa.md) | `src/uso/checkout/tests/test_reporte_de_incidentes.py` | `us16` |
 | US-17 Restringir bloques | [us-17-restringir-bloques.md](tests/us-17-restringir-bloques.md) | `src/agenda/tests/test_restringir_bloques.py` | `us17` |
+| US-18 Indicador visual de ocupacion | [us-18-indicador-visual-de-ocupacion.md](tests/us-18-indicador-visual-de-ocupacion.md) | `src/uso/tests/test_indicadores_de_ocupacion.py` | `us18` |
+| US-19 Exportar calendario y métricas | [us-19-exportar-calendario-y-metricas.md](tests/us-19-exportar-calendario-y-metricas.md) | `src/uso/tests/test_exportar_calendario_y_metricas.py` | `us19` |
 | US-20 Modificar el formulario de check-out | [us-20-modificar-el-formulario-de-check-out.md](tests/us-20-modificar-el-formulario-de-check-out.md) | `src/uso/tests/test_formulario_de_checkout.py` | `us20` |
 
 > **Ayudas compartidas:** las pruebas de todas las historias importan de `src/utiles_pruebas.py` la lectura del HTML, la creación de datos de prueba y la limpieza. No es un archivo de pruebas.
@@ -177,6 +181,75 @@ pytest --run-decision-pendiente
 En integración continua (`.github/workflows/imagen.yml`), cada pull request y push a `main` verifica que no existan migraciones pendientes (`python src/manage.py makemigrations --check --dry-run`) y ejecuta la suite con `pytest` contra PostgreSQL 17.
 
 > **Casos omitidos (`SKIPPED`):** las pruebas decoradas con `@pytest.mark.decision_pendiente` se saltan automáticamente salvo que se indique `--run-decision-pendiente`. Asimismo, los casos documentados pendientes de implementación mantienen su estructura de 4 fases con `pytest.skip("Pendiente de implementación")` dentro de `fases.ejecucion()`.
+
+## Medición por commit (`medicion/`)
+
+`pytest` a secas dice si las pruebas pasan en tu copia. Los CSV con que se evalúa el rendimiento de cada historia se generan con [`medicion/pytest_history_oev.sh`](../medicion/pytest_history_oev.sh): ejecuta las pruebas **actuales** sobre el código de uno o varios commits, repite cada una y guarda los resultados en `docs/tests/1-us-XX.csv`, en el orden de la rama. No cambia de rama ni toca tus archivos: cada commit se extrae en una carpeta temporal.
+
+| Archivo de `medicion/` | Función |
+|---|---|
+| `pytest_history_oev.sh` | El comando que se ejecuta. `--help` muestra todas las opciones. |
+| `aislar.sh` | Reserva dos núcleos y levanta un PostgreSQL desechable durante la medición. Lo llama el script. |
+| `qa_*.py` | Plugins de `pytest` y ayudas que carga el script. No se ejecutan a mano. |
+
+Los siete archivos se necesitan entre sí: deben quedar en la misma carpeta.
+
+**De dónde salen.** Son la parte de la herramienta QA que ejecuta las mediciones, copiada sin cambios de su versión `c621004`. Se incluye para que cualquiera pueda repetirlas. El resto de la herramienta (la interfaz y los informes) queda fuera: no hace falta para medir y tiene más código que la aplicación. Los scripts se corrigen en la herramienta y se vuelven a copiar los siete, no se editan aquí. Por eso algunos comentarios nombran su ruta de origen, `features/runner/`, que en este repositorio es `medicion/`.
+
+### Requisitos
+
+- Linux con systemd y cgroup v2, al menos 4 núcleos físicos, Docker y `sudo`. No funciona en Windows ni en macOS; ahí se puede usar `pytest`.
+- Un entorno virtual en `.venv/` o `venv/`, en la raíz del repositorio, con [`requirements-dev.txt`](../requirements-dev.txt). El script lo activa solo.
+- La rama `main` en tu copia local. Si solo tienes otra rama: `git fetch origin main:main`.
+
+No hace falta `.env` ni tener levantada la base de datos del proyecto.
+
+### Preparación (una vez por equipo)
+
+```sh
+sudo bash medicion/aislar.sh --instalar
+```
+
+Copia `aislar.sh` a `/usr/local/sbin/oev-aislar` y agrega una regla en `/etc/sudoers.d/oev-aislar` para que tu usuario lo ejecute sin clave. Hay que repetirlo si `aislar.sh` cambia; el script avisa y no mide hasta entonces. Para desinstalarlo: `sudo rm /usr/local/sbin/oev-aislar /etc/sudoers.d/oev-aislar`.
+
+### Comandos
+
+Desde la raíz del repositorio, con tu usuario y **sin `sudo`**:
+
+```sh
+# Una prueba en el último commit de main, 2 repeticiones (para comprobar que todo funciona)
+bash medicion/pytest_history_oev.sh --repo . --us us01 --commit main \
+  --test test_ac1_001_visualizar_formulario --ejecuciones 2
+
+# Una historia completa en un commit, reemplazando lo que hubiera de ese commit
+bash medicion/pytest_history_oev.sh --repo . --us us01 --commit main --reemplazar
+
+# Una historia en los commits de main que aún no están en su CSV
+bash medicion/pytest_history_oev.sh --repo . --us us01
+
+# Rehacer desde cero el CSV de una historia, en todos los commits de main
+bash medicion/pytest_history_oev.sh --repo . --us us01 --reemplazar
+```
+
+| Opción | Efecto | Por defecto |
+|---|---|---|
+| `--repo <ruta>` | Ruta del repositorio. Obligatoria. | — |
+| `--us <marcador>` | Historia que se mide (`us01`, `us02`…). Conviene indicarla siempre. | — |
+| `--commit <ref>` | Commits o rangos (`a1b2^..c3d4` incluye ambos extremos), separados por coma. Se miden aunque ya tengan resultados. | Los que faltan en el CSV |
+| `--test <nombre>` | Solo esas pruebas, separadas por coma. No toca las filas de las demás. | Todas las de la historia |
+| `--reemplazar` | Descarta los resultados anteriores: los de los commits indicados o, sin `--commit`, los de toda la rama. | No |
+| `--ejecuciones <n>` | Repeticiones por commit. | `7` |
+| `--rama <rama>` | Rama cuyo historial se recorre. | `main` |
+
+### Qué tener en cuenta
+
+- **Qué código se mide:** las pruebas, `conftest.py` y `pytest.ini` salen de tu carpeta, con sus cambios sin commit. El código de la aplicación sale del commit, así que un cambio de la aplicación sin commit no se mide.
+- **Duración:** una repetición de US-01 completa tarda cerca de 40 s, y se multiplica por repeticiones y commits. Recorrer todo `main` toma horas.
+- **Durante la medición**, el resto de tus programas usa los demás núcleos. Solo puede haber una medición a la vez.
+- **Para detenerla:** `Ctrl+C`; el equipo se restaura solo. Si quedó a medias por un corte: `sudo /usr/local/sbin/oev-aislar --restaurar`.
+- **Resultados:** los CSV están en `.gitignore`, así que quedan solo en tu equipo. Cada corrida guarda además sus registros y un respaldo del CSV anterior en `~/pytest_history_oev_<fecha>/`.
+- **Filas copiadas:** si un commit no cambia nada que afecte a una prueba, el script la repite menos veces y agrega una fila del commit anterior, marcada en `mensaje_error` como `Muestra copiada de <commit>`.
+- **Comparaciones:** los tiempos dependen del equipo. Compara solo resultados medidos en el mismo.
 
 ## Códigos de Estado HTTP
 

@@ -21,6 +21,12 @@ note as NAC8
   (AC8) está pendiente con el cliente.
 end note
 
+note as NINC
+  Dependencia: los incidentes son los que
+  reporta el personal de apoyo (US-16).
+  ADR-G-29: qué cuenta como uno está abierto.
+end note
+
 A --> LIS
 A --> DET
 A --> LEV
@@ -28,4 +34,5 @@ LIS <.. FIL : <<extend>>
 DET <.. APL : <<extend>>
 APL --> S
 APL .. NAC8
+DET .. NINC
 @enduml

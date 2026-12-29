@@ -6,7 +6,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-04
 | --- | --- |
 | Documento de casos | `docs/tests/us-04-panel-de-administrador.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-04, ADR-G-06, ADR-G-07, ADR-G-08, ADR-G-09, ADR-G-16, ADR-G-18, ADR-G-25 y ADR-G-26 (tabla siguiente) |
+| Decisiones generales que también la afectan | ADR-G-04, ADR-G-06, ADR-G-07, ADR-G-08, ADR-G-09, ADR-G-16, ADR-G-18, ADR-G-25, ADR-G-26 y ADR-G-34 (tabla siguiente) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
@@ -26,6 +26,7 @@ La mayor parte de lo que está por decidir en sus criterios se aplica en otras h
 | ADR-G-18 | Cambios de la jornada frente a solicitudes ya enviadas | AC3 | US-17 |
 | ADR-G-25 | Los feriados en el plazo de confirmación en días hábiles | AC1 | US-03, US-17 |
 | ADR-G-26 | Qué datos de una solicitud resuelta se congelan | AC3 | US-11, US-09 |
+| ADR-G-34 | Jornada de las fechas pasadas | AC3 | US-17, US-18, US-19 |
 
 ---
 

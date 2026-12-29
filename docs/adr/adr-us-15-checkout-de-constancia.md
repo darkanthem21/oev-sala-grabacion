@@ -6,16 +6,15 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-15
 | --- | --- |
 | Documento de casos | `docs/tests/us-15-checkout-de-constancia.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-05 (inasistencia), ADR-G-13 (navegador), ADR-G-15 (ítems mínimos del listado), ADR-G-20 (pendientes para el administrador), ADR-G-21 (inasistencia en el historial), ADR-G-28 (inasistencia y observaciones) |
+| Decisiones generales que también la afectan | ADR-G-05 (inasistencia), ADR-G-13 (navegador), ADR-G-15 (ítems mínimos del listado), ADR-G-20 (pendientes para el administrador), ADR-G-21 (inasistencia en el historial), ADR-G-28 (inasistencia y observaciones), ADR-G-30 (corrección con un incidente ya enviado), ADR-G-31 (envío diferido), ADR-G-35 (consultas del check-out sin criterio) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
 | ADR-15-01 | Respaldo del check-out en el navegador | Criterio abierto | Aceptado |
 | ADR-15-02 | Evidencia: observaciones y fotografías | Valor sin criterio | Aceptado |
 | ADR-15-03 | Edición del check-out ya enviado | Conflicto | Aceptado |
-| ADR-15-05 | Envío diferido: la foto obligatoria y el aviso de rechazo | Conflicto | Propuesto |
 
-ADR-15-04 (ítems mínimos del listado de check-out) volvió a `adr-general.md` como ADR-G-15, su número original, porque involucra a US-15 y a US-20. El número ADR-15-04 no se reutiliza.
+ADR-15-04 (ítems mínimos del listado de check-out) volvió a `adr-general.md` como ADR-G-15, su número original, porque involucra a US-15 y a US-20. ADR-15-05 (envío diferido: la foto obligatoria y el aviso de rechazo) pasó a `adr-general.md` como ADR-G-31, porque US-16 AC8 pide el mismo respaldo sobre el mismo formulario. Los números ADR-15-04 y ADR-15-05 no se reutilizan.
 
 ---
 
@@ -94,27 +93,4 @@ La foto final obligatoria llegó con el listado configurable, pero solo cambia l
 
 **Decisión.** Propuesta de QA - Aceptada.
 
----
-
-## ADR-15-05. Envío diferido: la foto obligatoria y el aviso de rechazo
-
-| Campo | Valor |
-| --- | --- |
-| Estado | Propuesto |
-| Tipo | Conflicto |
-| Criterios | US-15 AC3 (foto final obligatoria), AC8 ("sin las fotos"; "se rechaza sin duplicarlo"), AC4 |
-| Casos afectados | US-15 AC8-002 y AC8-004 (pendientes de implementación), AC4-002 |
-
-**Contexto.** Dos reglas aceptadas chocan en el respaldo sin conexión. ADR-15-01 no guarda las fotos en el navegador, y ADR-15-02 hace obligatoria la foto final del cierre: un envío diferido llegaría siempre sin foto y se rechazaría. Además, el servidor responde al segundo envío de un bloque con la misma redirección que a un envío aceptado, así que un envío diferido no sabría que fue rechazado, y AC8 pide que "se rechaza". AC4-002 prueba hoy que el servidor no duplica el registro. Viene de la auditoría de US-15 en `d9c19fc`.
-
-**Opciones para la foto.**
-
-1. **Pedir las fotos al volver la conexión.** La copia guarda las respuestas y las observaciones; antes de enviar, el formulario vuelve a pedir las fotos. AC8-002 lo verifica.
-2. **Guardar también las fotos en el navegador.** Reemplaza esa parte de ADR-15-01 y hay que resolver la protección de la copia.
-3. **Aceptar el envío diferido sin fotos** y pedirlas después. Es una excepción a ADR-15-02.
-
-**Opciones para el segundo envío.** (a) El servidor responde con un aviso propio que dice que el bloque ya tiene check-out, y AC4-002 afirma ese aviso en lugar de la redirección; (b) la respuesta no cambia y AC8-004 solo prueba que no se duplica.
-
-**Propuesta de QA.** Opción 1 y aviso (a): se mantienen las dos reglas aceptadas y quien hizo el envío diferido sabe qué pasó. AC8-002 y AC8-004 se escriben con esta decisión cuando se implemente AC8 (ADR-G-13).
-
-**Decisión.** Pendiente.
+**Nota.** Esta decisión solo consideró US-15 AC4. US-16 AC6 pide que el reporte de incidente, que es parte del check-out, no se pueda editar después del envío. ADR-G-30 trata ese conflicto.

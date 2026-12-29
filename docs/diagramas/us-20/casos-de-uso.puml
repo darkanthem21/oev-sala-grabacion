@@ -21,6 +21,12 @@ note as NOTA
   sus campos obligatorios.
 end note
 
+note as NHIS
+  ADR-G-35: el historial de check-out, los
+  PDF y la consulta de los reportes por el
+  personal de apoyo no tienen criterio.
+end note
+
 A --> FOR
 FOR ..> CNF : <<include>>
 FOR ..> ITE : <<include>>
@@ -28,6 +34,7 @@ FOR ..> FIJ : <<include>>
 FOR ..> VIG : <<include>>
 VIG --> P
 VIG .. NOTA
+FOR .. NHIS
 ' Orden de la columna derecha, de abajo arriba: el separador baja al personal de apoyo bajo el título
 CNF -[hidden]> ITE
 ITE -[hidden]> FIJ

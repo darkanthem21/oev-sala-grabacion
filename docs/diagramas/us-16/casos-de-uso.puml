@@ -1,0 +1,55 @@
+@startuml casos-de-uso
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Personal de apoyo" as P
+
+rectangle "US-16 Generar reporte de incidentes (personal de apoyo)" {
+  usecase "Completar el check-out\nde un bloque\n<size:10><color:#616E7C>US-15</color></size>" as CHK <<externo>>
+  usecase "Reportar un incidente al\nmarcar un problema\n<size:10><color:#616E7C>AC1, AC4 y AC6</color></size>" as REP
+  usecase "Guardar el reporte\nsin conexión\n<size:10><color:#616E7C>AC8</color></size>" as RES
+  usecase "Indicar el tipo, la descripción\ny la evidencia fotográfica\n<size:10><color:#616E7C>AC2 y AC3</color></size>" as DAT
+  usecase "Mostrar el reporte con su\nbloque y su solicitante\n<size:10><color:#616E7C>AC5</color></size>" as VIS
+  usecase "Avisar del incidente\n<size:10><color:#616E7C>AC7</color></size>" as AVI
+}
+
+actor "Administrador" as A
+
+P --> CHK
+CHK <. REP : <<extend>>
+REP <.. RES : <<extend>>
+REP ..> DAT : <<include>>
+REP ..> VIS : <<include>>
+REP ..> AVI : <<include>>
+VIS --> A
+AVI --> A
+
+note as NRES
+  ADR-G-31: cómo se envía después sin las
+  fotos, que son obligatorias, está abierto.
+end note
+note as NDAT
+  ADR-G-29: si el tipo es un dato propio,
+  cuáles son los tipos y si hay un reporte
+  por problema o por check-out está abierto.
+end note
+note as NAVI
+  ADR-16-01: por qué canal se avisa y
+  a qué administradores está abierto.
+end note
+note as NREP
+  ADR-G-30: AC6 cierra el reporte al enviarlo,
+  pero US-15 AC4 deja corregir el check-out
+  durante 10 minutos.
+end note
+note as NVIS
+  Es precondición de US-13: el administrador
+  revisa estos reportes. US-12 cuenta estos
+  incidentes por solicitante.
+end note
+RES .. NRES
+DAT .. NDAT
+VIS .. NVIS
+AVI .. NAVI
+REP .. NREP
+@enduml

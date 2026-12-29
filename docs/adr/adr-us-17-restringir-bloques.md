@@ -6,7 +6,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-17
 | --- | --- |
 | Documento de casos | `docs/tests/us-17-restringir-bloques.md` |
 | Fecha | 2026-12-24 |
-| Decisiones generales que también la afectan | ADR-G-18 (reservas que un bloqueo deja sin sala), ADR-G-25 (los feriados en el plazo de confirmación) |
+| Decisiones generales que también la afectan | ADR-G-18 (reservas que un bloqueo deja sin sala), ADR-G-25 (los feriados en el plazo de confirmación), ADR-G-34 (jornada de las fechas pasadas) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |

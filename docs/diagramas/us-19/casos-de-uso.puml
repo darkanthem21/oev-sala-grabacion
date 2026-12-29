@@ -1,0 +1,35 @@
+@startuml casos-de-uso
+!include ../estilo.iuml
+$casos_de_uso()
+
+actor "Administrador" as A
+
+rectangle "US-19 Exportar calendario y métricas" {
+  usecase "Exportar el calendario\nde un periodo\n<size:10><color:#616E7C>AC1</color></size>" as CAL
+  usecase "Exportar los indicadores\nde ocupación\n<size:10><color:#616E7C>AC1</color></size>" as EXI
+  usecase "Consultar los indicadores\nde ocupación\n<size:10><color:#616E7C>US-18</color></size>" as IND <<externo>>
+  usecase "Generar el archivo en CSV,\nExcel o PDF con los filtros\nde la pantalla\n<size:10><color:#616E7C>AC2 a AC5</color></size>" as GEN
+  note as NGEN
+    ADR-19-04: si la historia se separa
+    por formato (AC7) está abierto.
+  end note
+  usecase "Registrar la exportación\n<size:10><color:#616E7C>AC6</color></size>" as REG
+}
+
+note as NREG
+  ADR-19-03: qué se guarda del
+  contenido exportado y quién ve
+  el registro está abierto.
+end note
+
+A --> CAL
+A --> IND
+CAL ..> GEN : <<include>>
+EXI ..> GEN : <<include>>
+IND <. EXI : <<extend>>
+GEN ..> REG : <<include>>
+GEN .. NGEN
+REG .. NREG
+' Orden de la columna, de abajo arriba
+REG -[hidden]> NGEN
+@enduml

@@ -1,6 +1,6 @@
 # Informe rezagado 01
 
-Lo que quedó sin aplicar ni mover al consumir el ciclo QA el 2026-12-24 (mediciones en `de79529`).
+Lo que quedó sin aplicar ni mover al consumir el ciclo QA el 2026-12-24 (mediciones en `de79529`) y el 2026-12-26 (mediciones en `4792cf3`: el punto 01-4).
 
 ### 01-1. Dos avisos por correo que terminan en un error del servidor si el envío falla
 
@@ -37,3 +37,15 @@ Lo que quedó sin aplicar ni mover al consumir el ciclo QA el 2026-12-24 (medici
 **Por qué no se pudo aplicar ni mover.** En esas cinco historias no se comprobó si el reloj deja pasar algún error, y no hay un hallazgo por caso que corregir.
 
 **Qué lo destrabaría.** Terminar cada ayuda en `.astimezone(UTC)`, como en US-14, y revisar en cada historia qué casos corren cerca de la medianoche.
+
+### 01-4. El manual no describe las incidencias del administrador
+
+**Origen.** US-13 C-8.
+
+**Qué pasa.** `docs/uso.md` explica el Historial de check-out del administrador y el reporte de faltas de integridad del personal de apoyo, pero no Configuración → Check-out → Incidencias, donde el administrador ve el listado de reportes de incidente y el detalle de cada uno.
+
+**Evidencia.** En `4792cf3`, `grep -n -i incidenc docs/uso.md` no da resultados. Las dos páginas existen desde `f323eaa` (PR #73). Solo las describe `src/uso/checkout/README.md`, que es para desarrolladores.
+
+**Por qué no se pudo aplicar ni mover.** El manual está fuera de lo que el consumo puede cambiar, y ningún caso falla por esto, así que no hay una Observación QA donde dejarlo.
+
+**Qué lo destrabaría.** Agregar a `docs/uso.md` una sección corta con el listado, el reporte, el PDF que aparece al terminar el plazo de corrección y cómo se ven las fotos. Conviene escribirla cuando esté corregida la Observación QA de US-13 AC3-003 y decidido ADR-13-04, que cambian cómo se ven las fotos.
