@@ -1,0 +1,45 @@
+@startuml comparar-prioridades
+!include ../estilo.iuml
+hide footbox
+autonumber
+title Comparar las prioridades de un horario en disputa (US-06)
+
+actor "Validador" as A
+participant "<b>panelValidador</b>\n<size:11>solicitudes/_validacion.html</size>" as P <<presentación>>
+
+note over A, P
+  Los datos ya están en la página: validacion.cargar() manda
+  cada unidad con su prioridad y su nota, y el corte de cada fecha
+  con pendientes (ver Abrir el panel del validador, US-07).
+end note
+A -> P ++ : clic en un bloque que piden dos o más → abrir(d, b)
+P -> P ++ : pedidos(fecha, id)
+P -> P : $comentario("AC1: 1 es la prioridad más alta; a igual prioridad, el orden de envío")\nsort((a, b) => area(a).prioridad - area(b).prioridad)
+return lista
+P -> P : $comentario("la primera queda elegida, pero se puede elegir otra")\nelegir({tipo: "tope", clave, foco: vivas[0].id})
+P -> P ++ : porque(tope.lista)
+alt las dos primeras tienen la misma prioridad
+  P --> P : «Dos solicitudes piden este bloque y empatan en prioridad: decides tú.»
+else una tiene más prioridad
+  P --> P -- : «… tiene la prioridad más alta; la decisión es tuya.»
+end
+P -> P ++ : plazo(tope.fecha)
+P -> P : $comentario("AC4: ¿pasó el corte de esa fecha?")\nabierta(fecha): Date.now() <= new Date(datos.cortes[fecha])
+return «Se puede pedir hasta el …» o «El plazo para pedir esta fecha cerró el …»
+P --> A : cada solicitud con su unidad, su prioridad, la nota de la unidad y cuándo se envió
+deactivate P
+
+A -> P ++ : clic «Aprobar a …» → confirmar("aprobar")
+opt el plazo sigue abierto (AC5)
+  P -> P ++ : puedeLlegar(tope.foco, tope.id)
+  P -> P : $comentario("las unidades activas que pueden pedir ese bloque: ¿alguna con más prioridad")\n$comentario("que la elegida?")\npiden.some(a => a.prioridad < area(s).prioridad)
+  return «Hasta el … todavía puede llegar otra solicitud (con más prioridad).»
+end
+P --> A : el aviso, junto al motivo del rechazo para las demás
+deactivate P
+note right of P
+  La prioridad ordena y avisa; no decide ni impide
+  aprobar a otra. Desde aquí sigue igual que en
+  Resolver una solicitud con tope (US-07).
+end note
+@enduml

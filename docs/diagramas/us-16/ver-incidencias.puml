@@ -1,0 +1,77 @@
+@startuml ver-incidencias
+!include ../estilo.iuml
+hide footbox
+autonumber
+title Reporte de incidencias de un check-out (US-16)
+
+actor "Personal de apoyo" as A
+participant "<b>uso.checkout.views</b>\n<size:11>uso/checkout/views.py</size>" as N <<presentación>>
+participant "<b>uso</b>\n<size:11>uso/services.py</size>" as U <<dominio>>
+participant "<b>uso.checkout</b>\n<size:11>uso/checkout/services.py</size>\n<size:11>uso/checkout/models.py</size>" as V <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+database "<b>MEDIA_ROOT</b>\n<size:11>fotos del check-out</size>" as S <<persistencia>>
+
+== Incidencias de todos los check-outs ==
+A -> N ++ : $comentario("pestaña Incidencias del panel de apoyo")\nGET /apoyo/incidencias/?pagina=… → historial_incidencias_apoyo(request)
+N -> N ++ : _checkouts_con_incidencias()
+N -> V ++ : RespuestaCheckout.objects.faltas_integridad()
+V -> V : $comentario("respondidas «No» en un check-out con asistencia")\nfilter(cumple=False, checkout~__asistio=True)
+return faltas
+N -> N : $comentario("un check-out aparece una vez, tenga las que tenga")\nCheckout.objects.annotate(tiene_incidencias=Exists(faltas))
+return checkouts
+N -> D ++ : $comentario("Paginator: cuántos hay")\nSELECT COUNT uso_checkout
+return fila
+N -> D ++ : $comentario("los 30 de la página, el más reciente primero")\nSELECT uso_checkout ⋈ solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque ⋈ personas_usuario
+return filas
+N --> A : 200 · uso/checkout/historial_incidencias_apoyo.html
+note right of N
+  Todo el personal de apoyo ve las mismas,
+  las haya registrado quien las haya registrado.
+end note
+deactivate N
+
+== Reporte de un check-out ==
+A -> N ++ : $comentario("«Ver incidencias», o «Ver reporte de faltas de integridad» en el check-out")\nGET /apoyo/checkout/<codigo>/integridad/ → reporte_integridad(request, codigo)
+N -> U ++ : bloques_services.buscar(codigo)
+U -> D ++ : SELECT uso_checkout, solicitudes_solicitudbloque ⋈ …
+return filas
+return bloque
+break no existe o su check-out no está completado
+  N --> A : 404
+end
+N -> D ++ : $comentario("su reporte")\nSELECT uso_checkout
+return fila
+N -> V ++ : casos_falta_integridad(registro)
+V -> D ++ : $comentario("solo las preguntas respondidas «No», con su observación y su foto")\nSELECT uso_respuestacheckout ⋈ uso_fotointegridad
+return filas
+return casos
+opt eligió una en «Seleccionar incidencia» (?incidencia=<id>)
+  N -> N : $comentario("si no es de este check-out, 404")\ncasos = [caso for caso in incidencias if str(caso.pk) == seleccion]
+end
+alt hay incidencias
+  N --> A : 200 · uso/checkout/incidencias.html con cada pregunta incumplida, su observación,\nsu foto y los antecedentes del cierre
+else ninguna
+  N --> A : 200 · «No se registraron faltas de integridad en este check-out.»
+end
+deactivate N
+note right of V
+  La incidencia no se registra aparte: es cada
+  pregunta que se respondió «No» al completar el
+  checklist (US-15). Corregir el check-out, durante
+  sus 10 minutos, también la cambia.
+end note
+
+== Descargar una foto ==
+A -> N ++ : GET /apoyo/evidencia/<id>/ → foto_integridad(request, pk)
+N -> D ++ : SELECT uso_fotointegridad
+return fila
+N -> S ++ : foto.archivo.open("rb")
+return archivo
+N --> A : 200 · la foto, como descarga
+note right of N
+  La fotografía final va por /apoyo/cierre/<id>/foto/.
+  Las dos piden sesión de apoyo o de administración
+  (puede_consultar): no hay dirección pública.
+end note
+deactivate N
+@enduml

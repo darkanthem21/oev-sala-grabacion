@@ -18,15 +18,15 @@ end
 N -> F ++ : AreaForm(request.POST, instance=area)
 return formulario
 N -> F ++ : formulario.is_valid()
-F -> F : $comentario("el ModelForm recorta los espacios")\nnombre = "Decanatura"
-F -> D ++ : $comentario("clean_nombre: otra con el mismo nombre, sin distinguir mayúsculas")\nSELECT personas_area WHERE nombre ILIKE … AND id <> instance.pk
+F -> F : $comentario("nombre sin espacios sobrantes; prioridad entera entre 1 y 99 (US-06)")\nnombre = "Decanatura", prioridad = 1
+F -> D ++ : $comentario("clean_nombre: otra con el mismo nombre, sin distinguir mayúsculas")\nSELECT personas_area
 return filas
 opt ya existe
   F -> F : ValidationError("Ya existe una unidad con ese nombre.")
 end
 return valido
 break no es válido
-  N -> N : messages.error(request, "Ya existe una unidad con ese nombre. No se guardó nada.")
+  N -> N : $comentario("los errores del formulario")\nmessages.error(request, "… No se guardó nada.")
   N --> A : 302 · /configuracion/areas/
 end
 break no cambió nada
@@ -35,9 +35,9 @@ break no cambió nada
 end
 N -> V ++ : guardar_area(formulario, request.user)
 group @transaction.atomic
-  V -> V : $comentario("campo por campo, solo lo que changed_data dice que cambió")\ncambios = cambios_de_area(form)
+  V -> V : $comentario("una nueva: todo lo que trae; al editar: solo changed_data")\ncambios = cambios_de_area(form)
   V -> F ++ : form.save()
-  F -> D ++ : INSERT personas_area (crear) o UPDATE personas_area (editar)
+  F -> D ++ : $comentario("crear inserta; editar actualiza")\nINSERT, UPDATE personas_area
   deactivate D
   return area
   V -> V ++ : registrar_cambios(area, cambios, quien)

@@ -19,9 +19,9 @@ break falta una columna, no hay filas o pesa más de 1 MB
 end
 N -> K ++ : revisar(crudas, request.user)
 K -> D ++ : SELECT personas_area
-return áreas
-K -> D ++ : SELECT personas_usuario WHERE email IN (…)
-return cuentas
+return filas
+K -> D ++ : $comentario("las que ya existen, con sus roles y unidades")\nSELECT personas_usuario
+return filas
 loop cada fila
   K -> K : $comentario("se crea, se le suma, sin cambios o error")\nFila(…).accion
 end
@@ -42,7 +42,8 @@ group @transaction.atomic
       K -> D ++ : INSERT personas_usuario
       deactivate D
     end
-    K -> D ++ : $comentario("AC9: solo suma, nunca quita")\ncuenta.groups.add(…), cuenta.areas.add(…)\nINSERT personas_usuario_groups, personas_usuario_areas
+    K -> K : $comentario("AC9: solo suma, nunca quita")\ncuenta.groups.add(…), cuenta.areas.add(…)
+    K -> D ++ : INSERT personas_usuario_groups, personas_usuario_areas
     deactivate D
     K -> V ++ : registrar_cambios_de_cuenta(cuenta, antes, quien)
     V -> D ++ : INSERT personas_cambiousuario

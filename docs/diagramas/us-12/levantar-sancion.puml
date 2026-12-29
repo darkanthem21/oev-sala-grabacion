@@ -22,8 +22,8 @@ break falta el motivo
   N --> A : 302 · /configuracion/sanciones/?{volver} con el aviso flotante
 end
 N -> V ++ : levantar(sancion, request.user, motivo)
-V -> D ++ : $comentario("condicionado a que siga vigente: dos administradores a la vez no se pisan")\nUPDATE personas_sancion\nWHERE inicio <= hoy AND termino >= hoy AND levantada_en IS NULL
-return levantadas
+V -> D ++ : $comentario("condicionado a que siga vigente: dos administradores a la vez no se pisan")\nUPDATE personas_sancion
+return filas
 break no actualizó ninguna fila
   V --> N : ValidationError("Esa sanción ya no está vigente: terminó o alguien la levantó.")
   N -> N : messages.error(request, " ".join(error.messages))
@@ -33,9 +33,9 @@ V -> D ++ : SELECT personas_sancion
 return fila
 return sancion
 N -> D ++ : $comentario("sancion.usuario, para el aviso: refresh_from_db() soltó la relación")\nSELECT personas_usuario
-return persona
+return fila
 N -> M ++ : persona.sancion_vigente
-M -> D ++ : $comentario("¿le queda otra? la que termina más tarde")\nSELECT personas_sancion WHERE usuario_id = … AND vigente ORDER BY termino DESC LIMIT 1
+M -> D ++ : $comentario("¿le queda otra? la que termina más tarde")\nSELECT personas_sancion
 return fila
 return otra
 alt le queda otra vigente

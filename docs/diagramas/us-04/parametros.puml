@@ -14,12 +14,15 @@ N -> C ++ : Parametros.cargar()
 C -> D ++ : SELECT configuracion_parametros
 return fila
 return parametros
-N -> N : $comentario("el formulario con lo enviado, sobre los parámetros guardados")\nformulario = ParametrosForm(request.POST, instance=parametros)
+N -> N : $comentario("una pestaña abierta antes de que existiera ese campo conserva el valor vigente")\ndatos.setdefault("meses_anticipacion", parametros.meses_anticipacion)
+N -> N : $comentario("el formulario con lo enviado, sobre los parámetros guardados")\nformulario = ParametrosForm(datos, instance=parametros)
 N -> N ++ : formulario.is_valid()
 N -> C ++ : self.instance.full_clean()
 note right of C
-  Los rangos están en los validadores
-  del modelo y se revisan acá, en el servidor.
+  Los rangos están en los validadores del modelo
+  y se revisan acá, en el servidor. clean() no
+  acepta los términos vacíos: sin ellos nadie
+  podría enviar una solicitud.
 end note
 
 alt formulario con errores
@@ -56,7 +59,7 @@ else formulario válido
     recibe el formulario porque de él saca qué cambió
     (changed_data) y el valor anterior (initial).
   end note
-  return cambios
+  C --> N -- : cambios
   alt cambió algo
     N -> N : messages.success(request, "N cambio(s) guardado(s). Rigen para las solicitudes nuevas; …")
   else nada distinto de lo guardado

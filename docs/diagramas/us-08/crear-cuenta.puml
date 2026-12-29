@@ -15,7 +15,7 @@ A -> N ++ : $comentario("«Crear la cuenta» en Nueva cuenta")\nPOST /configurac
 N -> F ++ : $comentario("la casilla Administrador solo se le ofrece al superusuario")\nUsuarioForm(request.POST, instance=Usuario(), da_admin=request.user.is_superuser)
 return formulario
 N -> F ++ : formulario.is_valid()
-F -> D ++ : $comentario("clean_email: el correo no se repite, sin distinguir mayúsculas")\nSELECT personas_usuario WHERE email ILIKE …
+F -> D ++ : $comentario("clean_email: el correo no se repite, sin distinguir mayúsculas")\nSELECT personas_usuario
 return filas
 F -> F : $comentario("clean_roles: al menos uno")\nroles = ["Validador"]
 return valido
@@ -30,7 +30,8 @@ group @transaction.atomic
   F -> D ++ : INSERT personas_usuario, personas_usuario_areas
   deactivate D
   return usuario
-  V -> D ++ : usuario.groups.set(roles)\nINSERT personas_usuario_groups
+  V -> V : usuario.groups.set(roles)
+  V -> D ++ : INSERT personas_usuario_groups
   deactivate D
   V -> V ++ : registrar_cambios_de_cuenta(usuario, CUENTA_NUEVA, quien)
   V -> D ++ : $comentario("AC10: una fila por campo, de vacío a su valor")\nINSERT personas_cambiousuario

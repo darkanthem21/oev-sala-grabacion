@@ -12,25 +12,25 @@ database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 A -> N ++ : GET /configuracion/sanciones/?area=3&estado=vigente → sanciones(request)
 N -> F ++ : FiltroSancionesForm(request.GET).datos()
-F -> D ++ : $comentario("el área elegida tiene que existir; si no, el filtro se ignora y se marca")\nSELECT personas_area WHERE id = 3
+F -> D ++ : $comentario("la unidad elegida tiene que existir; si no, el filtro se ignora y se marca")\nSELECT personas_area
 return fila
 return {area, estado, texto}
 N -> V ++ : historial_personas()
 V -> V : $comentario("solicitantes, y quien pidió o fue sancionado alguna vez")\nUsuario.objects.filter(Exists(auth_group) | Exists(solicitudes) | Exists(sanciones))
-V -> V : $comentario("conteos como subconsultas, no JOIN: no se multiplican con las áreas")\nannotate(incidentes=_contar(incidentes(), …), inasistencias=_contar(Solicitud.objects.inasistencias(hoy), …))
-V -> V : $comentario("la sanción vigente, la última y las áreas, también subconsultas")\nannotate(vigente_id, vigente_motivo, vigente_termino, ultima_levantada_en, nombres_areas=ArraySubquery(…))
+V -> V : $comentario("conteos como subconsultas, no JOIN: no se multiplican con las unidades")\nannotate(incidentes=_contar(incidentes(), …), inasistencias=_contar(Solicitud.objects.inasistencias(hoy), …),\n         inasistencias_sin_sancion=_contar(desde_ultima, …))
+V -> V : $comentario("la sanción vigente, la última y las unidades, también subconsultas")\nannotate(vigente_id, vigente_motivo, vigente_termino, ultima_levantada_en, nombres_areas=ArraySubquery(…))
 V -> V : annotate(estado_sancion=Case(vigente | sin | levantada | terminada)).order_by("-incidentes", "id")
 return personas
 N -> V ++ : filtrar_personas(personas, area, estado, texto)
-V -> V : $comentario("una persona está a lo más una vez en cada área")\nfilter(areas=area, estado_sancion=estado)
+V -> V : $comentario("una persona está a lo más una vez en cada unidad")\nfilter(areas=area, estado_sancion=estado)
 return personas
-N -> D ++ : $comentario("Paginator: cuántas hay con estos filtros")\nSELECT COUNT(*) FROM personas_usuario ⋈ personas_usuario_areas
-return total
-N -> D ++ : $comentario("Parametros.cargar(): el umbral de inasistencias_para_sancion")\nSELECT configuracion_parametros
+N -> D ++ : $comentario("Paginator: cuántas hay con estos filtros")\nSELECT COUNT personas_usuario ⋈ personas_usuario_areas
 return fila
-N -> D ++ : $comentario("la página entera, con todas las subconsultas: una consulta para 25 filas")\nSELECT personas_usuario ⋈ personas_usuario_areas\n(uso_fotointegridad ⋈ uso_checkout ⋈ solicitudes_solicitudbloque ⋈ solicitudes_solicitud,\n solicitudes_solicitud, personas_sancion, personas_area) … LIMIT 25
+N -> D ++ : $comentario("Parametros.cargar(): inasistencias_para_sancion: se compara con las que no tienen sanción posterior")\nSELECT configuracion_parametros
+return fila
+N -> D ++ : $comentario("la página entera, con todas las subconsultas: una consulta para 25 filas")\nSELECT personas_usuario ⋈ personas_usuario_areas, uso_fotointegridad ⋈ uso_checkout\n⋈ solicitudes_solicitudbloque ⋈ solicitudes_solicitud, personas_sancion, personas_area
 return filas
-N -> D ++ : $comentario("las opciones del filtro de área")\nSELECT personas_area
+N -> D ++ : $comentario("las opciones del filtro de unidad")\nSELECT personas_area
 return filas
 alt la pidió htmx (filtrar o cambiar de página)
   N --> A : 200 · uso/sanciones/_tabla.html
@@ -40,10 +40,10 @@ end
 deactivate N
 
 A -> N ++ : GET /configuracion/sanciones/12/?area=3&estado=vigente → sanciones_de(request, 12)
-N -> D ++ : $comentario("la persona; si no existe, 404")\nSELECT personas_usuario WHERE id = 12
-return persona
+N -> D ++ : $comentario("la persona; si no existe, 404")\nSELECT personas_usuario
+return fila
 N -> D ++ : $comentario("solo una persona con rol Solicitante, solicitudes o sanciones puede abrir el detalle")\nSELECT auth_group, solicitudes_solicitud, personas_sancion
-return elegible
+return filas
 break no tiene historial de solicitante
   N --> A : 404
 end
@@ -53,9 +53,9 @@ N -> V ++ : detalle_de(persona, hoy)
 V -> D ++ : $comentario("incidentes(): cada «No», con su check-out, bloque y quien lo registró")\nSELECT uso_fotointegridad ⋈ uso_checkout ⋈ solicitudes_solicitudbloque\n⋈ solicitudes_solicitud ⋈ agenda_bloque ⋈ personas_usuario
 return filas
 V -> V : $comentario("la pregunta y la observación, de la copia del listado que guardó ese check-out")\n_pregunta(checkout.formulario, foto.pregunta), checkout.respuestas[clave]["observacion"]
-V -> D ++ : $comentario("inasistencias, con su área")\nSELECT solicitudes_solicitud ⋈ personas_area
+V -> D ++ : $comentario("inasistencias: no confirmada, cancelada desde el lunes de su semana o ausente")\nSELECT solicitudes_solicitud ⋈ personas_area
 return filas
-V -> D ++ : $comentario("prefetch: los bloques de esas reservas")\nSELECT solicitudes_solicitudbloque ⋈ agenda_bloque
+V -> D ++ : $comentario("prefetch: los bloques de esas reservas")\nSELECT solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout
 return filas
 V -> D ++ : $comentario("las sanciones, con quién las puso y quién las levantó")\nSELECT personas_sancion ⋈ personas_usuario
 return filas

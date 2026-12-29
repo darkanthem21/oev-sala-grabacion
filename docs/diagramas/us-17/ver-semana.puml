@@ -22,18 +22,31 @@ return filas
 return plantilla
 N -> N : fechas = _semana(foco)
 N -> V ++ : bloqueos_por_fecha(fechas[0], fechas[-1])
-V -> D ++ : SELECT agenda_bloqueo
+V -> D ++ : SELECT agenda_bloqueo ⋈ agenda_bloque
 return filas
 return bloqueos
+N -> V ++ : $comentario("la plantilla más los bloques que son solo de esa semana")\njornada(fechas[0], fechas[-1])
+V -> D ++ : SELECT agenda_bloque
+return filas
+return {fecha: bloques}
+loop cada bloque de la semana
+  N -> N : $comentario("si se sacó solo de esa semana, para ofrecer «Reponer esta semana»")\nb.omitido = el bloqueo «fuera de jornada» que lo saca, o None
+end
 loop cada día de lunes a viernes
-  N -> N ++ : _dia(fecha, plantilla, None, bloqueos, hoy)
-  N -> N : $comentario("los bloques que el bloqueo deja fuera en esa fecha")\nbloqueados = {b.pk for b in bloques if any(x.cubre(fecha, b.inicio) for x in del_dia)}
+  N -> N ++ : _dia(fecha, rejilla, None, bloqueos, hoy)
+  N -> N : $comentario("los bloques que el bloqueo deja fuera en esa fecha")\nbloqueados = {b.pk for b in bloques if any(x.cubre(fecha, b.inicio, b.pk) for x in del_dia)}
   return dia
 end
 N -> N : $comentario("«Semana del 5 al 9 de octubre de 2026»")\ntitulo = _titulo("semana", foco)
 N -> N ++ : _mini(foco, hoy)
 return mes con la semana elegida y hoy marcados
-N -> N : anterior, siguiente = foco ∓ 7 días
+N -> N : anterior, siguiente = _correr(foco, "semana", ∓1)
+N -> V ++ : $comentario("las próximas 12 semanas de cada día, para bloquear un bloque desde aquí")\n_proximas(hoy, fechas) → bloqueos_por_fecha(hoy, hasta)
+V -> D ++ : SELECT agenda_bloqueo ⋈ agenda_bloque
+return filas
+return proximas
+N -> D ++ : $comentario("las unidades activas, para decir quién puede pedir cada bloque (US-05)")\nSELECT personas_area
+return filas
 return contexto
 alt htmx (‹ Hoy › o un día del mini calendario)
   N --> A : 200 · agenda/_calendario.html
@@ -41,10 +54,9 @@ else navegador sin htmx
   N --> A : 200 · agenda/bloques.html
 end
 note right of N
-  Los bloques bloqueados se dibujan rayados. Que
-  el horario vale para todas las semanas y el
-  bloqueo solo para su fecha lo dice el pop-up
-  de cada bloque.
+  Los bloques bloqueados se dibujan rayados. En el
+  editor de cada bloque se elige si el cambio vale
+  «Solo esta semana» o para las «Siguientes semanas».
 end note
 deactivate N
 @enduml

@@ -2,51 +2,67 @@
 !include ../estilo.iuml
 hide footbox
 autonumber
-title Registrar el check-out (US-14)
+title Registrar la asistencia en el check-out (US-14)
 
 actor "Personal de apoyo" as A
-participant "<b>uso.views</b>\n<size:11>uso/views.py</size>" as N <<presentación>>
-participant "<b>uso</b>\n<size:11>uso/services.py</size>" as V <<dominio>>
+participant "<b>uso.checkout.views</b>\n<size:11>uso/checkout/views.py</size>" as N <<presentación>>
+participant "<b>uso.checkout.forms</b>\n<size:11>uso/checkout/forms.py</size>" as F <<presentación>>
+participant "<b>uso</b>\n<size:11>uso/services.py</size>" as U <<dominio>>
+participant "<b>uso.checkout</b>\n<size:11>uso/checkout/services.py</size>\n<size:11>uso/checkout/models.py</size>" as V <<dominio>>
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
-A -> N ++ : POST /apoyo/checkout/<codigo>/ → checkout(request, codigo)
-N -> N ++ : _enviados(request)
-return enviados
-N -> V ++ : buscar(codigo, enviados)
-V -> V : numero = codigo.removeprefix("T-")
-V -> V ++ : _tickets(pk=int(numero))
-V -> D ++ : SELECT solicitudes_solicitudbloque, solicitudes_solicitud, agenda_bloque, personas_usuario, personas_area
-return filas
-return tickets
-opt el ticket tiene exactamente ese código
-  V -> V ++ : _armar(t, enviados, timezone.localtime())
-  return bloque
-end
-return bloque
-note right of V : Un código que no es «T-» y un\nnúmero no llega a la base: None.
-note right of N : Vuelve a buscar el ticket:\nno se fía de lo que mostró la pantalla.
-
-break no existe, no ha terminado o se canceló
+A -> N ++ : POST /apoyo/checkout/<codigo>/ (accion=asistencia) → checkout(request, codigo)
+N -> U ++ : bloques_services.buscar(codigo)
+U -> U : $comentario("«T-» y un número; cualquier otra cosa no llega a la base")\nre.fullmatch(r"T-([0-9]{2,19})", codigo)
+U -> D ++ : $comentario("¿ya tiene check-out?")\nSELECT EXISTS uso_checkout
+return fila
+U -> D ++ : $comentario("el bloque, solo si su solicitud está aceptada")\nSELECT solicitudes_solicitudbloque ⋈ solicitudes_solicitud ⋈ agenda_bloque\n⋈ personas_usuario ⋈ personas_area
+return fila
+U -> U : $comentario("completado, pendiente (ya terminó) o None (no termina, cancelada o no")\n$comentario("confirmada)")\n_armar(t, enviados, ahora)
+return bloque o None
+break no existe, no ha terminado, se canceló o no se confirmó
   N --> A : 404
 end
-N -> N : $comentario("la dirección de la lista del día de ese bloque")\nvolver = f"{reverse('panel_apoyo')}?fecha={bloque['fecha']:%Y-%m-%d}"
-alt check-out pendiente
-  N -> N : $comentario("anota quién hizo el check-out y cuándo")\nenviados[codigo] = {"por": request.user.email, "en": timezone.now().isoformat()}
-  N -> N : request.session[SESION] = enviados
-  note right of N
-    Django guarda la sesión al responder
-    (SessionMiddleware: UPDATE django_session).
-    Es el check-out simulado: pasa a la base
-    cuando US-15 tenga su modelo.
-  end note
-  N --> A : 302 · volver
-else check-out completado
-  N -> N : registro = enviados.get(codigo)
-  N --> A : 200 · uso/checkout.html con quién y cuándo
+break ya tiene check-out
+  N --> A : 302 · /apoyo/?fecha=…
   note right of N
     Reenviar el formulario no lo
     registra dos veces (US-15 AC4).
   end note
+end
+N -> F ++ : AsistenciaForm(request.POST).is_valid()
+return valido
+break no eligió ninguna opción
+  N --> A : 200 · uso/checkout/reporte.html con el error
+end
+group transaction.atomic()
+  N -> D ++ : $comentario("ticket: dos envíos del mismo bloque a la vez esperan aquí")\nSELECT solicitudes_solicitudbloque FOR UPDATE
+  return fila
+  N -> D ++ : $comentario("listado: la publicación de otro listado, también")\nSELECT uso_formulariocheckout FOR UPDATE
+  return fila
+  N -> U ++ : $comentario("otra vez, ya con las filas bloqueadas; si dejó de estar pendiente, 404")\nbloques_services.buscar(codigo)
+  return actual
+  alt no asistió
+    N -> V ++ : guardar_reporte(ticket, listado, {}, request.user, asistio=False)
+    V -> D ++ : $comentario("sin respuestas, fotos ni hora de salida")\nINSERT uso_checkout
+    deactivate D
+    V --> N -- : registro
+    N -> N : messages.success(request, "Inasistencia registrada. No se requiere revisión de la sala.")
+    N --> A : 302 · /apoyo/?fecha=…
+    note right of V
+      Cuenta como inasistencia de la persona (US-12)
+      cuando pasan los 10 minutos de corrección.
+    end note
+  else asistió
+    N -> F ++ : $comentario("las preguntas vigentes, sin responder todavía")\nCheckoutForm(listado=listado)
+    F --> N -- : formulario
+    N --> A : 200 · uso/checkout/reporte.html con el checklist de cierre
+    note right of N
+      Todavía no se guarda nada: el reporte se crea al
+      enviar el checklist (ver Completar el checklist
+      de cierre de la sala, US-15).
+    end note
+  end
 end
 deactivate N
 @enduml

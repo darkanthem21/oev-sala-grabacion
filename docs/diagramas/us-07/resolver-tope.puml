@@ -15,45 +15,49 @@ database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 A -> P ++ : clic en un bloque que piden dos o más → abrir(d, b)
 P -> P : $comentario("el tope en el panel lateral, con la de mayor prioridad elegida")\nelegir({tipo: "tope", clave: clave(d.iso, b.id), foco: vivas[0].id})
 P -> P ++ : porque(tope.lista)
-return «Dos solicitudes piden este bloque. … tiene la prioridad más alta.»
-P --> A : las solicitudes por prioridad (AC2), «Rechazar a …» y «Aprobar»
+return «Dos solicitudes piden este bloque. … tiene la prioridad más alta; la decisión es tuya.»
+P -> P ++ : $comentario("US-06 AC3: hasta cuándo se puede pedir esa fecha")\nplazo(tope.fecha)
+return «Se puede pedir hasta el …» o «El plazo para pedir esta fecha cerró el …»
+P --> A : las solicitudes por prioridad (AC2) con su unidad, nota y marcas,\n«Rechazar a …» y «Aprobar a …»
 deactivate P
-A -> P ++ : clic «Aprobar» → confirmar("aprobar")
+A -> P ++ : clic «Aprobar a …» → confirmar("aprobar")
 P -> P ++ : frasePierden()
 P -> P : $comentario("aprobar una rechaza a las que chocan con ella")\npierden = rivales(tope.foco)
 return «La solicitud de … queda rechazada.»
-P --> A : quién obtiene el bloque, quién lo pierde y el campo del motivo
+opt el plazo para pedir esa fecha sigue abierto (US-06 AC4 y AC5)
+  P -> P ++ : puedeLlegar(tope.foco, tope.id)
+  return «Hasta el … todavía puede llegar otra solicitud (con más prioridad).»
+end
+P --> A : quién obtiene el bloque, quién lo pierde, el aviso del plazo\ny el campo del motivo, con «Confirmar» apagado
 deactivate P
-A -> P ++ : clic en confirmar → aprobar(tope.foco, "t:" + tope.clave)
-P -> P : $comentario("aviso rápido; el servidor lo vuelve a revisar")\nrazon(s.fecha, b.bloque), activo(b.bloque)
+A -> P ++ : escribe el motivo
+P -> P : $comentario("cuántos caracteres faltan; el botón se enciende al llegar a 10")\ncuenta(claveTope), corto(claveTope)
+deactivate P
+A -> P ++ : clic «Confirmar» → aprobar(tope.foco, claveTope)
 P -> P ++ : rivales(s)
 return rivales
-break un bloque bloqueado o quitado de la jornada, o hay rivales y el motivo tiene menos de 10 caracteres
-  P -> P : falla("Escribe el motivo del rechazo (mínimo 10 caracteres).")
-  P --> A : el aviso en el panel, con el cursor en el motivo
-end
 P -> P ++ : enviar(s, "aprobar", motivo)
 P -> P : $comentario("apaga los botones mientras va el pedido: un doble clic mandaría dos")\nenviando = true
 P -> N ++ : fetch POST /validador/resolver/ → resolver_solicitud(request)
-N -> V ++ : $comentario("url_base: esquema y dominio del sitio, para el enlace del correo")\nresolver(solicitud_id, True, motivo, request.user, url_base=request.build_absolute_uri("/").rstrip("/"))
+N -> V ++ : $comentario("url_base: esquema y dominio del sitio, para el enlace del correo")\nresolver(solicitud_id, True, motivo, request.user,\n         url_base=request.build_absolute_uri("/").rstrip("/"))
 V -> D ++ : SELECT solicitudes_solicitud
 return fila
 V -> D ++ : $comentario("_rivales(solicitud): las pendientes del mismo día con algún bloque en común")\nSELECT solicitudes_solicitud ⋈ solicitudes_solicitudbloque
 return filas
-V -> D ++ : $comentario("la solicitud y sus rivales, en orden de id (AC3)")\nSELECT … FROM solicitudes_solicitud FOR UPDATE
+V -> D ++ : $comentario("la solicitud y sus rivales, en orden de id (AC3)")\nSELECT solicitudes_solicitud FOR UPDATE
 return filas
-V -> D ++ : $comentario("sus bloques con la hora")\nSELECT solicitudes_solicitudbloque ⋈ agenda_bloque
-return pedidos
+V -> V : $comentario("se aprueba hasta el día anterior: después ya no alcanzaría a confirmarse")\n$comentario("(US-03)")\nif solicitud.fecha <= timezone.localdate(): raise ValidationError
+V -> D ++ : $comentario("pedidos: sus bloques, con la hora")\nSELECT solicitudes_solicitudbloque ⋈ agenda_bloque
+return filas
 loop cada pedido
-  V -> V : $comentario("lo que el administrador quitó de la jornada ya no se da")\nif not pedido.bloque.activo: raise ValidationError
-  V -> G ++ : bloqueo_de(solicitud.fecha, pedido.bloque.inicio)
+  V -> G ++ : $comentario("quitado de la jornada, de otra fecha o bloqueado (US-17 AC3)")\nimpedimento(pedido.bloque, solicitud.fecha)
   G -> D ++ : SELECT agenda_bloqueo ⋈ agenda_bloque
   return filas
-  return bloqueo
+  return razon o None
 end
 V -> D ++ : $comentario("AC3: otra aceptada y no cancelada ese día en alguno de sus bloques")\nSELECT EXISTS solicitudes_solicitud ⋈ solicitudes_solicitudbloque
-return ocupada
-alt ya resuelta, bloque quitado o bloqueado, ya aprobado o motivo corto
+return fila
+alt ya resuelta, es para hoy o ya pasó, bloque quitado o bloqueado, ya aprobado o motivo corto
   V --> N -- : ValidationError
   N --> P -- : 400 · {"error": "…"}
   P --> P -- : error
@@ -66,11 +70,18 @@ else
   loop la aprobada y cada rival
     V -> D ++ : $comentario("ACEPTADA, o RECHAZADA con el motivo y asignada_a la aprobada; resuelta_por y resuelta_en (AC5)")\nUPDATE solicitudes_solicitud
     deactivate D
-    V -> V : $comentario("el correo sale solo si la resolución quedó guardada (AC4)")\ntransaction.on_commit(partial(avisar, correo, …), robust=True)
+    V -> V ++ : _avisar_resolucion(s, asignada=s.asignada_a, url_base)
+    V -> D ++ : $comentario("quien la pidió y sus bloques, para el correo")\nSELECT personas_usuario, solicitudes_solicitudbloque ⋈ agenda_bloque
+    return filas
+    V -> M ++ : avisar_al_confirmar(correo, asunto, "notificaciones/resolucion.txt", contexto)
+    M -> M : $comentario("el correo sale solo si la resolución quedó guardada (AC4)")\ntransaction.on_commit(lambda: avisar(…), robust=True)
+    deactivate M
+    deactivate V
   end
   V --> N : [solicitud, *rivales]
   loop cada una, después del commit
-    V -> M ++ : avisar(correo, asunto, "notificaciones/resolucion.txt", contexto)
+    V -> M ++ : avisar(correo, …)
+    M -> M : send_mail(asunto, render_to_string(plantilla, contexto), …)
     deactivate M
   end
   deactivate V

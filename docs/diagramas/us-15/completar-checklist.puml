@@ -5,79 +5,70 @@ autonumber
 title Completar el checklist de cierre de la sala (US-15)
 
 actor "Personal de apoyo" as A
-participant "<b>uso.views</b>\n<size:11>uso/views.py</size>" as N <<presentación>>
-participant "<b>checklist</b>\n<size:11>static/js/checklist.js</size>" as P <<presentación>>
-database "<b>localStorage</b>\n<size:11>navegador</size>" as L <<persistencia>>
+participant "<b>uso.checkout.views</b>\n<size:11>uso/checkout/views.py</size>" as N <<presentación>>
+participant "<b>uso.checkout.forms</b>\n<size:11>uso/checkout/forms.py</size>" as F <<presentación>>
+participant "<b>uso</b>\n<size:11>uso/services.py</size>" as U <<dominio>>
+participant "<b>uso.checkout</b>\n<size:11>uso/checkout/services.py</size>\n<size:11>uso/checkout/models.py</size>" as V <<dominio>>
+database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
+database "<b>MEDIA_ROOT</b>\n<size:11>fotos del check-out</size>" as S <<persistencia>>
 
-== Abrir el checklist ==
-A -> N ++ : GET /checklist/ → checklist(request)
-N --> A -- : 200 · uso/checklist.html
-note right of N
-  Sin sesión ni consulta a la base: la reserva
-  («Sala Virtual», 09:00 - 12:00) está escrita
-  en la plantilla.
+note over A, N
+  Viene de registrar que el solicitante asistió (US-14): la página trae
+  las preguntas que publicó el administrador (US-20), por secciones.
 end note
-A -> P ++ : el navegador carga static/js/checklist.js
-P -> P ++ : render()
-P -> P : $comentario("«Paso 1 de 4» y la barra de avance")\nupdateProgress(step)
-P -> P : $comentario("las preguntas del paso, cada una con Sí y No")\n$("#stepContent").innerHTML = stepContentHtml(step)
-P -> P : bindStepEvents()
-deactivate P
-P --> A : Sección 1: Integridad de la sala
-deactivate P
-
-== Responder un paso ==
-loop cada pregunta del paso
-  A -> P ++ : marca Sí o No → handleAnswerChange(event, i)
-  P -> P : answers[answerKey(i)] = event.target.value
-  opt marcó Sí
-    P -> P : $comentario("borra la observación y la foto de un No anterior")\ndelete answers[observationKey(i)]; clearIntegrityPhoto(i)
+A -> A : $comentario("un «No» abre su observación y su foto de integridad")\nresponde cada pregunta con Sí o No
+A -> A : $comentario("lo que se pide siempre al cerrar")\nhora efectiva de salida, observaciones finales y fotografía final
+A -> N ++ : POST /apoyo/checkout/<codigo>/ → checkout(request, codigo)
+N -> U ++ : bloques_services.buscar(codigo)
+U -> D ++ : SELECT uso_checkout, solicitudes_solicitudbloque ⋈ …
+return filas
+return bloque
+break no se puede hacer el check-out, o ya está hecho
+  N --> A : 404, o 302 · /apoyo/?fecha=…
+end
+N -> F ++ : AsistenciaForm(request.POST).is_valid()
+return valido
+group transaction.atomic()
+  N -> D ++ : $comentario("ticket: dos envíos del mismo bloque a la vez esperan aquí")\nSELECT solicitudes_solicitudbloque FOR UPDATE
+  return fila
+  N -> D ++ : $comentario("listado: la publicación de otro listado, también")\nSELECT uso_formulariocheckout FOR UPDATE
+  return fila
+  N -> F ++ : CheckoutForm(request.POST, request.FILES, listado=listado).is_valid()
+  F -> F : $comentario("el listado no cambió mientras se respondía")\ndatos["revision"] == listado.revision
+  F -> F : $comentario("todas respondidas, hora de salida, observaciones de 10 caracteres o más y foto")\n$comentario("final")\ncampos obligatorios
+  loop cada pregunta respondida «No»
+    F -> F : $comentario("observación de al menos 10 caracteres y foto JPEG, PNG o WebP de hasta 5 MB")\nadd_error(f"observacion_{clave}", …), add_error(f"foto_{clave}", …)
   end
-  P -> P : render()
-  opt marcó No
-    P --> A : los campos de observación y foto de integridad
-    A -> P : escribe la observación → answers[observationKey(i)] = element.value
-    A -> P : $comentario("la foto queda como URL local del navegador")\nadjunta la foto → integrityPhotos[key] = URL.createObjectURL(archivo)
+  F --> N -- : valido
+  break falta algo
+    N -> N : messages.error(request, "Revisa los campos indicados. Si adjuntaste fotos, vuelve a seleccionarlas …")
+    N --> A : 200 · uso/checkout/reporte.html con cada error junto a su campo
   end
-  deactivate P
+  N -> V ++ : guardar_reporte(ticket, listado, datos, request.user)
+  V -> V : $comentario("la foto general se reduce a 1920 px; las de integridad se guardan como llegan")\noptimizar_foto_general(datos["foto_final"])
+  V -> S ++ : checkout/cierre/AAAA/MM/DD/
+  deactivate S
+  V -> D ++ : $comentario("con una copia del listado, para que publicar otro no cambie este reporte")\nINSERT uso_checkout
+  deactivate D
+  loop cada pregunta
+    V -> D ++ : INSERT uso_respuestacheckout
+    deactivate D
+    opt respondida «No»
+      V -> S ++ : checkout/AAAA/MM/DD/
+      deactivate S
+      V -> D ++ : INSERT uso_fotointegridad
+      deactivate D
+    end
+  end
+  V --> N -- : registro
 end
-A -> P ++ : clic «Siguiente» → nextStep()
-P -> P ++ : validateStep()
-return error
-break falta una respuesta, o un No sin observación de 10 caracteres o sin foto
-  P -> P : showError(error)
-  P --> A : el aviso bajo el paso
-end
-P -> P : currentStep += 1
-P -> P : render()
-P --> A : el paso siguiente
-deactivate P
-note right of P
-  «Anterior» es previousStep(): baja currentStep y
-  vuelve a dibujar con lo que ya estaba respondido.
-end note
-
-== Finalizar (paso 4) ==
-A -> P ++ : $comentario("answers.arrive, answers.closeobs y finalPhotoUrl")\nhora efectiva de salida, observaciones finales y foto de entrega
-deactivate P
-A -> P ++ : clic «Finalizar y enviar reporte» → finishReport()
-P -> P ++ : validateStep()
-return error
-break lo mismo que en «Siguiente», o falta la hora de salida
-  P -> P : showError(error)
-  P --> A : el aviso bajo el paso
-end
-P -> P ++ : reportData()
-return {reserva: "Sala Virtual", horario: "09:00-12:00", horaSalida, respuestas, fotografiasIntegridad, …}
-P -> L ++ : localStorage.setItem("reporteCierreSala", JSON.stringify(report))
-deactivate L
-P -> P : $comentario("oculta el formulario y muestra el resumen")\n$("#doneView").classList.remove("hidden")
-P --> A : «Revisión finalizada»: el reporte quedó en este navegador
-deactivate P
-note right of P
-  Ningún paso llama al servidor: el reporte no llega
-  a la base ni al check-out de US-14, y de las fotos
-  solo se guarda cuáles había. La plantilla lo avisa:
-  es un prototipo visual.
+N -> N : messages.success(request, "Check-out registrado con sus respuestas y evidencias.")
+N --> A : 302 · /apoyo/?fecha=…, con el bloque como completado
+deactivate N
+note right of V
+  Su autor lo puede corregir durante 10 minutos
+  (ver Asistencia y corrección, US-20). Cada «No» es
+  una incidencia: la ven el personal de apoyo (US-16)
+  y el administrador (US-13).
 end note
 @enduml

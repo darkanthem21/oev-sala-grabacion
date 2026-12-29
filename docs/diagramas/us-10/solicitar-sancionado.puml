@@ -11,7 +11,7 @@ participant "<b>personas.models</b>\n<size:11>personas/models.py</size>\n<size:1
 database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 
 S -> N ++ : GET o POST /solicitar/
-N -> N ++ : $comentario("sanción antes que área")\n_sancionado(request)
+N -> N ++ : $comentario("la sanción antes que la unidad")\n_sancionado(request)
 N -> M ++ : usuario.sancion_vigente
 M -> M : $comentario("hoy en Santiago; término incluido")\nhoy = timezone.localdate()
 M -> D ++ : $comentario("vigentes del usuario; mayor término")\nSELECT personas_sancion
@@ -27,26 +27,29 @@ alt sanción vigente
     así que el asistente no avanza ni se guarda nada.
   end note
 else sin sanción
-  return None
+  activate N
+  N --> N -- : None
   N -> N : $comentario("continúa el flujo de US-02")\nmanejar(request, wizard, …)
   opt paso 3, Confirmar y enviar
     N -> V ++ : guardar_solicitud_completa(usuario, datos)
-    V -> D ++ : $comentario("serializa sanciones y solicitudes por cuenta")\nBEGIN; SELECT usuario FOR UPDATE
-    return fila bloqueada
+    V -> D ++ : BEGIN
+    deactivate D
+    V -> D ++ : $comentario("la fila de la cuenta: una sanción o un segundo envío a la vez esperan")\nSELECT personas_usuario FOR UPDATE
+    return fila
     V -> M ++ : $comentario("revalida dentro de la transacción")\nusuario.sancion_vigente
     M -> D ++ : SELECT personas_sancion
     return fila
     return sancion
     break hay sanción vigente
       V -> D ++ : ROLLBACK
-      return
+      deactivate D
       V --> N : ValidationError: sanción vigente
       N --> S : 200 · formulario con error
     end
-    V -> D ++ : INSERT solicitudes_solicitud, solicitudbloque, acompanante
-    return
+    V -> D ++ : $comentario("los pasos intermedios están en Enviar una solicitud de reserva")\nINSERT solicitudes_solicitud, solicitudes_solicitudbloque, solicitudes_acompanante
+    deactivate D
     V -> D ++ : COMMIT
-    return
+    deactivate D
     return solicitud
   end
   N --> S : 200 · solicitudes/solicitar.html, o 302 al paso siguiente

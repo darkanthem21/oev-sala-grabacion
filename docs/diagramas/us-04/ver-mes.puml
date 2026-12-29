@@ -39,9 +39,11 @@ return filas
 return recientes
 N -> N : $comentario("una fila por bloqueo y otra por levantamiento, la más reciente primero")\nsorted(acciones, key=lambda a: a["cuando"], reverse=True)[:ULTIMOS]
 return registro
+N -> D ++ : $comentario("las unidades activas, para decir quién puede pedir cada bloque (US-05)")\nSELECT personas_area
+return filas
 N -> N : anterior, siguiente = _correr(foco, "mes", ∓1)
 return contexto
-alt htmx («←», «Hoy» o «→»)
+alt htmx (‹ Hoy ›)
   N -> N ++ : $comentario("solo la rejilla, para que htmx la reemplace")\nrender(request, "agenda/_calendario.html", contexto)
   loop cada bloqueo del mes
     N -> V ++ : $comentario("«Lo bloqueó …» en el panel del bloqueo")\nb.bloqueado_por.email
