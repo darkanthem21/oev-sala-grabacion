@@ -1025,12 +1025,10 @@ def test_ac6_001_reserva_aprobada_queda_en_estado_definido(fases):
             estado = _estado_en_historial(client.get(url("mis_solicitudes")), reserva)
             # Leer si el calendario (`/solicitar/bloques/`) ofrece el bloque de 08:10 a 09:40 del lunes 2027-03-22.
             ofrecido = "08:10 - 09:40" in _horarios(client_a.get(url("bloques_dia", fecha=LUNES.isoformat())))
-            # Mantenida: la reserva dice `"Aceptada"` y el calendario no ofrece su bloque.
-            mantenida = estado == "Aceptada" and not ofrecido
-            # Cancelada: la reserva dice `"Cancelada"` y el calendario vuelve a ofrecer su bloque.
-            cancelada = estado == "Cancelada" and ofrecido
-            # La reserva está en uno de los dos estados, mantenida o cancelada, y no en una mezcla de ambos.
-            assert mantenida or cancelada, f"Estado de la reserva: {estado!r}; el calendario ofrece su bloque: {ofrecido}"
+            # La reserva sigue diciendo `"Aceptada"`.
+            assert estado == "Aceptada", f"Estado de la reserva tras la sanción: {estado!r}"
+            # El calendario no ofrece su bloque.
+            assert not ofrecido, "El calendario vuelve a ofrecer el bloque de una reserva que se mantiene"
     finally:
         with fases.teardown():
             # Cerrar la sesión de los dos clientes HTTP.
@@ -1041,7 +1039,6 @@ def test_ac6_001_reserva_aprobada_queda_en_estado_definido(fases):
             eliminar(usuarios=[solicitante, administrador, validador], areas=[area], solicitudes=[reserva])
 
 
-@pytest.mark.decision_pendiente
 def test_ac6_002_reserva_aprobada_se_mantiene_y_se_confirma(fases):
     """[AC6-002] Confirmación de una reserva aprobada antes de la sanción."""
     from solicitudes.models import Solicitud

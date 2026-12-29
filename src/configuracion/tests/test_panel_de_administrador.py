@@ -1124,32 +1124,42 @@ def test_ac7_002_limite_de_bloques_por_oficina(fases):
             eliminar(usuarios=[admin, *personas], areas=[area])
 
 
-@pytest.mark.vigilar_en_produccion
 def test_ac7_003_limite_de_bloques_por_solicitud(fases):
     """[AC7-003] Límite de bloques por solicitud."""
     with fases.setup():
-        # Máximo de `2` bloques por solicitud en la configuración vigente.
+        # Máximo de `2` bloques por solicitud y tope mensual por persona de `8` en la configuración vigente.
         parametros = Parametros.cargar()
         parametros.max_bloques_solicitud = 2
+        parametros.tope_mensual = 8
         parametros.save()
-        # Área activa `"Decanatura"` y solicitante con sesión iniciada y el asistente abierto.
+        # Área activa `"Decanatura"` y solicitante con sesión iniciada.
         area = crear_area("Decanatura")
         solicitante = crear_usuario("solicitante@uach.cl", areas=[area])
         cliente_solicitante = cliente(solicitante)
-        cliente_solicitante.get(url("solicitar"))
         fecha = fecha_base()
+        # Validador con sesión iniciada.
+        validador = crear_usuario("validador@uach.cl", roles=[Rol.VALIDADOR])
+        cliente_validador = cliente(validador)
 
     try:
         with fases.ejecucion():
-            # Enviar el paso 1 con los tres primeros bloques de la primera fecha pedible.
-            respuesta = post_horario(cliente_solicitante, fecha, [bloque(fecha, h) for h in ("08:10", "09:40", "11:10")])
+            # Enviar como solicitante una solicitud con los tres primeros bloques de la primera fecha pedible y revisar cómo llega al validador.
+            enviar_solicitud(cliente_solicitante, fecha, [bloque(fecha, h) for h in ("08:10", "09:40", "11:10")])
+            panel = datos_json(cliente_validador.get(url("panel_validador")), "datos-panel")
 
         with fases.verificacion():
-            # El servidor rechaza el paso 1: retorna `200 OK` sin avanzar al paso 2.
-            assert respuesta.status_code == 200, f"El paso 1 aceptó 3 bloques con un máximo de 2 (respuesta {respuesta.status_code})"
+            # La solicitud se registra pendiente, con sus tres bloques.
+            solicitud = Solicitud.objects.filter(solicitante=solicitante).first()
+            assert solicitud is not None, "La solicitud que supera el máximo no se registró"
+            assert solicitud.estado_validacion == Solicitud.EstadoValidacion.PENDIENTE
+            assert solicitud.solicitudes_bloques.count() == 3
+            # Llega al validador con la marca `"Supera el máximo por solicitud"` y ninguna otra.
+            fila = next((s for s in panel["solicitudes"] if s["id"] == solicitud.pk), None)
+            assert fila is not None, "La solicitud no llegó al panel del validador"
+            assert fila.get("marcas") == ["Supera el máximo por solicitud"], f"Marcas que ve el validador: {fila.get('marcas')}"
     finally:
         with fases.teardown():
-            # Cerrar sesión y limpiar cookies del cliente HTTP.
-            cerrar(cliente_solicitante)
-            # Eliminar los usuarios y el área de prueba.
-            eliminar(usuarios=[solicitante], areas=[area])
+            # Cerrar sesión y limpiar cookies de los clientes HTTP.
+            cerrar(cliente_solicitante, cliente_validador)
+            # Eliminar la solicitud, los usuarios y el área de prueba.
+            eliminar(usuarios=[solicitante, validador], areas=[area])

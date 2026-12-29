@@ -81,6 +81,7 @@ Hasta que se aplique, el diagrama de US-03b no dibuja el aviso: lo nombra en una
 - **2026-12-24. Propuesto.**
 - **2026-12-29. Aceptado en parte.** La decisión es anterior: unas las tomó el equipo y otras las pidió el cliente, y no quedó anotado cuál fue el caso de esta ni su fecha. Se registra ahora porque el sistema ya funciona así.
 - **2026-12-29. Falta para Aplicado.** Decidir lo pendiente, escribir el aviso en US-03 AC4 y dibujarlo en el diagrama de US-03b.
+- **2026-12-29. Actualización.** US-03 AC4 ya pide el aviso. Falta decidir lo pendiente y dibujarlo en el diagrama de US-03b.
 
 ---
 

@@ -36,9 +36,9 @@
   - **[001]:** Formulario de solicitud el día siguiente al término (confirmar el flujo principal en que el solicitante vuelve a ver el formulario y deja de ver el aviso sin que el administrador haga nada)
   - **[002]:** Formulario de solicitud en el último minuto del día de término, en hora de Chile (verificar que la sanción sigue rigiendo todo su último día y que el cambio de día no se calcula en UTC)
   - **[003]:** Envío completo de una solicitud el día siguiente al término (garantizar que la rehabilitación alcanza al guardado de la solicitud y no solo a la pantalla)
-- **AC6: Estado de las reservas aprobadas antes de la sanción:** Pendiente de confirmar con el cliente !!!!!! Las reservas ya aprobadas antes de la sanción deben quedar en un estado definido: mantenerse o cancelarse. Pendiente de confirmar con el cliente
-  - **[001]:** Reserva aprobada antes de que la Oficina aplique la sanción (garantizar que la reserva queda mantenida o cancelada, y no en una mezcla de ambos estados)
-  - **[002]:** Confirmación de una reserva aprobada antes de la sanción (verificar la lectura documentada del 20/10, en que la reserva se mantiene y se puede confirmar como siempre)
+- **AC6: Estado de las reservas aprobadas antes de la sanción:** Las reservas ya aprobadas antes de la sanción se mantienen: siguen ocupando su bloque y se confirman como siempre. La sanción solo impide enviar solicitudes nuevas (ADR-10-02).
+  - **[001]:** Reserva aprobada antes de que la Oficina aplique la sanción (garantizar que la reserva se mantiene: sigue aceptada y su bloque no vuelve a ofrecerse)
+  - **[002]:** Confirmación de una reserva aprobada antes de la sanción (verificar que la reserva se puede confirmar como siempre, aunque la sanción esté vigente)
 
 ---
 
@@ -703,9 +703,8 @@
     - El panel de Sanciones aplica la sanción: responde `302 Found`.
     - Leer el estado de la reserva en `/solicitar/mis-solicitudes/` con la sesión del solicitante.
     - Leer si el calendario (`/solicitar/bloques/`) ofrece el bloque de 08:10 a 09:40 del lunes 2027-03-22.
-    - Mantenida: la reserva dice `"Aceptada"` y el calendario no ofrece su bloque.
-    - Cancelada: la reserva dice `"Cancelada"` y el calendario vuelve a ofrecer su bloque.
-    - La reserva está en uno de los dos estados, mantenida o cancelada, y no en una mezcla de ambos.
+    - La reserva sigue diciendo `"Aceptada"`.
+    - El calendario no ofrece su bloque.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -715,9 +714,7 @@
     - ===================
 
 #### Notas:
-> El criterio está pendiente de confirmar con el cliente, pero ya exige que la reserva quede en un estado definido: mantenida o cancelada. El caso acepta cualquiera de los dos y falla con una mezcla, por ejemplo una reserva aceptada cuyo bloque vuelve a ofrecerse, o una cancelada que sigue ocupando el bloque. Cuál de los dos es el correcto lo prueba AC6-002. La primera aserción comprueba que la sanción quedó aplicada: sin ella, una reserva sin cambios pasaría por mantenida aunque el panel no hubiera sancionado a nadie.
->
-> Depende de ADR-10-02. Con la opción 1, la reserva debe quedar mantenida; con la opción 2, cancelada, y el caso puede fijar ese estado en vez de aceptar los dos.
+> Hasta el 2026-12-29 el caso aceptaba también la reserva cancelada; ADR-10-02 decidió que se mantiene. Se comprueba además el calendario, porque una reserva aceptada cuyo bloque vuelve a ofrecerse también sería un error. La primera aserción comprueba que la sanción quedó aplicada: sin ella, el caso pasaría aunque el panel no hubiera sancionado a nadie.
 
 ### [AC6-002]
 > **Firma Implementación:** `test_ac6_002_reserva_aprobada_se_mantiene_y_se_confirma`
@@ -747,8 +744,4 @@
     - ===================
 
 #### Notas:
-> Pendiente de decisión del cliente: el criterio dice «Pendiente de confirmar con el cliente». docs/uso.md (Sanciones) y docs/diagramas.md registran una decisión del 20/10 por mantener las reservas aceptadas, recogida en ADR-10-02. El caso prueba esa lectura y se salta hasta que el cliente confirme. Si decide cancelarlas, el caso se reescribe con el oráculo contrario.
->
-> Depende de ADR-10-02. Con la opción 1, se quita `@pytest.mark.decision_pendiente` y el caso queda como está; con la opción 2, se reescribe con el oráculo contrario.
->
-> Posible falso positivo: el test se salta en los 66 commits por `decision_pendiente`, así que su 0 no mide el código; ejecutado fuera de la medición, pasa en todos los commits desde `2865189`. Para resolverlo: decidir ADR-10-02; con la opción 1, quitar `@pytest.mark.decision_pendiente` y el caso se mide en el ciclo siguiente; con la opción 2, reescribir el oráculo. Auditoría de US-10 en `de79529`.
+> Completa AC6-001: la reserva que se mantiene también se puede usar (ADR-10-02). El caso se saltaba en todas las mediciones por la etiqueta `decision_pendiente`, que se quitó el 2026-12-29 con la decisión: su salud empieza en el ciclo siguiente.

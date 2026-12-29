@@ -47,7 +47,7 @@
   - **[002]:** Levantamiento de un bloqueo ya levantado (impedir que un segundo levantamiento, por un doble clic o por otro administrador, cambie el registro del primero)
   - **[003]:** Levantamiento sin sesión o con una cuenta que no es administradora (impedir que alguien sin sesión, un solicitante o un validador levante un bloqueo)
   - **[004]:** Identificador de bloqueo manipulado (impedir que un identificador que no es un número o que no existe termine en un error del servidor al levantar)
-- **AC6: Registro de bloqueos y levantamientos:** Cada bloqueo y cada levantamiento debe registrarse con el administrador, la fecha y el motivo.
+- **AC6: Registro de bloqueos y levantamientos:** Cada bloqueo y cada levantamiento debe registrarse con el administrador, la fecha y el motivo. La fecha es la del registro: cuándo se hizo el bloqueo o el levantamiento (ADR-17-02).
   - **[001]:** Registro de un bloqueo con su administrador, su fecha y su motivo (confirmar el flujo principal en que el bloqueo queda guardado y listado en el registro con quién lo hizo, cuándo y por qué)
   - **[002]:** Registro de un levantamiento hecho por otro administrador (garantizar que el levantamiento queda con su propio administrador, fecha y motivo, y que el bloqueo conserva los suyos)
   - **[003]:** Levantamiento sin motivo (impedir que un bloqueo se levante sin que quede registrado el motivo)
@@ -1194,9 +1194,7 @@
     - Impacto: solo de rendimiento, y crece con los bloqueos del mes. Es la vista por defecto del administrador.
 
 #### Notas:
-> Flujo principal del criterio. Supuesto: «la fecha» es la del registro (cuándo se bloqueó), no la fecha bloqueada, que ya está en el bloqueo. El registro visible es el de «Registro (…)» de la vista mensual, según docs/uso.md. El administrador se identifica en el registro por su correo, como lo muestra el proyecto.
->
-> Depende de ADR-17-02.
+> Flujo principal del criterio. «La fecha» es la del registro (cuándo se bloqueó), no la fecha bloqueada, que ya está en el bloqueo (ADR-17-02). El registro visible es el de «Registro (…)» de la vista mensual, según docs/uso.md. El administrador se identifica en el registro por su correo, como lo muestra el proyecto.
 >
 > Ajuste de salud: El caso bloquea una vez y abre la vista mensual. De las áreas de US-05 que se leen con la jornada (`7770bef`) vienen `consultas_db` y `consultas_lectura` +2 de las +3 de ese commit, `memoria_peak_mb` cerca de +170 de los +242 KB y `memoria_final_mb` +98 KB. La otra consulta y unos 72 KB del pico son de la lectura repetida de la jornada, que es de US-17 (Observación QA de AC1-001), y no se descuentan. Las etiquetas `consultas_db:sum_70`, `consultas_lectura:sum_70`, `memoria_peak_mb:sum_70` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 

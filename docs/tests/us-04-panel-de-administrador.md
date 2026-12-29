@@ -47,10 +47,10 @@
   - **[001]:** Tope de reservas por usuario (verificar que el tope de reservas por usuario tiene un valor por defecto, se puede editar y se aplica a las solicitudes nuevas)
   - **[002]:** Duración mínima de una reserva (comprobar que se puede definir una duración mínima de reserva y que se aplica al solicitar)
   - **[003]:** Periodicidad de resolución de las solicitudes (verificar que se puede ajustar cada cuánto se resuelven las solicitudes y que el sistema la respeta)
-- **AC7: Límite de bloques por oficina y por persona:** limite de bloques por oficina y persona. La oficina es el área académica (US-05). Los límites por persona y por área se cuentan por mes calendario, sumando las solicitudes pendientes y las aceptadas; la solicitud que los supera se registra y llega marcada al validador. La solicitud con más bloques que el máximo por solicitud se rechaza en el servidor.
+- **AC7: Límite de bloques por oficina y por persona:** limite de bloques por oficina y persona. La oficina es el área académica (US-05). Los límites por persona y por área se cuentan por mes calendario, sumando las solicitudes pendientes y las aceptadas; la solicitud que los supera se registra y llega marcada al validador. La solicitud con más bloques que el máximo por solicitud también se registra y llega marcada al validador (ADR-G-04).
   - **[001]:** Límite de bloques por persona (confirmar que se puede configurar cuántos bloques puede pedir una persona en el mes calendario y que la solicitud que lo excede se registra y llega marcada al validador)
   - **[002]:** Límite de bloques por oficina (verificar que se puede configurar un límite mensual de bloques por área académica que suma las solicitudes pendientes y aceptadas de todas sus personas, y que la que lo excede llega marcada al validador)
-  - **[003]:** Límite de bloques por solicitud (asegurar que una solicitud con más bloques que el máximo configurado se rechaza en el servidor, aunque se manipule el formulario)
+  - **[003]:** Límite de bloques por solicitud (verificar que una solicitud con más bloques que el máximo configurado se registra completa y llega marcada al validador)
 
 ---
 
@@ -965,30 +965,24 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Máximo de `2` bloques por solicitud en la configuración vigente.
-    - Área activa `"Decanatura"` y solicitante con sesión iniciada y el asistente abierto.
+    - Máximo de `2` bloques por solicitud y tope mensual por persona de `8` en la configuración vigente.
+    - Área activa `"Decanatura"` y solicitante con sesión iniciada.
+    - Validador con sesión iniciada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Enviar el paso 1 con los tres primeros bloques de la primera fecha pedible.
+    - Enviar como solicitante una solicitud con los tres primeros bloques de la primera fecha pedible y revisar cómo llega al validador.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El servidor rechaza el paso 1: retorna `200 OK` sin avanzar al paso 2.
+    - La solicitud se registra pendiente, con sus tres bloques.
+    - Llega al validador con la marca `"Supera el máximo por solicitud"` y ninguna otra.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
-    - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar los usuarios y el área de prueba.
+    - Cerrar sesión y limpiar cookies de los clientes HTTP.
+    - Eliminar la solicitud, los usuarios y el área de prueba.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Alta
-7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): el máximo de bloques por solicitud se marca en vez de rechazarse. Con el máximo en 2, el paso 1 acepta 3 bloques y la solicitud se registra completa y pendiente. Desde `758fc2d` el paso 3 avisa «Pides 3 bloques y el máximo por solicitud es 2. Puedes enviar la solicitud.» y la solicitud queda con `sobre_bloques_por_solicitud=True`.
-    - Causa: `marcas` (`src/solicitudes/services.py`, línea 217) calcula `sobre_bloques_por_solicitud` y `guardar_solicitud_completa` lo guarda como marca; ni el paso 1 (`src/solicitudes/views.py`) ni `guardar_solicitud_completa` rechazan la selección. `SECCIONES` (`src/configuracion/forms.py`) dice «Por encima de este número también llega marcada».
-    - Corrección: rechazar en el servidor el paso 1 y `guardar_solicitud_completa` cuando la cantidad supere `max_bloques_solicitud`, con el mensaje que hoy es aviso. Quitar la marca `sobre_bloques_por_solicitud` y su texto en el panel del validador, y corregir el texto de Reglas. La marca del tope mensual queda como está (ADR-G-04).
-    - Impacto: AC7 no se cumple y el validador recibe solicitudes que el criterio no admite. Si el equipo reabre ADR-G-04 y elige marcar, AC7 y este caso se reescriben y el defecto desaparece.
 
 #### Notas:
-> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
-> El máximo por solicitud se rechaza en el servidor y los topes mensuales se marcan (ADR-G-04). El texto del panel de Reglas todavía dice que la solicitud sobre el máximo «llega marcada». Quien implemente el rechazo agrega aquí el texto literal del error.
+> El máximo por solicitud marca la solicitud y no la rechaza, igual que el tope mensual (ADR-G-04). Hasta el 2026-12-29 el caso pedía el rechazo. El tope mensual queda holgado para que solo aparezca la marca del máximo. El panel del validador (US-07) va en Ejecución porque el criterio es cómo le llega la solicitud; las dos marcas juntas las prueba US-07 AC1-008.

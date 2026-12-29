@@ -15,7 +15,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 | ADR-05-03 | Nombres de área que difieren solo en tildes o espacios | Interpretación | Propuesto |
 | ADR-05-04 | Mensaje ante un área inactiva | Criterio abierto | Propuesto |
 | ADR-05-05 | Quién edita la prioridad del área | Criterio abierto | Aceptado |
-| ADR-05-06 | La cuenta de soporte en la gestión de áreas | Interpretación | Aceptado |
+| ADR-05-06 | La cuenta de soporte en la gestión de áreas | Interpretación | Aplicado |
 
 ---
 
@@ -168,7 +168,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Aceptado |
+| Estado | Aplicado |
 | Tipo | Interpretación |
 | Propone | QA |
 | Criterios | US-05 AC1; la cuenta técnica la define US-08 (AC11 en el código) |
@@ -190,3 +190,4 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 - **2026-12-20. Propuesto.**
 - **2026-12-29. Aceptado.** La decisión es anterior: unas las tomó el equipo y otras las pidió el cliente, y no quedó anotado cuál fue el caso de esta ni su fecha. Se registra ahora porque el sistema ya funciona así.
 - **2026-12-29. Falta para Aplicado.** Sumar la cuenta de soporte a US-05 AC1-006.
+- **2026-12-29. Aplicado.** US-05 AC1-006 incluye la cuenta de soporte, con el mismo resultado que las demás.

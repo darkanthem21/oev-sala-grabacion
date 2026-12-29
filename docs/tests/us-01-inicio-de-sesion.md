@@ -12,7 +12,7 @@
 **Ruta Implementación:** `src/personas/tests/test_inicio_de_sesion.py`
 
 ## Criterios de Aceptación
-- **AC1: Formulario de inicio de sesión:** La página debe mostrar un formulario con los campos "Correo electrónico" y "Contraseña", y un botón "Iniciar sesión".
+- **AC1: Formulario de inicio de sesión:** La página debe mostrar un formulario con los campos "Correo electrónico" y "Contraseña", y un botón "Iniciar sesión". Los enlaces antiguos de ingreso llevan a este formulario y conservan la página que se pedía (ADR-01-03).
   - **[001]:** Visualización, semántica y accesibilidad del formulario (garantizar que la pantalla inicial presenta todos los elementos exigidos por el criterio, correctamente etiquetados y accesibles desde el primer ingreso)
   - **[002]:** Contrato de envío del formulario y protección CSRF activa (asegurar que el formulario puede enviarse de forma estándar y mediante teclado, y que el servidor rechaza envíos falsificados sin protección anti-CSRF)
   - **[003]:** Acceso desde ruta heredada y preservación de destino (garantizar compatibilidad con enlaces antiguos de ingreso sin perder la página a la que el usuario intentaba acceder)

@@ -12,7 +12,7 @@
 **Ruta Implementación:** `src/solicitudes/tests/test_validacion_de_solicitudes.py`
 
 ## Criterios de Aceptación
-- **AC1: Listado de solicitudes pendientes:** La vista debe listar las solicitudes pendientes con solicitante, área académica, bloques y fecha pedidos, motivo y cantidad de personas.
+- **AC1: Listado de solicitudes pendientes:** La vista debe listar las solicitudes pendientes con solicitante, área académica, bloques y fecha pedidos, motivo y cantidad de personas. La que supera el tope mensual o el máximo de bloques por solicitud (US-04 AC7) lleva una marca por cada límite que supera.
   - **[001]:** Datos de cada solicitud pendiente (garantizar que el panel muestra, por cada solicitud pendiente, el solicitante, el área académica, la fecha, los bloques pedidos, el motivo y la cantidad de personas)
   - **[002]:** Solo solicitudes pendientes por resolver (verificar que las solicitudes aceptadas, rechazadas o retiradas no aparecen entre las que hay que resolver)
   - **[003]:** Ninguna solicitud pendiente fuera de alcance (asegurar que el validador puede llegar a toda solicitud pendiente, aunque sea de otra semana o pida un bloque que ya se quitó de la jornada)
@@ -20,19 +20,21 @@
   - **[005]:** Robustez ante caracteres especiales o maliciosos (proteger el panel frente a motivos o nombres con código HTML o JavaScript, mostrándolos como texto)
   - **[006]:** Panel en fin de semana con una pendiente de ese fin de semana (impedir que una solicitud pendiente fechada en sábado o domingo deje al validador sin panel)
   - **[007]:** Panel con 120 solicitudes pendientes abierto por seis validadores a la vez (garantizar que, con mucho por resolver, el panel sigue mostrando a cada validador todas las solicitudes con sus datos y sin demoras largas)
+  - **[008]:** Marcas de las solicitudes que superan un límite (comprobar que el validador distingue la que supera el máximo por solicitud, la que supera además el tope mensual y la que no supera ninguno)
 - **AC2: Solicitudes en competencia mostradas juntas:** Cuando dos o más solicitudes pidan el mismo bloque en la misma fecha, la vista debe mostrarlas juntas para poder compararlas
   - **[001]:** Dos o más solicitudes por el mismo bloque y fecha (confirmar que se muestran juntas, con los datos de cada una para compararlas)
   - **[002]:** Mismo bloque en fechas distintas (verificar que las solicitudes de un mismo bloque en fechas diferentes no se agrupan)
   - **[003]:** Solicitudes de varios bloques que coinciden en uno (asegurar que dos solicitudes que comparten solo uno de sus bloques se muestran en competencia, indicando qué otros bloques pide cada una)
   - **[004]:** Orden por prioridad del área (comprobar que dentro del grupo las solicitudes se ordenan por la prioridad de su área y se sugiere la de mayor prioridad)
   - **[005]:** Solicitud sin competencia (verificar que una solicitud que nadie más disputa se presenta sola, sin agruparse con otras)
-- **AC3: Una sola aprobación por bloque y fecha:** El validador debe poder aprobar a lo más una solicitud por bloque y fecha. Al aprobar una solicitud, las que piden alguno de sus bloques en esa fecha se rechazan enteras, aunque pidan también otros bloques; las que no compiten no cambian.
+- **AC3: Una sola aprobación por bloque y fecha:** El validador debe poder aprobar a lo más una solicitud por bloque y fecha. Al aprobar una solicitud, las que piden alguno de sus bloques en esa fecha se rechazan enteras, aunque pidan también otros bloques; las que no compiten no cambian. Quien pidió la solicitud aprobada recibe un aviso por correo.
   - **[001]:** Aprobación de una solicitud en competencia (confirmar que aprobar una solicitud rechaza enteras las que piden alguno de sus bloques en esa fecha, y solo esas)
   - **[002]:** Segunda aprobación del mismo bloque y fecha (asegurar que no se puede aprobar una solicitud si cualquiera de sus bloques ya está aprobado para otra ese día)
   - **[003]:** Aprobaciones simultáneas de dos validadores (garantizar que si dos validadores aprueban a la vez solicitudes que compiten, solo una queda aceptada)
   - **[004]:** Solicitud ya resuelta o retirada (verificar que resolver una solicitud que otro validador ya resolvió, o que el solicitante retiró, se rechaza con un aviso y sin cambios)
   - **[005]:** Bloque liberado por una cancelación (comprobar que si la reserva aprobada se cancela, el bloque puede aprobarse de nuevo para otra solicitud de esa fecha)
   - **[006]:** Cuatro validadores aprueban en el mismo instante solicitudes que compiten (garantizar que el choque real entre validadores deja una sola reserva por bloque y fecha)
+  - **[007]:** Aviso de la solicitud aprobada (confirmar que quien pidió la solicitud aprobada recibe un correo que se lo dice, y nadie más)
 - **AC4: Rechazo con motivo comunicado al solicitante:** Rechazar debe exigir un motivo (puede ser que la sala esta ocupada), de al menos 10 caracteres, y ese motivo debe llegarle al solicitante.
   - **[001]:** Rechazo con motivo (confirmar que al rechazar con un motivo válido la solicitud queda rechazada con ese motivo guardado)
   - **[002]:** Rechazo sin motivo o con un motivo insuficiente (asegurar que se rechaza la acción si el motivo está vacío, tiene solo espacios o no alcanza el largo mínimo, sin cambiar la solicitud)
@@ -268,6 +270,36 @@
 > El máximo de `5` segundos lo fija ADR-G-40; ningún criterio lo pide.
 >
 > Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real.
+
+### [AC1-008]
+> **Firma Implementación:** `test_ac1_008_marcas_de_las_que_superan_un_limite`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Máximo de `2` bloques por solicitud y tope mensual por persona de `3` en la configuración vigente.
+    - Área activa `"Decanatura"` y tres solicitantes, cada uno con sesión iniciada en su propio cliente HTTP.
+    - Tres solicitudes enviadas para la primera fecha pedible, una por solicitante: A con dos bloques, B con tres y C con cuatro.
+    - Validador con sesión iniciada.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Realizar `GET` a `/validador/` y leer las marcas de cada solicitud.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Las tres solicitudes están entre las pendientes.
+    - A no lleva marcas.
+    - B lleva solo la marca `"Supera el máximo por solicitud"`.
+    - C lleva las dos: `"Supera el máximo por solicitud"` y `"Supera el tope mensual"`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de los clientes HTTP.
+    - Eliminar las solicitudes, los usuarios y el área de prueba.
+    - ===================
+
+#### Notas:
+> Lo pide ADR-G-04: los dos límites marcan la solicitud y no la rechazan. Las solicitudes se envían por el asistente porque es el envío el que calcula las marcas. US-04 AC7-001 y AC7-003 prueban que cada límite configurado marca la solicitud; este caso, que el validador las distingue.
 
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_competencia_por_el_mismo_bloque`
@@ -577,6 +609,37 @@
 > Son cinco rondas con solicitudes distintas, porque en una sola las aprobaciones podrían no coincidir y el caso pasaría por azar. Un resultado que cambia entre repeticiones indica el defecto, no un error de la prueba.
 >
 > Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real.
+
+### [AC3-007]
+> **Firma Implementación:** `test_ac3_007_aviso_de_la_solicitud_aprobada`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Validador con sesión iniciada y bandeja de correo vacía.
+    - Una solicitud pendiente de `uno@uach.cl` por el bloque de las 08:10 de la primera fecha pedible.
+    - Otra solicitud pendiente, de `dos@uach.cl`, por el bloque de las 09:40 de esa fecha, que no compite con la primera.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Aprobar la solicitud de `uno@uach.cl`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La respuesta retorna `200 OK` y la solicitud queda aceptada.
+    - Sale exactamente un correo, a `uno@uach.cl`.
+    - Su asunto dice que la solicitud fue aceptada.
+    - El texto nombra el número de la solicitud y su bloque, `"de 08:10 a 09:40"`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar las solicitudes, los usuarios y el área de prueba.
+    - ===================
+
+#### Notas:
+> Lo pide ADR-07-04. El aviso cuando la aprobada compite con otras lo prueba AC4-005.
+>
+> Igual que AC4-003: los correos se ejecutan con `django_capture_on_commit_callbacks`.
 
 ### [AC4-001]
 > **Firma Implementación:** `test_ac4_001_rechazo_con_motivo`

@@ -771,7 +771,7 @@
     - La fila `#C` dice `"Cancelada"`
     - y no menciona la inasistencia.
     - La fila `#D` dice `"Cancelada"`
-    - y dice que cuenta como inasistencia.
+    - y su nota dice `"Cuenta como inasistencia: se canceló en la semana de la reserva."`.
     - La fila `#E` dice `"No confirmada (inasistencia)"`.
     - La fila `#F` dice `"Confirmada"`.
     - ===================
@@ -783,6 +783,4 @@
     - ===================
 
 #### Notas:
-> Las pasadas se conservan en cualquier estado, no solo las reservas usadas. Qué cuenta como inasistencia es ADR-G-05 (no confirmar a tiempo y cancelar en la semana de la reserva) y cómo se muestra es ADR-G-21, sin decidir: el oráculo de `#D` solo exige la palabra «inasistencia», que vale con cualquiera de sus opciones. La ausencia marcada en el check-out es de US-15 AC6.
->
-> Depende de ADR-G-21. Con la opción 1, `#E` pasa a la etiqueta única; con la opción 2, `#D` exige el texto de su causa.
+> Las pasadas se conservan en cualquier estado, no solo las reservas usadas. Qué cuenta como inasistencia es ADR-G-05 (no confirmar a tiempo y cancelar en la semana de la reserva) y cómo se muestra es ADR-G-21: cada causa tiene su texto, `#D` el de la cancelada en su semana y `#E` el de la no confirmada. La ausencia marcada en el check-out es de US-15 AC6.

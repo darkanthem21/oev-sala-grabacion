@@ -11,7 +11,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-17
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
 | ADR-17-01 | Cómo ve el solicitante un bloque bloqueado | Conflicto | Propuesto |
-| ADR-17-02 | Qué fecha se registra en un bloqueo | Interpretación | Aceptado |
+| ADR-17-02 | Qué fecha se registra en un bloqueo | Interpretación | Aplicado |
 
 ---
 
@@ -46,7 +46,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-17
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Aceptado |
+| Estado | Aplicado |
 | Tipo | Interpretación |
 | Propone | QA |
 | Criterios | US-17 AC6 ("Cada bloqueo y cada levantamiento debe registrarse con el administrador, la fecha y el motivo") |
@@ -68,3 +68,4 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-17
 - **2026-12-24. Propuesto.**
 - **2026-12-29. Aceptado.** La decisión es anterior: unas las tomó el equipo y otras las pidió el cliente, y no quedó anotado cuál fue el caso de esta ni su fecha. Se registra ahora porque el sistema ya funciona así.
 - **2026-12-29. Falta para Aplicado.** Escribirlo en US-17 AC6.
+- **2026-12-29. Aplicado.** US-17 AC6 lo dice. AC6-001 no cambia.

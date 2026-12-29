@@ -266,11 +266,11 @@
     - ===================
 
 #### Notas:
-> Pendiente de implementación: no existe la exportación ni la página de indicadores (US-18). Los indicadores son los de US-18 AC1 a AC4 y se calculan con sus mismos supuestos; si el cliente cambia la lista (US-18 AC8), cambia este caso. La jornada tiene solo lunes para que «bloque horario» dé lo mismo en sus dos lecturas (US-18 AC4-001).
+> Pendiente de implementación: no existe la exportación ni la página de indicadores (US-18). Los indicadores son los de US-18 AC1 a AC4 y se calculan con sus mismos supuestos. La jornada tiene solo lunes para que «bloque horario» dé lo mismo en sus dos lecturas (US-18 AC4-001).
 >
 > Depende de ADR-G-32. Los valores esperados siguen las reglas de cálculo de los indicadores (US-18).
 >
-> Depende de ADR-G-33. Si cambia la lista de indicadores, cambia lo que se exporta.
+> ADR-G-33 fijó una lista más larga que estos cuatro indicadores. Qué se exporta de ella se ajusta al implementar la exportación, con las reglas de ADR-G-32; el caso sigue pendiente.
 
 ### [AC1-006]
 > **Firma Implementación:** `test_ac1_006_campos_del_periodo_a_exportar`

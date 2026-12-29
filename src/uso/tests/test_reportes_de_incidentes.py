@@ -496,25 +496,28 @@ def test_ac1_005_listado_sin_rol_de_administrador(fases):
         # Un validador, con la sesión iniciada en un tercer cliente HTTP.
         valeria = _validadora()
         validador = cliente(valeria)
+        # Una cuenta de personal de apoyo, con la sesión iniciada en un cuarto cliente HTTP.
+        pablo = _pablo()
+        apoyo = cliente(pablo)
 
     try:
         with fases.ejecucion():
-            # Realizar `GET` a `/configuracion/checkout/incidencias/` con los tres clientes HTTP.
-            respuestas = [c.get(_listado()) for c in (anonimo, solicitante, validador)]
+            # Realizar `GET` a `/configuracion/checkout/incidencias/` con los cuatro clientes HTTP.
+            respuestas = [c.get(_listado()) for c in (anonimo, solicitante, validador, apoyo)]
 
         with fases.verificacion():
-            # Ninguna de las tres respuestas retorna `200 OK`
+            # Ninguna de las cuatro respuestas retorna `200 OK`
             assert 200 not in [r.status_code for r in respuestas]
             # ni contiene el nombre `"Ana Rojas"`.
             assert not any("Ana Rojas" in r.content.decode("utf-8") for r in respuestas)
     finally:
         with fases.teardown():
-            # Cerrar la sesión de los tres clientes HTTP.
-            cerrar(anonimo, solicitante, validador)
+            # Cerrar la sesión de los cuatro clientes HTTP.
+            cerrar(anonimo, solicitante, validador, apoyo)
             # Restaurar el reloj.
             reloj.stop()
             # Eliminar el check-out, la reserva, los usuarios y el área de prueba.
-            _limpiar([ana, bruno, valeria], [area])
+            _limpiar([ana, bruno, valeria, pablo], [area])
 
 
 # ---------------------------------------------------------------------------
@@ -709,7 +712,7 @@ def test_ac2_004_descripcion_con_html_se_muestra_como_texto(fases):
 
 
 def test_ac2_005_reporte_sin_permiso_para_abrirlo(fases):
-    """[AC2-005] Reporte abierto sin sesión, por el solicitante responsable o por un validador."""
+    """[AC2-005] Reporte abierto sin sesión, por el solicitante responsable, por un validador o por el personal de apoyo."""
     with fases.setup():
         # Reloj fijado en el miércoles 2027-03-10 a las 15:00, hora de Chile.
         reloj = _reloj()
@@ -725,25 +728,28 @@ def test_ac2_005_reporte_sin_permiso_para_abrirlo(fases):
         # Un validador, con la sesión iniciada en un tercer cliente HTTP.
         valeria = _validadora()
         validador = cliente(valeria)
+        # Una cuenta de personal de apoyo, con la sesión iniciada en un cuarto cliente HTTP.
+        pablo = _pablo()
+        apoyo = cliente(pablo)
 
     try:
         with fases.ejecucion():
-            # Realizar `GET` al reporte `/configuracion/checkout/incidencias/<id>/` con los tres clientes HTTP.
-            respuestas = [c.get(_reporte(registro)) for c in (anonimo, solicitante, validador)]
+            # Realizar `GET` al reporte `/configuracion/checkout/incidencias/<id>/` con los cuatro clientes HTTP.
+            respuestas = [c.get(_reporte(registro)) for c in (anonimo, solicitante, validador, apoyo)]
 
         with fases.verificacion():
-            # Ninguna de las tres respuestas retorna `200 OK`
+            # Ninguna de las cuatro respuestas retorna `200 OK`
             assert 200 not in [r.status_code for r in respuestas]
             # ni contiene la descripción `"El micrófono no enciende"`.
             assert not any("El micrófono no enciende" in r.content.decode("utf-8") for r in respuestas)
     finally:
         with fases.teardown():
-            # Cerrar la sesión de los tres clientes HTTP.
-            cerrar(anonimo, solicitante, validador)
+            # Cerrar la sesión de los cuatro clientes HTTP.
+            cerrar(anonimo, solicitante, validador, apoyo)
             # Restaurar el reloj.
             reloj.stop()
             # Eliminar el check-out, la reserva, los usuarios y el área de prueba.
-            _limpiar([ana, valeria], [area])
+            _limpiar([ana, valeria, pablo], [area])
 
 
 # ---------------------------------------------------------------------------

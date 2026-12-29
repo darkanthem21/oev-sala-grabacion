@@ -44,8 +44,7 @@ class Parametros(models.Model):
         "plazo de confirmación previa", default=2,
         validators=[MinValueValidator(1), MaxValueValidator(30)],
     )
-    # Los dos topes marcan la solicitud, no la impiden. ADR-G-04 aceptó rechazar la
-    # que pasa el máximo por solicitud, pero está por confirmar.
+    # Los dos topes marcan la solicitud, no la impiden (ADR-G-04).
     tope_mensual = models.PositiveSmallIntegerField(
         "tope mensual por usuario", default=8,
         validators=[MinValueValidator(1), MaxValueValidator(40)],

@@ -125,6 +125,7 @@ Viene de la auditoría de US-13 en `4792cf3`.
 - **2026-12-28. Propuesto.**
 - **2026-12-29. Aceptado.** La decisión es anterior: unas las tomó el equipo y otras las pidió el cliente, y no quedó anotado cuál fue el caso de esta ni su fecha. Se registra ahora porque el sistema ya funciona así.
 - **2026-12-29. Falta para Aplicado.** Sumar una cuenta con el rol de apoyo a US-13 AC1-005 y AC2-005.
+- **2026-12-29. Actualización.** US-13 AC1-005 y AC2-005 incluyen una cuenta con el rol de apoyo. Falta para Aplicado: el diagrama de US-13 y `docs/tests/casos-de-uso.md`, que todavía dan este acceso por abierto.
 
 ---
 

@@ -268,13 +268,15 @@ def test_ac1_005_accion_repetida_o_desconocida(fases):
 def test_ac1_006_gestion_restringida_al_administrador(fases):
     """[AC1-006] Gestión de áreas restringida al administrador."""
     with fases.setup():
-        # Área activa `"Decanatura"`, área inactiva `"Rectoría"`, un cliente sin sesión y un solicitante y un validador con sesión iniciada.
+        # Área activa `"Decanatura"`, área inactiva `"Rectoría"`, un cliente sin sesión y, con sesión iniciada, un solicitante, un validador y una cuenta de soporte (`is_staff` sin roles).
         area = crear_area("Decanatura")
         rectoria = crear_area("Rectoría", activa=False)
         anonimo = cliente()
         solicitante = crear_usuario("solicitante@uach.cl", areas=[area])
         validador = crear_usuario("validador@uach.cl", roles=[Rol.VALIDADOR])
-        clientes = {"anónimo": anonimo, "solicitante": cliente(solicitante), "validador": cliente(validador)}
+        soporte = crear_usuario("soporte@uach.cl", roles=[], is_staff=True)
+        clientes = {"anónimo": anonimo, "solicitante": cliente(solicitante), "validador": cliente(validador),
+                    "soporte": cliente(soporte)}
 
     try:
         with fases.ejecucion():
@@ -307,7 +309,7 @@ def test_ac1_006_gestion_restringida_al_administrador(fases):
             # Cerrar sesión y limpiar cookies de los clientes HTTP.
             cerrar(*clientes.values())
             # Eliminar los usuarios y las áreas de prueba.
-            eliminar(usuarios=[solicitante, validador], areas=[area, rectoria])
+            eliminar(usuarios=[solicitante, validador, soporte], areas=[area, rectoria])
 
 
 # ---------------------------------------------------------------------------

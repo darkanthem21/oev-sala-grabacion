@@ -1170,9 +1170,10 @@ def test_ac5_003_solicitudes_pasadas_en_cualquier_estado(fases):
             assert estado_c is not None and not re.search("inasistencia", estado_c.texto, re.I)
             # La fila `#D` dice `"Cancelada"`
             assert _estado(_fila(filas, d)) == "Cancelada"
-            # y dice que cuenta como inasistencia.
+            # y su nota dice `"Cuenta como inasistencia: se canceló en la semana de la reserva."`.
             estado_d = _celda(_fila(filas, d), "Estado")
-            assert estado_d is not None and re.search("inasistencia", estado_d.texto, re.I), "La cancelada en su semana no dice que cuenta como inasistencia"
+            notas_d = [n.texto for n in estado_d.buscar("span", clase="pista")] if estado_d is not None else []
+            assert "Cuenta como inasistencia: se canceló en la semana de la reserva." in notas_d, f"Notas de la cancelada en su semana: {notas_d}"
             # La fila `#E` dice `"No confirmada (inasistencia)"`.
             assert _estado(_fila(filas, e)) == "No confirmada (inasistencia)"
             # La fila `#F` dice `"Confirmada"`.

@@ -1,10 +1,11 @@
 """US-18: Indicador visual de ocupacion.
 
 La página de indicadores existe desde `3ab1b1c` (PR #87), pero no sigue el contrato
-de abajo, y las reglas de cálculo que suponen los casos están sin decidir (ADR-G-32
-y ADR-G-33). Mientras tanto, todos los casos terminan en
+de abajo, y las reglas de cálculo que suponen los casos están sin decidir (ADR-G-32).
+Mientras tanto, los casos de AC1 a AC7 terminan en
 `pytest.skip("Pendiente de implementación")` al empezar la Ejecución. El Setup y
-el Teardown sí corren, y el código que sigue al `skip` ya está escrito.
+el Teardown sí corren, y el código que sigue al `skip` ya está escrito. AC8-001 no
+usa el contrato: lee los títulos de los gráficos de la página (ADR-G-33).
 
 Contrato provisional que leen las ayudas (`_pagina`, `_grafico` y las que siguen).
 Quien active los casos adapta la página o estas ayudas, no lo que esperan los casos
@@ -14,8 +15,6 @@ Quien active los casos adapta la página o estas ayudas, no lo que esperan los c
   en `test_exportar_calendario_y_metricas.py`) y recibe `desde`, `hasta` y `area`;
 - cada gráfico va en un elemento con `data-indicador`: `tasa`, `ranking`,
   `distribucion` o `demanda`;
-- todo gráfico de la página lleva `data-indicador`, también uno que no esté en la
-  lista confirmada: sin la marca, AC8-001 no lo ve;
 - dentro de él, `data-campo="periodo"` y `data-campo="actualizado"` llevan sus
   fechas como `dd/mm/aaaa`;
 - la tasa va en `data-campo="valor"`;
@@ -45,6 +44,12 @@ pytestmark = [pytest.mark.django_db, pytest.mark.us18]
 
 VISTA = "panel_indicadores"
 INDICADORES = ("tasa", "ranking", "distribucion", "demanda")
+# Los títulos de los gráficos de la lista que aprobó el cliente (ADR-G-33).
+LISTA_CONFIRMADA = (
+    "Flujo de solicitudes", "Ocupación", "Demanda y uso por semana", "Presión de demanda por franja",
+    "Tasa de conflicto", "Anticipación del envío", "Tiempo de respuesta", "Capacidad desperdiciada",
+    "Anticipación de la cancelación", "Incidentes", "Unidades académicas",
+)
 MOTIVO = "La sala está ocupada por otra actividad."
 
 
@@ -192,9 +197,9 @@ def _grafico(respuesta, nombre):
     return next((n for n in dom(respuesta).buscar() if n.attrs.get("data-indicador") == nombre), None)
 
 
-def _nombres(respuesta):
-    """Los indicadores de la página, en orden alfabético."""
-    return sorted(n.attrs["data-indicador"] for n in dom(respuesta).buscar() if "data-indicador" in n.attrs)
+def _titulos(respuesta):
+    """Los títulos de los gráficos de la página, en su orden."""
+    return [h.texto for seccion in dom(respuesta).buscar("section", clase="grafico") for h in seccion.buscar("h4")]
 
 
 def _campo(grafico, campo):
@@ -1866,7 +1871,6 @@ def test_ac7_002_acceso_sin_sesion_o_con_otro_rol(fases):
 # AC8 — Lista de indicadores confirmada por el cliente
 # ---------------------------------------------------------------------------
 
-@pytest.mark.decision_pendiente
 def test_ac8_001_indicadores_de_la_lista_confirmada(fases):
     """[AC8-001] Indicadores de la página frente a la lista confirmada."""
     with fases.setup():
@@ -1879,16 +1883,15 @@ def test_ac8_001_indicadores_de_la_lista_confirmada(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client)
             # y leer los títulos de sus gráficos.
-            nombres = _nombres(respuesta)
+            titulos = _titulos(respuesta)
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # La página muestra exactamente cuatro indicadores: la tasa de ocupación, el ranking de áreas, la distribución por estado y los bloques con mayor y menor demanda.
-            assert nombres == ["demanda", "distribucion", "ranking", "tasa"]
+            # La página muestra exactamente estos once gráficos: `"Flujo de solicitudes"`, `"Ocupación"`, `"Demanda y uso por semana"`, `"Presión de demanda por franja"`, `"Tasa de conflicto"`, `"Anticipación del envío"`, `"Tiempo de respuesta"`, `"Capacidad desperdiciada"`, `"Anticipación de la cancelación"`, `"Incidentes"` y `"Unidades académicas"`.
+            assert sorted(titulos) == sorted(LISTA_CONFIRMADA), f"Gráficos de la página: {titulos}"
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.

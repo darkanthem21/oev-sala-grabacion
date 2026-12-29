@@ -113,7 +113,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 | Tipo | Criterio abierto |
 | Propone | QA |
 | Criterios | US-07 AC3 ("aprobar a lo más una solicitud por bloque y fecha"), AC4 ("ese motivo debe llegarle al solicitante") |
-| Casos afectados | US-07 AC4-005 |
+| Casos afectados | US-07 AC4-005, AC3-007 |
 
 **Contexto.** Los criterios de US-07 piden avisar al solicitante cuando su solicitud se rechaza (AC4), cuando se rechaza por competencia al aprobar otra (AC4-005) y cuando vence sin resolverse (AC6). Ninguno pide avisarle cuando se aprueba. El caso AC4-005 sí lo exige: al aprobar una solicitud en competencia «salen exactamente tres correos, uno a cada solicitante», también al de la solicitud aprobada. Viene de la auditoría de los diagramas de casos de uso del 2026-12-22 (ADR-G-24).
 
@@ -133,3 +133,4 @@ Hasta que se aplique, los diagramas de US-07a y US-07b no dibujan el aviso: lo n
 - **2026-12-24. Propuesto.**
 - **2026-12-29. Aceptado.** La decisión es anterior: unas las tomó el equipo y otras las pidió el cliente, y no quedó anotado cuál fue el caso de esta ni su fecha. Se registra ahora porque el sistema ya funciona así.
 - **2026-12-29. Falta para Aplicado.** Escribir el aviso en US-07 AC3, con un caso propio, y dibujarlo en los diagramas de US-07a y US-07b.
+- **2026-12-29. Actualización.** US-07 AC3 pide el aviso y AC3-007 lo prueba. Falta para Aplicado: dibujarlo en los diagramas de US-07a y US-07b.

@@ -48,7 +48,7 @@
 - **AC7: Acceso solo para el administrador:** El dashboard debe ser accesible solo para el rol administrador.
   - **[001]:** Acceso de una administradora desde su panel (confirmar el flujo principal en que el panel de administración lleva a los indicadores y la administradora los ve)
   - **[002]:** Acceso sin sesión o con una cuenta de otro rol (impedir que un visitante, un solicitante, un validador o el personal de apoyo vean los indicadores, también al pedir solo sus datos)
-- **AC8: Lista de indicadores confirmada por el cliente:** La lista definitiva de indicadores debe confirmarla el cliente antes de estimar: esta historia es hoy una épica.
+- **AC8: Lista de indicadores confirmada por el cliente:** La lista de indicadores es la que aprobó el cliente el 2026-12-28 (`docs/indicadores-us-18.md`, ADR-G-33): flujo de solicitudes, ocupación, demanda y uso en el tiempo, presión de demanda por franja, tasa de conflicto, anticipación del envío, tiempo de respuesta, capacidad desperdiciada, anticipación de la cancelación, usos con incidente y tabla de unidades académicas. La página muestra todos y ninguno más.
   - **[001]:** Indicadores de la página frente a la lista confirmada (comprobar que la página muestra todos los indicadores de la lista y ninguno que el cliente no haya confirmado)
 
 ---
@@ -1243,7 +1243,7 @@
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - La respuesta retorna código HTTP `200 OK`.
-    - La página muestra exactamente cuatro indicadores: la tasa de ocupación, el ranking de áreas, la distribución por estado y los bloques con mayor y menor demanda.
+    - La página muestra exactamente estos once gráficos: `"Flujo de solicitudes"`, `"Ocupación"`, `"Demanda y uso por semana"`, `"Presión de demanda por franja"`, `"Tasa de conflicto"`, `"Anticipación del envío"`, `"Tiempo de respuesta"`, `"Capacidad desperdiciada"`, `"Anticipación de la cancelación"`, `"Incidentes"` y `"Unidades académicas"`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -1253,6 +1253,6 @@
     - ===================
 
 #### Notas:
-> Pendiente de implementación: no existe la página de indicadores. Marcado `@pytest.mark.decision_pendiente`: el cliente todavía no confirma la lista. Supuesto: mientras tanto, la lista es la de AC1 a AC4. El criterio describe un paso del proyecto y no un comportamiento del sistema: lo que se puede probar es que la página cumpla la lista cuando exista.
+> La lista es la de `docs/indicadores-us-18.md` (ADR-G-33). Los títulos son los de la página, que existe desde `3ab1b1c`; el caso no usa el contrato provisional de los demás. Sin solicitudes en el periodo, cada gráfico muestra igual su título. El periodo por defecto es el mes en curso, por eso la serie va por semana. La comparación con el período anterior, las tasas de paso y las franjas de mayor y menor demanda van dentro de otro gráfico y no tienen título propio de gráfico.
 >
-> Depende de ADR-G-33. La decisión registra la lista que confirme el cliente.
+> Los casos de AC1 a AC7 siguen pendientes: esperan las reglas de cálculo de ADR-G-32.

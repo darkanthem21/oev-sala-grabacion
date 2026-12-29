@@ -1148,6 +1148,8 @@ def test_ac6_001_ausencia_registrada_como_inasistencia(fases):
         area, rosa, apoyo, client = _escenario()
         reserva = _reserva(rosa, area)
         codigo = _codigo(reserva)
+        # Rosa, con la sesión iniciada en otro cliente HTTP.
+        cliente_rosa = cliente(rosa)
 
     try:
         with fases.ejecucion():
@@ -1157,15 +1159,20 @@ def test_ac6_001_ausencia_registrada_como_inasistencia(fases):
         with fases.verificacion():
             # Se muestra el aviso `"Inasistencia registrada. No se requiere revisión de la sala."`.
             assert "Inasistencia registrada. No se requiere revisión de la sala." in avisos(dom(respuesta))
-            # Con el plazo de 10 minutos para corregir el check-out ya vencido, leer las inasistencias de Rosa.
+            # Con el plazo de 10 minutos para corregir el check-out ya vencido, leer las inasistencias de Rosa y su historial (`/solicitar/mis-solicitudes/?vista=anteriores`).
             with _plazo_vencido():
                 inasistencias = list(Solicitud.objects.inasistencias().filter(solicitante=rosa))
+                historial = dom(cliente_rosa.get(url("mis_solicitudes", vista="anteriores")))
             # La reserva cuenta como inasistencia de Rosa.
             assert inasistencias == [reserva]
+            # En el historial de Rosa, la reserva dice `"Ausente (inasistencia)"`.
+            tabla = historial.primero("table", clase="historial")
+            estados = [e.texto for e in tabla.buscar("span", clase="estado")] if tabla is not None else []
+            assert estados == ["Ausente (inasistencia)"], f"Estado de la reserva en el historial: {estados}"
     finally:
         with fases.teardown():
-            # Cerrar sesión y limpiar cookies del cliente HTTP.
-            cerrar(client)
+            # Cerrar sesión y limpiar cookies de los dos clientes HTTP.
+            cerrar(client, cliente_rosa)
             # Eliminar el check-out, la reserva, los usuarios y el área de prueba.
             _limpiar([apoyo, rosa], [area])
 

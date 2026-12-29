@@ -33,7 +33,7 @@
   - **[002]:** Solicitudes pendientes excluidas (verificar que los bloques de solicitudes pendientes de validación no se listan, aunque compartan fecha y bloque con una reserva aprobada)
   - **[003]:** Solicitudes rechazadas o retiradas excluidas (asegurar que las solicitudes rechazadas o retiradas por el solicitante nunca aparecen en la vista)
   - **[004]:** Aparición al aprobarse (comprobar que el bloque de una solicitud aparece en la vista en cuanto el validador la aprueba, y no antes)
-- **AC5: Reservas canceladas:** Si una reserva se cancela, el bloque debe desaparecer de la lista o marcarse como cancelado. Se usa la marca: la reserva cancelada se muestra tachada y con el estado «Cancelada», sin ofrecer check-out.
+- **AC5: Reservas canceladas:** Si una reserva se cancela, el bloque debe desaparecer de la lista o marcarse como cancelado. Se usa la marca: la reserva cancelada se muestra tachada y con el estado «Cancelada», sin ofrecer check-out. La reserva que llegó a su día sin confirmar se marca como «No confirmada» desde las 00:00 de ese día (ADR-14-04).
   - **[001]:** Reserva cancelada por el solicitante (confirmar que el bloque de una reserva cancelada desaparece o se muestra marcado como cancelado, distinguible de las vigentes y sin ofrecer check-out)
   - **[002]:** Reserva no confirmada a tiempo (verificar que una reserva aprobada que llegó a su día sin confirmar se muestra como no confirmada y no ofrece check-out)
   - **[003]:** Reserva cancelada por un bloqueo de la sala (asegurar que si la Oficina bloquea la sala y con ello se cancela la reserva, su bloque deja de esperarse en la vista)
@@ -536,25 +536,29 @@
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Reloj del servidor fijado hoy a las 00:00, antes de que empiece ningún bloque.
     - Cuenta de apoyo con sesión iniciada y solicitante del área `"Decanatura"`.
-    - Una reserva aprobada de ayer que nunca se confirmó.
+    - Dos reservas aprobadas que nunca se confirmaron, a las 08:10: una de ayer y otra de hoy.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Realizar `GET` a `/apoyo/?fecha=<ayer>`.
+    - Realizar `GET` a `/apoyo/?fecha=<hoy>`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Se muestra como `"No confirmada"`, marcada como cancelada y sin check-out.
+    - La de ayer se muestra como `"No confirmada"`, marcada como cancelada y sin check-out.
+    - La de hoy se muestra igual, aunque su bloque todavía no empieza.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar la reserva, los usuarios y el área de prueba.
+    - Eliminar las reservas, los usuarios y el área de prueba.
+    - Restaurar el reloj.
     - ===================
 
 #### Notas:
-> Depende de ADR-14-04. Según la decisión, el caso agrega la reserva sin confirmar durante su propio día, con el reloj fijado.
+> El plazo para confirmar vence el día anterior, así que la reserva se marca desde las 00:00 de su propio día (ADR-14-04).
 
 ### [AC5-003]
 > **Firma Implementación:** `test_ac5_003_reserva_cancelada_por_bloqueo`

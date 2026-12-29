@@ -763,6 +763,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior de `"Rosa Pérez"`.
+    - Rosa, con la sesión iniciada en otro cliente HTTP.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -771,12 +772,13 @@
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - Se muestra el aviso `"Inasistencia registrada. No se requiere revisión de la sala."`.
-    - Con el plazo de 10 minutos para corregir el check-out ya vencido, leer las inasistencias de Rosa.
+    - Con el plazo de 10 minutos para corregir el check-out ya vencido, leer las inasistencias de Rosa y su historial (`/solicitar/mis-solicitudes/?vista=anteriores`).
     - La reserva cuenta como inasistencia de Rosa.
+    - En el historial de Rosa, la reserva dice `"Ausente (inasistencia)"`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
-    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Cerrar sesión y limpiar cookies de los dos clientes HTTP.
     - Eliminar el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
 6. **Etiqueta QA (Prioridad):**
@@ -788,7 +790,7 @@
     - Impacto: una ausencia comprobada en la sala no llega a las sanciones de US-10 y US-12 (ADR-G-05). El dato no se pierde: `Checkout.asistio` queda guardado y se cuenta cuando se corrija. La misma corrección resuelve AC6-003 y AC6-004.
 
 #### Notas:
-> El envío sigue la redirección a la lista del día (US-14) para leer el aviso, que se muestra en la página siguiente.
+> El envío sigue la redirección a la lista del día (US-14) para leer el aviso, que se muestra en la página siguiente. El texto del historial es el de ADR-G-21, que da uno a cada causa; los otros dos los prueba US-09 AC5-003.
 >
 > `313e7a0` cuenta la ausencia cuando vence el plazo para corregir el check-out (ADR-G-05). Los campos 6 y 7 describen el defecto anterior a ese commit: los quita el ciclo siguiente.
 

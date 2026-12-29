@@ -18,7 +18,7 @@
   - **[003]:** Nombre vacío o duplicado (asegurar que se rechaza un nombre vacío, con solo espacios o igual al de otra área aunque cambien las mayúsculas, sin guardar nada y con un mensaje claro)
   - **[004]:** Desactivación y reactivación de un área (comprobar que el área cambia de estado sin eliminarse, que sigue en el listado marcada como inactiva y que puede volver a activarse)
   - **[005]:** Acción repetida, desconocida o sobre un área inexistente (garantizar que desactivar dos veces o reactivar un área ya activa no altera nada, y que una acción desconocida o un identificador inexistente se rechazan sin efectos)
-  - **[006]:** Gestión de áreas restringida al administrador (impedir que usuarios sin sesión o sin el rol Administrador vean el listado o creen, editen o desactiven áreas, aun enviando la petición directamente)
+  - **[006]:** Gestión de áreas restringida al administrador (impedir que usuarios sin sesión o sin el rol Administrador, también la cuenta de soporte, vean el listado o creen, editen o desactiven áreas, aun enviando la petición directamente)
 - **AC2: Pertenencia de un usuario a varias áreas:** Un usuario debe poder pertenecer a más de un área: hay docentes que dictan en más de un programa.
   - **[001]:** Asociación de un usuario a varias áreas (confirmar que el administrador puede asignar dos o más áreas activas a un mismo usuario y que todas quedan registradas en su cuenta)
   - **[002]:** Áreas del usuario disponibles al solicitar (verificar que un solicitante con varias áreas puede pedir la sala con cualquiera de ellas y que cada solicitud queda ligada al área elegida)
@@ -198,7 +198,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Área activa `"Decanatura"`, área inactiva `"Rectoría"`, un cliente sin sesión y un solicitante y un validador con sesión iniciada.
+    - Área activa `"Decanatura"`, área inactiva `"Rectoría"`, un cliente sin sesión y, con sesión iniciada, un solicitante, un validador y una cuenta de soporte (`is_staff` sin roles).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -217,7 +217,7 @@
     - ===================
 
 #### Notas:
->
+> La cuenta de soporte entra a `/admin/`, pero no gestiona las áreas desde el panel (ADR-05-06).
 
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_asociacion_a_varias_areas`

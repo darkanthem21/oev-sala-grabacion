@@ -11,8 +11,8 @@ from oev.tests.servidor_simulado import base_restaurada, servidor  # noqa: F401
 from personas.models import Rol
 from solicitudes.models import Solicitud
 from utiles_pruebas import (
-    bloque, cerrar, cliente, crear_area, crear_usuario, datos_json, dom, eliminar, fecha_base, marcar_bloques,
-    post_datos, post_horario, solicitud_directa, url,
+    bloque, cerrar, cliente, crear_area, crear_usuario, datos_json, dom, eliminar, enviar_solicitud, fecha_base,
+    marcar_bloques, post_datos, post_horario, solicitud_directa, url,
 )
 
 pytestmark = [pytest.mark.django_db, pytest.mark.us07]
@@ -338,6 +338,53 @@ def test_ac1_007_carga_panel_con_120_pendientes(fases, servidor):
             cerrar(*clientes)
             # Eliminar las solicitudes, los usuarios y las áreas de prueba.
             eliminar(usuarios=[*validadores, *solicitantes], areas=areas)
+
+
+def test_ac1_008_marcas_de_las_que_superan_un_limite(fases):
+    """[AC1-008] Marcas de las solicitudes que superan un límite."""
+    with fases.setup():
+        from configuracion.models import Parametros
+
+        # Máximo de `2` bloques por solicitud y tope mensual por persona de `3` en la configuración vigente.
+        parametros = Parametros.cargar()
+        parametros.max_bloques_solicitud = 2
+        parametros.tope_mensual = 3
+        parametros.save()
+        # Área activa `"Decanatura"` y tres solicitantes, cada uno con sesión iniciada en su propio cliente HTTP.
+        area = crear_area("Decanatura")
+        personas = [crear_usuario(f"{n}@uach.cl", areas=[area], nombre=n.capitalize()) for n in ("uno", "dos", "tres")]
+        clientes = [cliente(p) for p in personas]
+        # Tres solicitudes enviadas para la primera fecha pedible, una por solicitante: A con dos bloques, B con tres y C con cuatro.
+        fecha = fecha_base()
+        horas = ("08:10", "09:40", "11:10", "14:10")
+        for c, cuantos in zip(clientes, (2, 3, 4)):
+            enviar_solicitud(c, fecha, [bloque(fecha, h) for h in horas[:cuantos]])
+        a, b, c = [Solicitud.objects.get(solicitante=p) for p in personas]
+        # Validador con sesión iniciada.
+        validador = _validador()
+        client = cliente(validador)
+
+    try:
+        with fases.ejecucion():
+            # Realizar `GET` a `/validador/` y leer las marcas de cada solicitud.
+            datos = _panel(client)
+            marcas = {s["id"]: sorted(s.get("marcas", [])) for s in datos["solicitudes"]}
+
+        with fases.verificacion():
+            # Las tres solicitudes están entre las pendientes.
+            assert set(marcas) == {a.pk, b.pk, c.pk}
+            # A no lleva marcas.
+            assert marcas[a.pk] == []
+            # B lleva solo la marca `"Supera el máximo por solicitud"`.
+            assert marcas[b.pk] == ["Supera el máximo por solicitud"]
+            # C lleva las dos: `"Supera el máximo por solicitud"` y `"Supera el tope mensual"`.
+            assert marcas[c.pk] == ["Supera el máximo por solicitud", "Supera el tope mensual"]
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies de los clientes HTTP.
+            cerrar(client, *clientes)
+            # Eliminar las solicitudes, los usuarios y el área de prueba.
+            eliminar(usuarios=[validador, *personas], areas=[area])
 
 
 # ---------------------------------------------------------------------------
@@ -749,6 +796,45 @@ def test_ac3_006_concurrencia_aprobaciones_en_el_mismo_instante(fases, servidor)
             cerrar(*clientes)
             # Eliminar las solicitudes, los usuarios y el área de prueba.
             eliminar(usuarios=[*validadores, *solicitantes], areas=[area])
+
+
+def test_ac3_007_aviso_de_la_solicitud_aprobada(fases, django_capture_on_commit_callbacks):
+    """[AC3-007] Aviso de la solicitud aprobada."""
+    with fases.setup():
+        # Validador con sesión iniciada y bandeja de correo vacía.
+        validador = _validador()
+        client = cliente(validador)
+        mail.outbox.clear()
+        # Una solicitud pendiente de `uno@uach.cl` por el bloque de las 08:10 de la primera fecha pedible.
+        area, personas, (solicitud,) = _competencia(("uno",))
+        # Otra solicitud pendiente, de `dos@uach.cl`, por el bloque de las 09:40 de esa fecha, que no compite con la primera.
+        personas.append(crear_usuario("dos@uach.cl", areas=[area], nombre="Dos"))
+        solicitud_directa(personas[1], area, solicitud.fecha, [bloque(solicitud.fecha, "09:40")])
+
+    try:
+        with fases.ejecucion():
+            # Aprobar la solicitud de `uno@uach.cl`.
+            with django_capture_on_commit_callbacks(execute=True):
+                respuesta = _resolver(client, solicitud, "aprobar")
+
+        with fases.verificacion():
+            # La respuesta retorna `200 OK` y la solicitud queda aceptada.
+            assert respuesta.status_code == 200
+            solicitud.refresh_from_db()
+            assert solicitud.estado_validacion == EstadoV.ACEPTADA
+            # Sale exactamente un correo, a `uno@uach.cl`.
+            assert [m.to for m in mail.outbox] == [["uno@uach.cl"]], "El aviso de la aprobación no salió solo a quien la pidió"
+            # Su asunto dice que la solicitud fue aceptada.
+            correo = mail.outbox[0]
+            assert "aceptada" in correo.subject.lower()
+            # El texto nombra el número de la solicitud y su bloque, `"de 08:10 a 09:40"`.
+            assert f"#{solicitud.pk}" in correo.body and "de 08:10 a 09:40" in correo.body
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            cerrar(client)
+            # Eliminar las solicitudes, los usuarios y el área de prueba.
+            eliminar(usuarios=[validador, *personas], areas=[area])
 
 
 # ---------------------------------------------------------------------------

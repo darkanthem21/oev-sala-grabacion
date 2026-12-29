@@ -30,7 +30,7 @@
   - **[004]:** Respuesta «No» en el ítem añadido sin observación ni foto (asegurar que los ítems que agrega el administrador exigen, como los demás, la observación y la foto de un incumplimiento antes de permitir el envío)
   - **[005]:** Envío armado con una versión anterior del formulario (impedir que se registre un check-out abierto antes de que el administrador guardara una versión nueva, que no responde a la versión vigente)
   - **[006]:** Ítem con código HTML (proteger el listado del check-out y su registro frente a un título de sección o un texto de ítem con código HTML o JavaScript, mostrándolos como texto)
-- **AC4: Observaciones e imagen de integridad no modificables:** Como opciones no-modificables, el formulario incluirá una sección de observaciones; también deberá subirse una imagen que asegure la integridad de la sala.
+- **AC4: Observaciones e imagen de integridad no modificables:** Como opciones no-modificables, el formulario incluirá una sección de observaciones, obligatoria y de al menos 10 caracteres; también deberá subirse una imagen que asegure la integridad de la sala. La inasistencia se registra sin imagen ni observaciones (ADR-G-28).
   - **[001]:** Observaciones e imagen guardadas con un formulario reducido (confirmar el flujo principal en que, aunque el administrador deje el formulario con un solo ítem, el check-out registra las observaciones y la imagen de la sala)
   - **[002]:** Sección de observaciones y campo de imagen en un formulario reducido (verificar que el check-out ofrece, rotulados, el campo de observaciones y el de la imagen de la sala, aunque no sean ítems del formulario del administrador)
   - **[003]:** Envío sin la imagen de la sala (asegurar que el check-out no se registra sin la imagen que asegura la integridad de la sala, aunque el formulario del administrador no la incluya)
@@ -606,9 +606,7 @@
     - Impacto: el editor visual genera identificadores `id_…`, así que no ocurre en el uso normal: hace falta escribirlo a mano en el editor JSON o en un envío manipulado por un administrador. Cuando ocurre, todos los check-outs de ese listado se pueden registrar sin la imagen y nadie recibe un aviso.
 
 #### Notas:
-> «Deberá subirse una imagen» se aplica al formulario, que se presenta cuando el solicitante asistió. Una inasistencia se registra sin formulario ni foto (`docs/uso.md`); si la imagen debe exigirse también entonces lo decide ADR-G-28. El criterio exige que las observaciones estén en el formulario, no que sean obligatorias: el caso no lo prueba.
->
-> Depende de ADR-G-28.
+> «Deberá subirse una imagen» se aplica al formulario, que se presenta cuando el solicitante asistió. Una inasistencia se registra sin formulario ni foto (ADR-G-28), como prueba AC5-002. El mínimo de 10 caracteres de las observaciones lo prueba US-15 AC3-001.
 
 ### [AC4-004]
 > **Firma Implementación:** `test_ac4_004_item_con_identificador_de_la_foto_final`
