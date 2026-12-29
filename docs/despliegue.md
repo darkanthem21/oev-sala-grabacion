@@ -409,8 +409,13 @@ Sobre la cuenta técnica:
 
 - Entra solo al panel de Django, por `/soporte/entrar/`. Esa puerta deja pasar
   a las cuentas `is_staff` y bloquea por intentos fallidos como las demás.
-  `/admin/` no tiene formulario de ingreso propio y manda ahí. Para qué sirve
-  ese panel está en el [manual de uso](uso.md#superusuario-y-panel-de-django).
+  `/admin/` redirige a esa puerta cuando no hay una sesión iniciada.
+
+#### Superusuario y panel de Django
+
+Reserva `/admin/` para tareas de soporte. El permiso `is_staff` habilita la entrada al panel técnico. El rol Administrador habilita el panel operativo en `/configuracion/`. Son permisos distintos. Solo el superusuario puede otorgar el rol Administrador desde Usuarios.
+
+Para la gestión diaria usa las pestañas del [panel de administración](manuales/Manual-Administrador.md). Los cambios de cuentas y unidades se reflejan en **Últimos cambios**. Una solicitud ya resuelta no se puede editar ni borrar desde el panel técnico.
 
 ### Correo
 

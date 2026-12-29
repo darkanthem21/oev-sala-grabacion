@@ -6,11 +6,15 @@ Solicita un horario, consulta la respuesta de la Oficina y confirma tu asistenci
 
 ## 1. Iniciar sesión
 
-Abre el enlace de la portada. Comprueba que el panel indique tu rol, escribe tu correo y contraseña y pulsa el botón de ingreso.
+Usa el enlace de ingreso de este manual. Verifica el rol, escribe tu correo y contraseña y pulsa el botón para entrar.
 
 **Qué sucede**
 
 Se abre tu espacio de trabajo. Revisa tu nombre y rol en la parte superior. Al terminar, pulsa «Cerrar sesión», especialmente si compartes el equipo.
+
+**Si no puedes entrar**
+
+Comprueba el correo y la puerta de acceso. Tras varios intentos fallidos consecutivos, la cuenta se bloquea temporalmente. Respeta el plazo que indica el aviso o recupera la contraseña según el último paso de este manual.
 
 ![Iniciar sesión](capturas/a-inicio.png)
 
@@ -21,6 +25,10 @@ En «Solicitar reserva», abre el selector, elige la unidad para la que grabará
 **Qué sucede**
 
 La solicitud se asocia a la unidad elegida. «Cambiar unidad» permite volver a elegir, pero borra el día y los bloques marcados.
+
+**Si no aparece ninguna unidad**
+
+Pide a administración que asocie tu cuenta a una unidad activa. Cuando tengas varias opciones, revisa la nota de la unidad antes de elegir el horario.
 
 ![Seleccionar la unidad académica](capturas/a-panel.png)
 
@@ -52,17 +60,21 @@ Pulsa cada bloque que necesitas. Para quitar uno, vuelve a pulsarlo. Comprueba c
 
 Al marcar un horario se habilita el botón para avanzar. La selección todavía no reserva la sala.
 
+**Si dos personas piden el mismo bloque**
+
+El horario puede recibir otras solicitudes mientras siga abierto. La Oficina revisa las coincidencias y decide a quién asignarlo. Comprueba la respuesta en «Mis solicitudes» antes de contar con la sala.
+
 ![Seleccionar uno o varios bloques](capturas/a-hora.png)
 
-## 6. Completar los datos de la actividad
+## 6. Describir la grabación
 
-Comprueba nombre, unidad y horario. Describe el objetivo de la grabación e indica si necesitas iluminación, micrófonos u otro apoyo técnico.
+Revisa la fecha, el horario, tu nombre y la unidad. Si necesitas otro tramo, pulsa «Cambiar horario». Explica el propósito de la actividad y anota los requerimientos técnicos.
 
 **Qué sucede**
 
-«Cambiar horario» permite volver al calendario. El apartado «Personas en sala» incluye a quien solicita la reserva.
+La Oficina verá los datos al revisar tu solicitud. En el ejemplo se prepara una cápsula de bienvenida. Continúa en la misma pantalla con «Personas en sala».
 
-![Completar los datos de la actividad](capturas/a-datos.png)
+![Describir la grabación](capturas/a-datos.png)
 
 ## 7. Indicar cuántas personas asistirán
 
@@ -72,6 +84,10 @@ Si irás sin acompañantes, deja el contador en 1 como en la imagen. Si van más
 
 Al pulsar «Continuar a confirmación», se revisan los campos. Si aparece un aviso, corrige los datos señalados y vuelve a continuar.
 
+**Ejemplo con acompañantes**
+
+Si grabas con dos personas más, selecciona 3 y completa los datos de ambas. La cantidad declarada debe coincidir con la lista de asistentes y respetar el máximo indicado en el formulario.
+
 ![Indicar cuántas personas asistirán](capturas/a-resumen.png)
 
 ## 8. Revisar y enviar la solicitud
@@ -80,7 +96,11 @@ Comprueba el resumen, corrige con «Modificar datos» si corresponde y lee las c
 
 **Qué sucede**
 
-Se genera un número de solicitud y queda en revisión. Guarda ese número. La reserva requiere la aprobación de la Oficina.
+Aparece «Solicitud completa» con el número y el resumen. Guarda ese número. La solicitud queda en revisión hasta que la Oficina resuelva.
+
+**Antes de enviar**
+
+Si superas el máximo de bloques por solicitud o el tope mensual, puedes enviar igualmente. El cálculo mensual incluye los bloques que estás pidiendo y los de solicitudes pendientes o aceptadas sin cancelar. Si faltan los términos de uso, consulta a la Oficina.
 
 ![Revisar y enviar la solicitud](capturas/a-final.png)
 
@@ -112,6 +132,10 @@ En una reserva aceptada, abre «Confirmar asistencia» desde la lista o desde el
 
 Solo abrir el enlace deja la decisión pendiente. Al confirmar, la reserva cambia a «Confirmada». Si vence el plazo sin confirmación, se libera el horario y cuenta como inasistencia.
 
+**Avisos por correo**
+
+La aceptación incluye un enlace a la reserva. Si aún falta confirmar, recibirás un recordatorio según el plazo que haya configurado la Oficina. También puedes entrar directamente en «Mis solicitudes».
+
 ![Confirmar la asistencia](capturas/a-conf.png)
 
 ## 12. Cancelar una reserva aceptada
@@ -142,14 +166,18 @@ Abre «Mis sanciones». Si hay una sanción, revisa su motivo y las fechas de vi
 
 Durante una sanción vigente no puedes enviar solicitudes nuevas. Esta vista solo muestra tus propios antecedentes.
 
+**Cuándo puedes volver a solicitar**
+
+El aviso muestra el motivo y el período. Al terminar el último día de la sanción, el sistema vuelve a habilitar las solicitudes automáticamente si no tienes otra sanción vigente. Las anteriores siguen disponibles en el historial.
+
 ![Revisar las sanciones propias](capturas/a-sanciones.png)
 
 ## 15. Recuperar la contraseña
 
-Desde la pantalla de ingreso, abre la recuperación de contraseña. Escribe el correo de tu cuenta y solicita el enlace.
+En la pantalla de acceso, pulsa «¿Olvidaste tu contraseña?». Escribe el correo de tu cuenta y pulsa «Enviar enlace».
 
 **Qué sucede**
 
-Revisa tu bandeja de entrada y el correo no deseado. Abre el enlace recibido, define una nueva contraseña y vuelve a la dirección de tu rol.
+Abre el enlace recibido. Escribe dos veces la nueva contraseña, pulsa «Guardar» y vuelve a ingresar por la puerta de tu rol. Si el mensaje no llega, revisa el correo no deseado.
 
 ![Recuperar la contraseña](capturas/clave.png)

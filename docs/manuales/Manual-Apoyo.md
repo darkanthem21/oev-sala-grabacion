@@ -6,11 +6,15 @@ Consulta la agenda del día y registra la asistencia y el estado de la sala al f
 
 ## 1. Iniciar sesión
 
-Abre el enlace de la portada. Comprueba que el panel indique tu rol, escribe tu correo y contraseña y pulsa el botón de ingreso.
+Usa el enlace de ingreso de este manual. Verifica el rol, escribe tu correo y contraseña y pulsa el botón para entrar.
 
 **Qué sucede**
 
 Se abre tu espacio de trabajo. Revisa tu nombre y rol en la parte superior. Al terminar, pulsa «Cerrar sesión», especialmente si compartes el equipo.
+
+**Si no puedes entrar**
+
+Comprueba el correo y la puerta de acceso. Tras varios intentos fallidos consecutivos, la cuenta se bloquea temporalmente. Respeta el plazo que indica el aviso o recupera la contraseña según el último paso de este manual.
 
 ![Iniciar sesión](capturas/apoyo-inicio.png)
 
@@ -82,6 +86,10 @@ Responde cada pregunta con «Sí» o «No». Si detectas un incumplimiento, sigu
 
 El formulario reúne las respuestas del bloque. Aunque todas sean afirmativas, debes documentar el estado final de la sala.
 
+**Si debes interrumpir el registro**
+
+Si vuelves al listado en la misma pestaña, revisa los textos y las respuestas recuperadas. Selecciona otra vez las fotografías antes de enviar.
+
 ![Revisar el estado de la sala](capturas/p-lista.png)
 
 ## 9. Documentar un incumplimiento
@@ -91,6 +99,10 @@ Marca «No» en la pregunta correspondiente. Describe lo ocurrido con al menos 1
 **Qué sucede**
 
 Se muestran campos de evidencia junto a la respuesta. La foto de un incumplimiento y la foto general de cierre cumplen funciones diferentes. Adjunta ambas.
+
+**Cómo comprobar la evidencia**
+
+Usa la vista previa para comprobar que la foto muestra el problema descrito. En el reporte, cada incumplimiento queda junto a su pregunta, su sección, la observación y su propia fotografía.
 
 ![Documentar un incumplimiento](capturas/p-falta.png)
 
@@ -102,24 +114,32 @@ Al final del listado, indica la hora efectiva de salida. Redacta una observació
 
 Si se indica un error, corrige el campo y vuelve a elegir las fotos. Tras el envío, el bloque queda completado. Usa «Ver check-out» para consultar lo registrado.
 
+**Consultar el cierre completado**
+
+Regresa a «Bloques del día». Busca el estado «Completado» y pulsa «Ver check-out». Comprueba la asistencia, el autor, la hora y las evidencias. «Ver reporte de faltas de integridad» reúne las respuestas negativas y sus fotografías.
+
 ![Finalizar y enviar el reporte](capturas/p-fin.png)
 
 ## 11. Consultar incidencias
 
-Abre «Historial de incidencias». Busca el cierre por fecha y hora. Si necesitas corregir un cierre reciente, vuelve al bloque y busca «Modificar check-out».
+Selecciona «Historial de incidencias». Busca el cierre por fecha y hora y abre el reporte para revisar las observaciones y fotografías.
 
 **Qué sucede**
 
-El historial muestra incumplimientos, no todos los cierres. Solo el autor puede corregir su registro durante los 10 minutos siguientes al envío original.
+El listado reúne cierres con incumplimientos. Si está vacío, consulta «Bloques del día» para buscar otros registros, incluidas las inasistencias.
+
+**Corregir un cierre reciente**
+
+Dentro de los 10 minutos siguientes al registro, el autor puede abrir «Ver check-out», pulsar «Modificar check-out» y «Guardar cambios». El plazo original se mantiene. Cambiar a inasistencia retira las respuestas y fotos del reporte vigente. Si corriges a asistencia, completa el listado y las evidencias.
 
 ![Consultar incidencias](capturas/p-inc.png)
 
 ## 12. Recuperar la contraseña
 
-Desde la pantalla de ingreso, abre la recuperación de contraseña. Escribe el correo de tu cuenta y solicita el enlace.
+En la pantalla de acceso, pulsa «¿Olvidaste tu contraseña?». Escribe el correo de tu cuenta y pulsa «Enviar enlace».
 
 **Qué sucede**
 
-Revisa tu bandeja de entrada y el correo no deseado. Abre el enlace recibido, define una nueva contraseña y vuelve a la dirección de tu rol.
+Abre el enlace recibido. Escribe dos veces la nueva contraseña, pulsa «Guardar» y vuelve a ingresar por la puerta de tu rol. Si el mensaje no llega, revisa el correo no deseado.
 
 ![Recuperar la contraseña](capturas/clave.png)

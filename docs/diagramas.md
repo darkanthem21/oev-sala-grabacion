@@ -2,9 +2,8 @@
 
 ## Cómo se dibujan y se compilan
 
-Cada diagrama es un archivo PlantUML (`.puml`) en `docs/diagramas/<historia>/`,
-con su imagen (`.png`) al lado y el mismo nombre. Este documento muestra la
-imagen; el `.puml` es la fuente y se edita a mano, salvo el modelo completo de
+La secuencia de [indicadores](#consultar-indicadores-de-ocupación-us-18) está escrita en Mermaid y se visualiza directamente en GitHub. Los demás diagramas se mantienen en archivos PlantUML (`.puml`) en `docs/diagramas/<historia>/`,
+con la imagen (`.png`) del mismo nombre. La fuente `.puml` se edita a mano, salvo el modelo completo de
 la base, que lo escribe un script (ver [Modelo completo](#modelo-completo)).
 
 En la carpeta de cada historia hay dos tipos de diagrama:
@@ -136,11 +135,33 @@ código.
 
 ## Comportamiento
 
-Hay un diagrama de secuencia por escenario de cada historia implementada, de la
-US-01 a la US-17 y la US-20. Las historias US-18 y US-19 todavía no están en el
-código, así que solo tienen
-[casos de uso](tests/casos-de-uso.md#diagramas-de-casos-de-uso). Están dibujados
-desde el código: cada flecha es una llamada que existe en él.
+Las secciones siguientes describen los escenarios con diagramas de secuencia de US-01 a US-17 y US-20. Los [casos de uso](tests/casos-de-uso.md#diagramas-de-casos-de-uso) también incluyen US-18 y US-19.
+
+### Consultar indicadores de ocupación (US-18)
+
+El panel está implementado en el repositorio. Su disponibilidad depende de la versión desplegada. El [diagrama de casos de uso](diagramas/us-18/casos-de-uso.png) describe su alcance. Esta secuencia resume la consulta en la [vista de administración](../src/uso/views.py) y el cálculo de la oferta en [franjas](../src/uso/indicadores/franjas.py).
+
+```mermaid
+sequenceDiagram
+    actor A as Administrador
+    participant P as Panel de indicadores
+    participant V as panel_indicadores
+    participant I as indicadores
+    A->>P: Elegir período y unidad opcional
+    P->>V: GET /configuracion/indicadores/
+    V->>V: Verificar rol y procesar filtros
+    V->>I: calcular(desde, hasta, area, orden)
+    I->>I: Determinar oferta según vigencia y bloqueos
+    I-->>V: Indicadores del período
+    alt Cambio de filtros con HTMX
+        V-->>P: Contenido actualizado
+    else Ingreso o restauración del historial
+        V-->>P: Página completa
+    end
+    P-->>A: Mostrar período, cobertura y resultados
+```
+
+Consulta el [glosario de indicadores](indicadores-us-18.md) para interpretar las tasas. La exportación de calendario y métricas (US-19) es una historia distinta.
 
 ### Cómo leerlos
 
@@ -986,9 +1007,7 @@ a `MEDIA_ROOT`, que es un volumen propio.
 
 ### Modelo de datos
 
-Los cuatro recuadros agrupan los modelos por aplicación. Cada tabla muestra
-todas sus columnas salvo las claves de auditoría que identifican a quien
-realizó una acción. Las relaciones de muchos a muchos de `Usuario` y `Bloque`
+Los cuatro recuadros agrupan los modelos por aplicación. La imagen resume las columnas principales. Omite las claves de auditoría y los dos campos de vigencia de Bloque descritos debajo. Las relaciones de muchos a muchos de `Usuario` y `Bloque`
 con `Area` se dibujan sin las tablas intermedias.
 
 ![Modelo de datos](diagramas/estructura/modelo-datos.png)
@@ -1008,13 +1027,22 @@ compiten por un bloque, la que pierde puede apuntar a la que se lo adjudicó.
 El modelo completo también incluye las claves de auditoría, los registros de
 cambios, los parámetros, la tabla `FormularioCheckout` y las tablas de Django.
 
+#### Vigencia de los bloques
+
+La [migración 0007](../src/agenda/migrations/0007_vigencia_de_bloques.py) incorporó estos campos a `agenda_bloque`. La vigencia determina qué horarios formaban parte de la jornada en la fecha consultada.
+
+| Campo | Tipo | Regla |
+|---|---|---|
+| `vigente_desde` | `date` obligatorio | Primer día incluido. |
+| `vigente_hasta` | `date` opcional | Primer día excluido. Queda vacío mientras el bloque esté activo. |
+
+Por ejemplo, un bloque vigente desde el 1 de marzo hasta el 15 de marzo puede aportar horas hasta el día 14 inclusive, según su día de la semana y los bloqueos. El día 15 ya queda fuera de la oferta. El [modelo de Bloque](../src/agenda/models.py) exige una fecha de término al desactivarlo.
+
+La migración asigna a los bloques preexistentes la fecha de migración como inicio y cierra ese mismo día los que estaban inactivos. Al interpretar los indicadores, considera que esa operación no reconstruye la oferta de fechas anteriores.
+
 #### Modelo completo
 
-`relaciones-bd.puml` tiene todas las tablas del esquema `public` con sus
-columnas, tipos y una línea por clave foránea. No se escribe a mano, sino que
-lo genera `docs/diagramas/estructura/generar_relaciones.sh` leyendo la base de
-desarrollo. No se publica como imagen porque con 28 tablas no se lee. Se compila
-cuando hace falta consultarlo:
+La copia de `relaciones-bd.puml` del repositorio aún omite los dos campos de vigencia. El script `generar_relaciones.sh` lee las tablas, columnas y claves foráneas de la base de desarrollo. Para obtener el esquema con la migración 0007 aplicada, ejecuta estos comandos desde la raíz del repositorio.
 
 ```sh
 docker compose -f docker-compose.yml -f docker-compose.desarrollo.yml up -d db

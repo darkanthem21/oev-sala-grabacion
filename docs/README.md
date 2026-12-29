@@ -3,7 +3,9 @@
 ## Uso y operación
 
 - [Instalación local](../README.md#instalación-local). Levantar el sistema y hacer la primera reserva.
-- [Manual de uso](uso.md). Acceso y tareas de cada rol, desde la solicitud hasta el cierre de la sala.
+- [Manuales por rol](uso.md). Accesos, instrucciones y versiones editables.
+  - PDF · [Solicitante](manuales/Manual-Solicitante.pdf) · [Validador](manuales/Manual-Validador.pdf) · [Personal de apoyo](manuales/Manual-Apoyo.pdf) · [Administrador](manuales/Manual-Administrador.pdf)
+- [Indicadores de uso](indicadores-us-18.md). Definiciones, períodos y cálculo de la ocupación.
 - [Despliegue](despliegue.md). Instalación, correo, verificación y respaldos en el servidor del curso y el servidor propio.
 
 ## Desarrollo

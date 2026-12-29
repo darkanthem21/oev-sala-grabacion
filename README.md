@@ -11,7 +11,11 @@ sala de grabación y registrar en qué condiciones queda después de cada uso.
 | Personal de apoyo | Revisar las reservas del día, registrar la asistencia y documentar el estado de la sala al cierre. |
 | Administrador | Validar solicitudes, gestionar usuarios, unidades académicas y sanciones, definir horarios y reglas, y publicar el listado de cierre. |
 
-[Manual de uso por rol](docs/uso.md) · [Índice de documentación](docs/README.md)
+[Manuales por rol](docs/uso.md) · [Índice de documentación](docs/README.md)
+
+**Manuales en PDF**
+
+[Solicitante](docs/manuales/Manual-Solicitante.pdf) · [Validador](docs/manuales/Manual-Validador.pdf) · [Personal de apoyo](docs/manuales/Manual-Apoyo.pdf) · [Administrador](docs/manuales/Manual-Administrador.pdf)
 
 ![Selección de fecha y dos bloques disponibles para una grabación](docs/uso/us-02/paso1-horario.png)
 
