@@ -67,13 +67,13 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `da01bef` hasta hoy (`ca92549`): el plazo de confirmación se cuenta en días corridos y no en hábiles. Con el plazo por defecto de 2 días, la tarea avisa la reserva del lunes el sábado y la del martes el domingo, y el jueves no avisa nada. AC1 pide avisar la del lunes el jueves anterior (ADR-03-01).
+    - Defecto real desde `da01bef` hasta hoy (`ca92549`): el plazo de confirmación se cuenta en días corridos y no en hábiles. Con el plazo por defecto de 2 días, la tarea avisa la reserva del lunes el sábado y la del martes el domingo, y el jueves no avisa nada. AC1 pide avisar la del lunes el jueves anterior (ADR-G-25).
     - Causa: `recordar_confirmaciones` (`src/solicitudes/services.py`, línea 621) filtra con `fecha__lte=hoy + timedelta(days=plazo)`.
     - Corrección: calcular la fecha límite sumando `plazo` días hábiles a hoy (saltando sábados y domingos; los feriados, según ADR-G-25) y filtrar con esa fecha.
     - Impacto: para la reserva del lunes, el aviso y el plazo para confirmar caen en el fin de semana. Si el solicitante no confirma, la reserva cuenta como inasistencia (ADR-G-05) y alimenta las sanciones. La misma corrección resuelve AC1-006 y US-04 AC1-005.
 
 #### Notas:
-> La tarea programada es el comando `recordar_confirmaciones`; en producción la corre el contenedor de tareas cada hora (docs/despliegue.md) y debe enviar solo desde las 08:00 (ADR-03-01); hoy no lo hace (AC1-002). La marca del recordatorio impide repetirlo. Con días corridos, la reserva del lunes se avisaría el sábado; con días hábiles se avisa el jueves.
+> La tarea programada es el comando `recordar_confirmaciones`; en producción la corre el contenedor de tareas cada hora (docs/despliegue.md) y debe enviar solo desde las 08:00 (ADR-G-25); hoy no lo hace (AC1-002). La marca del recordatorio impide repetirlo. Con días corridos, la reserva del lunes se avisaría el sábado; con días hábiles se avisa el jueves.
 >
 > Depende de ADR-G-25. La decisión dice si un feriado cuenta como día hábil en el plazo.
 >
@@ -229,7 +229,7 @@
     - Impacto: cambiar el plazo en el panel (US-04) no produce el efecto que espera el administrador cuando entre medio hay un fin de semana. Comparte causa y corrección con AC1-001.
 
 #### Notas:
-> «A dos días» es el valor por defecto del plazo de confirmación previa (US-04), no una constante (ADR-G-09), y se cuenta en días hábiles (ADR-03-01): con días corridos el miércoles estaría a seis días y no se avisaría con 4.
+> «A dos días» es el valor por defecto del plazo de confirmación previa (US-04), no una constante (ADR-G-09), y se cuenta en días hábiles (ADR-G-25): con días corridos el miércoles estaría a seis días y no se avisaría con 4.
 >
 > Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 

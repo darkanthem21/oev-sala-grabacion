@@ -1,6 +1,6 @@
 # Decisiones de US-01: Inicio de sesión
 
-Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01. Los estados, los tipos de decisión, el modo de cerrar un ADR y la nota sobre la herramienta QA están en `adr-general.md`.
+Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01. El formato de las fichas, los estados, los tipos de decisión, el modo de cerrar un ADR y los números retirados están en `adr-general.md`.
 
 | Campo | Valor |
 | --- | --- |
@@ -25,6 +25,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 | --- | --- |
 | Estado | Aceptado |
 | Tipo | Conflicto |
+| Propone | QA |
 | Criterios | US-01 AC6, AC7 |
 | Casos afectados | US-01 AC6-002 (el texto del botón, que hoy nombra el enlace), AC6-003, AC6-006, AC6-007, AC6-008, AC7-001 a AC7-008 |
 
@@ -36,11 +37,15 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 2. **Conviven.** Hay que escribir en AC6 o AC7 cuándo se usa cada uno. Se mantienen los casos de los dos y se agrega uno que pruebe que usar uno anula el otro.
 3. **Es otro flujo** (por ejemplo, un segundo factor al iniciar sesión). Se reescriben AC7-001 a AC7-008 y AC6 queda como está.
 
-**Propuesta de QA.** Opción 1: un solo mecanismo de recuperación es más fácil de probar y de explicar. Un código corto es más cómodo en el celular que un enlace largo.
+**Propuesta.** Opción 1: un solo mecanismo de recuperación es más fácil de probar y de explicar. Un código corto es más cómodo en el celular que un enlace largo.
 
-**Decisión.** Propuesta de QA - Aceptada.
+**Decisión.** Aceptada (2026-12-18): opción 1. El código reemplaza al enlace.
 
-**Falta para pasar a Aplicado (2026-12-29).** US-01 AC6 y AC7 tienen la decisión desde `a92d655`. Falta implementar el código de 6 dígitos: la recuperación usa todavía el enlace. US-01 AC6-003, AC6-006 a AC6-008 y AC7-001 a AC7-008 se saltan hasta entonces.
+**Historial.**
+
+- **2026-12-18. Propuesto.**
+- **2026-12-18. Aceptado.** Se acepta la propuesta de QA.
+- **2026-12-29. Falta para Aplicado.** US-01 AC6 y AC7 tienen la decisión desde `c8f2537`. Falta implementar el código de 6 dígitos: la recuperación usa todavía el enlace. US-01 AC6-003, AC6-006 a AC6-008 y AC7-001 a AC7-008 se saltan hasta entonces.
 
 ---
 
@@ -50,28 +55,31 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 | --- | --- |
 | Estado | Aceptado |
 | Tipo | Criterio abierto |
+| Propone | QA |
 | Criterios | US-01 AC7 |
 | Casos afectados | US-01 AC7-001, AC7-003, AC7-007, AC7-008 |
 
 **Contexto.** El criterio llegó sin nombre (se le puso "Código de 6 dígitos de un solo uso") y deja abiertos detalles que los casos tuvieron que suponer.
 
-**Decisiones necesarias.**
+**Opciones.** El criterio no da alternativas. Hay que confirmar o cambiar el supuesto de los casos en cada tema:
 
-| Tema | Supuesto de los casos | Caso |
-| --- | --- | --- |
-| Cómo llega el código | Por correo, al pedir el cambio de contraseña | AC7-001 |
-| Límite de los 10 minutos | Sirve a los 9 min 59 s y no a los 10 min 1 s; falta decir qué pasa justo a los 10:00 | AC7-003 |
-| Cuenta del código | El código sirve solo para la cuenta que lo pidió | AC7-007 |
-| Intentos fallidos | Tras 5 códigos incorrectos seguidos el código queda anulado (umbral de AC5, `intentos_maximos`) | AC7-008 |
-| Nombre del criterio | "Código de 6 dígitos de un solo uso" | — |
+1. **Cómo llega el código:** por correo, al pedir el cambio de contraseña (AC7-001).
+2. **Límite de los 10 minutos:** sirve a los 9 min 59 s y no a los 10 min 1 s; falta decir qué pasa justo a los 10:00 (AC7-003).
+3. **Cuenta del código:** el código sirve solo para la cuenta que lo pidió (AC7-007).
+4. **Intentos fallidos:** tras 5 códigos incorrectos seguidos el código queda anulado (umbral de AC5, `intentos_maximos`; AC7-008).
+5. **Nombre del criterio:** "Código de 6 dígitos de un solo uso".
 
-**Por qué importa el límite de intentos.** El criterio no lo pide, pero sin él un código de 6 dígitos con 10 minutos de vigencia se puede adivinar probando combinaciones. Es un riesgo de seguridad del mismo flujo (ciclo QA, qa-1, 6.3).
+*Por qué importa el límite de intentos.* El criterio no lo pide, pero sin él un código de 6 dígitos con 10 minutos de vigencia se puede adivinar probando combinaciones. Es un riesgo de seguridad del mismo flujo (ciclo QA, qa-1, 6.3).
 
-**Propuesta de QA.** Confirmar los cinco supuestos; para el límite de los 10 minutos, que a los 10:00 exactos ya no sirva. Agregar al criterio el límite de intentos.
+**Propuesta.** Confirmar los cinco supuestos; para el límite de los 10 minutos, que a los 10:00 exactos ya no sirva. Agregar al criterio el límite de intentos.
 
-**Decisión.** Propuesta de QA - Aceptada.
+**Decisión.** Aceptada (2026-12-18): se confirman los cinco supuestos, con el límite de 5 intentos. A los 10:00 exactos el código ya no sirve.
 
-**Falta para pasar a Aplicado (2026-12-29).** US-01 AC7 tiene los supuestos confirmados desde `a92d655`, con el límite de 5 intentos. Falta implementar el código (ADR-01-01).
+**Historial.**
+
+- **2026-12-18. Propuesto.**
+- **2026-12-18. Aceptado.** Se acepta la propuesta de QA.
+- **2026-12-29. Falta para Aplicado.** US-01 AC7 tiene los supuestos confirmados desde `c8f2537`, con el límite de 5 intentos. Falta implementar el código (ADR-01-01).
 
 ---
 
@@ -81,6 +89,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Interpretación |
+| Propone | QA |
 | Criterios | US-01 AC1 ("La página debe mostrar un formulario con los campos…") |
 | Casos afectados | US-01 AC1-003 |
 
@@ -91,9 +100,13 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 1. **Es parte de US-01.** Se agrega a AC1 que los enlaces antiguos de ingreso llevan al formulario y conservan el destino. AC1-003 se mantiene; la redirección ya está corregida.
 2. **No es parte de US-01.** AC1-003 se retira, o pasa a la historia que se haga cargo de las rutas heredadas, con la corrección ya hecha.
 
-**Propuesta de QA.** Opción 1: la ruta existe, hay enlaces y marcadores que apuntan a ella y la corrección ya está en `main`. Retirar el caso dejaría una ruta viva sin prueba.
+**Propuesta.** Opción 1: la ruta existe, hay enlaces y marcadores que apuntan a ella y la corrección ya está en `main`. Retirar el caso dejaría una ruta viva sin prueba.
 
 **Decisión.** Pendiente.
+
+**Historial.**
+
+- **2026-12-20. Propuesto.**
 
 ---
 
@@ -103,6 +116,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Interpretación |
+| Propone | QA |
 | Criterios | US-01 AC2 ("El campo de contraseña debe ocultar los caracteres ingresados…") |
 | Casos afectados | US-01 AC2-004 |
 
@@ -113,9 +127,13 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 1. **El ingreso debe funcionar sin JavaScript.** Se agrega a AC2 que la contraseña se envía por `POST` también sin JavaScript. La vista responde además `302` al panel cuando la petición no trae `HX-Request`, y AC2-004 o un caso nuevo de AC3 lo prueba.
 2. **El ingreso exige JavaScript.** Se deja el `204` como está. AC2-004 queda como protección de la contraseña (ciclo QA, qa-1, 6.3).
 
-**Propuesta de QA.** Opción 1: la mitad ya está hecha y protege la contraseña también cuando htmx falla por red o por la política de contenido; falta que quien ingresa así llegue a su panel.
+**Propuesta.** Opción 1: la mitad ya está hecha y protege la contraseña también cuando htmx falla por red o por la política de contenido; falta que quien ingresa así llegue a su panel.
 
 **Decisión.** Pendiente.
+
+**Historial.**
+
+- **2026-12-20. Propuesto.**
 
 ---
 
@@ -125,6 +143,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Criterio abierto |
+| Propone | QA |
 | Criterios | US-01 AC3; caso de uso CU-01, curso 1b (versión 0.1, reemplazado por US-01 en ADR-G-22) |
 | Casos afectados | US-01 AC3-006 |
 
@@ -135,9 +154,13 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 1. **Lleva al panel (`302`).** Quien ya entró no vuelve a ver el formulario; para cambiar de cuenta hay que cerrar la sesión.
 2. **Muestra el formulario (`200`).** Es lo que hace hoy. Permite entrar con otra cuenta sin cerrar la sesión, y la nueva reemplaza a la anterior.
 
-**Propuesta de QA.** Opción 1: es la respuesta habitual a una sesión ya abierta y deja un solo camino para cambiar de cuenta. Con cualquiera de las dos, AC3-006 fija el literal de esa respuesta.
+**Propuesta.** Opción 1: es la respuesta habitual a una sesión ya abierta y deja un solo camino para cambiar de cuenta. Con cualquiera de las dos, AC3-006 fija el literal de esa respuesta.
 
 **Decisión.** Pendiente.
+
+**Historial.**
+
+- **2026-12-20. Propuesto.**
 
 ---
 
@@ -147,6 +170,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Alcance de las pruebas |
+| Propone | QA |
 | Criterios | US-01 AC4 ("mensaje de error genérico"), AC5 |
 | Casos afectados | Ninguno hoy; tocaría US-01 AC4-004 y AC5-010 |
 
@@ -158,6 +182,10 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 2. **Agregar un caso de tiempo** en AC4 con una tolerancia amplia. Puede dar resultados distintos según la carga de la máquina.
 3. **Igualar el trabajo en el código** y probar el número de consultas de los dos caminos, que pytest mide con exactitud.
 
-**Propuesta de QA.** Opción 1, dejando el riesgo anotado: un caso de tiempo en pytest sería inestable, y la opción 3 cambia el código por un riesgo que ningún criterio pide cubrir.
+**Propuesta.** Opción 1, dejando el riesgo anotado: un caso de tiempo en pytest sería inestable, y la opción 3 cambia el código por un riesgo que ningún criterio pide cubrir.
 
 **Decisión.** Pendiente.
+
+**Historial.**
+
+- **2026-12-20. Propuesto.**

@@ -4,7 +4,7 @@ Cómo se ve y se lee el dashboard de US-18 núcleo (AC1 a AC7), reorganizado por
 etapas del flujo (ADR-18-14). La revisión visual se hizo en escritorio
 (1440 px), intermedio (820 px) y celular (375 px). No cambia ninguna otra
 pantalla. Los indicadores se definen en
-`docs/indicadores-us-18.md` y las decisiones están en `docs/adr/US-18.md`.
+`docs/indicadores-us-18.md` y las decisiones están en `docs/adr/adr-us-18-indicador-visual-de-ocupacion.md`.
 
 ## Lo que se reutiliza del sistema
 

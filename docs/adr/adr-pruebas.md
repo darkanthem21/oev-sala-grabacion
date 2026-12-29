@@ -2,7 +2,7 @@
 
 Registro de decisiones (ADR) sobre casos que dejaron de pasar, o de poder ejecutarse, porque cambió el sistema y no su criterio: un texto, la forma de mostrar un dato, un campo nuevo o una regla de la base. Es algo habitual en el desarrollo, y por eso estas decisiones van juntas, afecten a una historia o a varias.
 
-Los estados, los tipos de decisión, el modo de cerrar un ADR y la nota sobre la herramienta QA están en `adr-general.md`.
+El formato de las fichas, los estados, los tipos de decisión, el modo de cerrar un ADR y los números retirados están en `adr-general.md`.
 
 | Campo | Valor |
 | --- | --- |
@@ -24,7 +24,7 @@ Qué va aquí y qué no:
 | ADR-P-03 | Qué se compara de los bloques que recibe el panel | US-07 | Alcance de las pruebas | Aplicado |
 | ADR-P-04 | Desactivar un bloque exige su fin de vigencia | US-02, US-04, US-07 | Alcance de las pruebas | Aplicado |
 
-Los tres primeros estaban en otros archivos y se movieron aquí el 2026-12-29, sin cambiar su contenido: ADR-P-01 era ADR-G-36, ADR-P-02 era ADR-G-37 y ADR-P-03 era ADR-07-05. Los mensajes de commit anteriores los citan con esos números, que no se reutilizan.
+Los tres primeros estaban en otros archivos y se movieron aquí el 2026-12-29, sin cambiar su contenido. Su número anterior está en el Historial de cada uno.
 
 ---
 
@@ -32,9 +32,9 @@ Los tres primeros estaban en otros archivos y se movieron aquí el 2026-12-29, s
 
 | Campo | Valor |
 | --- | --- |
-| Número anterior | ADR-G-36 |
 | Estado | Aplicado |
 | Tipo | Interpretación |
+| Propone | QA |
 | Criterios | US-02 AC1, AC3 y AC4; US-05 AC1, AC2 y AC5; US-11 AC3 y AC5; US-14 AC2. Todos dicen «área» o «área académica» |
 | Casos afectados | US-02 AC1-001, AC1-002, AC3-001, AC3-010, AC4-002, AC4-003, AC4-005 y AC4-006; US-05 AC1-001, AC1-003, AC2-003, AC2-004, AC5-002 y AC5-003; US-11 AC3-008 y AC5-001; US-14 AC2-001, AC2-002 y AC2-004 |
 
@@ -46,11 +46,16 @@ Los tres primeros estaban en otros archivos y se movieron aquí el 2026-12-29, s
 2. **La interfaz vuelve a decir «área».** Los casos quedan como estaban.
 3. **Se reescriben también los criterios**, con «unidad académica» en todas las historias.
 
-**Propuesta de QA.** Opción 1: ningún criterio fija el texto que se muestra, y el equipo ya usa «unidad» en la interfaz y en los manuales.
+**Propuesta.** Opción 1: ningún criterio fija el texto que se muestra, y el equipo ya usa «unidad» en la interfaz y en los manuales.
 
-**Decisión.** Opción 1 - Aceptada (2026-12-29), a pedido de QA. Los guiones siguen diciendo «área» cuando hablan del dato y «unidad» solo cuando citan un texto de la pantalla.
+**Decisión.** Aceptada (2026-12-29), a pedido de QA: opción 1. Los guiones siguen diciendo «área» cuando hablan del dato y «unidad» solo cuando citan un texto de la pantalla.
 
-**Consecuencia.** Al medir commits anteriores al PR #71, estos casos fallan por anacronismo. No es una regresión.
+*Consecuencia.* Al medir commits anteriores al PR #71, estos casos fallan por anacronismo. No es una regresión.
+
+**Historial.**
+
+- **2026-12-29. Aplicado.** Se decidió y se aplicó el mismo día.
+- **2026-12-29. Renumerado.** Era ADR-G-36, en `adr-general.md`.
 
 ---
 
@@ -58,9 +63,9 @@ Los tres primeros estaban en otros archivos y se movieron aquí el 2026-12-29, s
 
 | Campo | Valor |
 | --- | --- |
-| Número anterior | ADR-G-37 |
 | Estado | Aplicado |
 | Tipo | Interpretación |
+| Propone | QA |
 | Criterios | US-14 AC6 («Cada bloque debe indicar si ya tiene su check-out completado») y AC3; US-15 AC4 (registro asociado al bloque) y AC5 (autor y fecha de envío) |
 | Casos afectados | US-14 AC3-004, AC6-001 y AC6-004; US-15 AC4-001 y AC5-003 |
 
@@ -78,9 +83,14 @@ La información que piden los criterios sigue en la página. Solo cambian el tex
 1. **Los casos siguen la presentación nueva.**
 2. **Se recupera la anterior.**
 
-**Propuesta de QA.** Opción 1: los criterios piden el dato, no su forma, y el enlace con nombre propio es más claro.
+**Propuesta.** Opción 1: los criterios piden el dato, no su forma, y el enlace con nombre propio es más claro.
 
-**Decisión.** Opción 1 - Aceptada (2026-12-29), a pedido de QA. «Check-out completado» se busca por su clase y no por su etiqueta HTML, para que otro cambio de presentación no rompa los casos.
+**Decisión.** Aceptada (2026-12-29), a pedido de QA: opción 1. «Check-out completado» se busca por su clase y no por su etiqueta HTML, para que otro cambio de presentación no rompa los casos.
+
+**Historial.**
+
+- **2026-12-29. Aplicado.** Se decidió y se aplicó el mismo día.
+- **2026-12-29. Renumerado.** Era ADR-G-37, en `adr-general.md`.
 
 ---
 
@@ -88,9 +98,9 @@ La información que piden los criterios sigue en la página. Solo cambian el tex
 
 | Campo | Valor |
 | --- | --- |
-| Número anterior | ADR-07-05 |
 | Estado | Aplicado |
 | Tipo | Alcance de las pruebas |
+| Propone | QA |
 | Criterios | US-07 AC1 (solicitudes pendientes con sus bloques) |
 | Casos afectados | US-07 AC1-003 |
 
@@ -101,9 +111,14 @@ La información que piden los criterios sigue en la página. Solo cambian el tex
 1. **Comparar solo lo que dice el guion**: que el bloque está y que su horario es `09:40 - 11:10`.
 2. **Agregar `areas` a la comparación.** Fallaría de nuevo con el próximo dato que se sume.
 
-**Propuesta de QA.** Opción 1.
+**Propuesta.** Opción 1.
 
-**Decisión.** Opción 1 - Aceptada (2026-12-29), a pedido de QA. El guion no cambia.
+**Decisión.** Aceptada (2026-12-29), a pedido de QA: opción 1. El guion no cambia.
+
+**Historial.**
+
+- **2026-12-29. Aplicado.** Se decidió y se aplicó el mismo día.
+- **2026-12-29. Renumerado.** Era ADR-07-05, en el archivo de US-07.
 
 ---
 
@@ -113,10 +128,11 @@ La información que piden los criterios sigue en la página. Solo cambian el tex
 | --- | --- |
 | Estado | Aplicado |
 | Tipo | Alcance de las pruebas |
+| Propone | QA |
 | Criterios | Ninguno cambia. Los casos son de US-02 AC3 y AC9, US-04 AC1 y AC3, y US-07 AC1 |
 | Casos afectados | US-02 AC3-008, AC9-002, AC9-007 y AC9-008; US-04 AC1-002, AC3-002 y AC3-005; US-07 AC1-003 |
 
-**Contexto.** `37d0a86` (PR #87, US-18) agregó a `Bloque` el campo `vigente_hasta` y la restricción `bloque_vigencia_coherente`: un bloque inactivo debe tener esa fecha y uno activo no puede tenerla (ADR-18-01, en `US-18.md`). El sistema la escribe al quitar o cambiar un bloque.
+**Contexto.** `37d0a86` (PR #87, US-18) agregó a `Bloque` el campo `vigente_hasta` y la restricción `bloque_vigencia_coherente`: un bloque inactivo debe tener esa fecha y uno activo no puede tenerla (ADR-G-34). El sistema la escribe al quitar o cambiar un bloque.
 
 Estos ocho casos activan o desactivan bloques directamente en la base, en el Setup o en el Teardown, y solo cambiaban `activo`. PostgreSQL rechazaba el cambio con un `IntegrityError`. Lo que verifica cada caso se sigue cumpliendo.
 
@@ -126,8 +142,12 @@ Estos ocho casos activan o desactivan bloques directamente en la base, en el Set
 2. **Una ayuda compartida que escribe la fecha solo si el campo existe.** La regla queda en un solo lugar y los casos sirven también para los commits anteriores.
 3. **Desactivar con `agenda.services.quitar`.** El Setup dependería del código que otros casos prueban, y no resuelve el Teardown: el sistema no reactiva un bloque, crea otro.
 
-**Propuesta de QA.** Opción 2.
+**Propuesta.** Opción 2.
 
-**Decisión.** Opción 2 - Aceptada (2026-12-29), a pedido de QA. La ayuda es `marcar_bloques`, en `src/utiles_pruebas.py`. Los guiones y los oráculos no cambian.
+**Decisión.** Aceptada (2026-12-29), a pedido de QA: opción 2. La ayuda es `marcar_bloques`, en `src/utiles_pruebas.py`. Los guiones y los oráculos no cambian.
 
-**Consecuencia.** Un caso nuevo que necesite un bloque inactivo usa `marcar_bloques`. Reactivar un bloque borrándole la fecha es solo limpieza de la prueba: no representa algo que haga el sistema.
+*Consecuencia.* Un caso nuevo que necesite un bloque inactivo usa `marcar_bloques`. Reactivar un bloque borrándole la fecha es solo limpieza de la prueba: no representa algo que haga el sistema.
+
+**Historial.**
+
+- **2026-12-29. Aplicado.** Se decidió y se aplicó el mismo día.

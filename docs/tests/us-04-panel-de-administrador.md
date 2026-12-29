@@ -233,11 +233,11 @@
 7. **Observación QA (Comentario):**
     - Defecto real desde `da01bef` hasta hoy (`ca92549`): el recordatorio cuenta el plazo en días corridos. Con el plazo en 5 días hábiles no se avisa la reserva del lunes siguiente, a 5 hábiles y 7 corridos; con 7 sí.
     - Causa: `recordar_confirmaciones` (`src/solicitudes/services.py`, línea 621, código de US-03) filtra con `fecha__lte=hoy + timedelta(days=plazo)`.
-    - Corrección: la de US-03 AC1-001, contar el plazo en días hábiles (ADR-03-01).
+    - Corrección: la de US-03 AC1-001, contar el plazo en días hábiles (ADR-G-25).
     - Impacto: en US-04 se ve en un flujo secundario, que el recordatorio use el valor nuevo del panel. Es el mismo defecto de US-03 AC1-001 y se corrige una sola vez.
 
 #### Notas:
-> El plazo se cuenta en días hábiles y los avisos salen desde las 08:00 (US-03 AC1, ADR-03-01 y ADR-G-09).
+> El plazo se cuenta en días hábiles y los avisos salen desde las 08:00 (US-03 AC1, ADR-G-09 y ADR-G-25).
 >
 > Depende de ADR-G-25. La decisión dice si un feriado cuenta como día hábil en el plazo.
 >

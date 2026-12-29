@@ -577,7 +577,7 @@
     - ===================
 
 #### Notas:
-> Manda el sistema (ADR-15-03): el autor puede corregir el check-out durante los 10 minutos siguientes a su registro (ver docs/uso.md). El caso prueba los 10 minutos exactos, cuando todavía puede, y un segundo después. Que el registro no cambió con el intento de la otra cuenta se lee en Ejecución, antes de que su autor lo edite.
+> Manda el sistema (ADR-G-30): el autor puede corregir el check-out durante los 10 minutos siguientes a su registro (ver docs/uso.md). El caso prueba los 10 minutos exactos, cuando todavía puede, y un segundo después. Que el registro no cambió con el intento de la otra cuenta se lee en Ejecución, antes de que su autor lo edite.
 
 ### [AC4-004]
 > **Firma Implementación:** `test_ac4_004_conservacion_del_checklist_respondido`
@@ -950,7 +950,7 @@
     - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no hay respaldo del formulario en el navegador. Al implementarlo, estos casos necesitan una prueba de navegador (JavaScript), no solo de servidor; cómo hacerla se decide entonces (ADR-G-13). Las fotos no se guardan en el navegador porque no se pueden proteger allí (ADR-15-01).
+> Pendiente de implementación: no hay respaldo del formulario en el navegador. Al implementarlo, estos casos necesitan una prueba de navegador (JavaScript), no solo de servidor; cómo hacerla se decide entonces (ADR-G-13). Las fotos no se guardan en el navegador porque no se pueden proteger allí (ADR-G-31).
 
 ### [AC8-002]
 > **Firma Implementación:** `test_ac8_002_envio_al_recuperar_la_conexion`

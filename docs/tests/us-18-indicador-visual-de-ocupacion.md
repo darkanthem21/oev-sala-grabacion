@@ -305,9 +305,7 @@
     - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no existe la página de indicadores. AC1-004 prueba un bloque quitado de una sola semana, que la agenda guarda con su fecha; un cambio de la jornada no se guarda con fecha. Calculada con la jornada de hoy, la tasa daría `20 %`.
->
-> Depende de ADR-G-34. Si se acepta calcular el pasado con la jornada de hoy, el caso se retira.
+> Pendiente de implementación: no existe la página de indicadores. AC1-004 prueba un bloque quitado de una sola semana, que la agenda guarda con su fecha. Este prueba un cambio de la jornada: desde ADR-G-34, cada bloque guarda desde y hasta cuándo vale. Calculada con la jornada de hoy, la tasa daría `20 %`.
 
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_ranking_de_tres_areas`

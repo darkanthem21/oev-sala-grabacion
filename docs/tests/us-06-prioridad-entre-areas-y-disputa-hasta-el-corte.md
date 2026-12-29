@@ -754,7 +754,9 @@
     - Impacto: quien no lee el correo no sabe que perdió el bloque frente a otra solicitud y puede creer que la suya tenía un problema.
 
 #### Notas:
-> Supuesto: la explicación no puede depender de lo que escriba el validador, porque el criterio dice que el motivo explica que el bloque se asignó a otra solicitud. US-07 AC4 pide que el validador escriba el motivo y no dice qué debe contener. Conviene decidirlo en un ADR.
+> Supuesto: la explicación no puede depender de lo que escriba el validador, porque el criterio dice que el motivo explica que el bloque se asignó a otra solicitud. US-07 AC4 pide que el validador escriba el motivo y no dice qué debe contener.
+>
+> Depende de ADR-06-01. La decisión dice si la explicación la agrega el sistema también en Mis solicitudes, si basta con el correo o si la escribe el validador.
 >
 > Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
@@ -786,7 +788,9 @@
     - ===================
 
 #### Notas:
-> Pendiente de implementación: Mis solicitudes avisa que hay disputa, pero no nombra a los rivales. El código y el manual lo hacen a propósito («sin nombrarla», docs/uso.md), y el criterio pide lo contrario: lo tiene que decidir el equipo. Supuesto: la solicitante aparece en la lista con su nombre.
+> Pendiente de implementación: Mis solicitudes avisa que hay disputa, pero no nombra a los rivales. El código y el manual lo hacen a propósito («sin nombrarla», docs/uso.md), y el criterio pide lo contrario. Supuesto: la solicitante aparece en la lista con su nombre.
+>
+> Depende de ADR-06-02. La decisión dice si la fila nombra a los rivales, si muestra solo su área o si no dice nada de ellos.
 
 ### [AC8-002]
 > **Firma Implementación:** `test_ac8_002_varios_bloques_con_rivales_distintos`
@@ -818,6 +822,8 @@
 
 #### Notas:
 > Pendiente de implementación: Mis solicitudes avisa que hay disputa, pero no nombra a los rivales. El test busca a los rivales dentro del elemento `<li>` de cada bloque; si la interfaz los pone en otro lugar, se ajusta la lectura.
+>
+> Depende de ADR-06-02. La decisión dice si la fila nombra a los rivales, si muestra solo su área o si no dice nada de ellos.
 
 ### [AC8-003]
 > **Firma Implementación:** `test_ac8_003_rivales_con_la_misma_prioridad`
@@ -847,6 +853,8 @@
 
 #### Notas:
 > Pendiente de implementación: Mis solicitudes avisa que hay disputa, pero no nombra a los rivales. El criterio dice «según la prioridad» y no nombra el empate. Supuesto: se desempata como en AC4, por hora de envío.
+>
+> Depende de ADR-06-02. La decisión dice si la fila nombra a los rivales, si muestra solo su área o si no dice nada de ellos.
 
 ### [AC8-004]
 > **Firma Implementación:** `test_ac8_004_desde_cuando_se_puede_resolver`
@@ -917,6 +925,8 @@
 
 #### Notas:
 > Pendiente de implementación: Mis solicitudes avisa que hay disputa, pero no nombra a los rivales. El criterio limita lo que se muestra a nombre y área.
+>
+> Depende de ADR-06-02. La decisión dice si la fila nombra a los rivales, si muestra solo su área o si no dice nada de ellos.
 
 ### [AC9-001]
 > **Firma Implementación:** `test_ac9_001_texto_que_acompana_a_la_disputa`

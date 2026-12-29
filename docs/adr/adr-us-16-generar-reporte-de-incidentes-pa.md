@@ -1,12 +1,12 @@
 # Decisiones de US-16: Generar reporte de incidentes (personal de apoyo)
 
-Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-16. Los estados, los tipos de decisión, el modo de cerrar un ADR y la nota sobre la herramienta QA están en `adr-general.md`.
+Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-16. El formato de las fichas, los estados, los tipos de decisión, el modo de cerrar un ADR y los números retirados están en `adr-general.md`.
 
 | Campo | Valor |
 | --- | --- |
 | Documento de casos | `docs/tests/us-16-generar-reporte-de-incidentes-pa.md` |
 | Fecha | 2026-12-26 |
-| Decisiones generales que también la afectan | ADR-G-13 (navegador), ADR-G-14 (textos sin implementar), ADR-G-29 (qué es un reporte y su tipo), ADR-G-30 (corrección con un incidente ya enviado), ADR-G-31 (envío diferido), ADR-G-35 (consultas del check-out sin criterio), ADR-G-38 (defectos que CI omite) |
+| Decisiones generales que también la afectan | ADR-G-13 (navegador), ADR-G-14 (textos sin implementar), ADR-G-29 (qué es un reporte y su tipo), ADR-G-30 (corrección del check-out ya enviado), ADR-G-31 (respaldo sin conexión), ADR-G-35 (consultas del check-out sin criterio), ADR-G-38 (defectos que CI omite) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
@@ -20,6 +20,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-16
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Criterio abierto |
+| Propone | QA |
 | Criterios | US-16 AC7 ("El sistema debe notificar al administrador cuando se genere un incidente") |
 | Casos afectados | US-16 AC7-001, AC7-002 y AC7-005 (hoy fallan). Con otro canal cambian además AC7-003 y AC7-004 (hoy fallan) y la comprobación del correo de AC8-003 (pasa) |
 
@@ -35,8 +36,22 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-16
 
 Viene de la auditoría de US-16 en `4792cf3`.
 
-**Opciones.** Confirmar los supuestos y decidir si varios incidentes de un mismo check-out van en un solo correo o en uno por incidente. Elegir otro canal, o un solo destinatario, cambia AC7-001 y AC7-002.
+**Opciones.**
 
-**Propuesta de QA.** Confirmar los supuestos y mandar un solo correo por check-out, con todos sus incidentes. La corrección no tiene que esperar esta decisión: hoy falta cualquier canal que se elija.
+*Para el canal y los destinatarios:*
+
+1. **Confirmar los supuestos.**
+2. **Elegir otro canal, o un solo destinatario.** Cambia AC7-001 y AC7-002.
+
+*Para varios incidentes de un mismo check-out:*
+
+3. **Un solo correo** con todos.
+4. **Un correo por incidente.**
+
+**Propuesta.** Opciones 1 y 3: un solo correo por check-out, con todos sus incidentes. La corrección no tiene que esperar esta decisión: hoy falta cualquier canal que se elija.
 
 **Decisión.** Pendiente.
+
+**Historial.**
+
+- **2026-12-28. Propuesto.**

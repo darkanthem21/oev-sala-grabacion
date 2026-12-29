@@ -368,13 +368,13 @@
 7. **Observación QA (Comentario):**
     - Defecto real desde `ca284f5` hasta hoy (`ca92549`): la vista de bloques responde `500` con las fechas `9999-12-31` y `0001-01-01`. Se llega sin manipular la dirección: desde `?fecha=9999-12-30` el enlace "Día siguiente" lleva a `9999-12-31`, y el selector de fecha no tiene `min` ni `max`.
     - Causa: `bloques` (`src/uso/views.py`) calcula el día anterior (línea 41) y el siguiente (línea 42) al armar el contexto, fuera del `try`, que solo cubre `date.fromisoformat`. En `date.min` y `date.max` esas operaciones lanzan `OverflowError`.
-    - Corrección: depende de ADR-14-03. Si se muestra ese día, no calcular ni dibujar el enlace que se sale del calendario; si se muestra hoy, mover el cálculo de los dos días dentro del `try` y atrapar también `OverflowError`. Agregar `OverflowError` al `except` sin mover el cálculo no corrige nada.
+    - Corrección: depende de ADR-14-02. Si se muestra ese día, no calcular ni dibujar el enlace que se sale del calendario; si se muestra hoy, mover el cálculo de los dos días dentro del `try` y atrapar también `OverflowError`. Agregar `OverflowError` al `except` sin mover el cálculo no corrige nada.
     - Impacto: es un borde que no expone datos ni afecta el uso diario, pero es un error interno al que se llega con los controles de la página.
 
 #### Notas:
 > Las fechas extremas son válidas y AC3 permite consultar días sin límite: el caso solo exige que no haya error interno, porque qué día muestran no está decidido.
 >
-> Depende de ADR-14-03. Cuando se decida, el caso agrega qué día se muestra en las fechas extremas y qué pasa con los formatos compactos.
+> Depende de ADR-14-02. Cuando se decida, el caso agrega qué día se muestra en las fechas extremas y qué pasa con los formatos compactos.
 >
 > Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 

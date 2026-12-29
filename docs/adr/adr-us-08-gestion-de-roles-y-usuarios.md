@@ -1,6 +1,6 @@
 # Decisiones de US-08: Gestión de roles y usuarios
 
-Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-08. Los estados, los tipos de decisión, el modo de cerrar un ADR y la nota sobre la herramienta QA están en `adr-general.md`.
+Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-08. El formato de las fichas, los estados, los tipos de decisión, el modo de cerrar un ADR y los números retirados están en `adr-general.md`.
 
 | Campo | Valor |
 | --- | --- |
@@ -12,8 +12,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-08
 | --- | --- | --- | --- |
 | ADR-08-01 | Quién da y quita el rol de administrador | Interpretación | Aceptado |
 | ADR-08-02 | Supuestos de creación de cuentas y de historiales | Interpretación | Aplicado |
-| ADR-08-03 | Criterios citados en el código que no están en la historia | Criterio abierto | Propuesto |
-| ADR-08-04 | Carga de cuentas en lote desde una planilla | Criterio abierto | Aceptado |
+| ADR-08-03 | Criterios citados en el código que no están en la historia | Criterio abierto | Aceptado en parte |
 
 ---
 
@@ -23,6 +22,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-08
 | --- | --- |
 | Estado | Aceptado |
 | Tipo | Interpretación |
+| Propone | QA |
 | Criterios | US-08 AC6 ("Debe existir siempre al menos un administrador activo… POR DISCUTIR: superusuario, administrador, ¿se pueden crear nuevos administradores? ¿Se puede eliminar el rol administrador de un usuario?") |
 | Casos afectados | US-08 AC1-005, AC6-001 a AC6-006 (AC6-002 hoy falla) y AC8-005 (la misma regla en la carga en lote) |
 
@@ -37,11 +37,15 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-08
 1. **Confirmar la regla vigente** y escribirla en AC6, quitando el "POR DISCUTIR".
 2. **Cualquier administrador da y quita el rol** a otros (sin superusuario). AC6-006 y AC1-005 se invierten; se mantienen las demás reglas.
 
-**Propuesta de QA.** Opción 1: limita quién puede crear administradores y deja un responsable claro.
+**Propuesta.** Opción 1: limita quién puede crear administradores y deja un responsable claro.
 
-**Decisión.** Propuesta de QA - Aceptada.
+**Decisión.** Aceptada (2026-12-18): opción 1. Se confirma la regla vigente.
 
-**Falta para pasar a Aplicado (2026-12-29).** US-08 AC6 tiene la regla desde `a92d655`. Falta un camino por cerrar: en `/admin/` se puede renombrar o borrar el grupo Administrador, y el sistema queda sin administradores activos. US-08 AC6-002 falla por eso.
+**Historial.**
+
+- **2026-12-18. Propuesto.**
+- **2026-12-18. Aceptado.** Se acepta la propuesta de QA.
+- **2026-12-29. Falta para Aplicado.** US-08 AC6 tiene la regla desde `c8f2537`. Falta un camino por cerrar: en `/admin/` se puede renombrar o borrar el grupo Administrador, y el sistema queda sin administradores activos. US-08 AC6-002 falla por eso.
 
 ---
 
@@ -51,6 +55,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-08
 | --- | --- |
 | Estado | Aplicado |
 | Tipo | Interpretación |
+| Propone | QA |
 | Criterios | US-08 AC1, AC4, AC5 |
 | Casos afectados | US-08 AC1-002, AC4-004, AC5-002 |
 
@@ -62,13 +67,20 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-08
 | El administrador también entra al historial de validación (decisión del 04/10: el administrador valida) | AC5-002 | AC5 dice "las pantallas que le corresponden" |
 | Los "historiales y reportes" donde siguen apareciendo las reservas de una cuenta desactivada son el historial de validación y las sanciones | AC4-004 | AC4 no dice cuáles son los reportes |
 
-**Opciones.** Confirmar cada supuesto o corregirlo; si hay otros reportes (por ejemplo, el historial de check-out), agregarlos a AC4-004.
+**Opciones.** Se elige una para cada supuesto:
 
-**Propuesta de QA.** Confirmar los tres y escribirlos en el criterio que corresponde.
+1. **Confirmarlo.**
+2. **Corregirlo.** Si hay otros reportes (por ejemplo, el historial de check-out), se agregan a AC4-004.
 
-**Decisión.** Propuesta de QA - Aceptada.
+**Propuesta.** Opción 1 para los tres, y escribirlos en el criterio que corresponde.
 
-**Aplicación (2026-12-29).** Pasa de Aceptado a Aplicado. Los tres supuestos están en sus criterios desde `a92d655`: el correo para crear la contraseña en US-08 AC1, los historiales en AC4 y el acceso del administrador al historial de validación en AC5. Los tres casos pasan.
+**Decisión.** Aceptada (2026-12-18): opción 1 para los tres supuestos.
+
+**Historial.**
+
+- **2026-12-18. Propuesto.**
+- **2026-12-18. Aceptado.** Se acepta la propuesta de QA.
+- **2026-12-29. Aplicado.** Los tres supuestos están en sus criterios desde `c8f2537`: el correo para crear la contraseña en US-08 AC1, los historiales en AC4 y el acceso del administrador al historial de validación en AC5. Los tres casos pasan.
 
 ---
 
@@ -76,12 +88,13 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-08
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado en parte |
 | Tipo | Criterio abierto |
-| Criterios | US-08 AC7, AC10 y AC11 (citados en el código, ausentes del documento de casos); AC8 y AC9 pasaron a ADR-08-04 |
-| Casos afectados | Ninguno |
+| Propone | QA |
+| Criterios | US-08 AC7, AC10 y AC11 (citados en el código, ausentes del documento de casos); AC8 y AC9 (escritos en el documento de casos desde `b654ddc`) |
+| Casos afectados | US-08 AC8-001 a AC8-006, AC9-001 y AC9-002; US-05 AC5-003, por el área que asigna la carga |
 
-**Contexto.** El código de `personas` cita criterios de US-08 que el documento de casos no tiene:
+**Contexto.** El código de `personas` cita criterios de US-08 que el documento de casos no tenía:
 
 | Criterio citado | Qué hace |
 | --- | --- |
@@ -90,41 +103,23 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-08
 | AC10 | Registro de cambios de las cuentas (`CambioUsuario`) |
 | AC11 | Cuenta técnica de soporte (`is_staff`, sin rol) |
 
-La carga en lote solo la prueba US-05 AC5-003, por el área que asigna, y el reenvío del correo de la contraseña no tiene ningún caso. Viene de la auditoría de US-08 en `d9c19fc`.
+La carga en lote solo la probaba US-05 AC5-003, por el área que asigna, y el reenvío del correo de la contraseña no tiene ningún caso. Viene de la auditoría de US-08 en `d9c19fc`.
 
-**Opciones.**
+**Opciones.** Se elige una para cada criterio:
 
-1. **Forman parte de US-08.** Se agregan los criterios al backlog y al documento de casos, con sus casos.
-2. **No forman parte.** Se corrigen las citas del código para que no nombren criterios que no existen, o se llevan a la historia que corresponda.
+1. **Forma parte de US-08.** Se agrega el criterio al backlog y al documento de casos, con sus casos.
+2. **No forma parte.** Se corrigen las citas del código para que no nombren criterios que no existen, o se llevan a la historia que corresponda.
 
-**Propuesta de QA.** Revisar el backlog: lo que pidió el cliente (la carga en lote, el registro de cambios) entra como criterio con sus casos; lo técnico (la cuenta de soporte) se queda fuera de los criterios y se corrige su cita.
+**Propuesta.** Revisar el backlog: lo que pidió el cliente (la carga en lote, el registro de cambios) entra como criterio con sus casos, opción 1; lo técnico (la cuenta de soporte) se queda fuera de los criterios y se corrige su cita, opción 2.
 
-**Decisión.** Pendiente.
+**Decisión.** Aceptada en parte:
 
-> La carga en lote (AC8 y AC9) pasó a ADR-08-04, ya decidida. Este ADR sigue abierto para AC7, AC10 y AC11.
+- *Decidido (2026-12-22).* Opción 1 para AC8 y AC9: la carga de cuentas en lote forma parte de US-08. Es una decisión posterior al kickoff, que se añadió tras conversaciones con el cliente.
+- *Pendiente.* AC7, AC10 y AC11.
 
-**Novedad (2026-12-29).** La carga en lote ya tiene sus criterios y ocho casos propios en US-08, desde `dc7224a`: el contexto es anterior a ese commit. El reenvío del correo de la contraseña sigue sin caso.
+**Historial.**
 
----
-
-## ADR-08-04. Carga de cuentas en lote desde una planilla
-
-| Campo | Valor |
-| --- | --- |
-| Estado | Aceptado |
-| Tipo | Criterio abierto |
-| Criterios | US-08 AC8 y AC9 (escritos en el documento de casos desde `dc7224a`; venían en ADR-08-03) |
-| Casos afectados | US-08 AC8-001 a AC8-006, AC9-001 y AC9-002; US-05 AC5-003, por el área que asigna |
-
-**Contexto.** El código de `personas` carga cuentas en lote desde una planilla y envía a cada persona el correo para crear su contraseña, y cita los criterios AC8 y AC9 de US-08. La historia no tiene esos criterios. ADR-08-03 los dejó abiertos junto con los demás criterios citados en el código (AC7, AC10 y AC11).
-
-**Opciones.**
-
-1. **Forma parte de US-08.** Se agregan los criterios al backlog y al documento de casos, con sus casos.
-2. **No forma parte.** Se corrigen las citas del código para que no nombren criterios que no existen.
-
-**Decisión.** Opción 1 - Aceptada (registrada el 2026-12-22). Es una decisión posterior al kickoff, que se añadió tras conversaciones con el cliente: por eso ningún criterio de US-08 la nombra. Queda pendiente escribir los criterios en el backlog y en el documento de casos de US-08, con sus casos. Hasta entonces, el diagrama de casos de uso de US-08a cita este ADR en el caso de uso «Cargar cuentas desde una planilla» (ADR-G-24).
-
-**Falta para pasar a Aplicado (2026-12-29).** Los criterios AC8 y AC9 y sus ocho casos están en el documento de US-08 desde `dc7224a`, y los casos pasan. Conservan los números que ya citaban el código y este ADR. Falta copiarlos en el backlog. El diagrama de US-08a todavía cita este ADR: con el criterio escrito, le corresponde citar AC8 y AC9 (ADR-G-24).
-
-**Novedad (2026-12-29).** El diagrama de casos de uso de US-08a ya cita AC8 y AC9. Solo falta el backlog.
+- **2026-12-20. Propuesto.** Sobre los cinco criterios juntos.
+- **2026-12-22. Aceptado.** Solo AC8 y AC9, que pasaron a ADR-08-04. Quedaba pendiente escribirlos en el backlog y en el documento de casos, con sus casos. Hasta entonces, el diagrama de casos de uso de US-08a citaba el ADR en «Cargar cuentas desde una planilla» (ADR-G-24).
+- **2026-12-29. Falta para Aplicado.** Los criterios AC8 y AC9 y sus ocho casos están en el documento de US-08 desde `b654ddc`, y los casos pasan. Conservan los números que ya citaba el código. El diagrama de US-08a ya cita AC8 y AC9. Falta copiarlos en el backlog y decidir AC7, AC10 y AC11. El reenvío del correo de la contraseña sigue sin caso.
+- **2026-12-29. Fusionado.** ADR-08-04, «Carga de cuentas en lote desde una planilla», resolvía una parte de este ADR y se reúne aquí.

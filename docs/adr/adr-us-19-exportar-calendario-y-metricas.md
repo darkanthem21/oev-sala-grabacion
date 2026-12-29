@@ -1,6 +1,6 @@
 # Decisiones de US-19: Exportar calendario y métricas
 
-Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-19. Los estados, los tipos de decisión, el modo de cerrar un ADR y la nota sobre la herramienta QA están en `adr-general.md`.
+Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-19. El formato de las fichas, los estados, los tipos de decisión, el modo de cerrar un ADR y los números retirados están en `adr-general.md`.
 
 | Campo | Valor |
 | --- | --- |
@@ -25,6 +25,7 @@ La exportación no existe todavía: todos los casos de US-19 están pendientes d
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Criterio abierto |
+| Propone | QA |
 | Criterios | US-19 AC1 ("exportar el calendario de un periodo seleccionado"), AC5 (datos personales) |
 | Casos afectados | US-19 AC1-001, AC1-003, AC1-004, AC1-008, AC2-005 y AC5-001 |
 
@@ -36,9 +37,13 @@ La exportación no existe todavía: todos los casos de US-19 están pendientes d
 2. **Lo mismo, con el motivo de la solicitud.** El informe dice para qué se usó la sala, pero publica un texto libre que puede tener datos personales.
 3. **Solo las reservas confirmadas.** Cambia AC1-001 si se quiere distinguir las que esperan confirmación.
 
-**Propuesta de QA.** Opción 1. Si se acepta, AC5-001 suma la verificación «Ningún archivo incluye el motivo de la solicitud.»
+**Propuesta.** Opción 1. Si se acepta, AC5-001 suma la verificación «Ningún archivo incluye el motivo de la solicitud.»
 
 **Decisión.** Pendiente.
+
+**Historial.**
+
+- **2026-12-28. Propuesto.**
 
 ---
 
@@ -48,18 +53,31 @@ La exportación no existe todavía: todos los casos de US-19 están pendientes d
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Interpretación |
+| Propone | QA |
 | Criterios | US-19 AC3 ("respetar los filtros aplicados en pantalla"), AC5 ("datos personales que el rol exportador no pueda ver en pantalla") |
 | Casos afectados | US-19 AC3-004, AC3-005, AC5-001, AC5-002 |
 
 **Contexto.** «En pantalla» puede ser la página desde la que se exporta o cualquiera que el rol pueda abrir. Con la segunda lectura casi nada quedaría prohibido, porque el administrador ve los correos en Usuarios. Tampoco está dicho qué pasa con una fecha mal formada, un periodo invertido o un área que no existe: AC3-004 y AC3-005 solo exigen que no haya un error del servidor ni más datos que los pedidos.
 
-**Opciones para «en pantalla».** (a) La página desde la que se exporta; (b) cualquier página que el rol pueda abrir, y AC5-001 y AC5-002 cambian su oráculo.
+**Opciones.**
 
-**Opciones para un filtro inválido.** (a) Se rechaza con un aviso y sin archivo; (b) se entrega un archivo vacío.
+*Para «en pantalla»:*
 
-**Propuesta de QA.** (a) y (a): un archivo vacío se lee como «no hubo reservas». Si se acepta el rechazo, AC3-004 y AC3-005 cambian su última verificación por «Ninguna entrega un archivo adjunto.»
+1. **La página desde la que se exporta.**
+2. **Cualquier página que el rol pueda abrir**, y AC5-001 y AC5-002 cambian su oráculo.
+
+*Para un filtro inválido:*
+
+3. **Se rechaza** con un aviso y sin archivo.
+4. **Se entrega un archivo vacío.**
+
+**Propuesta.** Opciones 1 y 3: un archivo vacío se lee como «no hubo reservas». Si se acepta el rechazo, AC3-004 y AC3-005 cambian su última verificación por «Ninguna entrega un archivo adjunto.»
 
 **Decisión.** Pendiente.
+
+**Historial.**
+
+- **2026-12-28. Propuesto.**
 
 ---
 
@@ -69,6 +87,7 @@ La exportación no existe todavía: todos los casos de US-19 están pendientes d
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Criterio abierto |
+| Propone | QA |
 | Criterios | US-19 AC6 ("Cada exportación debe quedar registrada con el usuario, la fecha y el contenido exportado") |
 | Casos afectados | US-19 AC6-001, AC6-002, AC6-003 |
 
@@ -79,9 +98,13 @@ La exportación no existe todavía: todos los casos de US-19 están pendientes d
 1. **Solo la descripción**: usuario, fecha y hora, y qué se exportó, con su periodo, área y formato. Lo ven los administradores en una página propia. Los intentos rechazados no se registran.
 2. **También una copia del archivo.** Permite revisar qué salió, pero ocupa espacio y guarda datos que después habría que borrar.
 
-**Propuesta de QA.** Opción 1.
+**Propuesta.** Opción 1.
 
 **Decisión.** Pendiente.
+
+**Historial.**
+
+- **2026-12-28. Propuesto.**
 
 ---
 
@@ -91,6 +114,7 @@ La exportación no existe todavía: todos los casos de US-19 están pendientes d
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Criterio abierto |
+| Propone | QA |
 | Criterios | US-19 AC7 ("Considerar separar esta historia por formato"), AC2 (CSV, Excel y PDF) |
 | Casos afectados | US-19 AC2-003, AC7-001 |
 
@@ -103,10 +127,23 @@ La exportación no existe todavía: todos los casos de US-19 están pendientes d
 
 Escribir un `.xlsx` pide además una dependencia nueva. `src/personas/carga.py` la evitó, pero allí el CSV bastaba y aquí el criterio pide Excel.
 
-**Opciones para la división.** (a) Por contenido: primero el calendario y después los indicadores, con una sola consulta para los tres formatos; (b) por formato, como sugiere AC7: cada formato se construye por su cuenta y puede contradecir a otro; (c) no dividir.
+**Opciones.**
 
-**Opciones para Excel.** (a) Aceptar una dependencia que escriba `.xlsx`; (b) no ofrecer Excel, reescribir AC2 y retirar AC2-003.
+*Para la división:*
 
-**Propuesta de QA.** (a) y (a).
+1. **Por contenido:** primero el calendario y después los indicadores, con una sola consulta para los tres formatos.
+2. **Por formato**, como sugiere AC7: cada formato se construye por su cuenta y puede contradecir a otro.
+3. **No dividir.**
+
+*Para Excel:*
+
+4. **Aceptar una dependencia** que escriba `.xlsx`.
+5. **No ofrecer Excel**, reescribir AC2 y retirar AC2-003.
+
+**Propuesta.** Opciones 1 y 4.
 
 **Decisión.** Pendiente.
+
+**Historial.**
+
+- **2026-12-28. Propuesto.**

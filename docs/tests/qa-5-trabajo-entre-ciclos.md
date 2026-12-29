@@ -149,6 +149,10 @@ El QA lleva cada ADR por sus estados (`docs/adr/adr-general.md`, «Cómo cerrar 
 3. **Aplicado**: el criterio queda ajustado en el backlog y en el `.md` de la historia, y los casos en el `.md` y en el `.py` con el mismo texto. Lo que toque al código del proyecto lo hacen los desarrolladores.
 4. **Reemplazado**: si otro ADR lo sustituye.
 
+Si una decisión se vuelve a discutir o cambia, no se abre otro ADR: se continúa el mismo, y su **Historial** dice qué valía antes, qué vale ahora y por qué. Mientras una parte siga sin decidir, el estado es **Aceptado en parte**.
+
+El estado **Implementado** es del código que se adelantó a la decisión: falta que el equipo acepte la propuesta o elija otra.
+
 Los casos tocados se miden en el ciclo siguiente.
 
 ### 4.4. Quien mantiene la herramienta: los pendientes

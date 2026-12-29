@@ -1,6 +1,6 @@
 # Decisiones de US-05: Definición de áreas académicas
 
-Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05. Los estados, los tipos de decisión, el modo de cerrar un ADR y la nota sobre la herramienta QA están en `adr-general.md`.
+Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05. El formato de las fichas, los estados, los tipos de decisión, el modo de cerrar un ADR y los números retirados están en `adr-general.md`.
 
 | Campo | Valor |
 | --- | --- |
@@ -25,16 +25,26 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 | --- | --- |
 | Estado | Aplicado |
 | Tipo | Interpretación |
+| Propone | QA |
 | Criterios | US-05 (numeración AC1, AC2, AC3, AC5 y AC6, sin AC4) |
 | Casos afectados | Ninguno |
 
 **Contexto.** La historia salta de AC3 a AC5. El ciclo QA (qa-1, 5) conserva la numeración del backlog, así que el hueco se mantiene, pero no se sabe si AC4 se eliminó, se fusionó con otro o falta.
 
-**Opciones.** (a) AC4 se eliminó: anotarlo en la historia con la fecha; (b) se fusionó con otro criterio: anotar con cuál; (c) falta: recuperarlo del backlog y diseñar sus casos.
+**Opciones.**
 
-**Propuesta de QA.** Revisar el backlog original y dejar una línea en la historia con lo que pasó.
+1. **AC4 se eliminó.** Anotarlo en la historia con la fecha.
+2. **Se fusionó con otro criterio.** Anotar con cuál.
+3. **Falta.** Recuperarlo del backlog y diseñar sus casos.
 
-**Decisión.** El criterio queda como rezago de historias eliminadas y se conserva el hueco en la numeración. No se acepta la propuesta de QA: la historia no cambia.
+**Propuesta.** Revisar el backlog original y dejar una línea en la historia con lo que pasó.
+
+**Decisión.** Aceptada (2026-12-18): el criterio queda como rezago de historias eliminadas y se conserva el hueco en la numeración. No se acepta la propuesta de QA: la historia no cambia.
+
+**Historial.**
+
+- **2026-12-18. Propuesto.**
+- **2026-12-18. Aplicado.** No pide cambios.
 
 ---
 
@@ -44,6 +54,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Interpretación |
+| Propone | QA |
 | Criterios | US-05 AC1 ("editar y desactivar áreas académicas con nombre y un identificador") |
 | Casos afectados | US-05 AC1-001, AC1-002; AC1-003 y AC5-003 si se agrega la sigla |
 
@@ -54,9 +65,13 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 1. **La clave primaria basta.** Se reescribe AC1 diciendo que el identificador es interno.
 2. **Agregar una sigla** única y editable al modelo. AC1-001 y AC1-002 verifican la sigla; AC1-003 suma la sigla vacía o duplicada.
 
-**Propuesta de QA.** Preguntar al cliente si usan siglas en sus planillas; si las usan, opción 2, porque además ayudaría a la carga de cuentas por planilla (AC5-003).
+**Propuesta.** Preguntar al cliente si usan siglas en sus planillas; si las usan, opción 2, porque además ayudaría a la carga de cuentas por planilla (AC5-003).
 
 **Decisión.** Pendiente.
+
+**Historial.**
+
+- **2026-12-18. Propuesto.**
 
 ---
 
@@ -66,6 +81,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Interpretación |
+| Propone | QA |
 | Criterios | US-05 AC1 (áreas con nombre), AC5 (áreas como datos cargados; AC5-003 prueba la carga de cuentas por planilla) |
 | Casos afectados | US-05 AC1-003, AC5-003 |
 
@@ -76,9 +92,13 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 1. **El panel rechaza los nombres que solo difieren en tildes, mayúsculas o espacios**, con la misma comparación que la carga. AC1-003 suma esos nombres como duplicados. Las áreas que ya existan así se revisan a mano.
 2. **La carga avisa** cuando un nombre de la planilla corresponde a más de un área y no asigna ninguna. AC5-003 suma una fila ambigua y el aviso que se defina.
 
-**Propuesta de QA.** Opción 1: corrige el origen, y dos áreas que se leen igual confunden también al solicitante y al validador. QA escribe la Observación QA de D-1 en el caso que corresponda cuando se decida.
+**Propuesta.** Opción 1: corrige el origen, y dos áreas que se leen igual confunden también al solicitante y al validador. QA escribe la Observación QA de D-1 en el caso que corresponda cuando se decida.
 
 **Decisión.** Pendiente.
+
+**Historial.**
+
+- **2026-12-20. Propuesto.**
 
 ---
 
@@ -88,6 +108,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Criterio abierto |
+| Propone | QA |
 | Criterios | US-05 AC3 ("Desactivar un área debe sacarla del formulario de solicitud"), AC2, AC6 |
 | Casos afectados | US-05 AC2-004 (cuenta nueva), AC3-002 (selector del asistente), AC6-001 (restricción de un bloque) |
 
@@ -98,9 +119,13 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 1. **Mensaje propio** en los tres formularios, que diga que el área está desactivada. Las tres pruebas afirman ese literal.
 2. **Mantener el mensaje genérico.** Las pruebas quedan como están.
 
-**Propuesta de QA.** Opción 1, por el caso del formulario abierto: quien lo envía no hizo nada raro y merece saber por qué se rechazó.
+**Propuesta.** Opción 1, por el caso del formulario abierto: quien lo envía no hizo nada raro y merece saber por qué se rechazó.
 
 **Decisión.** Pendiente.
+
+**Historial.**
+
+- **2026-12-20. Propuesto.**
 
 ---
 
@@ -110,6 +135,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 | --- | --- |
 | Estado | Aceptado |
 | Tipo | Criterio abierto |
+| Propone | QA |
 | Criterios | US-05 AC1 ("Cada área tiene también una prioridad") |
 | Casos afectados | US-05 AC1-001, AC1-002, AC1-003, AC1-004, AC2-005, AC5-001 y AC5-002 |
 
@@ -120,16 +146,20 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 1. **El panel de áreas muestra y edita la prioridad.** Se agrega un caso en AC1 y hay que fijar la escala (valores permitidos y qué significa un empate).
 2. **Solo se edita en `/admin/`.** Se escribe en AC1 y no se agrega caso.
 
-**Propuesta de QA.** Opción 1: la prioridad decide qué solicitud se sugiere aprobar, y quien la define es el administrador, no la cuenta de soporte.
+**Propuesta.** Opción 1: la prioridad decide qué solicitud se sugiere aprobar, y quien la define es el administrador, no la cuenta de soporte.
 
-**Decisión.** Opción 1 - Aceptada (2026-12-29), a pedido de QA, porque el panel ya funciona así desde `001862b` (PR #72, US-06). La escala va de 1 a 99, 1 es la más alta y se puede repetir; el formulario propone 3.
+**Decisión.** Aceptada (2026-12-29), a pedido de QA: opción 1, porque el panel ya funciona así desde `001862b` (PR #72, US-06). La escala va de 1 a 99, 1 es la más alta y se puede repetir; el formulario propone 3.
 
-**Aplicación (2026-12-29).** La prioridad pasó a ser obligatoria al crear y al editar, y el listado tiene una columna más. Por eso fallaban siete casos:
+**Historial.**
 
-- Los que crean o editan un área envían ahora la prioridad 3, la que propone el formulario. AC1-001 envía `2` y comprueba que queda guardada.
-- Los que leen el listado buscan cada dato por el nombre de su columna y no por su posición.
+- **2026-12-20. Propuesto.**
+- **2026-12-29. Aceptado.** Se acepta la propuesta de QA.
+- **2026-12-29. Actualización.** La prioridad pasó a ser obligatoria al crear y al editar, y el listado tiene una columna más. Por eso fallaban siete casos:
 
-**Falta** para pasar a Aplicado: un caso en AC1 que edite la prioridad y pruebe sus límites (vacía, 0, 100 y un texto).
+  - Los que crean o editan un área envían ahora la prioridad 3, la que propone el formulario. AC1-001 envía `2` y comprueba que queda guardada.
+  - Los que leen el listado buscan cada dato por el nombre de su columna y no por su posición.
+- **2026-12-29. Falta para Aplicado.** Un caso en AC1 que edite la prioridad y pruebe sus límites (vacía, 0, 100 y un texto).
+- **2026-12-29. Actualización.** US-06 AC1-001 y AC1-004 (`e46a9ef`) ya editan la prioridad y prueban esos límites. Falta decidir si basta con ellos o si US-05 los repite.
 
 ---
 
@@ -139,6 +169,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Interpretación |
+| Propone | QA |
 | Criterios | US-05 AC1; la cuenta técnica la define US-08 (AC11 en el código) |
 | Casos afectados | US-05 AC1-006 |
 
@@ -149,6 +180,10 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 1. **La cuenta de soporte no gestiona las áreas desde el panel.** AC1-006 la suma con el mismo resultado que las demás.
 2. **La cuenta de soporte también las gestiona.** AC1-006 la suma con acceso y se escribe en AC1.
 
-**Propuesta de QA.** Opción 1: la cuenta de soporte es técnica y tiene `/admin/` para lo excepcional. Si la respuesta vale para todos los paneles del administrador, la decisión pasa a `adr-general.md`.
+**Propuesta.** Opción 1: la cuenta de soporte es técnica y tiene `/admin/` para lo excepcional. Si la respuesta vale para todos los paneles del administrador, la decisión pasa a `adr-general.md`.
 
 **Decisión.** Pendiente.
+
+**Historial.**
+
+- **2026-12-20. Propuesto.**

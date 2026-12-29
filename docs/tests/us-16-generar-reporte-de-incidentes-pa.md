@@ -863,7 +863,7 @@
     - Impacto: el administrador puede actuar sobre un reporte que después cambia, y su página no dice que se editó. Solo puede hacerlo el autor, y `EdicionCheckout` conserva la descripción y la foto anteriores, aunque ninguna página las muestra.
 
 #### Notas:
-> Conflicto entre historias: ADR-15-03 deja que el autor corrija el check-out durante 10 minutos, incluidas la observación y la foto de cada «No», y este criterio dice que el reporte no es editable después del envío. El caso sigue el criterio de US-16 al pie de la letra y hoy falla.
+> Conflicto entre historias: ADR-G-30 deja que el autor corrija el check-out durante 10 minutos, incluidas la observación y la foto de cada «No», y este criterio dice que el reporte no es editable después del envío. El caso sigue el criterio de US-16 al pie de la letra y hoy falla.
 >
 > Depende de ADR-G-30. Si se mantienen los 10 minutos de corrección, el caso pasa a probar que el reporte no cambia una vez pasado el plazo.
 >
@@ -910,7 +910,7 @@
     - Impacto: el administrador que ya había visto el reporte deja de encontrarlo. El estado anterior queda en `EdicionCheckout`, que ninguna página muestra.
 
 #### Notas:
-> Mismo conflicto con ADR-15-03 que AC6-003, por otra vía: congelar los campos del reporte no basta si corregir la respuesta lo borra. Supuesto: un reporte que no se puede editar tampoco se puede borrar así.
+> Mismo conflicto con ADR-G-30 que AC6-003, por otra vía: congelar los campos del reporte no basta si corregir la respuesta lo borra. Supuesto: un reporte que no se puede editar tampoco se puede borrar así.
 >
 > Depende de ADR-G-30, igual que AC6-003.
 >
@@ -1240,7 +1240,7 @@
     - Impacto: el de AC7-001: el daño puede pasar inadvertido hasta que alguien abra el listado.
 
 #### Notas:
-> El incidente no nace en el primer envío, sino al corregirlo dentro de los 10 minutos (ADR-15-03). Un aviso puesto solo en el registro inicial cumple AC7-001 a AC7-004 y no avisa de este. Hoy falla porque no se envía ningún aviso: ver la Observación QA de AC7-001.
+> El incidente no nace en el primer envío, sino al corregirlo dentro de los 10 minutos (ADR-G-30). Un aviso puesto solo en el registro inicial cumple AC7-001 a AC7-004 y no avisa de este. Hoy falla porque no se envía ningún aviso: ver la Observación QA de AC7-001.
 >
 > Depende de ADR-16-01. La decisión confirma que este incidente también se avisa.
 >
@@ -1281,7 +1281,7 @@
 #### Notas:
 > Pendiente de implementación: no hay respaldo del check-out en el navegador. Ocurre en JavaScript, así que necesita una prueba de navegador; cómo hacerla depende de ADR-G-13.
 >
-> Supuesto: la fotografía no se guarda en el navegador, igual que en el check-out (ADR-15-01), y hay que volver a elegirla. El criterio no la excluye.
+> Supuesto: la fotografía no se guarda en el navegador, igual que en el check-out (ADR-G-31), y hay que volver a elegirla. El criterio no la excluye.
 >
 > Depende de ADR-G-31. La decisión dice si la fotografía se vuelve a pedir o se guarda en el navegador.
 
@@ -1393,4 +1393,4 @@
     - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación (ver AC8-001). La copia contiene datos de un incidente y del solicitante responsable. Misma regla que ADR-15-01 para el check-out.
+> Pendiente de implementación (ver AC8-001). La copia contiene datos de un incidente y del solicitante responsable. Misma regla que ADR-G-31 para el check-out.

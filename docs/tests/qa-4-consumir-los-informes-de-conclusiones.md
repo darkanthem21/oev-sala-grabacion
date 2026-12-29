@@ -62,7 +62,7 @@ Llegas sin contexto. Antes de trabajar, conoces el proyecto y el ciclo QA en est
 5. **Lo propio de tu pipeline**:
    - de `docs/tests/qa-3-escribir-el-informe-de-conclusiones.md`, las secciones 10 (veredictos y destinos) y 11 (estructura del informe): es lo que vas a leer;
    - de `docs/tests/qa-1-escribir-casos-de-prueba.md`, las secciones 7 y 8: las reglas para corregir o agregar un caso (A.2);
-   - el índice de `docs/adr/adr-general.md` y su apartado «Cómo cerrar un ADR», y el índice de `docs/adr/adr-pruebas.md`;
+   - el índice de `docs/adr/adr-general.md` y sus apartados «Formato de un ADR», «Cuándo se abre un ADR y cuándo se continúa» y «Cómo cerrar un ADR», y el índice de `docs/adr/adr-pruebas.md`;
    - `../qa-metricas/docs/pendientes-calculo-de-salud.md`;
    - el informe rezagado vigente, si existe (`docs/tests/informe_rezagado_*.md`).
 
@@ -248,10 +248,10 @@ Una etiqueta por guion, con cuatro espacios de sangría. Si ya existe (con `sin_
 
 ### 6.7. A.5: decisión del equipo
 
-- Dónde: un ADR nuevo en `docs/adr/adr-us-XX-<slug>.md` si toca una historia, o en `docs/adr/adr-general.md` si toca dos o más. Si se trata de ajustar casos porque cambió el sistema y no su criterio, va en `docs/adr/adr-pruebas.md`, toque las historias que toque. Si ya hay un ADR sobre lo mismo, se le agregan la evidencia y los casos afectados.
-- Formato: el de esos archivos. Fila en la tabla índice; tabla con Estado (**Propuesto**), Tipo, Criterios y Casos afectados; **Contexto.**, **Opciones.**, **Propuesta de QA.** y **Decisión.** Pendiente.
+- Dónde: un ADR nuevo en `docs/adr/adr-us-XX-<slug>.md` si toca una historia, o en `docs/adr/adr-general.md` si toca dos o más. Si se trata de ajustar casos porque cambió el sistema y no su criterio, va en `docs/adr/adr-pruebas.md`, toque las historias que toque. Si ya hay un ADR sobre lo mismo, no se abre otro: se le agregan la evidencia, los casos afectados y las opciones nuevas, y una entrada en su Historial. Vale también si ya está decidido y el hallazgo obliga a discutirlo otra vez (`adr-general.md`, «Cuándo se abre un ADR y cuándo se continúa»).
+- Formato: el de `adr-general.md`, «Formato de un ADR», igual en todos los archivos. Fila en la tabla índice; tabla con Estado (**Propuesto**), Tipo, Propone (QA), Criterios y Casos afectados; **Contexto.**, **Opciones.**, **Propuesta.**, **Decisión.** Pendiente. e **Historial.**
 - El ADR tiene que entenderse solo: el informe de conclusiones se borra al terminar. Cita la auditoría como «auditoría de US-XX en `<hash7>`» y copia la evidencia que necesita.
-- No cambias el estado de un ADR: eso lo decide el equipo (qa-5, 4.3).
+- No cambias la decisión ni das por decidido un ADR: eso lo hace el equipo (qa-5, 4.3). Si un hallazgo reabre una parte de un ADR decidido, el estado pasa a **Aceptado en parte** y la Decisión separa lo decidido de lo pendiente.
 - Si un caso depende del ADR, su Nota lo dice: `Depende de ADR-XX-NN.`
 
 ### 6.8. B: mejoras de la herramienta

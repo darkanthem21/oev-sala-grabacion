@@ -1,6 +1,6 @@
 # Decisiones de US-02: Solicitud de reserva
 
-Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-02. Los estados, los tipos de decisión, el modo de cerrar un ADR y la nota sobre la herramienta QA están en `adr-general.md`.
+Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-02. El formato de las fichas, los estados, los tipos de decisión, el modo de cerrar un ADR y los números retirados están en `adr-general.md`.
 
 | Campo | Valor |
 | --- | --- |
@@ -25,16 +25,26 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-02
 | --- | --- |
 | Estado | Aplicado |
 | Tipo | Interpretación |
+| Propone | QA |
 | Criterios | US-02 (numeración de AC1 a AC10 sin AC2) |
 | Casos afectados | Ninguno |
 
 **Contexto.** La historia salta de AC1 a AC3. El ciclo QA (qa-1, 5) conserva la numeración del backlog, así que el hueco se mantiene, pero no se sabe si AC2 se eliminó, se fusionó con otro o falta.
 
-**Opciones.** (a) AC2 se eliminó: anotarlo en la historia con la fecha; (b) se fusionó con otro criterio: anotar con cuál; (c) falta: recuperarlo del backlog y diseñar sus casos.
+**Opciones.**
 
-**Propuesta de QA.** Revisar el backlog original y dejar una línea en la historia con lo que pasó.
+1. **AC2 se eliminó.** Anotarlo en la historia con la fecha.
+2. **Se fusionó con otro criterio.** Anotar con cuál.
+3. **Falta.** Recuperarlo del backlog y diseñar sus casos.
 
-**Decisión.** El criterio queda como rezago de historias eliminadas y se conserva el hueco en la numeración. No se acepta la propuesta de QA: la historia no cambia.
+**Propuesta.** Revisar el backlog original y dejar una línea en la historia con lo que pasó.
+
+**Decisión.** Aceptada (2026-12-18): el criterio queda como rezago de historias eliminadas y se conserva el hueco en la numeración. No se acepta la propuesta de QA: la historia no cambia.
+
+**Historial.**
+
+- **2026-12-18. Propuesto.**
+- **2026-12-18. Aplicado.** No pide cambios.
 
 ---
 
@@ -44,6 +54,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-02
 | --- | --- |
 | Estado | Aceptado |
 | Tipo | Criterio abierto |
+| Propone | QA |
 | Criterios | US-02 AC8 ("Poder solicitar un mismo horario en un determinado rango de tiempo.") |
 | Casos afectados | US-02 AC8-001 a AC8-008 (pendientes de implementación) |
 
@@ -59,17 +70,21 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-02
 
 AC8-004 pide que el sistema "actúe de forma definida" cuando el horario no está disponible en alguna fecha, sin decir cómo.
 
-**Opciones para una fecha no disponible.**
+**Opciones.** Para una fecha no disponible:
 
 1. **Rechazar todo el rango** e informar qué fechas fallan. Simple y coherente con AC8-007.
 2. **Registrar solo las fechas libres** e informar las que se omitieron.
 3. **Mostrar el detalle y pedir confirmación** antes de registrar las fechas libres.
 
-**Propuesta de QA.** Confirmar los cinco supuestos y elegir la opción 3: el solicitante decide con la información completa y no queda una solicitud que no esperaba.
+**Propuesta.** Confirmar los cinco supuestos y elegir la opción 3: el solicitante decide con la información completa y no queda una solicitud que no esperaba.
 
-**Decisión.** Propuesta de QA - Aceptada.
+**Decisión.** Aceptada (2026-12-18): opción 3, con los cinco supuestos confirmados.
 
-**Falta para pasar a Aplicado (2026-12-29).** US-02 AC8 tiene los cinco supuestos y la opción 3 desde `a92d655`. Falta implementarlo: sus ocho casos se saltan hasta entonces.
+**Historial.**
+
+- **2026-12-18. Propuesto.**
+- **2026-12-18. Aceptado.** Se acepta la propuesta de QA.
+- **2026-12-29. Falta para Aplicado.** US-02 AC8 tiene los cinco supuestos y la opción 3 desde `c8f2537`. Falta implementarlo: sus ocho casos se saltan hasta entonces.
 
 ---
 
@@ -79,18 +94,26 @@ AC8-004 pide que el sistema "actúe de forma definida" cuando el horario no est�
 | --- | --- |
 | Estado | Aplicado |
 | Tipo | Valor sin criterio |
+| Propone | QA |
 | Criterios | US-02 AC3 ("motivo, requerimientos…") |
 | Casos afectados | US-02 AC3-005, AC3-006 |
 
 **Contexto.** AC3 nombra el motivo y los requerimientos sin decir si son obligatorios ni cuánto pueden medir. Los casos usan los valores del código: motivo obligatorio de hasta 300 caracteres; requerimientos opcionales de hasta 500.
 
-**Opciones.** Confirmar los valores, o fijar otros (los casos cambian sus valores límite y el texto esperado del error).
+**Opciones.**
 
-**Propuesta de QA.** Confirmar y escribir los valores en AC3, para que no dependan del código.
+1. **Confirmar los valores.**
+2. **Fijar otros.** Los casos cambian sus valores límite y el texto esperado del error.
 
-**Decisión.** Propuesta de QA - Aceptada.
+**Propuesta.** Opción 1, y escribir los valores en AC3, para que no dependan del código.
 
-**Aplicación (2026-12-29).** Pasa de Aceptado a Aplicado. US-02 AC3 tiene los valores desde `a92d655`: motivo obligatorio de hasta 300 caracteres y requerimientos opcionales de hasta 500. Los dos casos pasan.
+**Decisión.** Aceptada (2026-12-18): opción 1.
+
+**Historial.**
+
+- **2026-12-18. Propuesto.**
+- **2026-12-18. Aceptado.** Se acepta la propuesta de QA.
+- **2026-12-29. Aplicado.** US-02 AC3 tiene los valores desde `c8f2537`: motivo obligatorio de hasta 300 caracteres y requerimientos opcionales de hasta 500. Los dos casos pasan.
 
 ---
 
@@ -100,6 +123,7 @@ AC8-004 pide que el sistema "actúe de forma definida" cuando el horario no est�
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Valor sin criterio |
+| Propone | QA |
 | Criterios | US-02 AC6 ("Identificación de las personas en sala.") |
 | Casos afectados | US-02 AC3-007, AC6-001 a AC6-006 |
 
@@ -109,11 +133,18 @@ AC8-004 pide que el sistema "actúe de forma definida" cuando el horario no est�
 - el solicitante cuenta como una de las personas declaradas (AC6-003);
 - de cada acompañante se pide nombre y correo, y el correo no puede repetirse ni ser el del solicitante (AC6-004, AC6-005).
 
-**Opciones.** Confirmar los tres supuestos o ajustar: otro máximo (según la capacidad de la sala), pedir otros datos (por ejemplo RUT o solo el nombre) o no contar al solicitante.
+**Opciones.**
 
-**Propuesta de QA.** Confirmar con el cliente el máximo según la capacidad física de la sala y reescribir AC6 con las tres reglas.
+1. **Confirmar los tres supuestos.**
+2. **Ajustarlos:** otro máximo (según la capacidad de la sala), pedir otros datos (por ejemplo RUT o solo el nombre) o no contar al solicitante.
+
+**Propuesta.** Confirmar con el cliente el máximo según la capacidad física de la sala y reescribir AC6 con las tres reglas.
 
 **Decisión.** Pendiente.
+
+**Historial.**
+
+- **2026-12-18. Propuesto.**
 
 ---
 
@@ -123,6 +154,7 @@ AC8-004 pide que el sistema "actúe de forma definida" cuando el horario no est�
 | --- | --- |
 | Estado | Aplicado |
 | Tipo | Interpretación |
+| Propone | QA |
 | Criterios | US-02 AC9 ("solamente los días que tengan bloques disponibles sean seleccionables") |
 | Casos afectados | US-02 AC9-003, AC9-006 |
 
@@ -131,13 +163,20 @@ AC8-004 pide que el sistema "actúe de forma definida" cuando el horario no est�
 1. Un día con solo solicitudes pendientes de otros sigue disponible: deja de estarlo cuando sus bloques están aceptados (AC9-003). Así varias personas pueden pedir el mismo bloque y el validador elige (US-07 AC2).
 2. Un día cuyos bloques libres ya pidió el mismo usuario no se ofrece, porque no tiene nada nuevo que pedir (AC9-006, hoy falla).
 
-**Opciones.** Confirmar ambas reglas, o cambiar la primera para que un bloque con solicitudes pendientes deje de ofrecerse (habría menos competencia, pero se pierde la elección del validador).
+**Opciones.**
 
-**Propuesta de QA.** Confirmar ambas.
+1. **Confirmar ambas reglas.**
+2. **Cambiar la primera** para que un bloque con solicitudes pendientes deje de ofrecerse. Habría menos competencia, pero se pierde la elección del validador.
 
-**Decisión.** Propuesta de QA - Aceptada.
+**Propuesta.** Opción 1.
 
-**Aplicación (2026-12-29).** Pasa de Aceptado a Aplicado. US-02 AC9 tiene las dos reglas desde `a92d655`. US-02 AC9-006, que el contexto da por fallido, pasa desde `5f55e1f` (PR #68): el calendario descuenta los bloques que el usuario ya pidió.
+**Decisión.** Aceptada (2026-12-18): opción 1.
+
+**Historial.**
+
+- **2026-12-18. Propuesto.**
+- **2026-12-18. Aceptado.** Se acepta la propuesta de QA.
+- **2026-12-29. Aplicado.** US-02 AC9 tiene las dos reglas desde `c8f2537`. US-02 AC9-006, que el contexto da por fallido, pasa desde `5f55e1f` (PR #68): el calendario descuenta los bloques que el usuario ya pidió.
 
 ---
 
@@ -147,6 +186,7 @@ AC8-004 pide que el sistema "actúe de forma definida" cuando el horario no est�
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Interpretación |
+| Propone | QA |
 | Criterios | US-02 AC7 ("visualizar un calendario de lunes a viernes") |
 | Casos afectados | US-02 AC7-002 (hoy falla) |
 
@@ -157,6 +197,10 @@ AC8-004 pide que el sistema "actúe de forma definida" cuando el horario no est�
 1. **Es un requisito visual.** El calendario dibuja solo de lunes a viernes. AC7-002 se mantiene y su observación sube a Media.
 2. **Basta con que el fin de semana no se pueda elegir.** Se reescribe AC7 en ese sentido y AC7-002 retira el oráculo de los encabezados.
 
-**Propuesta de QA.** Preguntar al cliente. Si no tiene preferencia, opción 1: es la lectura literal del criterio y la corrección es solo de presentación.
+**Propuesta.** Preguntar al cliente. Si no tiene preferencia, opción 1: es la lectura literal del criterio y la corrección es solo de presentación.
 
 **Decisión.** Pendiente.
+
+**Historial.**
+
+- **2026-12-20. Propuesto.**

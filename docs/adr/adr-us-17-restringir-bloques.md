@@ -1,6 +1,6 @@
 # Decisiones de US-17: Restringir bloques
 
-Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-17. Los estados, los tipos de decisión, el modo de cerrar un ADR y la nota sobre la herramienta QA están en `adr-general.md`.
+Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-17. El formato de las fichas, los estados, los tipos de decisión, el modo de cerrar un ADR y los números retirados están en `adr-general.md`.
 
 | Campo | Valor |
 | --- | --- |
@@ -21,6 +21,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-17
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Conflicto |
+| Propone | QA |
 | Criterios | US-17 AC2 ("Los bloques bloqueados deben aparecer distinguidos visualmente en el calendario de todos los roles"), AC7 (el motivo visible para el solicitante) |
 | Casos afectados | US-17 AC2-003 (hoy falla) |
 
@@ -31,9 +32,13 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-17
 1. **Se muestra deshabilitado, con su motivo**, como la tarjeta de un bloque que la persona ya pidió. AC2 y AC2-003 quedan como están y se corrige `docs/uso.md`.
 2. **Se oculta y el motivo se lee aparte.** Se reescribe AC2 para que el solicitante quede fuera, y AC2-003 comprueba que el bloque no aparece y que el motivo está en la lista. Requiere que esa lista muestre siempre los bloqueos del mes que se mira (Observación QA de AC7-001).
 
-**Propuesta de QA.** Opción 1: es la letra del criterio, ya hay un precedente de tarjeta deshabilitada y quien abre el día entiende por qué falta el horario.
+**Propuesta.** Opción 1: es la letra del criterio, ya hay un precedente de tarjeta deshabilitada y quien abre el día entiende por qué falta el horario.
 
 **Decisión.** Pendiente.
+
+**Historial.**
+
+- **2026-12-24. Propuesto.**
 
 ---
 
@@ -43,6 +48,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-17
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Interpretación |
+| Propone | QA |
 | Criterios | US-17 AC6 ("Cada bloqueo y cada levantamiento debe registrarse con el administrador, la fecha y el motivo") |
 | Casos afectados | US-17 AC6-001 |
 
@@ -53,6 +59,10 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-17
 1. **Es la fecha del registro.** Se escribe en AC6. AC6-001 queda como está.
 2. **Son las fechas bloqueadas.** Se reescribe AC6, y AC6-001 comprueba solo el período.
 
-**Propuesta de QA.** Opción 1: es lo implementado, y en un registro interesa saber cuándo se hizo cada cambio.
+**Propuesta.** Opción 1: es lo implementado, y en un registro interesa saber cuándo se hizo cada cambio.
 
 **Decisión.** Pendiente.
+
+**Historial.**
+
+- **2026-12-24. Propuesto.**

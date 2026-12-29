@@ -154,7 +154,7 @@
     - ===================
 
 #### Notas:
-> Supuesto: «todos los validadores» incluye al administrador cuando resuelve, porque el administrador también aprueba y rechaza y la resolución queda a su nombre (docs/uso.md, Administración). ADR-G-23 lo confirma: US-11 se divide en US-11a Validador y US-11b Administrador, que consultan el mismo historial.
+> Supuesto: «todos los validadores» incluye al administrador cuando resuelve, porque el administrador también aprueba y rechaza y la resolución queda a su nombre (docs/uso.md, Administración). ADR-G-22 lo confirma: US-11 se divide en US-11a Validador y US-11b Administrador, que consultan el mismo historial.
 
 ### [AC1-004]
 > **Firma Implementación:** `test_ac1_004_historial_de_varias_paginas`

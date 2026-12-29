@@ -1,6 +1,6 @@
 # Decisiones de US-07: Panel de validación de solicitudes
 
-Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07. Los estados, los tipos de decisión, el modo de cerrar un ADR y la nota sobre la herramienta QA están en `adr-general.md`.
+Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07. El formato de las fichas, los estados, los tipos de decisión, el modo de cerrar un ADR y los números retirados están en `adr-general.md`.
 
 | Campo | Valor |
 | --- | --- |
@@ -15,8 +15,6 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-07
 | ADR-07-03 | Solicitud pendiente que nadie resuelve | Interpretación | Aceptado |
 | ADR-07-04 | Aviso al solicitante de una solicitud aprobada | Criterio abierto | Propuesto |
 
-ADR-07-05 (qué se compara de los bloques que recibe el panel) pasó a `adr-pruebas.md` como ADR-P-03. El número ADR-07-05 no se reutiliza.
-
 ---
 
 ## ADR-07-01. Largo mínimo del motivo de rechazo
@@ -25,18 +23,27 @@ ADR-07-05 (qué se compara de los bloques que recibe el panel) pasó a `adr-prue
 | --- | --- |
 | Estado | Aplicado |
 | Tipo | Valor sin criterio |
+| Propone | QA |
 | Criterios | US-07 AC4 ("Rechazar debe exigir un motivo") |
 | Casos afectados | US-07 AC4-002, AC4-005 |
 
 **Contexto.** AC4 exige un motivo sin decir cuánto debe medir. El sistema pide al menos 10 caracteres y los casos verifican ese mínimo.
 
-**Opciones.** Confirmar 10 caracteres, fijar otro mínimo o aceptar cualquier texto no vacío (AC4-002 deja de probar el largo).
+**Opciones.**
 
-**Propuesta de QA.** Confirmar 10 y escribirlo en AC4: evita motivos como "no" que no le dicen nada al solicitante.
+1. **Confirmar 10 caracteres.**
+2. **Fijar otro mínimo.**
+3. **Aceptar cualquier texto no vacío.** AC4-002 deja de probar el largo.
 
-**Decisión.** Propuesta de QA - Aceptada.
+**Propuesta.** Opción 1, y escribirlo en AC4: evita motivos como "no" que no le dicen nada al solicitante.
 
-**Aplicación (2026-12-29).** Pasa de Aceptado a Aplicado. US-07 AC4 pide al menos 10 caracteres desde `a92d655`. Los dos casos pasan.
+**Decisión.** Aceptada (2026-12-18): opción 1.
+
+**Historial.**
+
+- **2026-12-18. Propuesto.**
+- **2026-12-18. Aceptado.** Se acepta la propuesta de QA.
+- **2026-12-29. Aplicado.** US-07 AC4 pide al menos 10 caracteres desde `c8f2537`. Los dos casos pasan.
 
 ---
 
@@ -46,6 +53,7 @@ ADR-07-05 (qué se compara de los bloques que recibe el panel) pasó a `adr-prue
 | --- | --- |
 | Estado | Aplicado |
 | Tipo | Interpretación |
+| Propone | QA |
 | Criterios | US-07 AC3 ("aprobar a lo más una solicitud por bloque y fecha") |
 | Casos afectados | US-07 AC3-001, AC5-002 |
 
@@ -56,11 +64,15 @@ ADR-07-05 (qué se compara de los bloques que recibe el panel) pasó a `adr-prue
 1. **Rechazo completo** (lo implementado). Simple; el solicitante vuelve a pedir los bloques libres.
 2. **Rechazo parcial:** se quita solo el bloque en conflicto y la solicitud sigue pendiente con los demás. Cambia el modelo de solicitud y AC3-001.
 
-**Propuesta de QA.** Opción 1: una solicitud describe una actividad y partirla puede dejar horarios que ya no le sirven al solicitante.
+**Propuesta.** Opción 1: una solicitud describe una actividad y partirla puede dejar horarios que ya no le sirven al solicitante.
 
-**Decisión.** Propuesta de QA - Aceptada.
+**Decisión.** Aceptada (2026-12-18): opción 1. Las solicitudes en competencia se rechazan enteras.
 
-**Aplicación (2026-12-29).** Pasa de Aceptado a Aplicado. Desde `a92d655`, US-07 AC3 dice que las solicitudes en competencia se rechazan enteras y que las demás no cambian. Los dos casos pasan.
+**Historial.**
+
+- **2026-12-18. Propuesto.**
+- **2026-12-18. Aceptado.** Se acepta la propuesta de QA.
+- **2026-12-29. Aplicado.** Desde `c8f2537`, US-07 AC3 dice que las solicitudes en competencia se rechazan enteras y que las demás no cambian. Los dos casos pasan.
 
 ---
 
@@ -70,6 +82,7 @@ ADR-07-05 (qué se compara de los bloques que recibe el panel) pasó a `adr-prue
 | --- | --- |
 | Estado | Aceptado |
 | Tipo | Interpretación |
+| Propone | QA |
 | Criterios | US-07 AC6 ("Ninguna solicitud debe aprobarse sola") |
 | Casos afectados | US-07 AC6-003, AC6-005 |
 
@@ -80,11 +93,15 @@ ADR-07-05 (qué se compara de los bloques que recibe el panel) pasó a `adr-prue
 1. **Sigue pendiente.** Se confirma el comportamiento actual.
 2. **Vence sola** al pasar su fecha: pasa a un estado de vencida (o rechazada con un motivo automático), sale de la bandeja y se avisa al solicitante. AC6-003 cambia su oráculo y se agrega un caso para el aviso.
 
-**Propuesta de QA.** Opción 2: una solicitud vencida ya no se puede atender y llena la bandeja.
+**Propuesta.** Opción 2: una solicitud vencida ya no se puede atender y llena la bandeja.
 
-**Decisión.** Propuesta de QA - Aceptada.
+**Decisión.** Aceptada (2026-12-18): opción 2. La solicitud vence sola al pasar su fecha y se avisa al solicitante.
 
-**Falta para pasar a Aplicado (2026-12-29).** US-07 AC6 tiene el vencimiento desde `a92d655`. Falta el código: ninguna tarea vence las solicitudes ni avisa al solicitante, y US-07 AC6-003 y AC6-005 fallan.
+**Historial.**
+
+- **2026-12-18. Propuesto.**
+- **2026-12-18. Aceptado.** Se acepta la propuesta de QA.
+- **2026-12-29. Falta para Aplicado.** US-07 AC6 tiene el vencimiento desde `c8f2537`. Falta el código: ninguna tarea vence las solicitudes ni avisa al solicitante, y US-07 AC6-003 y AC6-005 fallan.
 
 ---
 
@@ -94,6 +111,7 @@ ADR-07-05 (qué se compara de los bloques que recibe el panel) pasó a `adr-prue
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Criterio abierto |
+| Propone | QA |
 | Criterios | US-07 AC3 ("aprobar a lo más una solicitud por bloque y fecha"), AC4 ("ese motivo debe llegarle al solicitante") |
 | Casos afectados | US-07 AC4-005 |
 
@@ -104,6 +122,10 @@ ADR-07-05 (qué se compara de los bloques que recibe el panel) pasó a `adr-prue
 1. **Forma parte de US-07.** Se agrega a AC3 que el solicitante recibe un aviso por correo cuando su solicitud se aprueba, con un caso propio. AC4-005 queda como está. Los diagramas de US-07a y US-07b vuelven a dibujar el aviso desde «Aprobar una solicitud».
 2. **No forma parte.** AC4-005 cuenta solo los correos de las solicitudes rechazadas.
 
-**Propuesta de QA.** Opción 1: con la aprobación, el solicitante sabe que cuenta con la sala, y US-03 le pide confirmar después una reserva de la que no se le avisó.
+**Propuesta.** Opción 1: con la aprobación, el solicitante sabe que cuenta con la sala, y US-03 le pide confirmar después una reserva de la que no se le avisó.
 
 **Decisión.** Pendiente. Mientras tanto, los diagramas de US-07a y US-07b no dibujan el aviso de la aprobación: lo nombran en una nota que apunta a este ADR.
+
+**Historial.**
+
+- **2026-12-24. Propuesto.**

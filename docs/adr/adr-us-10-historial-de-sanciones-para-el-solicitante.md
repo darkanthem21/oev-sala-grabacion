@@ -1,6 +1,6 @@
 # Decisiones de US-10: Historial de sanciones (para el solicitante)
 
-Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-10. Los estados, los tipos de decisión, el modo de cerrar un ADR y la nota sobre la herramienta QA están en `adr-general.md`.
+Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-10. El formato de las fichas, los estados, los tipos de decisión, el modo de cerrar un ADR y los números retirados están en `adr-general.md`.
 
 | Campo | Valor |
 | --- | --- |
@@ -21,6 +21,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-10
 | --- | --- |
 | Estado | Aceptado |
 | Tipo | Interpretación |
+| Propone | El equipo |
 | Criterios | US-10 (tarjeta de la historia) |
 | Casos afectados | Ninguno |
 
@@ -31,15 +32,18 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-10
 1. **El «Necesito» pasa a ser el «Quiero».** La tarjeta queda como *Como / Quiero / Para*, con el texto del «Necesito» en el «Quiero». Se quita la línea «Quiero Pendiente de definir».
 2. **Definir un «Quiero» nuevo con el cliente** y conservar el «Necesito».
 
-**Decisión.** Opción 1 - Aceptada (2026-12-22), a pedido del equipo. La tarjeta del documento de casos queda así:
+**Propuesta.** No hubo una propuesta aparte: la opción 1 la pidió el equipo.
+
+**Decisión.** Aceptada (2026-12-22), a pedido del equipo: opción 1. La tarjeta del documento de casos queda así:
 
 > **Como** usuario solicitante,
 > **Quiero** ver si tengo una sanción activa, desde cuándo, hasta cuándo y por qué motivo,
 > **Para** entender por qué no puedo reservar y saber cuándo se me habilita de nuevo.
 
-Los criterios y los casos no cambian. Queda pendiente copiar el cambio en el backlog.
+**Historial.**
 
-**Novedad (2026-12-29).** El mismo criterio se aplicó en `dc7224a` a las tarjetas de US-12, que decía «Deseo», y de US-13 y US-16, que decían «Necesito». Solo cambió esa palabra. Falta copiar las cuatro tarjetas en el backlog, y por eso este ADR sigue en Aceptado.
+- **2026-12-22. Aceptado.** Los criterios y los casos no cambian. Queda pendiente copiar el cambio en el backlog.
+- **2026-12-29. Actualización.** El mismo criterio se aplicó en `b654ddc` a las tarjetas de US-12, que decía «Deseo», y de US-13 y US-16, que decían «Necesito». Solo cambió esa palabra. Falta copiar las cuatro tarjetas en el backlog, y por eso este ADR sigue en Aceptado.
 
 ---
 
@@ -49,6 +53,7 @@ Los criterios y los casos no cambian. Queda pendiente copiar el cambio en el bac
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Criterio abierto |
+| Propone | QA |
 | Criterios | US-10 AC6 ("Las reservas ya aprobadas antes de la sanción deben quedar en un estado definido: mantenerse o cancelarse. Pendiente de confirmar con el cliente") |
 | Casos afectados | US-10 AC6-001, AC6-002 |
 
@@ -61,6 +66,10 @@ El código ya aplica la opción 1 desde `2865189` (PR #42): lo dice el docstring
 1. **Se mantienen** (la lectura del 20/10). Se reescribe AC6 con esa regla. Se quita `@pytest.mark.decision_pendiente` de AC6-002, y AC6-001 puede fijar «mantenida» en vez de aceptar los dos estados.
 2. **Se cancelan.** Se reescribe AC6 con esa regla y con el aviso al solicitante. AC6-002 se reescribe con el oráculo contrario.
 
-**Propuesta de QA.** Confirmar con el cliente la lectura del 20/10 (opción 1), que es la que documentan el manual y los diagramas de secuencia. Al reescribir AC6, quitar del criterio el texto duplicado («Pendiente de confirmar con el cliente» dos veces) y los «!!!!!!».
+**Propuesta.** Confirmar con el cliente la lectura del 20/10 (opción 1), que es la que documentan el manual y los diagramas de secuencia. Al reescribir AC6, quitar del criterio el texto duplicado («Pendiente de confirmar con el cliente» dos veces) y los «!!!!!!».
 
 **Decisión.** Pendiente. Mientras tanto, el diagrama de US-10 no dibuja ningún caso de uso para AC6: lo nombra en una nota que apunta a este ADR.
+
+**Historial.**
+
+- **2026-12-24. Propuesto.**

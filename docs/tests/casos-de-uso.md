@@ -19,7 +19,7 @@ Sistema de gestión de horarios y uso de la sala de grabación.
 > uso.
 >
 > **Versión 0.3 (21-12-2026).** Cada caso de uso tiene un solo actor iniciador: una historia
-> con más de uno se divide con una letra por actor (ADR-G-23). Así se dividen US-03, US-07,
+> con más de uno se divide con una letra por actor (ADR-G-22). Así se dividen US-03, US-07,
 > US-08, US-11, US-12 y US-15.
 >
 > **Versión 0.2 (20-12-2026).** Cada historia de usuario es un caso de uso (ADR-G-22). Este
@@ -45,8 +45,8 @@ Sistema de gestión de horarios y uso de la sala de grabación.
 
 | Parte del caso de uso | Dónde está |
 |---|---|
-| Nombre e identificador | El número y el título de la historia (`US-XX`). Una historia con más de un actor iniciador se divide con una letra por actor: `US-03a` y `US-03b`, `US-06a` a `US-06c` (ADR-G-22 y ADR-G-23) |
-| Actor iniciador | Uno por caso de uso, con el nombre del catálogo de [Actores](#actores). En la historia sin dividir y en la parte a, el del «Como», salvo US-03a (ADR-G-23) |
+| Nombre e identificador | El número y el título de la historia (`US-XX`). Una historia con más de un actor iniciador se divide con una letra por actor: `US-03a` y `US-03b`, `US-06a` a `US-06c` (ADR-G-22) |
+| Actor iniciador | Uno por caso de uso, con el nombre del catálogo de [Actores](#actores). En la historia sin dividir y en la parte a, el del «Como», salvo US-03a (ADR-G-22) |
 | Actores secundarios | Quienes reciben algo del caso de uso o participan sin iniciarlo, según los criterios o un ADR aceptado (ADR-G-24) |
 | Precondiciones, curso normal y cursos alternos | Los criterios de aceptación y los casos de prueba del documento de la historia |
 | Relaciones | [Relaciones entre casos de uso](#relaciones-entre-casos-de-uso) |
@@ -130,7 +130,7 @@ de prueba o en un ADR.
 | **Actor** | Administrador | **ACT-04** |
 | **Descripción** | Persona de la Oficina que configura el sistema: reglas, jornada, áreas, cuentas, sanciones, fechas bloqueadas y el formulario de check-out. También revisa los reportes de incidentes y consulta y exporta la ocupación de la sala. | |
 | **Características** | Entra por `/configuracion/entrar/`. Siempre debe existir al menos uno activo. | |
-| **Relaciones** | Especialización de ACT-01. Inicia US-06c, US-07b, US-11b y US-15b, partes de historias de otro rol (ADR-G-23): define la prioridad de las áreas; resuelve solicitudes desde su pestaña Validación, porque el panel del validador es solo del rol Validador; consulta el historial y abre cada resolución; ve los bloques sin check-out. Solo el Superusuario (ACT-06) le da o le quita el rol (ADR-08-01). | |
+| **Relaciones** | Especialización de ACT-01. Inicia US-06c, US-07b, US-11b y US-15b, partes de historias de otro rol (ADR-G-22): define la prioridad de las áreas; resuelve solicitudes desde su pestaña Validación, porque el panel del validador es solo del rol Validador; consulta el historial y abre cada resolución; ve los bloques sin check-out. Solo el Superusuario (ACT-06) le da o le quita el rol (ADR-08-01). | |
 | **Referencias** | Inicia US-04, US-05, US-08a, US-12, US-13, US-17, US-18, US-19 y US-20, y también US-06c, US-07b, US-11b y US-15b (AC7, ADR-G-20). Recibe el reporte de cada incidente y su aviso (US-16 AC5 y AC7). | |
 | **Autor** | Equipo del proyecto | **Fecha** 29-12-2026 · **Versión** 0.6 |
 
@@ -197,7 +197,7 @@ de prueba o en un ADR.
 | US-04 Panel de administrador | Administrador | Solicitante (aviso si un cambio de la jornada le quita la sala, AC3), Servidor de correo | `us-04-panel-de-administrador.md`. AC6 está abierto (ADR-G-06) | `us-04/`: ver las reglas, guardar los parámetros, guardar y quitar bloques, y ver el mes |
 | US-05 Definición de áreas académicas | Administrador | | `us-05-definicion-de-areas-academicas.md` | `us-05/`: guardar y desactivar un área |
 | US-06a Resolver las solicitudes en disputa | Validador | Solicitante (recibe el rechazo, con un motivo que explica que el bloque se asignó a otra solicitud, AC7), Servidor de correo | `us-06-prioridad-entre-areas-y-disputa-hasta-el-corte.md`: AC2 a AC7 | `us-06/`: comparar las prioridades. La resolución está en `us-07/`: resolver con tope |
-| US-06b Consultar la disputa de una solicitud | Solicitante | | `us-06-prioridad-entre-areas-y-disputa-hasta-el-corte.md`: AC2, AC3, AC8 y AC9. El detalle de la disputa (AC8) está pendiente de implementación: hoy se avisa que la hay y hasta cuándo se puede pedir el bloque | `us-06/`: ver que un horario está en disputa |
+| US-06b Consultar la disputa de una solicitud | Solicitante | | `us-06-prioridad-entre-areas-y-disputa-hasta-el-corte.md`: AC2, AC3, AC8 y AC9. El detalle de la disputa (AC8) está pendiente de implementación: hoy se avisa que la hay y hasta cuándo se puede pedir el bloque. Si se nombra a los demás lo decide ADR-06-02 | `us-06/`: ver que un horario está en disputa |
 | US-06c Definir la prioridad de las áreas | Administrador | Validador (ve el nuevo orden de las disputas abiertas) | `us-06-prioridad-entre-areas-y-disputa-hasta-el-corte.md`: AC1 | Sin diagrama propio: la prioridad se guarda con el área, en `us-05/`: guardar un área |
 | US-07a Validar las solicitudes en el panel del validador | Validador | Solicitante (recibe el rechazo y su motivo; el aviso de la aprobación no tiene criterio, ADR-07-04), Servidor de correo | `us-07-panel-de-validacion.md`: AC1 a AC6 | `us-07/`: ver el panel y resolver con o sin tope |
 | US-07b Validar las solicitudes desde el panel de administración | Administrador | Solicitante (recibe el rechazo y su motivo; el aviso de la aprobación no tiene criterio, ADR-07-04), Servidor de correo | `us-07-panel-de-validacion.md`: AC1 a AC6, desde la pestaña Validación (AC1-004, AC5-003) | `us-07/`: resolver con o sin tope |
@@ -222,7 +222,7 @@ de prueba o en un ADR.
 Los documentos de casos están en `docs/tests/`. Las partes de una historia dividida comparten
 su documento de casos, sus pruebas, su marcador y su CSV: US-03a y US-03b usan los de US-03,
 con el marcador `us03`, y así las demás. La división vale solo en este documento y en sus
-diagramas (ADR-G-22 y ADR-G-23).
+diagramas (ADR-G-22).
 
 ## Relaciones entre casos de uso
 
@@ -283,7 +283,7 @@ incluye.
 - **ADR abiertos sin nota.** Los que solo fijan un detalle de un caso de uso ya dibujado (un
   cálculo, un campo, un formato) quedan en el documento de su historia. En las historias nuevas
   son ADR-13-01 (qué filtran la fecha y el área), ADR-13-04 (ver o descargar la evidencia),
-  ADR-G-32 y ADR-G-34 (cálculo de los indicadores), ADR-19-01 (contenido del calendario) y
+  ADR-G-32 (cálculo de los indicadores), ADR-19-01 (contenido del calendario) y
   ADR-19-02 (qué es «en pantalla»).
 - **Lo que todavía no está implementado.** Se dibuja igual: el diagrama dice lo que piden los
   criterios, no lo que hace hoy el código. La tabla de [Casos de uso](#casos-de-uso-1) dice qué
@@ -293,9 +293,9 @@ incluye.
   cita en gris el ADR en lugar del criterio. Cuando el criterio se reescribe, el caso vuelve a
   citar el criterio. Hoy ninguno cita un ADR: ya se escribieron los de la cancelación de las
   reservas que se quedan sin sala (US-04 AC3 y US-17 AC4, ADR-G-18) y los de la carga de cuentas
-  desde una planilla (US-08 AC8 y AC9, ADR-08-04).
+  desde una planilla (US-08 AC8 y AC9, ADR-08-03).
 - **Actores.** Los que inician algún caso de uso están a la izquierda, con la flecha hacia el
-  caso de uso. Cada diagrama tiene uno solo (ADR-G-23): por eso el administrador que resuelve
+  caso de uso. Cada diagrama tiene uno solo (ADR-G-22): por eso el administrador que resuelve
   está en US-07b, el planificador que vence las solicitudes en US-07c y el superusuario que da
   el rol en US-08b. Los que solo reciben algo (un correo, un aviso, una alerta, el acceso o una versión
   del formulario) están a la derecha, con la flecha desde el caso de uso.
@@ -479,5 +479,5 @@ versión 0.6.
 Los seis temas abiertos de la versión 0.1 tienen su ADR. Están decididos ADR-G-01 (cuenta
 desactivada), ADR-02-02 (rango de fechas con días no disponibles), ADR-G-04 (límites), ADR-08-01
 (quién administra a los administradores), ADR-14-01 (asignación de los bloques al personal de
-apoyo) y ADR-15-03 (edición del check-out). Sigue abierto ADR-G-06 (parámetros). ADR-G-30 vuelve
-a abrir una parte de ADR-15-03: la corrección de un check-out con un incidente ya enviado.
+apoyo) y ADR-G-30 (edición del check-out). Sigue abierto ADR-G-06 (parámetros). ADR-G-30 tiene
+una parte otra vez en discusión: la corrección de un check-out con un incidente ya enviado.

@@ -1,6 +1,6 @@
 # Decisiones de US-04: Panel de administrador
 
-Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-04. Los estados, los tipos de decisión, el modo de cerrar un ADR y la nota sobre la herramienta QA están en `adr-general.md`.
+Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-04. El formato de las fichas, los estados, los tipos de decisión, el modo de cerrar un ADR y los números retirados están en `adr-general.md`.
 
 | Campo | Valor |
 | --- | --- |
@@ -24,9 +24,9 @@ La mayor parte de lo que está por decidir en sus criterios se aplica en otras h
 | ADR-G-09 | Plazo de confirmación: fijo o configurable | AC1 | US-03 |
 | ADR-G-16 | Duración y configuración del bloqueo temporal | AC1, AC2 | US-01 |
 | ADR-G-18 | Cambios de la jornada frente a solicitudes ya enviadas | AC3 | US-17 |
-| ADR-G-25 | Los feriados en el plazo de confirmación en días hábiles | AC1 | US-03, US-17 |
+| ADR-G-25 | Plazo de confirmación: hora de la tarea, fin de semana y feriados | AC1 | US-03, US-17 |
 | ADR-G-26 | Qué datos de una solicitud resuelta se congelan | AC3 | US-11, US-09 |
-| ADR-G-34 | Jornada de las fechas pasadas | AC3 | US-17, US-18, US-19 |
+| ADR-G-34 | Vigencia de los bloques y jornada de las fechas pasadas | AC3 | US-17, US-18, US-19 |
 
 ---
 
@@ -36,6 +36,7 @@ La mayor parte de lo que está por decidir en sus criterios se aplica en otras h
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Interpretación |
+| Propone | QA |
 | Criterios | US-04 AC4 ("registrar quién cambió cada parámetro y cuándo"), AC1 (los bloques de la jornada son parámetros) |
 | Casos afectados | US-04 AC4-002 (hoy falla) |
 
@@ -46,9 +47,13 @@ La mayor parte de lo que está por decidir en sus criterios se aplica en otras h
 1. **AC4 cubre la jornada.** Se escribe en AC4 que también quedan registrados los cambios de bloques. AC4-002 y su observación se mantienen.
 2. **AC4 cubre solo las Reglas.** Se reescribe AC4 en ese sentido. AC4-002 se retira o pasa a otra historia, con su observación.
 
-**Propuesta de QA.** Opción 1: AC1 trata la jornada como un parámetro, y un cambio de bloques afecta a las solicitudes ya enviadas (ADR-G-18) más que cualquier regla.
+**Propuesta.** Opción 1: AC1 trata la jornada como un parámetro, y un cambio de bloques afecta a las solicitudes ya enviadas (ADR-G-18) más que cualquier regla.
 
 **Decisión.** Pendiente.
+
+**Historial.**
+
+- **2026-12-20. Propuesto.**
 
 ---
 
@@ -58,6 +63,7 @@ La mayor parte de lo que está por decidir en sus criterios se aplica en otras h
 | --- | --- |
 | Estado | Propuesto |
 | Tipo | Interpretación |
+| Propone | QA |
 | Criterios | US-04 AC6 ("tope de reservas por usuario"), AC7 (límite por persona por mes calendario) |
 | Casos afectados | US-04 AC6-001 (pendiente de implementación), AC7-001 |
 
@@ -68,6 +74,10 @@ La mayor parte de lo que está por decidir en sus criterios se aplica en otras h
 1. **Es el mismo tope.** El candidato de AC6 se da por cubierto con AC7: se retira AC6-001 y la fila del tope en ADR-G-06.
 2. **Son dos topes.** AC6 queda con un tope de solicitudes, que cuenta solicitudes y no bloques. Hay que fijar su período y qué pasa al superarlo, como en ADR-G-04 y ADR-G-07, y AC6-001 se implementa cuando exista el parámetro.
 
-**Propuesta de QA.** Opción 1, salvo que el cliente pida contar solicitudes además de bloques: dos topes parecidos son difíciles de explicar al solicitante y al validador. Conviene decidirlo antes de cerrar ADR-G-06.
+**Propuesta.** Opción 1, salvo que el cliente pida contar solicitudes además de bloques: dos topes parecidos son difíciles de explicar al solicitante y al validador. Conviene decidirlo antes de cerrar ADR-G-06.
 
 **Decisión.** Pendiente.
+
+**Historial.**
+
+- **2026-12-20. Propuesto.**
