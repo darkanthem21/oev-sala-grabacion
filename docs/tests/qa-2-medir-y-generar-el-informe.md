@@ -228,6 +228,7 @@ Orden fijo: 1, 2, 3, 4, (5), (6), (7), (8), línea en blanco, `#### Notas:`. Los
 - `omitido`: la pone el QA desde la herramienta cuando decide sacar el test de la salud global. La herramienta agrega `@pytest.mark.skip` al código y lo quita al quitar o negar la etiqueta. No se usa para casos sin implementar ni para casos que fallan.
 - `!etiqueta`: la herramienta no la verifica ni la aplica.
 - Un test que falla siempre por un defecto real del código no lleva ninguna etiqueta: entra a la salud con 0 y aparece en el informe.
+- `vigilar_en_produccion` no es una etiqueta del campo 8, sino un marcador de pytest (`@pytest.mark.vigilar_en_produccion`) para los defectos conocidos (ADR-G-38). Solo lo salta CI: la medición ejecuta esos tests, que fallan y entran a la salud con 0.
 - La herramienta solo verifica las etiquetas que no están escritas. Una etiqueta escrita a mano, afirmada o negada, se respeta.
 - Todas, salvo `omitido`, se quitan al empezar cada ciclo (2.2).
 

@@ -75,8 +75,8 @@ Valen igual en las tres sesiones de IA del ciclo (pipelines 1, 3 y 4).
 2. **Escribe solo lo que permite la fila «Escribe»** de la sección 1. Los cambios sin commit que ya existen en el árbol de trabajo no son tuyos: no los toques ni los reviertas.
 3. **No modifiques el código del proyecto**: `src/` fuera de los archivos de pruebas, `src/conftest.py` y `src/utiles_pruebas.py`. Los defectos se describen; no se corrigen.
 4. **Git solo en lectura**: `log`, `show`, `diff`, `blame`, `archive`, `cat-file`, `status`, `rev-list`. Nada que cambie el estado (`checkout`, `switch`, `stash`, `reset`, `add`, `rm`, `commit`, `rebase`, `worktree`, `clean`, `push`). Para leer código antiguo: `git show <hash>:<ruta>`; para ejecutarlo: `git archive <hash> | tar -x -C <scratchpad>/<carpeta>`.
-5. **No ejecutes el runner ni la herramienta** (`pytest_history_oev.sh`, `qa-metricas`): el runner cambia de commit y la herramienta escribe en los `.md`.
-6. **Pytest nunca dentro del repositorio**: `src/conftest.py` agrega las filas de cada corrida al CSV de `docs/tests/`. Solo en tu copia, con SQLite y por turnos (3.1).
+5. **No ejecutes el runner ni la herramienta** (`pytest_history_oev.sh`, `qa-metricas`): el runner reescribe los CSV y reserva parte del equipo mientras mide, y la herramienta escribe en los `.md`.
+6. **Pytest nunca dentro del repositorio**: `src/conftest.py` agrega las filas de cada corrida al CSV de `docs/tests/`. Solo en tu copia, con SQLite y por turnos (3.1); los casos que solo valen en PostgreSQL no se comprueban así (3.1).
 7. **No edites los CSV ni los informes de la herramienta.**
 8. **Ediciones acotadas** en los `.md` de historia: reemplaza solo las líneas necesarias; no reformatees, no cambies sangrías, no reordenes casos ni normalices comillas o tildes. Si cambias un guion, cambia su comentario en el `.py` con el mismo texto, y al revés.
 9. **Sin los patrones de historia** (qa-2, 5.5) en ningún `.md` que no sea de historia.
@@ -100,6 +100,7 @@ Puede haber otras sesiones en este equipo y en este directorio. El procesador, l
   ```
 
 - **Siempre `DB_ENGINE=sqlite3`**: base en memoria, aislada por proceso. No uses PostgreSQL ni Docker: la base sería compartida con las otras sesiones.
+- **Casos que solo valen en PostgreSQL**: US-02 AC5-007 (se salta con SQLite); US-12 AC1-001 a AC1-005 y AC2-001 a AC2-006, y US-15 AC6-003 (abren la pestaña Sanciones, que usa `ArraySubquery`, y fallan en el motor antes de su aserción). Lo que den en tu copia no dice nada del sistema: no es un defecto ni un acierto. Su resultado se lee del CSV, que la herramienta mide con PostgreSQL; si no está ahí, se anota como no comprobado. Un caso nuevo que dependa del motor lo dice en su Nota.
 - **Un proceso a la vez** dentro de tu sesión: nada de `-n` ni de varias corridas simultáneas.
 - **Tiempos y memoria de tus corridas no son mediciones**: el equipo está compartido. Las métricas salen solo del CSV de la herramienta.
 - No borres ni limpies nada fuera de tu scratchpad, ni detengas procesos que no lanzaste.

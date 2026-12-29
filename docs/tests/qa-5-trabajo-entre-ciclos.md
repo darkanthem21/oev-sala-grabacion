@@ -290,13 +290,13 @@ git rebase main
 #    (Equivalente desde la rama: `git pull --rebase origin main`.)
 
 # 3. Comprobar que las pruebas pasan contra el código actual de main
-pytest -m usXX        # respaldar antes docs/tests/1-us-XX.csv (qa-2, 3.2)
+pytest -m usXX --skip-vigilar-en-produccion   # como en CI; respaldar antes docs/tests/1-us-XX.csv (qa-2, 3.2)
 
 # 4. Publicar y abrir el pull request
 git push -u origin <rama-local>          # si la rama ya estaba publicada: --force-with-lease
 ```
 
-- Las pruebas que documentan defectos reales todavía sin corregir se integran activas: el CI de `main` las muestra fallando hasta que se corrija el código.
+- Las pruebas que documentan defectos reales todavía sin corregir se integran activas y con `@pytest.mark.vigilar_en_produccion`: el CI las salta para no frenar la publicación, y en local y en la medición siguen fallando hasta que se corrija el código (ADR-G-38).
 - Conflictos en un `.md` de historia: conservar el formato de ambos lados y volver a pasar el script de qa-2, 5.4. Conflictos en un CSV local: no se resuelven a mano; se regenera con la herramienta.
 - Si el rebase trae commits nuevos de `main` en medio de un ciclo, no se vuelve a medir: esos commits entran en el ciclo siguiente.
 

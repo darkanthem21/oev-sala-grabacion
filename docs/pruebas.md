@@ -28,6 +28,8 @@ El detalle de los casos de prueba, sus precondiciones y su trazabilidad paso a p
 
 > **Ayudas compartidas:** las pruebas de todas las historias importan de `src/utiles_pruebas.py` la lectura del HTML, la creación de datos de prueba y la limpieza. No es un archivo de pruebas.
 
+> **Pruebas sin historia:** `src/personas/tests/test_carga.py` tiene tres pruebas de la lectura de la planilla de usuarios. No llevan marcador ni documento de casos, así que `pytest` las ejecuta, pero la medición por historia no las incluye.
+
 > **Nota:** Los documentos de prueba siguen la convención de nombres `docs/tests/us-XX-<slug>.md`, tomando como referencia [`docs/tests/us-01-inicio-de-sesion.md`](tests/us-01-inicio-de-sesion.md).
 
 ## Estructura de los Documentos de Prueba
@@ -41,10 +43,13 @@ Cada documento en `docs/tests/` sigue un formato estándar para asegurar la traz
    - **2. Ejecución (Pasos a seguir):** acciones exactas que se efectúan sobre el sistema.
    - **3. Verificación (Resultado Esperado / Oráculo):** aserciones observables sobre código HTTP, estructura HTML, sesión, correos o base de datos.
    - **4. Teardown (Postcondiciones/Limpieza):** limpieza explícita posterior a la prueba (cookies/sesión de clientes HTTP, registros creados en base de datos, mocks o archivos temporales), complementando la reversión transaccional automática de `pytest-django`.
-   - **5. Métricas (No aplicables):** métricas excluidas de evaluación para el caso (`Ninguna.` por defecto).
-   - **6. Diagnóstico (Detalle por métrica):** anotaciones de análisis de rendimiento o estabilidad (`Ninguna.` por defecto).
-   - **7. Ajustes de gráficos (Parámetros manuales):** *(opcional)* umbrales u objetivos manuales para los gráficos de la herramienta QA (ej. `duracion_setup: obj=0.24519`).
-   - **Notas:** contexto técnico o aclaraciones relevantes del caso.
+   - **5. Ajustes de gráficos (Parámetros manuales):** *(opcional)* objetivo, máximo o mínimo fijados a mano para un gráfico de la herramienta QA (ej. `duracion_ejecucion: obj=0.0237, max=0.02931`). Lo escribe la herramienta.
+   - **6. Etiqueta QA (Prioridad):** *(solo con un hallazgo real)* `Crítica`, `Alta`, `Media` o `Baja`.
+   - **7. Observación QA (Comentario):** *(solo con un hallazgo real)* qué pasa, su causa, la corrección propuesta y su impacto. Es para quien desarrolla.
+   - **8. Etiquetas:** *(opcional)* las que lee la herramienta QA, como `sin_db` o `sin_implementacion`.
+   - **Notas:** contexto técnico del caso y explicaciones para QA.
+
+Un campo opcional que no se usa no aparece, y los demás conservan su número. La forma exacta de cada campo y quién lo escribe están en [qa-2, 5.2](tests/qa-2-medir-y-generar-el-informe.md#52-campos-de-un-caso-y-quién-los-escribe).
 
 ---
 
@@ -59,7 +64,7 @@ Todo caso de prueba documentado debe recibir la fixture `fases` (definida en `sr
 - `with fases.setup():` preparación de clientes HTTP, usuarios, fixtures de datos y precondiciones.
 - `with fases.ejecucion():` invocación de la acción bajo prueba (peticiones HTTP, llamadas a servicios, parseo de respuesta).
 - `with fases.verificacion():` aserciones que comprueban el resultado esperado.
-- `with fases.teardown():` limpieza final, siempre dentro de un bloque `finally:` para asegurar su ejecución y medición incluso si falla una verificación.
+- `with fases.teardown():` limpieza final, siempre dentro de un bloque `finally:` para asegurar su ejecución incluso si falla una verificación.
 
 ## 2.2. Trazabilidad 1 a 1 entre Documentación y Código
 
@@ -82,12 +87,11 @@ Cada ítem con guión (`-`) declarado en las cuatro fases (**Setup**, **Ejecuci�
 
 ## 2.4. Ejemplo de Referencia (`test_ac1_001_visualizar_formulario`)
 
-Extracto del caso `[AC1-001]` en [`docs/tests/us-01-inicio-de-sesion.md`](tests/us-01-inicio-de-sesion.md):
+Extracto del caso `[AC1-001]` en [`docs/tests/us-01-inicio-de-sesion.md`](tests/us-01-inicio-de-sesion.md), sin los separadores ni las comprobaciones del mensaje de error, del botón y de la contraseña:
 
 ```markdown
 1. **Setup (Precondiciones):**
-    - Cliente HTTP (`client`)
-    - sin sesión autenticada.
+    - Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
 2. **Ejecución (Pasos a seguir):**
     - Resuelve dinámicamente la ruta /solicitante/entrar/ a partir del nombre de vista
     - Realizar una petición `GET` a `/solicitante/entrar/`
@@ -110,10 +114,8 @@ Implementación correspondiente en `src/personas/tests/test_inicio_de_sesion.py`
 def test_ac1_001_visualizar_formulario(fases):
     """[AC1-001] Visualización, semántica y accesibilidad del formulario (Happy Path)."""
     with fases.setup():
-        # Cliente HTTP (`client`)
-        client = Client()
-        # sin sesión autenticada.
-        client.cookies.clear()
+        # Cliente HTTP (`client`) con la cadena de middleware ya cargada (`cliente()`), sin sesión autenticada.
+        client = cliente()
 
     try:
         with fases.ejecucion():
@@ -160,8 +162,9 @@ def test_ac1_001_visualizar_formulario(fases):
 
 Las pruebas automatizadas están construidas con **`pytest`** y **`pytest-django`**, con configuración base en `pytest.ini` (raíz del repositorio) e instrumentación común en `src/conftest.py`.
 
-- Las pruebas de cada módulo viven en `src/<modulo>/tests/` (ej. `src/personas/tests/`, `src/solicitudes/tests/`, `src/uso/tests/`).
-- El subpaquete `src/uso/checkout/tests/` utiliza `django.test.TestCase` y puede ejecutarse tanto con `pytest` como con `python src/manage.py test uso.checkout.tests`.
+- Las pruebas de cada módulo viven en `src/<modulo>/tests/` (ej. `src/personas/tests/`, `src/solicitudes/tests/`, `src/uso/tests/`). Las del check-out están en su subpaquete, `src/uso/checkout/tests/`.
+- Todas son funciones de `pytest`: `python src/manage.py test` no las encuentra.
+- La base de datos es PostgreSQL. Con `DB_ENGINE=sqlite3` se usa una base en memoria, que sirve para una revisión rápida, pero 13 casos solo valen en PostgreSQL. US-02 AC5-007 se salta. US-12 AC1-001 a AC1-005 y AC2-001 a AC2-006, y US-15 AC6-003, fallan sin que haya un defecto, porque la pestaña Sanciones usa `ArraySubquery`.
 
 ## Ejecución
 
@@ -246,7 +249,7 @@ bash medicion/pytest_history_oev.sh --repo . --us us01 --reemplazar
 | `--commit <ref>` | Commits o rangos (`a1b2^..c3d4` incluye ambos extremos), separados por coma. Se miden aunque ya tengan resultados. | Los que faltan en el CSV |
 | `--test <nombre>` | Solo esas pruebas, separadas por coma. No toca las filas de las demás. | Todas las de la historia |
 | `--reemplazar` | Descarta los resultados anteriores: los de los commits indicados o, sin `--commit`, los de toda la rama. | No |
-| `--ejecuciones <n>` | Repeticiones por commit. | `7` |
+| `--ejecuciones <n>` | Repeticiones por commit. El ciclo QA usa siempre 5 ([qa-2, 3.1](tests/qa-2-medir-y-generar-el-informe.md#31-valores-de-la-consola)): para comparar con sus resultados hay que indicar `5`. | `7` |
 | `--rama <rama>` | Rama cuyo historial se recorre. | `main` |
 
 ### Qué tener en cuenta
@@ -278,11 +281,11 @@ Durante cada sesión de `pytest`, los hooks y fixtures definidos en `src/conftes
 - **Hasher de contraseñas rápido (`pytest_configure`):** durante las pruebas `PASSWORD_HASHERS` se reemplaza por `MD5PasswordHasher`. El hasher por defecto de Django 5.2 (PBKDF2 con 1.000.000 de iteraciones) tarda ~0,46 s por hash, y cada creación de usuario o inicio de sesión hace uno: en US-01 representaba el 85 % del tiempo de CPU de la suite y casi toda la `duracion_ejecucion` medida (54,5 s de 54,5 s frente a 1,6 s con MD5), de modo que las métricas medían el costo fijo de la configuración de seguridad y no el código de la aplicación. Con MD5 los resultados y las consultas a la base de datos son idénticos y una ejecución de US-01 pasa de ~104 s a ~27 s. Solo afecta a las pruebas; producción conserva PBKDF2.
   - **Consecuencia para el historial:** las filas de los CSV generadas antes de este cambio miden también el hash PBKDF2 y no son comparables con las nuevas. Cada historia debe regenerarse con la herramienta QA (`--reemplazar`).
 - **Precalentamiento de sesión (`preparar_entorno_pruebas`):** ejecuta `django_db_setup` y precarga el resolvedor de URLs, middlewares y motores de plantillas una sola vez por sesión para evitar que el primer test absorba costos de carga perezosa en tiempo y memoria.
-- **Medición de las 4 fases:** mide únicamente las fixtures de `scope="function"` (excluyendo costos de sesión/módulo) y las combina con los bloques `fases.setup()`, `fases.ejecucion()`, `fases.verificacion()` y `fases.teardown()`. En pruebas que no usan la fixture `fases`, el tiempo de `call` se registra en `duracion_ejecucion` y `duracion_verificacion` queda en `0.0`.
+- **Medición por fases:** el tiempo se mide en `fases.ejecucion()` y `fases.verificacion()`; las consultas y la memoria, solo en `fases.ejecucion()`. `fases.setup()` y `fases.teardown()` delimitan la preparación y la limpieza para dejarlas fuera de las métricas. En pruebas que no usan la fixture `fases`, el tiempo de `call` se registra en `duracion_ejecucion` y `duracion_verificacion` queda en `0.0`.
 - **Métricas capturadas por ejecución:**
-  - **Tiempos por fase:** `duracion_setup`, `duracion_ejecucion`, `duracion_verificacion`, `duracion_teardown`.
-  - **Base de datos (`CaptureQueriesContext`):** `consultas_db`, `consultas_lectura` (`SELECT`), `consultas_escritura` (`INSERT`/`UPDATE`/`DELETE`), `tiempo_db_total_s`, `tiempo_db_promedio_s`, `consulta_mas_lenta_s` y `consultas_duplicadas` (detección de consultas idénticas / N+1).
-  - **Memoria RAM (`tracemalloc`):** `memoria_peak_mb` y `memoria_final_mb`.
+  - **Tiempos por fase (CPU):** `duracion_ejecucion` y `duracion_verificacion`.
+  - **Base de datos (`CaptureQueriesContext`):** `consultas_db`, `consultas_lectura` (`SELECT`), `consultas_escritura` (`INSERT`/`UPDATE`/`DELETE`), `tiempo_db_total_s`, `tiempo_db_promedio_s`, `consulta_mas_lenta_s` y `consultas_duplicadas` (consultas idénticas dentro de una misma petición, señal de un N+1).
+  - **Memoria RAM (`tracemalloc`):** `memoria_peak_mb` y `memoria_final_mb`. En la medición por commit se toma solo en la primera repetición, porque `tracemalloc` alarga los tiempos.
   - **Trazabilidad:** `fecha_ejecucion`, `modulo_archivo`, `nombre_caso_prueba`, `resultado_final`, `mensaje_error`, `marcadores`, `ruta_completa` y `git_version` (hash `HEAD` de Git).
 
 ### Almacenamiento de Resultados CSV
