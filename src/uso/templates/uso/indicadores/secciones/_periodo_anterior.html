@@ -1,0 +1,1 @@
+{# Qué tramos se comparan (US-18b). En el período en curso, solo los días ya transcurridos. #}Se compara {% if comp.en_curso %}hasta el {{ comp.corte|date:"j \d\e F" }} con el mismo tramo de antes{% else %}con el período anterior{% endif %}: del {{ comp.desde|date:"j \d\e F" }} al {{ comp.hasta|date:"j \d\e F \d\e Y" }}.

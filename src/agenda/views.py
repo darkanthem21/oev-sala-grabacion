@@ -4,6 +4,7 @@ from datetime import date, time, timedelta
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models.functions import Coalesce
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
@@ -481,13 +482,17 @@ def editar_bloque(request):
     if accion == "reponer":
         # Reponer puede chocar, porque mientras estuvo fuera alguien pudo
         # ocupar la hora. Lo que se rechazó o canceló al quitarlo no vuelve.
-        bloque.activo = True
+        # Vuelve como un bloque nuevo, igual que en services.cambiar: el quitado
+        # conserva la vigencia que tuvo (ADR-18-01).
+        nuevo = Bloque(dia=bloque.dia, inicio=bloque.inicio, termino=bloque.termino, fecha=bloque.fecha)
         try:
-            bloque.full_clean(exclude=["dia"])
+            nuevo.full_clean(exclude=["dia"])
         except ValidationError as error:
             messages.error(request, " ".join(error.messages))
-            return _responder(request, quitado=bloque, choca=bloque.cruce())
-        bloque.save(update_fields=["activo"])
+            return _responder(request, quitado=bloque, choca=nuevo.cruce())
+        with transaction.atomic():
+            nuevo.save()
+            nuevo.areas.set(bloque.areas.all())
         messages.success(request, f"Repusiste el bloque de los {_nombre(bloque)}.")
         return _responder(request)
 

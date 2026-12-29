@@ -120,6 +120,7 @@ urlpatterns = [
     # el nombre son los de US-10, para no romper enlaces.
     path("configuracion/sanciones/", uso.sanciones, name="panel_sanciones"),
     path("configuracion/sanciones/<int:usuario_id>/", uso.sanciones_de, name="sanciones_de"),
+    path("configuracion/indicadores/", uso.panel_indicadores, name="panel_indicadores"),
     # El formulario de ingreso del admin no bloquea por intentos. Se entra por la
     # puerta de soporte, que vuelve por `next`.
     path("admin/login/", RedirectView.as_view(pattern_name="login_soporte", query_string=True)),

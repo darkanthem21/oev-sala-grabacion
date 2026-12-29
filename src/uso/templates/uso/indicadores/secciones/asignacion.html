@@ -1,0 +1,39 @@
+{% comment %}
+  US-18d, sección Validación de solicitudes (ADR-18-14). La tasa de aprobación ya está en el
+  flujo, como tasa de paso, y no se repite aquí. Tampoco hay mapa de horas
+  aprobadas: repetiría el de presión, recortado en 100 %. Esta sección dice
+  cuánto demora el validador. El conflicto está en Demanda (tasa de conflicto)
+  y en el flujo (rechazada por conflicto). La cola de ahora está
+  en el panel del validador, y los bloqueos ya se descuentan de la oferta.
+{% endcomment %}
+<div class="rejilla">
+  {# --- ADR-18-06: tiempo de respuesta, por fecha de creación --- #}
+  <section class="marco grafico ancho" aria-labelledby="t-respuesta">
+    <h4 id="t-respuesta">Tiempo de respuesta</h4>
+    {% with r=datos.respuesta %}
+      {% if r.n %}
+        <div class="cifra-al-lado">
+        <div>
+        <p class="cifra-principal{% if r.atenuada %} atenuada{% endif %}">{% if r.en_dias %}{{ r.mediana_dias|floatformat:"-1" }} días{% else %}{{ r.mediana|floatformat:"0" }} h{% endif %}</p>
+        <p class="bajo-cifra"><span class="con-explicacion" tabindex="0" aria-describedby="explica-respuesta">mediana del envío a la resolución <span class="suave">(n = {{ r.n }})</span>
+          <span class="explicacion" role="tooltip" id="explica-respuesta">
+            <strong>Mediana del tiempo entre el envío y la resolución</strong>
+            Cuenta las solicitudes aprobadas y rechazadas enviadas en el período. No cuentan las rechazadas por conflicto: se resuelven solas al aprobar la ganadora.
+          </span></span></p>
+        </div>
+        <ul class="barras">
+          {% for t in r.tramos %}
+            <li>
+              <span>{{ t.nombre }}</span>
+              <span class="barra-pista" aria-hidden="true"><span class="barra-relleno {% if t.nivel %}nivel-{{ t.nivel }}{% else %}avanza{% endif %}" style="--ancho: {{ t.ancho }}"></span></span>
+              <span class="valor">{{ t.cantidad }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+        </div>
+      {% else %}
+        <p class="vacio">Sin solicitudes resueltas enviadas en el período.</p>
+      {% endif %}
+    {% endwith %}
+  </section>
+</div>

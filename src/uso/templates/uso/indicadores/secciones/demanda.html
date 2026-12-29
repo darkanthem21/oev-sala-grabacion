@@ -1,0 +1,148 @@
+{% comment %}
+  US-18, sección Demanda (ADR-18-14): la serie de demanda y uso (US-18c), la
+  presión de demanda por franja (AC4, ADR-18-11), la tasa de conflicto
+  (ADR-18-15) y la anticipación del envío (ADR-18-20).
+{% endcomment %}
+<div class="rejilla">
+  {# --- US-18c: horas solicitadas y de uso en el tiempo --- #}
+  <section class="marco grafico ancho" aria-labelledby="t-serie">
+    {% with r=datos.serie %}
+      <h4 id="t-serie">Demanda y uso por {% if r.semanal %}semana{% else %}mes{% endif %}</h4>
+      {% if r.hay %}
+        <ul class="leyenda">
+          <li><span class="muestra etapa-1"></span>Horas solicitadas</li>
+          <li><span class="muestra etapa-3"></span>Horas de uso</li>
+          <li><span class="muestra incompleta"></span>Incompleta</li>
+        </ul>
+        <div class="serie" role="img" aria-label="Horas solicitadas y de uso por {% if r.semanal %}semana{% else %}mes{% endif %}; las cifras están en Ver tabla">
+          <span class="serie-tope">{{ r.tope|floatformat:"-1" }} h</span>
+          <ol class="serie-tramos">
+            {% for t in r.tramos %}
+              <li class="tramo{% if t.incompleto %} incompleto{% endif %}">
+                <span class="tramo-pista">
+                  <span class="tramo-barra etapa-1" style="--alto: {{ t.alto_solicitadas }}"></span>
+                  <span class="tramo-barra etapa-3" style="--alto: {{ t.alto_usadas }}"></span>
+                </span>
+                <span class="tramo-rotulo">{{ t.rotulo }}</span>
+              </li>
+            {% endfor %}
+          </ol>
+        </div>
+        <details class="ver-tabla">
+          <summary>Ver tabla</summary>
+          <table class="tabla">
+            <thead><tr><th scope="col">{% if r.semanal %}Semana{% else %}Mes{% endif %}</th><th scope="col" class="numero">Horas solicitadas</th><th scope="col" class="numero">Horas de uso</th></tr></thead>
+            <tbody>
+              {% for t in r.tramos %}
+                <tr><th scope="row">{{ t.inicio|date:"j M" }} al {{ t.fin|date:"j M Y" }}{% if t.incompleto %} <span class="suave">(incompleta)</span>{% endif %}</th>
+                  <td class="numero">{{ t.solicitadas|floatformat:"-1" }} h</td><td class="numero">{{ t.usadas|floatformat:"-1" }} h</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </details>
+      {% else %}
+        <p class="vacio">Sin solicitudes en el período.</p>
+      {% endif %}
+    {% endwith %}
+  </section>
+
+  {# --- AC4: presión de demanda --- #}
+  <section class="marco grafico ancho" aria-labelledby="t-presion">
+    <h4 id="t-presion">Presión de demanda por franja</h4>
+    <p class="bajo-titulo">Horas pedidas sobre horas ofrecidas. Bajo 1 sobra oferta y sobre 1 se disputa.</p>
+    {% with p=datos.presion %}
+      {% if p.con_oferta %}
+        <div class="presion">
+          <div class="mapa-marco">
+            <table class="mapa">
+              <caption class="sr-only">Presión de demanda por día y hora</caption>
+              <thead><tr><td></td>{% for dia in p.dias %}<th scope="col" aria-label="{{ dia }}">{{ dia|slice:":3" }}</th>{% endfor %}</tr></thead>
+              <tbody>
+                {% for fila in p.filas %}
+                  <tr>
+                    <th scope="row">{{ fila.hora }}</th>
+                    {% for c in fila.celdas %}
+                      {% if c.sin_oferta %}
+                        <td class="celda sin-oferta"><span class="sr-only">sin oferta</span></td>
+                      {% else %}
+                        <td class="celda presion-{{ c.clase }}{% if c.destacada %} destacada{% endif %}{% if c.poca_oferta %} poca-oferta{% endif %}">
+                          <span class="sr-only">{{ c.valor|floatformat:2 }}{% if c.poca_oferta %}, ofrecida en {{ c.fechas }} fecha{{ c.fechas|pluralize }}{% endif %}</span>
+                          <span class="dato" aria-hidden="true"><strong>{{ c.valor|floatformat:2 }}</strong> {{ c.dia }} {{ fila.hora }}<br>{{ c.pedidas|floatformat:"-1" }} h pedida{{ c.pedidas|pluralize }} de {{ c.ofrecidas|floatformat:"-1" }} h ofrecida{{ c.ofrecidas|pluralize }}<br>en {{ c.fechas }} fecha{{ c.fechas|pluralize }} con oferta</span>
+                        </td>
+                      {% endif %}
+                    {% endfor %}
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="extremos">
+            <h5>Mayor demanda</h5>
+            <ol>{% for l in p.mayores %}<li>{{ l.dia|capfirst }} {{ l.hora }} <span class="valor">{{ l.valor|floatformat:2 }}</span></li>{% endfor %}</ol>
+            <h5>Menor demanda</h5>
+            <ol>{% for l in p.menores %}<li>{{ l.dia|capfirst }} {{ l.hora }} <span class="valor">{{ l.valor|floatformat:2 }}</span></li>{% endfor %}</ol>
+          </div>
+        </div>
+        <ul class="leyenda escala" aria-label="Escala de presión">
+          {% for c in p.clases %}<li><span class="muestra presion-{{ c.clase }}"></span>{{ c.nombre }}</li>{% endfor %}
+          <li><span class="muestra sin-oferta"></span>sin oferta</li>
+          <li><span class="muestra presion-alta-1 poca-oferta"></span>poca oferta</li>
+        </ul>
+      {% else %}
+        <p class="vacio">Sin horas ofrecidas en el período.</p>
+      {% endif %}
+    {% endwith %}
+  </section>
+
+  {# --- ADR-18-15: tasa de conflicto --- #}
+  <section class="marco grafico" aria-labelledby="t-conflicto">
+    <h4 id="t-conflicto">Tasa de conflicto</h4>
+    {% with c=datos.conflicto %}
+      {% if c.tasa %}
+        <p class="cifra-principal{% if c.tasa.atenuada %} atenuada{% endif %}">{{ c.tasa.porcentaje }} %</p>
+        <p class="bajo-cifra"><span class="con-explicacion" tabindex="0" aria-describedby="explica-conflicto">{{ c.tasa.parte }} de {{ c.tasa.n }} bloques pedidos
+          <span class="explicacion" role="tooltip" id="explica-conflicto">
+            <strong>Bloques pedidos por dos o más solicitudes, sobre los bloques pedidos</strong>
+            Cada bloque cuenta una vez por fecha. No cuentan las solicitudes retiradas.{% if datos.area %} Con una unidad elegida, son los bloques que pidió la unidad, en conflicto con cualquier otra.{% endif %}
+          </span></span></p>
+        <ul class="barras">
+          {% for g in c.grupos %}
+            <li>
+              <span>Pedido por {{ g.nombre }}</span>
+              <span class="barra-pista" aria-hidden="true"><span class="barra-relleno {% if g.conflicto %}presion-alta-2{% else %}etapa-1{% endif %}" style="--ancho: {{ g.ancho }}"></span></span>
+              <span class="valor">{{ g.cantidad }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="vacio">Sin bloques pedidos en el período.</p>
+      {% endif %}
+    {% endwith %}
+  </section>
+
+  {# --- ADR-18-20: anticipación del envío --- #}
+  <section class="marco grafico" aria-labelledby="t-envio">
+    <h4 id="t-envio">Anticipación del envío</h4>
+    {% with e=datos.envio %}
+      {% if e.n %}
+        <p class="cifra-principal{% if e.atenuada %} atenuada{% endif %}">{{ e.mediana|floatformat:"-1" }} días</p>
+        <p class="bajo-cifra"><span class="con-explicacion" tabindex="0" aria-describedby="explica-envio">mediana antes de la reserva <span class="suave">(n = {{ e.n }})</span>
+          <span class="explicacion" role="tooltip" id="explica-envio">
+            <strong>Mediana de los días entre el envío y la fecha de la reserva</strong>
+            La mitad de las solicitudes se envió con menos anticipación y la otra mitad con más. Cuenta en días de Chile: enviar el mismo día de la reserva es 0.
+          </span></span></p>
+        <ul class="barras">
+          {% for t in e.tramos %}
+            <li>
+              <span>{{ t.nombre }}</span>
+              <span class="barra-pista" aria-hidden="true"><span class="barra-relleno avanza" style="--ancho: {{ t.ancho }}"></span></span>
+              <span class="valor">{{ t.cantidad }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="vacio">Sin solicitudes en el período.</p>
+      {% endif %}
+    {% endwith %}
+  </section>
+</div>

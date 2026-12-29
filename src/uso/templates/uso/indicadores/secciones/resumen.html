@@ -1,0 +1,145 @@
+{% comment %}
+  US-18, sección Resumen (ADR-18-14): el flujo de solicitudes (AC3, ADR-18-10)
+  y la ocupación (AC1, ADR-18-08), que es el mismo flujo medido en horas.
+{% endcomment %}
+<div class="rejilla">
+  {# --- AC3: flujo de solicitudes --- #}
+  <section class="marco grafico ancho" aria-labelledby="t-flujo">
+    <h4 id="t-flujo">Flujo de solicitudes</h4>
+    {% with f=datos.flujo comp=datos.comparacion %}
+      {% if f.creadas %}
+        {% comment %}
+          Cascada: una fila por etapa, todas a la escala de las creadas.
+          Cada fila parte donde terminó la parte oscura de la anterior.
+        {% endcomment %}
+        <ol class="cascada">
+          {% for e in f.etapas %}
+            <li class="escalon">
+              <div class="escalon-entran">
+                <p><span class="escalon-rotulo">{{ e.rotulo_entran }}</span> <span class="escalon-cifra">{{ e.entran }}</span></p>
+                {% if forloop.first and comp.creadas %}
+                  <p class="delta"><span class="con-explicacion" tabindex="0" aria-describedby="explica-creadas">{{ comp.creadas.texto }}{% if comp.en_curso %} a la fecha{% endif %}
+                    <span class="explicacion" role="tooltip" id="explica-creadas">
+                      <strong>{{ comp.creadas.actual }} creadas, frente a {{ comp.creadas.anterior }} en el período anterior</strong>
+                      {% include "uso/indicadores/secciones/_periodo_anterior.html" %}
+                    </span></span></p>
+                {% endif %}
+              </div>
+              <div class="escalon-barra">
+                <div class="segmentada" role="img"
+                     aria-label="{{ e.rotulo_avanzan }} {{ e.avanzan }}{% for s in e.salidas %}{% if s.cantidad %}, {{ s.nombre }} {{ s.cantidad }}{% endif %}{% endfor %}{% for s in e.en_curso %}{% if s.cantidad %}, {{ s.nombre }} {{ s.cantidad }}{% endif %}{% endfor %}">
+                  {% if e.avanzan %}<span class="bloque avanza" style="--ancho: {{ e.ancho_avanzan }}"></span>{% endif %}
+                  {% for s in e.salidas %}{% if s.cantidad %}<span class="bloque salida-{{ s.color }}" style="--ancho: {{ s.ancho }}"></span>{% endif %}{% endfor %}
+                  {% for s in e.en_curso %}{% if s.cantidad %}<span class="bloque en-curso{% if s.clave == 'sin-registro' %} sin-registro{% endif %}" style="--ancho: {{ s.ancho }}"></span>{% endif %}{% endfor %}
+                </div>
+                <ul class="escalon-lista">
+                  {% if forloop.last %}<li class="final"><span class="muestra avanza"></span>{{ e.rotulo_avanzan }} <span class="valor">{{ e.avanzan }}</span></li>{% endif %}
+                  {% for s in e.salidas %}{% if s.cantidad %}
+                    <li><span class="muestra salida-{{ s.color }}"></span>{{ s.nombre }} <span class="valor">{{ s.cantidad }}</span></li>
+                  {% endif %}{% endfor %}
+                  {% for s in e.en_curso %}{% if s.cantidad %}
+                    <li class="suave"><span class="muestra en-curso{% if s.clave == 'sin-registro' %} sin-registro{% endif %}"></span>{{ s.nombre }} <span class="valor">{{ s.cantidad }}</span></li>
+                  {% endif %}{% endfor %}
+                </ul>
+              </div>
+              <p class="escalon-tasa{% if e.tasa.atenuada %} atenuada{% endif %}">
+                <span class="con-explicacion" tabindex="0" aria-describedby="explica-{{ e.clave }}">
+                  {{ e.rotulo_tasa }}
+                  {% if e.tasa %}<span class="valor">{{ e.tasa.porcentaje }} %</span> <span class="suave">(n = {{ e.tasa.n }})</span>{% else %}<span class="suave">sin casos</span>{% endif %}
+                  {# Cómo se calcula, con las cifras de la tasa (ADR-18-09, 18-16, 18-02). #}
+                  <span class="explicacion" role="tooltip" id="explica-{{ e.clave }}">
+                    {% if e.clave == "solicitud" %}
+                      <strong>Aprobadas sobre resueltas y vencidas{% if e.tasa %}: {{ e.tasa.parte }} de {{ e.tasa.n }}{% endif %}</strong>
+                      Resueltas son las aprobadas y las rechazadas, también las rechazadas por conflicto. Vencidas son las que llegaron a su fecha sin resolverse: ya no se pueden aprobar. No cuentan las pendientes ni las retiradas.
+                    {% elif e.clave == "compromiso" %}
+                      <strong>Confirmadas sobre aprobadas con el plazo vencido{% if e.tasa %}: {{ e.tasa.parte }} de {{ e.tasa.n }}{% endif %}</strong>
+                      El plazo vence cuando llega la fecha de la reserva. La cancelada, a tiempo o tarde, cuenta como no confirmada. No cuentan las canceladas por la administración ni las que todavía pueden confirmarse.
+                    {% else %}
+                      <strong>Usadas sobre confirmadas con check-out{% if e.tasa %}: {{ e.tasa.parte }} de {{ e.tasa.n }}{% endif %}</strong>
+                      Con check-out son las usadas y las que no asistieron. No cuentan las por venir ni las confirmadas sin check-out aún.
+                    {% endif %}
+                    {% with d=e.delta %}{% if d %}
+                      <span class="explicacion-anterior">Período anterior: {{ d.anterior.porcentaje }} % (n = {{ d.anterior.n }}). {% include "uso/indicadores/secciones/_periodo_anterior.html" %}</span>
+                    {% endif %}{% endwith %}
+                  </span>
+                </span>
+                {% with d=e.delta %}{% if d %}<span class="delta">{{ d.texto }}</span>{% endif %}{% endwith %}
+              </p>
+            </li>
+          {% endfor %}
+        </ol>
+        <details class="ver-tabla">
+          <summary>Ver tabla</summary>
+          <table class="tabla tabla-flujo">
+            <thead><tr><th scope="col">Estado</th><th scope="col" class="numero">Solicitudes</th><th scope="col" class="numero">De las que entran</th></tr></thead>
+            {% for e in f.etapas %}
+              <tbody>
+                <tr class="fila-etapa"><th scope="rowgroup" colspan="3">{{ e.nombre }}: entran {{ e.entran }} {{ e.rotulo_entran|lower }}</th></tr>
+                <tr><th scope="row"><span class="muestra avanza"></span>Avanzan: {{ e.rotulo_avanzan|lower }}</th><td class="numero">{{ e.avanzan }}</td><td class="numero">{% widthratio e.avanzan e.entran 100 %} %</td></tr>
+                {% for s in e.salidas %}
+                  <tr{% if not s.cantidad %} class="cero"{% endif %}><th scope="row"><span class="muestra salida-{{ s.color }}"></span>Sale: {{ s.nombre|lower }}</th><td class="numero">{{ s.cantidad }}</td><td class="numero">{% if e.entran %}{% widthratio s.cantidad e.entran 100 %} %{% endif %}</td></tr>
+                {% endfor %}
+                {% for s in e.en_curso %}
+                  <tr{% if not s.cantidad %} class="cero"{% endif %}><th scope="row"><span class="muestra en-curso{% if s.clave == 'sin-registro' %} sin-registro{% endif %}"></span>Sigue en curso: {{ s.nombre|lower }}</th><td class="numero">{{ s.cantidad }}</td><td class="numero">{% if e.entran %}{% widthratio s.cantidad e.entran 100 %} %{% endif %}</td></tr>
+                {% endfor %}
+              </tbody>
+            {% endfor %}
+          </table>
+        </details>
+      {% else %}
+        <p class="vacio">Sin solicitudes en el período.</p>
+      {% endif %}
+    {% endwith %}
+  </section>
+
+  {# --- AC1: ocupación --- #}
+  <section class="marco grafico ancho" aria-labelledby="t-ocupacion">
+    <h4 id="t-ocupacion">Ocupación</h4>
+    {% with o=datos.ocupacion %}
+      {% if o.ofrecidas %}
+        <div class="ocupacion">
+          {% with usada=o.etapas.2 %}
+            <div>
+              <p class="cifra-principal{% if usada.tasa.atenuada %} atenuada{% endif %}">{{ usada.tasa.porcentaje }} %</p>
+              <p class="bajo-cifra">usada de {{ o.ofrecidas|floatformat:"-1" }} h ofrecidas</p>
+              {% with d=datos.comparacion.ocupacion %}{% if d %}
+                <p class="delta"><span class="con-explicacion" tabindex="0" aria-describedby="explica-ocupacion-anterior">{{ d.texto }} {% if datos.comparacion.en_curso %}a la fecha{% else %}vs. anterior{% endif %}
+                  <span class="explicacion" role="tooltip" id="explica-ocupacion-anterior">
+                    <strong>Período anterior: {{ d.anterior.porcentaje }} %</strong>
+                    {% include "uso/indicadores/secciones/_periodo_anterior.html" with comp=datos.comparacion %}
+                  </span></span></p>
+              {% endif %}{% endwith %}
+            </div>
+          {% endwith %}
+          <div>
+            <div class="etapas" role="img"
+                 aria-label="{% for e in o.etapas %}{{ e.nombre }} {{ e.tasa.porcentaje }} %{% if not forloop.last %}, {% endif %}{% endfor %} de las horas ofrecidas">
+              {% for e in o.etapas %}<span class="etapa etapa-{{ forloop.counter }}" style="--ancho: {{ e.ancho }}"></span>{% endfor %}
+            </div>
+            <ul class="leyenda">
+              {% for e in o.etapas %}
+                <li><span class="muestra etapa-{{ forloop.counter }}"></span>{{ e.nombre }}
+                  <span class="valor">{{ e.tasa.porcentaje }} %</span>
+                  <span class="suave">{{ e.horas|floatformat:"-1" }} h</span></li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+        <details class="ver-tabla">
+          <summary>Ver tabla</summary>
+          <table class="tabla">
+            <thead><tr><th scope="col">Etapa</th><th scope="col" class="numero">Horas</th><th scope="col" class="numero">De lo ofrecido</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Ofrecida</th><td class="numero">{{ o.ofrecidas|floatformat:"-1" }}</td><td class="numero">100 %</td></tr>
+              {% for e in o.etapas %}
+                <tr><th scope="row">{{ e.nombre }}</th><td class="numero">{{ e.horas|floatformat:"-1" }}</td><td class="numero">{{ e.tasa.porcentaje }} %</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </details>
+      {% else %}
+        <p class="vacio">Sin horas ofrecidas en el período.</p>
+      {% endif %}
+    {% endwith %}
+  </section>
+</div>

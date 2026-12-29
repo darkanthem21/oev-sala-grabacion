@@ -24,6 +24,8 @@
            {% if pestana == "validacion" %}aria-current="page"{% endif %}>Validación</a>
         <a class="pestana {% if pestana == 'sanciones' %}activa{% endif %}" href="{% url 'panel_sanciones' %}"
            {% if pestana == "sanciones" %}aria-current="page"{% endif %}>Sanciones</a>
+        <a class="pestana {% if pestana == 'indicadores' %}activa{% endif %}" href="{% url 'panel_indicadores' %}"
+           {% if pestana == "indicadores" %}aria-current="page"{% endif %}>Indicadores</a>
         <a class="pestana {% if pestana == 'usuarios' %}activa{% endif %}" href="{% url 'panel_usuarios' %}"
            {% if pestana == "usuarios" %}aria-current="page"{% endif %}>Usuarios</a>
         <a class="pestana {% if pestana == 'areas' %}activa{% endif %}" href="{% url 'panel_areas' %}"

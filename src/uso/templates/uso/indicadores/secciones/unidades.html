@@ -1,0 +1,53 @@
+{% comment %}
+  US-18, sección Unidades (ADR-18-14, ADR-18-19): una fila por unidad, con las
+  horas de cada etapa. Cada encabezado ordena la tabla con ?orden=,
+  sin JavaScript y con los filtros que se están viendo. En el celular, una
+  tarjeta por unidad.
+{% endcomment %}
+{% url 'panel_indicadores' as url_panel %}
+<div class="rejilla">
+  <section class="marco grafico ancho" aria-labelledby="t-unidades">
+    <h4 id="t-unidades">Unidades académicas</h4>
+    {% with u=datos.unidades %}
+      {% if u.filas %}
+        <ul class="leyenda">
+          <li><span class="muestra etapa-1"></span>Horas solicitadas</li>
+          <li><span class="muestra etapa-2"></span>Horas aprobadas</li>
+          <li><span class="muestra etapa-3"></span>Horas de uso</li>
+        </ul>
+        <table class="tabla unidades">
+          <thead>
+            <tr class="columnas">
+              {% for c in u.columnas %}
+                <th scope="col"{% if c.clave != "nombre" %} class="numero"{% endif %}{% if c.actual %} aria-sort="{{ c.actual }}"{% endif %}>
+                  <a href="{{ url_panel }}?{{ consulta }}&amp;orden={{ c.siguiente }}"
+                     hx-get="{{ url_panel }}?{{ consulta }}&amp;orden={{ c.siguiente }}"
+                     hx-target="#indicadores" hx-swap="outerHTML" hx-push-url="true">{{ c.nombre }}</a>
+                </th>
+                {% if forloop.first %}<th scope="col" class="barra-celda"><span class="sr-only">Barras</span></th>{% endif %}
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in u.filas %}
+              <tr class="{% if datos.area and f.area_id != datos.area.pk %}contexto{% endif %}{% if datos.area and f.area_id == datos.area.pk %} elegida{% endif %}">
+                <th scope="row">{{ f.nombre }}</th>
+                <td class="barra-celda" aria-hidden="true">
+                  <span class="etapas fina">
+                    <span class="etapa etapa-1" style="--ancho: {{ f.ancho_solicitadas }}"></span><span class="etapa etapa-2" style="--ancho: {{ f.ancho_aprobadas }}"></span><span class="etapa etapa-3" style="--ancho: {{ f.ancho_usadas }}"></span>
+                  </span>
+                </td>
+                <td class="numero" data-titulo="Solicitudes">{{ f.emitidas }}</td>
+                <td class="numero" data-titulo="Solicitadas">{{ f.solicitadas|floatformat:"-1" }} h</td>
+                <td class="numero" data-titulo="Aprobadas">{{ f.aprobadas|floatformat:"-1" }} h</td>
+                <td class="numero" data-titulo="De uso">{{ f.usadas|floatformat:"-1" }} h</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="vacio">Sin solicitudes en el período.</p>
+      {% endif %}
+    {% endwith %}
+  </section>
+</div>
