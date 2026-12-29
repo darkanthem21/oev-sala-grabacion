@@ -72,7 +72,7 @@ alt HX-Request y no HX-History-Restore-Request
   N -> N ++ : $comentario("solo la tabla, para que htmx la reemplace")\nrender(request, "solicitudes/_tabla_historial.html", contexto)
   N -> M ++ : $comentario("la plantilla recorre la página; en Anteriores, recién acá se consultan sus")\n$comentario("filas")\npagina.object_list
   return solicitudes
-  N -> M ++ : $comentario("US-03 AC4: el aviso de las reservas que faltan por confirmar")\nuser.solicitudes.por_confirmar
+  N -> M ++ : $comentario("US-03 AC2: el aviso de las reservas que faltan por confirmar")\nuser.solicitudes.por_confirmar
   M -> D ++ : SELECT configuracion_parametros, solicitudes_solicitud
   return filas
   return por_confirmar

@@ -12,7 +12,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-08
 | --- | --- | --- | --- |
 | ADR-08-01 | Quién da y quita el rol de administrador | Interpretación | Aceptado |
 | ADR-08-02 | Supuestos de creación de cuentas y de historiales | Interpretación | Aplicado |
-| ADR-08-03 | Criterios citados en el código que no están en la historia | Criterio abierto | Aceptado en parte |
+| ADR-08-03 | Criterios citados en el código que no están en la historia | Criterio abierto | Aplicado |
 
 ---
 
@@ -88,7 +88,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-08
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Aceptado en parte |
+| Estado | Aplicado |
 | Tipo | Criterio abierto |
 | Propone | QA |
 | Criterios | US-08 AC7, AC10 y AC11 (citados en el código, ausentes del documento de casos); AC8 y AC9 (escritos en el documento de casos desde `b654ddc`) |
@@ -112,10 +112,10 @@ La carga en lote solo la probaba US-05 AC5-003, por el área que asigna, y el re
 
 **Propuesta.** Revisar el backlog: lo que pidió el cliente (la carga en lote, el registro de cambios) entra como criterio con sus casos, opción 1; lo técnico (la cuenta de soporte) se queda fuera de los criterios y se corrige su cita, opción 2.
 
-**Decisión.** Aceptada en parte:
+**Decisión.** Aceptada (2026-12-22 y 2026-12-29):
 
-- *Decidido (2026-12-22).* Opción 1 para AC8 y AC9: la carga de cuentas en lote forma parte de US-08. Es una decisión posterior al kickoff, que se añadió tras conversaciones con el cliente.
-- *Pendiente.* AC7, AC10 y AC11.
+- *AC8 y AC9 (2026-12-22): opción 1.* La carga de cuentas en lote forma parte de US-08. Es una decisión posterior al kickoff, que se añadió tras conversaciones con el cliente.
+- *AC7, AC10 y AC11 (2026-12-29), a pedido de QA: opción 2.* El ícono y el color de cada rol, el registro de cambios de las cuentas y la cuenta técnica no son criterios de US-08. El sistema los conserva y ningún caso los prueba como criterio. El código los cita con este ADR.
 
 **Historial.**
 
@@ -123,3 +123,4 @@ La carga en lote solo la probaba US-05 AC5-003, por el área que asigna, y el re
 - **2026-12-22. Aceptado.** Solo AC8 y AC9, que pasaron a ADR-08-04. Quedaba pendiente escribirlos en el backlog y en el documento de casos, con sus casos. Hasta entonces, el diagrama de casos de uso de US-08a citaba el ADR en «Cargar cuentas desde una planilla» (ADR-G-24).
 - **2026-12-29. Falta para Aplicado.** Los criterios AC8 y AC9 y sus ocho casos están en el documento de US-08 desde `b654ddc`, y los casos pasan. Conservan los números que ya citaba el código. El diagrama de US-08a ya cita AC8 y AC9. Falta copiarlos en el backlog y decidir AC7, AC10 y AC11. El reenvío del correo de la contraseña sigue sin caso.
 - **2026-12-29. Fusionado.** ADR-08-04, «Carga de cuentas en lote desde una planilla», resolvía una parte de este ADR y se reúne aquí.
+- **2026-12-29. Aplicado.** Se decide lo que faltaba. Para el registro de cambios se elige la opción 2 y no la 1 de la propuesta: no consta en el repositorio que el cliente lo haya pedido, y un criterio nuevo tendría que pasar por todo el ciclo QA cuando ya se está en la última entrega. Si el cliente lo pide, se reabre con un número nuevo. AC7, AC10 y AC11 quedan sin usar en la numeración. El código, los diagramas y los documentos ya no los citan (ADR-G-39). Siguen sin comprobarse la copia de AC8 y AC9 en el backlog y sin caso el reenvío del correo de la contraseña.

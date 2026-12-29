@@ -136,6 +136,7 @@ El contexto y las opciones anteriores se conservan, aunque ya no describan el si
 | ADR-G-34 | Vigencia de los bloques y jornada de las fechas pasadas | US-18, US-04, US-17, US-19 | Diseño | Aplicado |
 | ADR-G-35 | Consultas del check-out que ningún criterio pide | US-20, US-16, US-13, US-15 | Criterio abierto | Propuesto |
 | ADR-G-38 | Defectos conocidos: CI los omite y se vigilan en producción | US-02 a US-08, US-11 a US-17, US-20 | Alcance de las pruebas | Aplicado |
+| ADR-G-39 | Con qué número se cita un criterio en el código, los diagramas y los documentos | Todas; corrige US-01 a US-03, US-05, US-07, US-08, US-10 a US-12 y US-15 | Interpretación | Aplicado |
 
 ## Números retirados
 
@@ -282,6 +283,7 @@ La distribución por estado de US-18 muestra las inasistencias. Si reutiliza `So
   Queda por confirmar una regla que agregó ese commit: si la persona faltó solo a algunos bloques de la reserva, no cuenta como inasistencia. Ni US-15 AC6 ni esta decisión lo dicen, y ningún caso lo prueba.
 
   El contexto es anterior a `313e7a0`. `Solicitud.objects.inasistencias()` ya cuenta las tres causas, así que la ausencia llega a las sanciones y la página de US-18 puede usar esa consulta. La ausencia recién cuenta cuando vence el plazo para corregir el check-out.
+- **2026-12-29. Actualización.** El código citaba «US-03 AC6», que no existe, para la reserva cancelada en su semana. Ahora cita US-15 AC6 y este ADR (ADR-G-39).
 - **2026-12-29. Falta para Aplicado.** Que el equipo confirme la regla de la ausencia parcial y que se escriba en US-15 AC6 con su caso.
 
 ---
@@ -1503,3 +1505,72 @@ La prioridad es la Etiqueta QA del caso (qa-5, 5.1). Nueve casos entraron sin pr
 
 - **2026-12-29. Aplicado.** Se decidió y se aplicó el mismo día.
 - **2026-12-29. Actualización.** Entran US-06 AC7-002 y AC8-004, a pedido de QA: la lista pasa de 42 a 44. Los dos defectos existen desde `9cf198f` (PR #86), y sus casos se escribieron después de la decisión.
+
+---
+
+## ADR-G-39. Con qué número se cita un criterio en el código, los diagramas y los documentos
+
+| Campo | Valor |
+| --- | --- |
+| Estado | Aplicado |
+| Tipo | Interpretación |
+| Propone | QA |
+| Criterios | Ninguno cambia |
+| Casos afectados | Ninguno |
+
+**Contexto.** Los comentarios del código citaban criterios con una numeración distinta de la que tienen los documentos de casos (`docs/tests/us-*.md`), y los diagramas y documentos copiaron parte de esas citas. Había cuatro problemas:
+
+- **Números que existen con otro contenido.** «US-08 AC6» respaldaba que una cuenta tenga varios roles, que es AC1; AC6 es la regla del último administrador.
+- **Números que no existen:** US-03 AC6, US-05 AC4 y US-08 AC7, AC10 y AC11.
+- **Referencias que nada del repositorio explica:** las tareas «T2» a «T9» de US-10, US-11 y US-12, y «RNF 1» y «RNF 2».
+- **Decisiones que no están tomadas.** Se daba por decidido US-10 AC6, que sigue pendiente (ADR-10-02).
+
+Quien seguía una de esas citas llegaba a otra regla o a ninguna.
+
+**Opciones.**
+
+1. **Manda el documento de casos.** Se corrigen las citas. Lo que no tiene criterio cita su ADR o solo la historia.
+2. **Manda el código.** Se renumeran los criterios. Cambian las firmas de los casos y sus pruebas, y las mediciones ya hechas dejan de calzar.
+3. **Se quitan los números** y se cita solo la historia. Se pierde el rastro de cada regla a su criterio.
+
+**Propuesta.** Opción 1: el ciclo QA ya conserva la numeración del backlog en el documento de casos (qa-1, 5).
+
+**Decisión.** Aceptada (2026-12-29), a pedido de QA: opción 1.
+
+- Un criterio se cita con el número y el contenido que tiene en `docs/tests/us-*.md`. Si la cita está fuera de su historia, lleva la historia: `US-08 AC1`.
+- Un comportamiento sin criterio cita su ADR. Si tampoco tiene ADR, cita solo la historia.
+- No se citan tareas de Trello ni requisitos que no estén escritos en el repositorio. `docs/revision-us-11.md` conserva sus «T1» a «T6» porque los define ahí mismo.
+- Un comentario no da por decidido lo que su ADR tiene pendiente.
+
+*Citas corregidas:*
+
+| Historia | Qué respalda la cita | Decía | Dice |
+| --- | --- | --- | --- |
+| US-01 | Cambiar los intentos y minutos de bloqueo sin redesplegar | RNF 1 | Sin cita |
+| US-02 | Toda solicitud se vincula a un área | US-05 AC4 | US-02 AC3 |
+| US-03 | Alerta de las reservas por confirmar | AC4 | AC2 |
+| US-03 | El recordatorio omite a quien ya confirmó | AC2 | AC1 |
+| US-03 | Cancelar una reserva | AC6 | AC4 |
+| US-03 | Aviso a quien aprobó la reserva cancelada | AC6 | ADR-03-03 |
+| US-05 | Crear o editar un área | AC2 | AC1 |
+| US-05 | Nota del área para el validador | AC4 | Solo la historia |
+| US-05 | Registro de cambios de un área | AC6 | Solo la historia |
+| US-07 | Las solicitudes que chocan se rechazan enteras | AC2, AC6 | AC3 |
+| US-08 | Datos de una cuenta y correo para crear la contraseña | AC2, AC3 | AC1 y AC3 |
+| US-08 | Varios roles en una cuenta | AC6 | AC1 |
+| US-08 | Una puerta de ingreso por rol | AC4 | AC5 |
+| US-08 | Solicitudes abiertas antes de desactivar una cuenta | AC5 | AC4 |
+| US-08 | Ícono y color del rol, registro de cambios y cuenta técnica | AC7, AC10, AC11 | ADR-08-03 |
+| US-10 | Formulario bloqueado, franja de aviso y Mis sanciones | T2, T3, T4 | AC2, AC3, AC4 |
+| US-10 | Las reservas no cambian al levantar una sanción | US-12 AC6 | US-10 AC6 |
+| US-11 | Motivo vacío, filtros, solo lectura y solicitud original | T6, T3, T5, T4 | AC2, AC3, AC4, AC5 |
+| US-12 | Incidentes y listado por persona | T2, T3 | AC1 |
+| US-12 | Filtros del listado | T4 | AC2 |
+| US-12 | Aplicar una sanción, historial de la persona y levantarla | T5 a T7 | AC3 a AC5 |
+| US-12 | Umbral para sancionar | T9 | AC8, ADR-12-01 |
+| US-15 | Plazo para corregir un check-out | US-20 | US-15 AC4 |
+| US-15 | Cancelar en la semana de la reserva cuenta como inasistencia | US-03 AC6 | US-15 AC6, ADR-G-05 |
+
+**Historial.**
+
+- **2026-12-29. Aplicado.** Se decidió y se aplicó el mismo día. Solo cambian comentarios, documentos y diagramas, salvo la ayuda del comando `crear_administrador`, que citaba «US-08 AC11». Los tres criterios de US-08 que no existían se deciden en ADR-08-03.

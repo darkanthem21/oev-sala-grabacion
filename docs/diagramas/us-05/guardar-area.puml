@@ -47,8 +47,8 @@ group @transaction.atomic
 end
 return area
 note right of V
-  Atómico: una unidad cambiada sin su
-  registro es lo que AC6 pide evitar.
+  Atómico: una unidad no cambia sin
+  dejar su registro.
   /admin/ usa el mismo registro.
 end note
 N -> N : messages.success(request, "Creaste la unidad «…»." o "Guardaste «…».")

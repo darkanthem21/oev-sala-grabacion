@@ -1,9 +1,10 @@
 """US-18: los indicadores del dashboard de uso de la sala.
 
 Las definiciones están en docs/indicadores-us-18.md y las decisiones en
-docs/adr/US-18.md. Vive en `uso`, como Sanciones (US-12), porque es el módulo
-que ya lee la agenda, las solicitudes y el check-out. En `agenda` o en
-`solicitudes` los haría depender de `uso`, que depende de ellos.
+docs/adr/adr-us-18-indicador-visual-de-ocupacion.md. Vive en `uso`, como
+Sanciones (US-12), porque es el módulo que ya lee la agenda, las solicitudes y el
+check-out. En `agenda` o en `solicitudes` los haría depender de `uso`, que depende
+de ellos.
 
 Un módulo por sección de la pantalla, en el orden en que aparecen:
 

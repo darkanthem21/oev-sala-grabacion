@@ -28,7 +28,7 @@ return filas
 V -> D ++ : $comentario("los bloques con su hora (prefetch)")\nSELECT solicitudes_solicitudbloque ⋈ agenda_bloque ⋈ uso_checkout
 return filas
 note right of V
-  Quien ya confirmó no entra (AC2). Si la
+  Quien ya confirmó no entra (AC1). Si la
   tarea estuvo detenida, al volver avisa las
   que siguen a tiempo, no las que ya pasaron.
 end note

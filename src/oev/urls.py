@@ -27,7 +27,8 @@ urlpatterns = [
     path("login/", RedirectView.as_view(pattern_name="login_solicitante", permanent=True, query_string=True)),
     path("logout/", auth.LogoutView.as_view(next_page="login_solicitante"), name="logout"),
     # US-01 AC6: las cuatro vistas de recuperación las trae Django, con enlace
-    # firmado y sin tabla propia. Nosotros solo ponemos las plantillas.
+    # firmado y sin tabla propia. Nosotros solo ponemos las plantillas. El código
+    # de 6 dígitos que lo reemplaza (AC7, ADR-01-01) todavía no está implementado.
     path("clave/", auth.PasswordResetView.as_view(
         template_name="personas/clave_pedir.html",
         email_template_name="personas/clave_correo.txt",
@@ -45,9 +46,9 @@ urlpatterns = [
         template_name="personas/clave_lista.html",
         extra_context={"puertas": views.PUERTAS}), name="password_reset_complete"),
     # US-04. Cada pestaña del panel la sirve su propio módulo: los bloques son de
-    # agenda, así `configuracion` sigue sin depender de nadie (README.md). El
-    # cascarón con las pestañas es una plantilla compartida.
-    # US-08 AC4: una puerta por rol, todas en `<rol>/entrar/`. Solo la del
+    # agenda, así `configuracion` sigue sin depender de nadie (docs/diagramas.md,
+    # Arquitectura). El cascarón con las pestañas es una plantilla compartida.
+    # US-08 AC5: una puerta por rol, todas en `<rol>/entrar/`. Solo la del
     # solicitante se enlaza desde el sitio público. Todas reusan `entrar`, así que
     # comparten plantilla, autenticación, bloqueo por intentos y recuperación de
     # clave. Lo que cambia es el título, el grupo que dejan pasar, el panel al
@@ -81,8 +82,8 @@ urlpatterns = [
          "titulo": "Ingreso del personal de apoyo", "puerta": "apoyo", "nombre": "Personal de apoyo"},
         name="login_apoyo",
     ),
-    # US-08 AC11: puerta de la cuenta técnica, que no tiene rol. Lleva a /admin/
-    # con el mismo bloqueo por intentos.
+    # US-08 (ADR-08-03): puerta de la cuenta técnica, que no tiene rol. Lleva a
+    # /admin/ con el mismo bloqueo por intentos.
     path(
         "soporte/entrar/",
         views.entrar,

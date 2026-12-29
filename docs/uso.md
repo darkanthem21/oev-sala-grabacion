@@ -802,8 +802,8 @@ parámetro, cuándo y de qué valor a cuál.
 
 Una sanción impide a un solicitante enviar solicitudes nuevas desde su fecha de
 inicio hasta las 23:59 de su fecha de término. **No cancela sus reservas ya
-aceptadas ni sus solicitudes en revisión** (decisión del 20/10 sobre AC6 de
-US-10).
+aceptadas ni sus solicitudes en revisión** (lectura del 20/10 de AC6 de
+US-10, por confirmar con el cliente: ADR-10-02).
 
 #### El listado
 

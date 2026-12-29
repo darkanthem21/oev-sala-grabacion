@@ -27,7 +27,7 @@
 .pestana:hover { color: var(--tinta); }
 .pestana.activa { color: var(--tinta); border-bottom-color: var(--acento); }
 
-/* US-08 AC7: el rol con su ícono y su color, igual que en su puerta. */
+/* US-08 (ADR-08-03): el rol con su ícono y su color, igual que en su puerta. */
 .rol-sesion {
   display: flex; align-items: center; gap: var(--esp-2);
   margin: 0 0 0 auto; padding-block: var(--esp-3);

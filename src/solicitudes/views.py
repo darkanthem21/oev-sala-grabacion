@@ -116,7 +116,7 @@ def historial_validacion(request):
     """US-11: lo que aprobaron o rechazaron todos los validadores y el
     administrador, filtrado por GET y de RESOLUCIONES_POR_PAGINA por página.
 
-    Es solo lectura (T5): solo responde a GET, y no hay nada que enviar por POST.
+    Es solo lectura (AC4): solo responde a GET, y no hay nada que enviar por POST.
     """
     filtros = HistorialValidacionForm(request.GET)
     resoluciones = (
@@ -152,7 +152,7 @@ def historial_validacion(request):
 @user_passes_test(puede_validar, login_url="login_validacion")
 @require_safe
 def resolucion(request, solicitud_id):
-    """US-11 T4: la solicitud tal como se envió, junto a su resolución. Solo de
+    """US-11 AC5: la solicitud tal como se envió, junto a su resolución. Solo de
     las resueltas, igual que el historial."""
     solicitud = get_object_or_404(
         Solicitud.objects.resueltas().con_detalle()
@@ -265,7 +265,7 @@ def confirmar(request, solicitud_id):
 
 @user_passes_test(es_solicitante, login_url="login_solicitante")
 def cancelar(request, solicitud_id):
-    """US-03 AC6: la página del enlace para cancelar, de Mis solicitudes y del
+    """US-03 AC4: la página del enlace para cancelar, de Mis solicitudes y del
     recordatorio. Como en confirmar, el GET solo muestra la reserva: su pregunta
     es la segunda confirmación, y cancela el POST."""
     solicitud = get_object_or_404(Solicitud.objects.de(request.user).con_detalle(), pk=solicitud_id)
@@ -324,7 +324,7 @@ def bloques_dia(request):
 
 
 def _sancionado(request):
-    """US-10 T2: en vez del formulario, el motivo y desde cuándo puede volver a
+    """US-10 AC2: en vez del formulario, el motivo y desde cuándo puede volver a
     pedir. None si no tiene una sanción vigente. Va antes que el área, porque
     elegir un área no le serviría de nada."""
     sancion = request.user.sancion_vigente
@@ -335,7 +335,7 @@ def _sancionado(request):
 
 @user_passes_test(es_solicitante, login_url="login_solicitante")
 def mis_sanciones(request):
-    """US-10 T4: las vigentes primero y después las pasadas, siempre del usuario
+    """US-10 AC4: las vigentes primero y después las pasadas, siempre del usuario
     conectado. No hay dirección por sanción, así que no hay cómo pedir una ajena."""
     propias = Sancion.objects.filter(usuario=request.user).select_related("levantada_por")
     return render(request, "solicitudes/mis_sanciones.html", {

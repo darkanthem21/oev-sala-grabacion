@@ -46,7 +46,7 @@
               <td data-titulo="Incidentes" class="numero">{{ p.incidentes }}</td>
               <td data-titulo="Inasistencias" class="numero">
                 {{ p.inasistencias }}
-                {# T9: solo avisa; la sanción automática espera la decisión de la PO (AC8). #}
+                {# Solo avisa; la sanción automática espera la decisión de AC8 (ADR-12-01). #}
                 {% if p.estado_sancion != "vigente" and p.inasistencias_sin_sancion >= umbral %}
                   <br><span class="estado umbral" title="{{ p.inasistencias_sin_sancion }} desde su última sanción">Llega al umbral de {{ umbral }}</span>
                 {% endif %}

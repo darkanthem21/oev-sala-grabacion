@@ -1058,7 +1058,7 @@
     - ===================
 
 #### Notas:
-> Los números AC8 y AC9 son los que ya citan el código y los diagramas; AC7 queda libre porque está en ADR-08-03, sin decidir. El conteo de cuentas se lee dentro de Ejecución porque hace falta entre los dos envíos.
+> Los números AC8 y AC9 son los que ya citan el código y los diagramas; AC7 queda libre: el código lo citaba para el ícono y el color de cada rol, que no son un criterio (ADR-08-03). El conteo de cuentas se lee dentro de Ejecución porque hace falta entre los dos envíos.
 
 ### [AC8-002]
 > **Firma Implementación:** `test_ac8_002_planilla_con_filas_con_errores`

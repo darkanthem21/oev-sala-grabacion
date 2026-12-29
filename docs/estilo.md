@@ -55,7 +55,7 @@ que el propio PDF define como `#e15200`. El `#dd5829` de la grilla es otro color
 | Relleno de error y de confirmación en el check-out, solo bajo texto en tinta | `#954f72` al 20 % sobre blanco (`--alerta-suave`) | 7.5:1 |
 | Precaución, éxito, información (solo filetes junto a un texto) | `#e3994c`, `#aebe4c`, `#68abc2` | |
 
-| Rol (US-08 AC7) | Color | Ícono |
+| Rol (US-08, ADR-08-03) | Color | Ícono |
 |---|---|---|
 | Solicitante | `#e15200` | calendar-plus |
 | Validador | `#0097a6` (320 C) | badge-check |

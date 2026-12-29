@@ -73,3 +73,4 @@ El código ya aplica la opción 1 desde `2865189` (PR #42): lo dice el docstring
 **Historial.**
 
 - **2026-12-24. Propuesto.**
+- **2026-12-29. Actualización.** El código, `docs/uso.md` y `docs/diagramas.md` daban AC6 por decidido el 20/10. Ahora dicen que esa lectura falta confirmarla con el cliente y citan este ADR (ADR-G-39). El sistema no cambia.

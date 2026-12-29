@@ -22,7 +22,7 @@ from .models import PUERTA_DEL_ROL, Area, CambioArea, CambioUsuario, Rol, Sancio
 
 logger = logging.getLogger(__name__)
 
-# Lo que el registro sigue de una cuenta (AC10). Los permisos de Django van
+# Lo que el registro sigue de una cuenta. Los permisos de Django van
 # porque hoy abren el panel igual que el rol.
 CAMPOS_DE_CUENTA = ["email", "first_name", "last_name", "is_active", "is_staff", "is_superuser"]
 CUENTA_NUEVA = {
@@ -57,9 +57,8 @@ def registrar_cambios(area, cambios, quien):
 
 @transaction.atomic
 def guardar_area(form, quien):
-    """Crea o edita un área y anota lo que cambió (US-05 AC6). Atómico, como
-    `configuracion.services.guardar`: un cambio sin registro es lo que el
-    criterio pide evitar."""
+    """Crea o edita un área y anota lo que cambió (US-05). Atómico, como
+    `configuracion.services.guardar`, para que no quede un cambio sin registro."""
     cambios = cambios_de_area(form)
     area = form.save()
     registrar_cambios(area, cambios, quien)
@@ -118,8 +117,8 @@ def _exigir_que_pueda(cuenta, quien):
 
 @transaction.atomic
 def guardar_usuario(form, quien):
-    """Crea o edita una cuenta con sus roles y áreas (AC2) y anota lo que cambió
-    (AC10). La regla del último administrador la pone el modelo."""
+    """Crea o edita una cuenta con sus roles y áreas (US-08 AC1 y AC3) y
+    anota lo que cambió. La regla del último administrador la pone el modelo."""
     usuario = form.instance
     roles = form.cleaned_data["roles"]
     _exigir_que_pueda(usuario, quien)
@@ -133,7 +132,7 @@ def guardar_usuario(form, quien):
         raise ValidationError({"areas": "Un solicitante necesita al menos una unidad activa para pedir la sala."})
     antes = foto_de_cuenta(usuario.pk)
     if usuario.pk is None:
-        # AC3: nadie la conoce. Va una al azar porque Django no manda el enlace
+        # AC1: nadie la conoce. Va una al azar porque Django no manda el enlace
         # de /clave/ a una cuenta sin contraseña usable.
         usuario.set_password(secrets.token_urlsafe(32))
     try:
@@ -168,7 +167,7 @@ def cambiar_estado_de_cuenta(usuario, activa, quien):
 
 
 def enviar_acceso(usuario):
-    """AC3: el correo con el enlace de /clave/ para fijar la contraseña y la
+    """US-08 AC1: el correo con el enlace de /clave/ para fijar la contraseña y la
     puerta de cada rol. Devuelve si salió."""
     uid = urlsafe_base64_encode(force_bytes(usuario.pk))
     enlace = reverse("password_reset_confirm", args=[uid, default_token_generator.make_token(usuario)])
@@ -195,7 +194,7 @@ def levantar(sancion, quien, motivo):
 
     Es un UPDATE condicionado a que siga vigente, así dos administradores
     levantando la misma a la vez no pisan el registro del primero. Las reservas
-    no cambian: la sanción nunca las tocó (AC6).
+    no cambian: la sanción nunca las tocó (US-10 AC6, ADR-10-02).
     """
     levantadas = Sancion.objects.filter(pk=sancion.pk).vigentes().update(
         levantada_por=quien, levantada_en=timezone.now(), motivo_levantamiento=motivo

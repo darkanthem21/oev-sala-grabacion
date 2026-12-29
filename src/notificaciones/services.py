@@ -1,9 +1,8 @@
 """Los avisos que el sistema le manda a las personas.
 
 Por ahora cada aviso sale directo por correo, con el backend que diga
-`settings.EMAIL_BACKEND` (en desarrollo, la consola). La bandeja de salida del
-README llega cuando haga falta reintentar, y entonces cambia este archivo y
-ningún otro.
+`settings.EMAIL_BACKEND` (en desarrollo, la consola). No hay una bandeja de
+salida: si hace falta reintentar, cambia este archivo y ningún otro.
 """
 from django.core.mail import send_mail
 from django.db import transaction

@@ -212,11 +212,11 @@ extiende `Confirm` para levantar el bloqueo al guardar la contraseña.
 
 Al entrar, cada puerta lleva a su `destino`. La raíz `/` es para quien ya tiene
 sesión y vuelve al sitio. Como los roles son grupos de Django y una persona
-puede tener varios (AC6), `destino_tras_login` los pregunta en orden de
+puede tener varios (AC1), `destino_tras_login` los pregunta en orden de
 prioridad, administración, validación y personal de apoyo, y manda al panel del
 primero que tiene. Sin ninguno va al formulario de reserva, que es el panel del
 solicitante (US-01 AC3). Si además es `is_staff`, es la cuenta técnica y va a
-`/admin/` (US-08 AC11).
+`/admin/` (ADR-08-03).
 
 ![Ir al panel desde la raíz](diagramas/us-08/ir-al-panel.png)
 
@@ -476,8 +476,8 @@ Nueva unidad y Editar son dos diálogos de la pestaña Unidades que envían al m
 `POST`, con `accion=crear` o `accion=editar`. `AreaForm.clean_nombre` busca otra
 con el mismo nombre sin distinguir mayúsculas, porque el índice único sí las
 distingue. La prioridad es un entero de 1 a 99, y 1 es la más alta (US-06).
-Guardar y registrar van en una transacción, como en Reglas: una unidad cambiada
-sin su registro es lo que AC6 pide evitar.
+Guardar y registrar van en una transacción, como en Reglas, para que ninguna
+unidad cambie sin dejar su registro.
 
 ![Crear o editar una unidad](diagramas/us-05/guardar-area.png)
 
@@ -511,7 +511,7 @@ desde `/admin/` y no deja borrar cuentas.
 ### Desactivar una cuenta (US-08)
 
 Antes de desactivar, la ficha cuenta lo que la persona tiene abierto de hoy en
-adelante (AC5). `personas` no importa `solicitudes`: lo pregunta por la relación
+adelante (AC4). `personas` no importa `solicitudes`: lo pregunta por la relación
 inversa, `cuenta.solicitudes`. La regla del último administrador (AC6) vive en
 `Usuario.save` y en una señal de `groups`, así que rige igual desde la pestaña,
 `/admin/` o el shell.
@@ -804,9 +804,9 @@ siguiente la consulta ya no la encuentra. No hay tarea programada que la apague.
 La franja de aviso es un include de `solicitudes/_base.html`, así que sale en
 todas las páginas del solicitante con la misma consulta.
 
-AC6 quedó decidido el 20/10: la sanción solo impide pedir. Las reservas ya
-aceptadas y las solicitudes en revisión siguen su curso, así que crear una
-sanción no cancela ni avisa a nadie.
+La sanción solo impide pedir, según la lectura del 20/10 de AC6, que falta
+confirmar con el cliente (ADR-10-02). Las reservas ya aceptadas y las solicitudes
+en revisión siguen su curso, así que crear una sanción no las cancela.
 
 ### Levantar una sanción (US-10 y US-12)
 
@@ -854,7 +854,7 @@ El estado de la sanción de cada persona es **vigente** si tiene una; si no, el
 de su última sanción por fecha de inicio, **levantada** o **terminada**, o **sin
 sanción**. El listado marca, sin sancionar, a quien llega a
 `inasistencias_para_sancion` desde el inicio de su última sanción: la sanción
-automática espera la decisión de la PO (AC8). El detalle junta incidentes,
+automática espera la decisión del cliente (AC8, ADR-12-01). El detalle junta incidentes,
 inasistencias y sanciones en una línea de tiempo, del más antiguo al más
 reciente. La pregunta y la observación de cada incidente salen de la copia del
 listado que guardó ese check-out, así que editar el listado después no cambia

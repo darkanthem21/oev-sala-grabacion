@@ -28,7 +28,7 @@ break no pertenece a ninguna unidad activa
   N --> S : 200 · solicitudes/sin_area.html
   note right of N
     Toda solicitud se vincula a una unidad
-    (US-05 AC4): sin unidad no hay formulario.
+    (AC3): sin unidad no hay formulario.
   end note
 end
 N -> W ++ : SolicitudWizard(request.session)

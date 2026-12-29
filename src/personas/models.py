@@ -25,7 +25,7 @@ class Area(models.Model):
     prioridad = models.PositiveSmallIntegerField(default=3, validators=[MinValueValidator(1), MaxValueValidator(99)])
     # US-05 AC3: desactivar la saca del formulario sin borrar su historial.
     activa = models.BooleanField(default=True)
-    # US-05 AC4: lo que el validador tiene que tener en cuenta, como que
+    # US-05: lo que el validador tiene que tener en cuenta, como que
     # Educación Continua no graba en horario laboral (06/08, 03:48).
     nota = models.TextField(blank=True)
 
@@ -39,7 +39,7 @@ class Area(models.Model):
 
 
 class CambioArea(models.Model):
-    """US-05 AC6: quién cambió qué de un área, de cuánto a cuánto y cuándo.
+    """US-05: quién cambió qué de un área, de cuánto a cuánto y cuándo.
 
     Igual que `CambioParametro`. La creación queda como el paso de vacío al
     nombre y la nota.
@@ -77,7 +77,7 @@ class CambioArea(models.Model):
 class Rol(models.TextChoices):
     """Los roles del sistema, guardados como grupos de Django.
 
-    US-08 AC6 permite tener varios a la vez (hay quien valida y además pide la
+    US-08 AC1 permite tener varios a la vez (hay quien valida y además pide la
     sala) y un campo obligaría a elegir uno. El valor es el nombre del grupo,
     así la migración que los crea y el código que los pregunta leen lo mismo.
     """
@@ -89,7 +89,7 @@ class Rol(models.TextChoices):
 
 
 # La puerta de cada rol (`<puerta>/entrar/`, `login_<puerta>`), que también
-# elige su ícono y su color (AC7).
+# elige su ícono y su color (ADR-08-03).
 PUERTA_DEL_ROL = {
     Rol.ADMINISTRADOR: "gestion",
     Rol.VALIDADOR: "validacion",
@@ -126,7 +126,7 @@ class UsuarioManager(UserManager):
 class Usuario(AbstractUser):
     """US-01 AC1: se entra con correo, no con nombre de usuario.
 
-    Los roles viven en grupos de Django (ver `Rol`), porque US-08 AC6 permite
+    Los roles viven en grupos de Django (ver `Rol`), porque US-08 AC1 permite
     tener varios a la vez y el framework ya lo resuelve.
     """
 
@@ -164,7 +164,7 @@ class Usuario(AbstractUser):
 
     @property
     def es_administrador(self):
-        """Solo el rol abre el panel. La cuenta técnica, sin rol, va a /admin/ (AC11)."""
+        """Solo el rol abre el panel. La cuenta técnica, sin rol, va a /admin/."""
         return self.is_active and self.tiene_rol(Rol.ADMINISTRADOR)
 
     @property
@@ -209,7 +209,7 @@ def _sin_quitar_el_ultimo_administrador(instance, action, reverse, pk_set, **kwa
 
 
 class CambioUsuario(models.Model):
-    """US-08 AC10: quién cambió qué de una cuenta y cuándo, como `CambioArea`.
+    """US-08 (ADR-08-03): quién cambió qué de una cuenta y cuándo, como `CambioArea`.
     Roles y áreas se guardan como la lista entera, antes y después."""
 
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="cambios")
@@ -265,9 +265,9 @@ class SancionQuerySet(models.QuerySet):
 class Sancion(models.Model):
     """Una suspensión temporal del derecho a pedir la sala (US-10).
 
-    Vive en `personas` porque es un dato de la persona (README.md). Solo impide
+    Vive en `personas` porque es un dato de la persona. Solo impide
     pedir: las reservas que ya estaban aprobadas y las solicitudes en revisión
-    siguen su curso (AC6, decidido el 20/10).
+    siguen su curso (AC6; falta confirmarlo con el cliente, ADR-10-02).
 
     Las fechas son días completos en la hora de Santiago: rige desde el primer
     minuto de `inicio` hasta las 23:59 de `termino`. Nunca se borra; levantarla

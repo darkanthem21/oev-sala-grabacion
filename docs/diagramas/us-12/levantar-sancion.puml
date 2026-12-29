@@ -51,6 +51,7 @@ note right of N
   _levantar, con accion=levantar en el POST a
   /configuracion/sanciones/<id>/, y vuelve a ese
   detalle. La fila no se borra: queda con quién,
-  cuándo y por qué. Las reservas no cambian (AC6).
+  cuándo y por qué. Las reservas no cambian
+  (US-10 AC6).
 end note
 @enduml

@@ -33,9 +33,9 @@ def destino_tras_login(usuario):
     US-01 AC3 dice "panel principal de reservas": para el solicitante es el
     formulario de US-02.
 
-    Los roles ya son grupos de Django (US-08 AC6), así que alguien puede tener
+    Los roles ya son grupos de Django (US-08 AC1), así que alguien puede tener
     varios: el orden de abajo es la prioridad, no una clasificación. Sin rol,
-    la cuenta técnica (`is_staff`) va a /admin/ (AC11).
+    la cuenta técnica (`is_staff`) va a /admin/.
     """
     if usuario.tiene_rol(Rol.ADMINISTRADOR):
         return reverse("panel_bloques")
@@ -102,7 +102,7 @@ PUERTAS = [
 
 
 def _puede_pasar(usuario, rol):
-    """Quién cruza esta puerta. La de soporte (`rol=None`) deja pasar a `is_staff` (AC11)."""
+    """Quién cruza esta puerta. La de soporte (`rol=None`) deja pasar a `is_staff`."""
     if rol is None:
         return usuario.is_staff
     return usuario.tiene_rol(rol)
@@ -206,14 +206,14 @@ ESTADOS = {"activas": Q(is_active=True), "desactivadas": Q(is_active=False)}
 
 
 def _roles_de(cuenta):
-    """Sus roles en el orden de `Rol`, con la puerta que elige ícono y color (AC7)."""
+    """Sus roles en el orden de `Rol`, con la puerta que elige ícono y color."""
     tiene = {grupo.name for grupo in cuenta.groups.all()}
     return [(PUERTA_DEL_ROL[rol], rol.label) for rol in Rol if rol in tiene]
 
 
 @solo_administradores
 def usuarios(request):
-    """US-08 AC1: las cuentas con roles, áreas y estado, con búsqueda y filtros.
+    """US-08: las cuentas con roles, áreas y estado, con búsqueda y filtros.
     Crear y editar tienen su página, para mostrar cada error junto a su campo."""
     filtros = {clave: request.GET.get(clave, "").strip() for clave in ("q", "rol", "area", "estado")}
     cuentas = Usuario.objects.prefetch_related(
@@ -251,8 +251,8 @@ def usuarios(request):
 
 @solo_administradores
 def usuario(request, pk=None):
-    """US-08 AC2 a AC4: crear o editar una cuenta, desactivarla o reactivarla y
-    reenviarle el correo para crear su contraseña."""
+    """US-08 AC1, AC3 y AC4: crear o editar una cuenta, desactivarla o reactivarla
+    y reenviarle el correo para crear su contraseña."""
     cuenta = get_object_or_404(Usuario, pk=pk) if pk else Usuario()
     nombre = cuenta.get_full_name() or cuenta.email
     da_admin = request.user.is_superuser
@@ -321,7 +321,7 @@ def usuario(request, pk=None):
         ],
         "bloqueada": not services.puede_cambiar_cuenta(cuenta, request.user),
         "solicitante": Rol.SOLICITANTE in (form["roles"].value() or []),
-        # AC5: lo que sigue abierto, para avisarlo antes de desactivar.
+        # AC4: lo que sigue abierto, para avisarlo antes de desactivar.
         "en_curso": cuenta.solicitudes.en_curso(timezone.localdate()) if cuenta.pk and cuenta.is_active else {},
     })
 

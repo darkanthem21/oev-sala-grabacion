@@ -73,7 +73,7 @@ def _validador(correo, nombre, apellido):
 
 
 def _soporte():
-    """Administrador con acceso a /admin/ (la cuenta técnica de US-08 AC11)."""
+    """Administrador con acceso a /admin/ (la cuenta técnica de US-08, ADR-08-03)."""
     return _con_rol("soporte@uach.cl", "ADMINISTRADOR", "Soporte", "Técnico", is_staff=True, is_superuser=True)
 
 

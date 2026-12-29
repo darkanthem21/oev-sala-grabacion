@@ -45,6 +45,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-05
 
 - **2026-12-18. Propuesto.**
 - **2026-12-18. Aplicado.** No pide cambios.
+- **2026-12-29. Actualización.** El código citaba AC4 para dos cosas: la nota del área que ve el validador y que toda solicitud se vincula a un área. La primera no tiene criterio y cita solo la historia; la segunda es US-02 AC3. Ya nada cita US-05 AC4 (ADR-G-39).
 
 ---
 

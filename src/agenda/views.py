@@ -100,8 +100,8 @@ def _ventana(plantilla):
     """De qué hora a qué hora se dibuja la rejilla, redondeado a la hora entera.
 
     Nunca menos que la jornada laboral, y más si hace falta. El cliente pidió
-    bloques fuera del horario laboral (US-06 AC6) y con una ventana fija uno de
-    las 20:00 no se vería en ninguna parte.
+    bloques fuera del horario laboral, y con una ventana fija uno de las 20:00
+    no se vería en ninguna parte.
     """
     piso, techo = JORNADA_MINIMA
     horas = [(minutos(b.inicio), minutos(b.termino)) for bs in plantilla.values() for b in bs]
@@ -483,7 +483,7 @@ def editar_bloque(request):
         # Reponer puede chocar, porque mientras estuvo fuera alguien pudo
         # ocupar la hora. Lo que se rechazó o canceló al quitarlo no vuelve.
         # Vuelve como un bloque nuevo, igual que en services.cambiar: el quitado
-        # conserva la vigencia que tuvo (ADR-18-01).
+        # conserva la vigencia que tuvo (ADR-G-34).
         nuevo = Bloque(dia=bloque.dia, inicio=bloque.inicio, termino=bloque.termino, fecha=bloque.fecha)
         try:
             nuevo.full_clean(exclude=["dia"])

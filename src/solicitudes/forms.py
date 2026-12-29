@@ -9,10 +9,9 @@ from .models import Solicitud
 from .services import obtener_bloques_dia_para_usuario
 from .wizard import obtener_limites_reserva
 
-# T4. En sala entran como máximo 5 personas: el solicitante y hasta 4 invitados.
-# Los datos del solicitante vienen precargados de su cuenta (US-14 AC5); de cada
-# invitado se pide nombre y correo, así que las filas de acompañante son una
-# menos que el tope.
+# En sala entran como máximo 5 personas: el solicitante y hasta 4 invitados.
+# Los datos del solicitante salen de su cuenta; de cada invitado se pide nombre y
+# correo (US-02 AC6), así que las filas de acompañante son una menos que el tope.
 MAXIMO_PERSONAS = 5
 MAXIMO_ACOMPANANTES = MAXIMO_PERSONAS - 1
 
@@ -219,7 +218,7 @@ class ValidadorChoiceField(forms.ModelChoiceField):
 
 
 class HistorialValidacionForm(forms.Form):
-    """US-11 T3: los filtros del historial de resoluciones.
+    """US-11 AC3: los filtros del historial de resoluciones.
 
     Llega por GET, así la dirección con los filtros se puede compartir y la
     paginación los conserva. Todos son opcionales: sin ninguno se ve todo.

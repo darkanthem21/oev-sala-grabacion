@@ -12,7 +12,7 @@ database "<b>PostgreSQL</b>\n<size:11>base oev</size>" as D <<persistencia>>
 A -> N ++ : $comentario("abre la ficha de la cuenta")\nGET /configuracion/usuarios/<id>/ → usuario(request, pk)
 N -> D ++ : $comentario("la cuenta, o 404 si no existe")\nSELECT personas_usuario
 return fila
-N -> D ++ : $comentario("AC5: cuántas pendientes y reservas tiene abiertas de hoy en adelante")\nSELECT COUNT solicitudes_solicitud
+N -> D ++ : $comentario("AC4: cuántas pendientes y reservas tiene abiertas de hoy en adelante")\nSELECT COUNT solicitudes_solicitud
 return fila
 N --> A : 200 · personas/usuario.html
 deactivate N
@@ -36,7 +36,7 @@ group @transaction.atomic
   V -> D ++ : UPDATE personas_usuario
   deactivate D
   deactivate V
-  V -> V ++ : $comentario("AC10")\nregistrar_cambios_de_cuenta(usuario, antes, quien)
+  V -> V ++ : $comentario("una fila por campo que cambia")\nregistrar_cambios_de_cuenta(usuario, antes, quien)
   V -> D ++ : INSERT personas_cambiousuario
   deactivate D
   deactivate V
