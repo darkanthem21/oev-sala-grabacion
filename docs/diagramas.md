@@ -140,7 +140,8 @@ correo escrito.
 
 La recuperación de clave (AC6) no tiene diagrama propio: son las cuatro vistas
 que trae Django (`PasswordReset`, `Done`, `Confirm` y `Complete`), con enlace
-firmado y sin tabla nuestra. El proyecto solo pone las plantillas.
+firmado y sin tabla nuestra. El proyecto pone las plantillas, y `ClaveNueva`
+extiende `Confirm` para levantar el bloqueo al guardar la contraseña.
 
 ### Ir al panel desde la raíz (US-08)
 
@@ -222,7 +223,9 @@ selector rápido.
 `SolicitudForm` se usa sin el campo de términos (`exigir_terminos=False`),
 porque se aceptan en el paso 3. La cantidad de personas y las filas de
 acompañante están en formularios distintos, así que la regla que las cruza
-(AC6) vive en `services.revisar_acompanantes`.
+(AC6) vive en `services.revisar_acompanantes`. Todo envío guarda antes lo escrito
+como borrador, y por eso se puede cambiar de horario sin volver a llenar el paso.
+Un borrador no pasa al paso 3.
 
 ![Completar los datos de la actividad](diagramas/us-02/datos-actividad.png)
 
@@ -512,7 +515,8 @@ comando avisa a cada reserva aceptada que entró al plazo de confirmación
 (`plazo_confirmacion_dias`) sin confirmar, cancelar ni recordatorio previo. La
 marca es el paso a `PENDIENTE` con `recordatorio_enviado_en`, y va después del
 correo: si el envío falla, la vuelta siguiente lo reintenta, y correrlo dos
-veces no repite avisos.
+veces no repite avisos. La franja que avisa en la página no depende del correo,
+porque `por_confirmar` mira la fecha y el mismo plazo.
 
 ![Recordar la confirmación](diagramas/us-03/recordatorio.png)
 
@@ -667,8 +671,10 @@ es contar los «No» sin leer el JSON de `uso_checkout`. Esa definición está s
 en `uso.services.incidentes()`, para cambiarla en un lugar si el equipo decide
 otra. Una **inasistencia** tampoco es una fila: `Solicitud.objects.inasistencias()`
 escribe en SQL la regla de `estado_clave` y `cancelar_cuenta_inasistencia`
-(US-03): aceptada que llegó a su día sin confirmar, o cancelada desde el lunes
-de su semana.
+(US-03): aceptada que llegó a su día sin confirmar, cancelada desde el lunes de su
+semana, o confirmada con ausencia en el check-out de todos sus bloques (US-15
+AC6). La ausencia cuenta cuando vencen los 10 minutos para corregir el check-out
+y se busca con `Exists`: una reserva de varios bloques es una sola inasistencia.
 
 ![Ver el historial de sanciones e incidentes](diagramas/us-12/ver-historial.png)
 
@@ -730,9 +736,10 @@ durante la publicación; una edición desactualizada no sobrescribe cambios ajen
 
 El check-out usa ese listado y valida en el servidor todas las respuestas, la hora
 de salida y las evidencias: cada **No** exige una observación de al menos 10
-caracteres y una foto válida de hasta 5 MB. Se bloquean el ticket y el listado
-durante el envío para evitar duplicados y comprobar la revisión vigente. Cada
-reporte guarda una copia del listado respondido para conservar el historial.
+caracteres y una foto válida de hasta 5 MB. Las más pesadas se achican en el
+navegador antes de enviarlas. Se bloquean el ticket y el listado durante el envío
+para evitar duplicados y comprobar la revisión vigente. Cada reporte guarda una
+copia del listado respondido para conservar el historial.
 
 Antes del listado se valida asistencia. Si no asistió, se crea un registro sin
 preguntas, fotografías ni hora de salida, y el reporte informa inasistencia en

@@ -9,6 +9,15 @@ from django.core.files.uploadedfile import UploadedFile
 from PIL import Image, ImageOps
 
 
+def leer_reducida(imagen, lado):
+    """Pide a JPEG que decodifique a 1/2, 1/4 o 1/8, sin bajar de `lado`.
+
+    Entera, una foto de 12 MP ocupa más de 100 MB entre la lectura y las copias.
+    """
+    escala = max(1, max(imagen.size) // lado)
+    imagen.draft("RGB", tuple(max(1, medida // escala) for medida in imagen.size))
+
+
 def optimizar_foto_general(archivo):
     """Reduce fotografías nuevas; conserva el original si no se gana espacio.
 
@@ -22,6 +31,7 @@ def optimizar_foto_general(archivo):
     try:
         archivo.seek(0)
         with Image.open(archivo) as original:
+            leer_reducida(original, limite)
             imagen = ImageOps.exif_transpose(original)
             # La conversión a JPEG perdería transparencia: conservar el original.
             if imagen.mode in ("RGBA", "LA") or "transparency" in imagen.info:

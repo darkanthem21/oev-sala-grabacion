@@ -2307,7 +2307,7 @@ def test_ac6_008_cambio_contrasena_cuentas_estado_especial(fases):
             cambio = client.post(abierto.redirect_chain[-1][0], {
                 "new_password1": "NuevaClaveSegura456", "new_password2": "NuevaClaveSegura456",
             })
-            # Escenario 1: durante el bloqueo, intentar ingresar con la contraseña nueva.
+            # Escenario 1: dentro del plazo del bloqueo, intentar ingresar con la contraseña nueva.
             durante = client.post(url_login, {"username": "bloqueado@uach.cl", "password": "NuevaClaveSegura456"})
             # Escenario 1: simular la expiración del bloqueo adelantando el reloj 15 minutos y 1 segundo
             with mock.patch("django.utils.timezone.now", return_value=ahora + timedelta(minutes=15, seconds=1)):
@@ -2335,10 +2335,10 @@ def test_ac6_008_cambio_contrasena_cuentas_estado_especial(fases):
             # y actualiza la contraseña en base de datos.
             usuario_a.refresh_from_db()
             assert usuario_a.check_password("NuevaClaveSegura456")
-            # Escenario 1: durante el bloqueo, el ingreso con la contraseña nueva es rechazado con código HTTP `200 OK`.
-            assert durante.status_code == 200
-            assert not durante.has_header("HX-Redirect")
-            # Escenario 1: tras expirar el bloqueo, la contraseña anterior es rechazada con código HTTP `200 OK`
+            # Escenario 1: el cambio levanta el bloqueo, así que la contraseña nueva responde `204` con `HX-Redirect: /solicitar/`.
+            assert durante.status_code == 204
+            assert durante.get("HX-Redirect") == "/solicitar/"
+            # Escenario 1: cumplido el plazo, la contraseña anterior es rechazada con código HTTP `200 OK`
             assert anterior.status_code == 200
             assert _mensaje_error(anterior) == MENSAJE_GENERICO
             # y la contraseña nueva responde `204` con `HX-Redirect: /solicitar/`.

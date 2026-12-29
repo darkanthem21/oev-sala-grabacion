@@ -238,6 +238,7 @@
 .estado-aceptada      { border-left-color: var(--exito-suave); }
 .estado-confirmada    { border-left-color: var(--exito); }
 .estado-rechazada,
+.estado-ausente,
 .estado-no-confirmada { border-left-color: var(--alerta); }
 /* La canceló o la retiró quien la pidió: no es un error. */
 .estado-cancelada     { border-left-color: var(--tinta-suave); }

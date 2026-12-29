@@ -79,9 +79,11 @@ cuántos minutos lo decide el administrador (ver
 
 1. En la pantalla de ingreso, pulsa **¿Olvidaste tu contraseña?**.
 2. Escribe tu correo y pulsa **Enviar enlace**.
-3. Abre el enlace que llega a tu correo, escribe la contraseña nueva dos veces y
-   pulsa **Guardar**.
-4. Con el mensaje **Listo**, vuelve a iniciar sesión con la contraseña nueva.
+3. Abre el enlace que llega a tu correo, escribe la contraseña nueva dos veces,
+   de al menos 8 caracteres, y pulsa **Guardar**.
+4. Con el mensaje **Listo**, elige tu puerta de ingreso e inicia sesión con la
+   contraseña nueva. Si la cuenta estaba bloqueada por intentos fallidos, ya
+   puedes entrar.
 
 ![Recuperar contraseña](uso/us-01/recuperar-clave.png)
 
@@ -147,7 +149,7 @@ laboral), aparece arriba del calendario.
 **Paso 2: completar los datos de la actividad**
 
 1. Arriba se ve el día y los bloques elegidos. **Cambiar horario** vuelve al
-   paso 1.
+   paso 1 y conserva lo que ya escribiste.
 2. **Solicitante.** Tu nombre, tu correo y la unidad elegida, tomados de tu
    cuenta. No se pueden cambiar aquí.
 3. **Motivo de la solicitud** (obligatorio, hasta 300 caracteres). Para qué
@@ -158,7 +160,7 @@ laboral), aparece arriba del calendario.
    persona adicional aparece un recuadro **Acompañante** para su nombre y
    correo, hasta 4 acompañantes.
 6. Pulsa **Continuar a confirmación**. **Volver al calendario** regresa al paso
-   1.
+   1, también sin borrar nada.
 
 ![Paso 2: datos de la actividad](uso/us-02/paso2-datos.png)
 
@@ -238,7 +240,12 @@ estado. Se muestran de a 20; si hay más, abajo aparecen **Anterior** y
 | **Rechazada** | La Oficina la rechazó. Debajo va el motivo que escribió |
 | **Cancelada** | Se canceló después de aceptada: la cancelaste tú o la Oficina le quitó el horario, con un correo que dice por qué. Si la cancelaste en la semana de la reserva, dice que cuenta como inasistencia |
 | **No confirmada (inasistencia)** | Llegó su día sin confirmar: el horario se liberó y queda como inasistencia |
+| **Ausente (inasistencia)** | La confirmaste y el check-out de todos sus bloques dice que no asististe. Si faltaste solo a algunos, sigue **Confirmada**, con **No asististe** junto a cada bloque, y no cuenta como inasistencia |
 | **Retirada** | La retiraste antes de que la Oficina la revisara |
+
+Si otra persona pidió el mismo horario, la fila de la solicitud en revisión lo
+dice, sin nombrarla, y muestra hasta cuándo se puede pedir ese horario. La
+prioridad de la unidad y la hora de envío son una referencia. Decide la Oficina.
 
 **Retirar una solicitud**
 
@@ -288,9 +295,11 @@ Cuando falta el plazo de confirmación que fija la Oficina (hoy, dos días), lle
 un segundo correo con el resumen de la reserva y dos enlaces: uno para confirmar
 y otro para cancelar. Llega una sola vez, y no llega si ya confirmaste.
 
-Desde ese momento, al entrar al sistema aparece una franja bajo el encabezado:
-**Tienes N reservas por confirmar**, con un enlace a Mis solicitudes. En la
-fila, la reserva queda **Pendiente de confirmación** con la fecha límite.
+Con ese mismo plazo, al entrar al sistema aparece una franja bajo el encabezado:
+**Tienes N reservas por confirmar**, con un enlace a Mis solicitudes. Aparece
+aunque el correo del recordatorio no haya llegado. En la fila, la reserva dice
+**Aceptada** hasta que sale el correo y después **Pendiente de confirmación**,
+siempre con la fecha límite.
 
 ![Reserva por confirmar](uso/us-03/por-confirmar.png)
 
@@ -399,9 +408,14 @@ el tope**: se resuelve ahí.
 ### Con tope
 
 El tope lista las solicitudes que piden el mismo bloque en la misma fecha,
-ordenadas por la prioridad de su unidad, con una sugerencia según esa prioridad.
-De cada una se ve el solicitante, la unidad, el motivo y, si pide otros bloques,
-cuáles. La elegida es la de mayor prioridad; marca otra para cambiarla.
+ordenadas por la prioridad de su unidad y, si empatan, por la hora de envío. Ese
+orden es una referencia. De cada una se ve el solicitante, la unidad, cuándo se
+envió, el motivo y, si pide otros bloques, cuáles. La elegida es la primera de la
+lista; marca otra para cambiarla.
+
+Arriba se lee hasta cuándo se puede pedir esa fecha. Sale del límite para pedir y
+del desfase mínimo de **Reglas**. Antes de ese momento puedes resolver igual, y al
+aprobar el panel advierte que todavía puede llegar otra solicitud.
 
 ![Tope con dos solicitudes](uso/us-07/tope.png)
 
@@ -776,7 +790,8 @@ Para cambiar valores:
 
 El aviso dice cuántos cambios quedaron guardados. Los cambios rigen para las
 solicitudes nuevas; las que ya se enviaron no cambian. Si un valor está fuera de
-su rango permitido, la fila se marca y no se guarda nada.
+su rango permitido o los términos y condiciones quedan vacíos, el error aparece
+junto al campo y no se guarda nada.
 
 ![Parámetros del sistema](uso/us-04/reglas.png)
 
@@ -797,7 +812,7 @@ La pestaña **Sanciones** muestra una fila por solicitante, con:
 | Columna | Qué cuenta |
 |---|---|
 | Incidentes | Cada pregunta del check-out respondida **No**, en todos sus bloques |
-| Inasistencias | Reservas aceptadas que llegaron a su día sin confirmar, y las canceladas desde el lunes de su semana |
+| Inasistencias | Reservas aceptadas que llegaron a su día sin confirmar, las canceladas desde el lunes de su semana y las confirmadas con ausencia en el check-out de todos sus bloques, vencido el [plazo para corregirlo](#modificar-un-check-out-durante-los-primeros-10-minutos). Cada reserva cuenta una vez |
 | Sanción | **Vigente** (hasta qué día y por qué), **Levantada**, **Terminada** o **Sin sanción**, según la vigente o, si no hay, la última |
 | Levantar | Solo si tiene una vigente: el motivo y el botón, como en el detalle |
 
@@ -819,8 +834,8 @@ una dirección directa a otra cuenta no muestra ni permite aplicar sanciones:
 
 - **Incidente**: el día y el bloque, la sección y la pregunta del check-out tal
   como se preguntó ese día, la observación de quien lo registró y la foto.
-- **Inasistencia**: el día, los bloques y si llegó su día sin confirmar o se
-  canceló tarde.
+- **Inasistencia**: el día, los bloques y si llegó su día sin confirmar, se
+  canceló tarde o el check-out registró que no asistió.
 - **Sanción**: el periodo, el motivo, quién la puso y cuándo y, si se levantó,
   quién, cuándo y por qué.
 
@@ -900,11 +915,16 @@ El botón **Hacer check-out** aparece recién cuando termina el bloque.
 2. En **Registro de asistencia**, indica si el solicitante asistió al bloque.
 3. Si marcas **No, no asistió**, pulsa **Registrar inasistencia**. El registro queda completado sin exigir preguntas, observaciones, fotos ni hora de salida. No se registra una revisión de integridad de la sala.
 4. Si marcas **Sí, asistió**, pulsa **Continuar al listado**. Responde las preguntas e indica la hora efectiva de salida. La asistencia positiva se guarda junto con el check-out al completar el formulario.
-5. Cada respuesta **No** exige una **Observación del incumplimiento** de al menos 10 caracteres y una foto JPEG, PNG o WebP de hasta 5 MB.
+5. Cada respuesta **No** exige una **Observación del incumplimiento** de al menos 10 caracteres y una foto JPEG, PNG o WebP. Si pesa más de 5 MB, se achica al seleccionarla.
 6. En **Fundamento y evidencia final**, completa las observaciones finales (mínimo 10 caracteres) y adjunta una fotografía del estado general de la sala. Las recomendaciones finales son opcionales.
 7. Pulsa **Finalizar y enviar reporte**. Si faltan antecedentes, corrige lo indicado y vuelve a seleccionar las fotos. El bloque aparece como **Completado**.
 
 ![Check-out pendiente](uso/us-14/checkout-pendiente.png)
+
+Si recargas, sales de la página o pulsas **Cambiar asistencia** antes de enviar,
+tus respuestas y textos se conservan mientras no cierres la pestaña. Las fotos
+hay que elegirlas de nuevo: si ya elegiste alguna, el navegador pregunta antes
+de salir.
 
 Un check-out completado no se puede enviar de nuevo. Al pulsar **Completado**
 se ve la asistencia, quién lo registró y cuándo. Las correcciones se realizan
@@ -973,7 +993,8 @@ recopilan para el informe; no hay un campo de recomendaciones por pregunta.
 **Recomendaciones para la fotografía** despliega consejos de iluminación,
 encuadre y enfoque. Es una ayuda para tomar la foto. Al seleccionar una imagen,
 aparece una vista previa para comprobar que fundamenta la observación.
-Usa JPEG, PNG o WebP de hasta 5 MB.
+Usa JPEG, PNG o WebP. Una foto de más de 5 MB se achica en el navegador antes
+de enviarla, sin cambiar su orientación.
 
 La sección **Fundamento y evidencia final** reúne la observación y fotografía
 general de cierre. Allí se mantiene la opción de recomendaciones finales,
@@ -1012,7 +1033,12 @@ disponible para consulta y ya no muestra la acción de modificación.
 Al corregir asistencia a inasistencia, se retiran las respuestas y fotos del
 reporte vigente y se conserva el estado anterior en el historial técnico. Al
 corregir inasistencia a asistencia, se exige completar el listado y la evidencia
-de cierre. Registrar inasistencia no aplica sanciones automáticas en este flujo.
+de cierre.
+
+Cuando vence el plazo, la ausencia cuenta como inasistencia si todos los bloques
+de la reserva tienen registrada la ausencia. Desde ese momento aparece en **Mis
+solicitudes** del solicitante y en **Sanciones**. No sanciona a nadie: eso lo
+decide el administrador.
 
 ### Historial administrativo y formulario en PDF
 

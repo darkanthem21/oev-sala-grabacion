@@ -6,7 +6,7 @@
 <main id="principal" tabindex="-1" class="tarjeta">
   <h1>Nueva contraseña</h1>
   {% if validlink %}
-    <p class="sub">Escríbela dos veces para confirmar.</p>
+    <p class="sub" id="id_new_password1_helptext">Usa al menos {{ largo }} caracteres y escríbela dos veces para confirmar.</p>
     <form method="post">{% csrf_token %}
       {% if form.errors %}<p class="error">{{ form.errors.new_password2|join:" " }}{{ form.errors.new_password1|join:" " }}</p>{% endif %}
       <label for="id_new_password1">Contraseña</label>{{ form.new_password1 }}

@@ -36,12 +36,14 @@ urlpatterns = [
         success_url="/clave/enviada/"), name="password_reset"),
     path("clave/enviada/", auth.PasswordResetDoneView.as_view(
         template_name="personas/clave_enviada.html",
-        extra_context={"dias": DIAS_DEL_ENLACE}), name="password_reset_done"),
-    path("clave/<uidb64>/<token>/", auth.PasswordResetConfirmView.as_view(
+        extra_context={"dias": DIAS_DEL_ENLACE, "puertas": views.PUERTAS}), name="password_reset_done"),
+    path("clave/<uidb64>/<token>/", views.ClaveNueva.as_view(
         template_name="personas/clave_nueva.html",
+        extra_context={"largo": settings.LARGO_MINIMO_CLAVE},
         success_url="/clave/lista/"), name="password_reset_confirm"),
     path("clave/lista/", auth.PasswordResetCompleteView.as_view(
-        template_name="personas/clave_lista.html"), name="password_reset_complete"),
+        template_name="personas/clave_lista.html",
+        extra_context={"puertas": views.PUERTAS}), name="password_reset_complete"),
     # US-04. Cada pestaña del panel la sirve su propio módulo: los bloques son de
     # agenda, así `configuracion` sigue sin depender de nadie (README.md). El
     # cascarón con las pestañas es una plantilla compartida.

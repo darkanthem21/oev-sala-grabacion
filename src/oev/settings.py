@@ -127,6 +127,14 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "personas.Usuario"
 LOGIN_URL = "login_solicitante"
 LOGIN_REDIRECT_URL = "/"
+# Sin esto Django acepta cualquier contraseña, hasta "1234".
+LARGO_MINIMO_CLAVE = 8
+AUTH_PASSWORD_VALIDATORS = [
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": LARGO_MINIMO_CLAVE},
+    },
+]
 
 # US-01 AC6: sin SMTP configurado el correo se imprime en consola, para que no
 # se pierda en silencio. El servidor lo cambia con variables de entorno.

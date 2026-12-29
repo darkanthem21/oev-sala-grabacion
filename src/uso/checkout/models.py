@@ -1,10 +1,10 @@
 """Listado configurable, reportes y evidencias del check-out."""
 
-from datetime import timedelta
-
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
+
+from solicitudes.models import PLAZO_CORRECCION
 
 
 def listado_inicial():
@@ -60,7 +60,7 @@ class Checkout(models.Model):
 
     @property
     def limite_edicion(self):
-        return self.registrado_en + timedelta(minutes=10)
+        return self.registrado_en + PLAZO_CORRECCION
 
     @property
     def cerrado(self):

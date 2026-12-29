@@ -68,7 +68,7 @@ class PasoSolicitud(IntEnum):
                 return PasoSolicitud.HORARIO
 
         if self == PasoSolicitud.CONFIRMACION:
-            if "motivo" not in sesion_reserva:
+            if "motivo" not in sesion_reserva or sesion_reserva.get("borrador"):
                 return PasoSolicitud.DATOS
 
         return self
@@ -186,8 +186,13 @@ class SolicitudWizard:
         acompanantes: List[Dict[str, str]],
         area_id: Optional[int] = None,
         area_nombre: Optional[str] = None,
+        borrador: bool = False,
     ) -> None:
-        """Almacena los datos de la actividad y acompañantes en el Paso 2."""
+        """Almacena los datos de la actividad y acompañantes en el Paso 2.
+
+        Un `borrador` es lo escrito sin validar: rellena el Paso 2, pero no
+        deja pasar al 3.
+        """
         reserva = self.datos
         if area_id is not None:
             reserva["area_id"] = area_id
@@ -197,6 +202,7 @@ class SolicitudWizard:
         reserva["observaciones"] = observaciones
         reserva["personas"] = personas
         reserva["acompanantes"] = acompanantes
+        reserva["borrador"] = borrador
         self._session[self.CLAVE_SESION] = reserva
         self._marcar_modificada()
 

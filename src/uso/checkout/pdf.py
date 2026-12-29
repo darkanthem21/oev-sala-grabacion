@@ -4,6 +4,7 @@ from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 import re
+from tempfile import NamedTemporaryFile
 from xml.sax.saxutils import escape
 
 from django.contrib.staticfiles import finders
@@ -18,6 +19,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from .evidencias import leer_reducida
 from .services import casos_falta_integridad, resumen_respuestas
 
 
@@ -49,6 +51,7 @@ def generar_pdf(registro, *, incluir_edicion=True):
     seccion = ParagraphStyle("Seccion", parent=cuerpo, fontName="CheckoutMontserrat", fontSize=11, leading=15, spaceBefore=12, keepWithNext=True)
     etiqueta = ParagraphStyle("Etiqueta", parent=cuerpo, fontName="CheckoutMontserrat", fontSize=9, leading=13)
     contenido = []
+    temporales = []
 
     def parrafo(texto, estilo=cuerpo):
         return Paragraph(escape(str(texto or "")).replace("\n", "<br/>"), estilo)
@@ -64,15 +67,19 @@ def generar_pdf(registro, *, incluir_edicion=True):
             with campo.open("rb") as archivo, PILImage.open(archivo) as original:
                 if original.width * original.height > 30_000_000:
                     raise ValueError("Imagen demasiado grande para el documento")
+                leer_reducida(original, 1600)
                 imagen = original.convert("RGB")
                 imagen.thumbnail((1600, 1600))
-                datos = BytesIO()
+                # Con el nombre de un archivo, reportlab copia el JPEG tal cual. Desde
+                # memoria lo descomprime y lo retiene hasta cerrar el documento.
+                datos = NamedTemporaryFile(suffix=".jpg")
+                temporales.append(datos)
                 imagen.save(datos, format="JPEG", quality=85)
+                datos.flush()
                 ancho, alto = imagen.size
-            datos.seek(0)
             escala = min(155 * mm / ancho, 75 * mm / alto)
             texto(leyenda, etiqueta)
-            contenido.append(Image(datos, width=ancho * escala, height=alto * escala, hAlign="LEFT"))
+            contenido.append(Image(datos.name, width=ancho * escala, height=alto * escala, hAlign="LEFT"))
             contenido.append(Spacer(1, 4 * mm))
         except (OSError, ValueError, PILImage.DecompressionBombError):
             texto(f"{leyenda}: imagen no disponible para incorporar al PDF.")
@@ -141,5 +148,7 @@ def generar_pdf(registro, *, incluir_edicion=True):
         canvas.restoreState()
 
     doc.build(contenido, onFirstPage=encabezado, onLaterPages=encabezado)
+    for temporal in temporales:
+        temporal.close()  # y con eso se borra
     salida.seek(0)
     return salida

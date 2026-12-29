@@ -4,12 +4,17 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import Prefetch, Q
+from django.db.models import Exists, OuterRef, Prefetch, Q
 from django.db.models.functions import TruncWeek
 from django.utils import timezone
 
 from agenda.models import impedimento, primera_fecha_pedible
+from configuracion.models import Parametros
 from personas.models import Area
+
+# US-20: cuánto se puede corregir un check-out desde que se registró. Vive acá, y
+# no en `uso`, porque la ausencia cuenta como inasistencia recién cuando vence.
+PLAZO_CORRECCION = timedelta(minutes=10)
 
 
 class SolicitudQuerySet(models.QuerySet):
@@ -35,9 +40,17 @@ class SolicitudQuerySet(models.QuerySet):
         return self.filter(fecha__lt=hoy).order_by("-fecha", "-id")
 
     def por_confirmar(self):
-        """US-03 AC4: las que ya recibieron el recordatorio y todavía se pueden
-        confirmar. Sin argumentos para que la plantilla la llame desde el usuario."""
-        return self.filter(estado_confirmacion=Solicitud.EstadoConfirmacion.PENDIENTE, fecha__gt=timezone.localdate())
+        """US-03 AC4: las aceptadas que entraron al plazo de confirmación y todavía
+        se pueden confirmar. Mira la fecha y no solo la marca del recordatorio: si
+        el correo falla o la tarea se detiene, el aviso en la página sale igual.
+        Sin argumentos para que la plantilla la llame desde el usuario."""
+        hoy = timezone.localdate()
+        limite = hoy + timedelta(days=Parametros.cargar().plazo_confirmacion_dias)
+        return self.filter(
+            Q(estado_confirmacion=Solicitud.EstadoConfirmacion.PENDIENTE)
+            | Q(estado_confirmacion=Solicitud.EstadoConfirmacion.NO_HABILITADA, fecha__lte=limite),
+            estado_validacion=Solicitud.EstadoValidacion.ACEPTADA, fecha__gt=hoy,
+        )
 
     def en_curso(self, hoy):
         """US-08 AC5: cuántas pendientes y cuántas reservas aceptadas sin cancelar
@@ -65,25 +78,43 @@ class SolicitudQuerySet(models.QuerySet):
 
         Es la misma regla de `estado_clave` y `cancelar_cuenta_inasistencia`:
         una aceptada que llegó a su día sin confirmar ni cancelar («no
-        confirmada»), y una cancelada desde el lunes de su semana (US-03 AC6).
-        Las dos fechas se comparan en America/Santiago. Una confirmada a la que
-        nadie llegó no se distingue de una usada: el check-out no anota ausencias.
+        confirmada»), una cancelada desde el lunes de su semana (US-03 AC6) y una
+        confirmada con ausencia en el check-out de todos sus bloques (US-15 AC6).
+        Las fechas se comparan en America/Santiago. Va con Exists y no con JOIN:
+        una reserva de varios bloques es una sola inasistencia.
         """
         hoy = hoy or timezone.localdate()
+        bloques = SolicitudBloque.objects.filter(solicitud=OuterRef("pk"))
+        # Lo mismo que `SolicitudBloque.ausente`.
+        sin_ausencia = bloques.exclude(
+            reporte_checkout__asistio=False, reporte_checkout__registrado_en__lt=timezone.now() - PLAZO_CORRECCION)
         aceptada = self.filter(estado_validacion=Solicitud.EstadoValidacion.ACEPTADA)
         return aceptada.filter(
             Q(estado_confirmacion__in=[Solicitud.EstadoConfirmacion.NO_HABILITADA,
                                        Solicitud.EstadoConfirmacion.PENDIENTE], fecha__lte=hoy)
             | Q(estado_confirmacion=Solicitud.EstadoConfirmacion.CANCELADA,
                 cancelada_en__date__gte=TruncWeek("fecha"))
+            | Q(Exists(bloques), ~Exists(sin_ausencia), estado_confirmacion=Solicitud.EstadoConfirmacion.CONFIRMADA)
         )
 
+    def con_disputa(self):
+        """US-06 AC2: marca en `en_disputa` las pendientes que comparten algún
+        bloque, el mismo día, con otra pendiente (la regla de services._rivales)."""
+        pendiente = Solicitud.EstadoValidacion.PENDIENTE
+        rivales = SolicitudBloque.objects.filter(
+            bloque=OuterRef("bloque"), solicitud__fecha=OuterRef("solicitud__fecha"),
+            solicitud__estado_validacion=pendiente,
+        ).exclude(solicitud=OuterRef("solicitud"))
+        return self.annotate(en_disputa=Exists(SolicitudBloque.objects.filter(
+            Exists(rivales), solicitud=OuterRef("pk"), solicitud__estado_validacion=pendiente,
+        )))
+
     def con_detalle(self):
-        """Con lo que dibuja la tabla: el área y los bloques con su hora, en
-        dos consultas para toda la página."""
+        """Con lo que dibuja la tabla: el área y los bloques con su hora y su
+        check-out, en dos consultas para toda la página."""
         return self.select_related("area").prefetch_related(Prefetch(
             "solicitudes_bloques",
-            queryset=SolicitudBloque.objects.select_related("bloque").order_by("bloque__inicio"),
+            queryset=SolicitudBloque.objects.select_related("bloque", "reporte_checkout").order_by("bloque__inicio"),
         ))
 
 
@@ -211,6 +242,7 @@ class Solicitud(models.Model):
         "cancelada": "Cancelada",
         "por-confirmar": "Pendiente de confirmación",
         "no-confirmada": "No confirmada (inasistencia)",
+        "ausente": "Ausente (inasistencia)",
         "aceptada": "Aceptada",
     }
 
@@ -224,7 +256,9 @@ class Solicitud(models.Model):
         if self.estado_validacion == self.EstadoValidacion.RECHAZADA:
             return "rechazada"
         if self.estado_confirmacion == self.EstadoConfirmacion.CONFIRMADA:
-            return "confirmada"
+            # US-15 AC6: faltar a un solo bloque de varios no es inasistencia.
+            bloques = self.solicitudes_bloques.all()
+            return "ausente" if bloques and all(sb.ausente for sb in bloques) else "confirmada"
         if self.estado_confirmacion == self.EstadoConfirmacion.CANCELADA:
             return "cancelada"
         # US-03: llegó su día sin confirmar. Se calcula, nadie cambia la fila:
@@ -373,6 +407,12 @@ class SolicitudBloque(models.Model):
     @property
     def termino(self):
         return self.bloque.termino
+
+    @property
+    def ausente(self):
+        """US-15 AC6: su check-out dice que no asistió, y ya no se puede corregir."""
+        reporte = getattr(self, "reporte_checkout", None)
+        return reporte is not None and not reporte.asistio and reporte.cerrado
 
     def clean(self):
         super().clean()

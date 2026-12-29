@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 from django.views.decorators.http import require_POST, require_safe
 
-from agenda.models import Bloqueo, primera_fecha_pedible
+from agenda.models import Bloqueo, corte_de, primera_fecha_pedible
 from configuracion.models import Parametros
 from personas.models import Area, Rol, Sancion
 from personas.permisos import solo_administradores
@@ -185,10 +185,17 @@ def _contexto_historial(usuario, vista, numero_pagina):
     hoy = timezone.localdate()
     propias = Solicitud.objects.de(usuario)
     proximas, anteriores = propias.proximas(hoy), propias.anteriores(hoy)
-    solicitudes = (proximas if vista == "proximas" else anteriores).con_detalle()
+    solicitudes = (proximas.con_disputa() if vista == "proximas" else anteriores).con_detalle()
+
+    pagina = Paginator(solicitudes, SOLICITUDES_POR_PAGINA).get_page(numero_pagina)
+    if vista == "proximas":
+        # US-06 AC3: hasta cuándo se puede pedir cada horario en disputa.
+        parametros = Parametros.cargar()
+        for solicitud in pagina:
+            solicitud.corte = corte_de(solicitud.fecha, parametros)
 
     contexto = {
-        "pagina": Paginator(solicitudes, SOLICITUDES_POR_PAGINA).get_page(numero_pagina),
+        "pagina": pagina,
         "vista": vista,
         "total_proximas": proximas.count(),
         "total_anteriores": anteriores.count(),
@@ -394,6 +401,12 @@ def solicitar(request):
     wizard = SolicitudWizard(request.session)
     tiene_multiples_areas = len(areas) > 1
 
+    paso_param = request.POST.get("paso", request.GET.get("paso"))
+    paso_solicitado = PasoSolicitud.resolver(paso_param) if paso_param else PasoSolicitud.HORARIO
+    # Antes de revisar unidad y horario: si dejaron de valer mientras tanto, lo escrito no se pierde.
+    if request.method == "POST" and paso_solicitado == PasoSolicitud.DATOS:
+        _guardar_borrador(request.POST, wizard)
+
     if tiene_multiples_areas and (request.GET.get("cambiar_area") or request.GET.get("cambiar")):
         wizard.limpiar_horario()
         return redirect(f"{reverse('solicitar_area')}?cambiar=1")
@@ -404,10 +417,10 @@ def solicitar(request):
     if falta_area == "cambiar":
         return redirect(f"{reverse('solicitar_area')}?cambiar=1")
 
-    paso_param = request.POST.get("paso", request.GET.get("paso"))
-    paso_solicitado = PasoSolicitud.resolver(paso_param) if paso_param else PasoSolicitud.HORARIO
     paso_actual = paso_solicitado.validar_acceso(wizard.datos)
-    if paso_actual != paso_solicitado and request.method == "GET":
+    if paso_actual != paso_solicitado and (
+        request.method == "GET" or paso_solicitado == PasoSolicitud.CONFIRMACION
+    ):
         return redirect(f"{reverse('solicitar')}?paso={paso_actual.value}")
 
     # Regresar al paso 1 si el horario seleccionado previamente dejó de ser válido
@@ -482,8 +495,29 @@ def _manejar_paso_horario(request, wizard: SolicitudWizard, puede_cambiar_area: 
     return render(request, "solicitudes/solicitar.html", contexto)
 
 
+def _guardar_borrador(datos, wizard: SolicitudWizard):
+    """Lo escrito en el paso 2, tal cual y sin validar."""
+    try:
+        personas = int(datos.get("personas", ""))
+    except ValueError:
+        personas = wizard.personas
+    wizard.guardar_datos_actividad(
+        motivo=datos.get("motivo", ""),
+        observaciones=datos.get("observaciones", ""),
+        personas=personas,
+        acompanantes=[
+            {campo: fila[campo].value() or "" for campo in ("nombre", "correo")}
+            for fila in AcompananteFormSet(datos).forms[:MAXIMO_ACOMPANANTES]
+        ],
+        borrador=True,
+    )
+
+
 def _manejar_paso_datos(request, wizard: SolicitudWizard, puede_cambiar_area: bool = False):
     errores_acompanantes = []
+
+    if "volver" in request.POST:
+        return redirect(f"{reverse('solicitar')}?paso={PasoSolicitud.HORARIO.value}")
 
     if request.method == "POST":
         form = SolicitudForm(request.POST, usuario=request.user, exigir_terminos=False)
@@ -519,21 +553,11 @@ def _manejar_paso_datos(request, wizard: SolicitudWizard, puede_cambiar_area: bo
         form = SolicitudForm(initial=initial_form, usuario=request.user, exigir_terminos=False)
         formset = AcompananteFormSet(initial=wizard.acompanantes)
 
-    personas_inicial = wizard.personas
-    if form.is_bound and "personas" in form.cleaned_data:
-        personas_inicial = form.cleaned_data["personas"]
-    elif form.is_bound:
-        # Un número fuera de rango vuelve tal cual, junto a su error, y no como el anterior.
-        try:
-            personas_inicial = int(form.data.get("personas", ""))
-        except ValueError:
-            pass
-
     contexto = {
         "paso": PasoSolicitud.DATOS.value,
         "form": form,
         "formset": formset,
-        "personas_inicial": personas_inicial,
+        "personas_inicial": wizard.personas,
         "maximo_personas": MAXIMO_PERSONAS,
         "maximo_acompanantes": MAXIMO_ACOMPANANTES,
         "reserva": wizard.obtener_resumen(),

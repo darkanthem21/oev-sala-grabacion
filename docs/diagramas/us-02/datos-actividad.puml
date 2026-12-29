@@ -13,6 +13,10 @@ participant "<b>solicitudes.services</b>\n<size:11>solicitudes/services.py</size
 S -> N ++ : POST /solicitar/ (paso=2) → solicitar(request)
 N -> W ++ : SolicitudWizard(request.session)
 return wizard
+N -> N ++ : _guardar_borrador(request.POST, wizard)
+N -> W ++ : $comentario("lo escrito, sin validar: no deja pasar al paso 3")\nwizard.guardar_datos_actividad(..., borrador=True)
+deactivate W
+deactivate N
 N -> W ++ : PasoSolicitud.DATOS.validar_acceso(wizard.datos)
 return paso_actual
 note right of N
@@ -20,6 +24,9 @@ note right of N
   validar_acceso devuelve el paso 1.
 end note
 N -> N ++ : _manejar_paso_datos(request, wizard)
+break pulsó «Cambiar horario» o «Volver al calendario»
+  N --> S : 302 · /solicitar/?paso=1
+end
 N -> F ++ : $comentario("los términos se aceptan recién en el paso 3")\nSolicitudForm(request.POST, usuario=request.user, exigir_terminos=False)
 return form
 N -> F ++ : AcompananteFormSet(request.POST)

@@ -9,7 +9,8 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from agenda.models import JORNADA_MINIMA, Bloque, bloqueos_por_fecha, disponibilidad
+from agenda.models import JORNADA_MINIMA, Bloque, bloqueos_por_fecha, corte_de, disponibilidad
+from configuracion.models import Parametros
 from personas.models import Area
 
 from .models import Solicitud
@@ -76,20 +77,25 @@ def cargar(hoy=None):
     # Lo que se puede pedir cada fecha, como lo ve el asistente: sin lo quitado
     # ni lo bloqueado, con lo que es solo de esa semana.
     libres = disponibilidad(primera, hasta)
+    parametros = Parametros.cargar()
     return {
         "ventana": list(JORNADA_MINIMA),
         "semanas": [f"{lunes:%Y-%m-%d}" for lunes in semanas],
         "dias": {f"{fecha:%Y-%m-%d}": [b.pk for b in bloques] for fecha, bloques in libres.items()},
+        # US-06 AC3: hasta cuándo puede llegar otra solicitud para cada fecha con pendientes.
+        "cortes": {f"{fecha:%Y-%m-%d}": corte_de(fecha, parametros).isoformat() for fecha in {s.fecha for s in pendientes}},
         "dias_bloqueados": _dias_bloqueados(primera, hasta),
         # Todos, también los quitados: las resueltas de hoy pueden apuntar a uno.
         # ponytail: crece con cada bloque que se agrega o mueve; filtrar por los
         # que se nombran si algún día pesa.
         "bloques": [
-            {"id": b.pk, "inicio": f"{b.inicio:%H:%M}", "termino": f"{b.termino:%H:%M}"}
-            for b in Bloque.objects.all()
+            {"id": b.pk, "inicio": f"{b.inicio:%H:%M}", "termino": f"{b.termino:%H:%M}",
+             "areas": [a.pk for a in b.areas_vigentes()]}
+            for b in Bloque.objects.prefetch_related("areas")
         ],
         "areas": [
-            {"id": a.pk, "nombre": a.nombre, "prioridad": a.prioridad, "nota": a.nota} for a in Area.objects.all()
+            {"id": a.pk, "nombre": a.nombre, "prioridad": a.prioridad, "nota": a.nota, "activa": a.activa}
+            for a in Area.objects.all()
         ],
         "solicitudes": [
             {

@@ -116,10 +116,12 @@
         <strong>{{ reserva.fecha|date:"l d \d\e F \d\e Y"|capfirst }}</strong>
         <span>Bloques: {{ reserva.bloques_texto }}</span>
       </div>
-      <a href="{% url 'solicitar' %}?paso=1" class="btn" role="button" title="Modificar fecha y bloques">
+      {# Enter envía con el primer botón del formulario: sin este, volvería al paso 1. #}
+      <button type="submit" form="form-paso2" hidden></button>
+      <button type="submit" form="form-paso2" name="volver" value="1" class="btn" title="Modificar fecha y bloques">
         <svg class="icono-btn" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
         <span>Cambiar horario</span>
-      </a>
+      </button>
     </div>
 
     {% if errores or form.non_field_errors or formset.non_form_errors %}
@@ -130,7 +132,7 @@
       </div>
     {% endif %}
 
-    <form method="post" action="{% url 'solicitar' %}?paso=2" novalidate>
+    <form method="post" action="{% url 'solicitar' %}?paso=2" id="form-paso2" novalidate>
       {% csrf_token %}
       <input type="hidden" name="paso" value="2">
 
@@ -194,10 +196,10 @@
       </section>
 
       <div class="acciones-paso">
-        <a href="{% url 'solicitar' %}?paso=1" class="btn">
+        <button type="submit" name="volver" value="1" class="btn">
           <svg class="icono-btn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
           <span>Volver al calendario</span>
-        </a>
+        </button>
         <button type="submit" class="btn principal">
           <span>Continuar a confirmación</span>
           <svg class="icono-btn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>

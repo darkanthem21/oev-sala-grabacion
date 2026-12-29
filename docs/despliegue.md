@@ -13,7 +13,7 @@ Al arrancar, el contenedor:
    `Secure`. El motivo queda en el log.
 2. Aplica las migraciones y crea el superusuario si no existe. No hay pasos
    manuales de base de datos.
-3. Levanta gunicorn con `WEB_CONCURRENCY` workers (2 por defecto) de 4 hilos
+3. Levanta gunicorn con `WEB_CONCURRENCY` workers (1 por defecto) de 4 hilos
    cada uno, para que una subida lenta de fotos no deje a un worker sin
    responder. Los estáticos los sirve whitenoise, comprimidos y con un hash en
    el nombre.
@@ -85,7 +85,7 @@ Ese archivo vive solo en el servidor y nunca entra a git.
 | Variable | Valor |
 |---|---|
 | `TAG` | Qué imagen desplegar: `main`, el SHA completo de un commit o una rama publicada a mano |
-| `WEB_CONCURRENCY` | Opcional. Workers de gunicorn; por defecto `2`. Cada uno ocupa unos 50 MB |
+| `WEB_CONCURRENCY` | Opcional. Workers de gunicorn; por defecto `1`, porque el servidor propio tiene una sola CPU. Cada uno que se suma ocupa unos 50 MB |
 | `PUERTO` | `3006`. Tiene que coincidir con la regla del Caddy |
 | `ALLOWED_HOSTS` | `oev.inf.uach.cl` |
 | `CSRF_ORIGINS` | `https://oev.inf.uach.cl`. Caddy sirve el dominio por HTTPS |
@@ -235,7 +235,7 @@ profesora**, que no es parte de este proyecto y no se toca. Las reglas están en
 
 | Dato | Valor |
 |---|---|
-| Máquina | `45.79.193.250`, con Ubuntu 24.04 |
+| Máquina | `45.79.193.250`, con Ubuntu 24.04, 1 CPU, 1 GB de memoria y 25 GB de disco |
 | URL | La de `DOMINIO`. Mientras `oev.inf.uach.cl` apunte al servidor del curso, `45-79-193-250.sslip.io` |
 | Acceso | Usuario `despliegue` por SSH, solo con clave. Ni `root` ni las contraseñas entran |
 | Carpeta de despliegue | `~/oev` de ese usuario |
@@ -458,7 +458,7 @@ En el servidor, en `~/oev`:
 
 ```sh
 alias dc='docker compose -f docker-compose.yml -f docker-compose.produccion.yml'
-dc ps                         # web y db tienen que decir (healthy)
+dc ps                         # web y db tienen que decir (healthy); se revisan cada 5 min
 dc logs --tail 100 web        # accesos y errores de la aplicación
 dc logs --tail 20 tareas      # una línea por hora: recordatorios enviados
 dc logs --tail 50 caddy       # certificado y proxy
