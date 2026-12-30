@@ -10,23 +10,23 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-18
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
-| ADR-18-03 | Las horas de ticket como unidad de medida | Diseño | Implementado |
-| ADR-18-04 | Grilla de una hora con prorrateo | Diseño | Implementado |
+| ADR-18-03 | Las horas de ticket como unidad de medida | Diseño | Aplicado |
+| ADR-18-04 | Grilla de una hora con prorrateo | Diseño | Aplicado |
 | ADR-18-05 | Sin proyección de la demanda | Interpretación | Implementado |
 | ADR-18-06 | Rechazo por conflicto según `asignada_a` | Interpretación | Implementado |
 | ADR-18-07 | Paleta de gráficos del dashboard | Diseño | Implementado |
-| ADR-18-08 | Qué cuenta como ocupación | Interpretación | Implementado |
-| ADR-18-09 | Las unidades se miden en horas | Interpretación | Implementado |
-| ADR-18-10 | Flujo de solicitudes por etapas | Interpretación | Implementado |
-| ADR-18-11 | La demanda se mide por franja horaria en relación con la oferta | Interpretación | Implementado |
-| ADR-18-12 | Alcance de los filtros por fecha y por área | Interpretación | Implementado |
-| ADR-18-13 | Período y fecha de actualización en la cabecera | Interpretación | Implementado |
+| ADR-18-08 | Qué cuenta como ocupación | Interpretación | Aplicado |
+| ADR-18-09 | Las unidades se miden en horas | Interpretación | Aplicado |
+| ADR-18-10 | Flujo de solicitudes por etapas | Interpretación | Aplicado |
+| ADR-18-11 | La demanda se mide por franja horaria en relación con la oferta | Interpretación | Aplicado |
+| ADR-18-12 | Alcance de los filtros por fecha y por área | Interpretación | Aplicado |
+| ADR-18-13 | Período y fecha de actualización en la cabecera | Interpretación | Aplicado |
 | ADR-18-14 | Secciones por etapa del flujo | Diseño | Implementado |
 | ADR-18-15 | Tasa de conflicto por pares bloque-fecha | Interpretación | Implementado |
 | ADR-18-16 | Tasa de confirmación con el plazo vencido | Interpretación | Implementado |
 | ADR-18-17 | Capacidad desperdiciada | Interpretación | Implementado |
 | ADR-18-18 | Usos con incidente | Interpretación | Implementado |
-| ADR-18-19 | Una sola tabla de Unidades | Diseño | Implementado |
+| ADR-18-19 | Una sola tabla de Unidades | Diseño | Aplicado |
 | ADR-18-20 | Anticipación del envío y de la cancelación | Interpretación | Implementado |
 | ADR-18-21 | Comparación con el período anterior | Interpretación | Implementado |
 | ADR-18-22 | Serie de demanda y uso | Interpretación | Implementado |
@@ -35,17 +35,19 @@ Las definiciones de cada indicador están en `docs/indicadores-us-18.md` y el di
 
 Desarrollo implementó los ADR 18-03 a 18-22 como propuesta (fases B y C), sin esperar la decisión, así que su revisión es retroactiva: si el equipo decide otra opción, cambia el código. «Implementado» dice que la propuesta está en la pantalla, no que esté aprobada.
 
+El 2026-12-29 se decidió dejar como regla lo implementado en los que definen los indicadores de AC1 a AC6: ADR-18-03, 18-04, 18-08 a 18-13 y 18-19. Los demás corresponden a US-18b a US-18e o al diseño de la pantalla, y siguen sin decisión del equipo.
+
 ---
 
 ## ADR-18-03. Las horas de ticket como unidad de medida
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Implementado |
+| Estado | Aplicado |
 | Tipo | Diseño |
 | Propone | Desarrollo |
 | Criterios | US-18 AC1, AC2, AC4 |
-| Casos afectados | `uso/tests/test_vista_indicadores.py`: `test_ocupacion_asignada_confirmada_y_usada`, `test_unidades_por_horas_aprobadas_ignora_el_filtro`; `uso/tests/test_indicadores.py`: `test_la_capacidad_desperdiciada_suma_sus_tres_causas` |
+| Casos afectados | US-18 AC1-001 a AC1-006 y AC2-001 a AC2-004 (en horas); `uso/tests/test_vista_indicadores.py`: `test_ocupacion_asignada_confirmada_y_usada`, `test_unidades_por_horas_aprobadas_ignora_el_filtro`; `uso/tests/test_indicadores.py`: `test_la_capacidad_desperdiciada_suma_sus_tres_causas` |
 
 **Contexto.** Los bloques no duran lo mismo, y su duración cambia cuando cambia la jornada. El check-out es por ticket (`SolicitudBloque`), no por solicitud: en una solicitud de varios bloques, la asistencia puede variar de un bloque a otro. El estado de validación y el de confirmación, en cambio, son de la solicitud.
 
@@ -62,12 +64,13 @@ Desarrollo implementó los ADR 18-03 a 18-22 como propuesta (fases B y C), sin e
 
 Una solicitud con algún ticket `asistio=False` queda en el estado "no asistió". En horas, cada ticket cuenta por lo suyo: en una solicitud con un ticket usado y otro no asistido, el primero suma a las horas de uso y el segundo a la capacidad desperdiciada (ADR-18-17).
 
-**Decisión.** Pendiente.
+**Decisión.** Aceptada (2026-12-29), a pedido de QA: opción 3, como ya está en la pantalla.
 
 **Historial.**
 
 - **2026-12-28. Propuesto.**
 - **2026-12-29. Implementado.** La propuesta de desarrollo está en la pantalla. Falta la decisión del equipo.
+- **2026-12-29. Aplicado.** Se decide lo que está implementado. Los casos de US-18 que dependían de esta regla se ajustaron a ella y se ejecutan.
 
 ---
 
@@ -75,11 +78,11 @@ Una solicitud con algún ticket `asistio=False` queda en el estado "no asistió"
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Implementado |
+| Estado | Aplicado |
 | Tipo | Diseño |
 | Propone | Desarrollo |
 | Criterios | US-18 AC4 |
-| Casos afectados | `uso/tests/test_indicadores.py`: `test_prorratear_*`, `test_la_grilla_*`; `uso/tests/test_vista_indicadores.py`: `test_un_bloque_nocturno_alarga_la_grilla_y_la_hora_vacia_queda_sin_oferta`, `test_la_ventana_minima_es_la_de_la_jornada_semanal` y las cuatro pruebas de poca oferta |
+| Casos afectados | US-18 AC4-001 a AC4-004; `uso/tests/test_indicadores.py`: `test_prorratear_*`, `test_la_grilla_*`; `uso/tests/test_vista_indicadores.py`: `test_un_bloque_nocturno_alarga_la_grilla_y_la_hora_vacia_queda_sin_oferta`, `test_la_ventana_minima_es_la_de_la_jornada_semanal` y las cuatro pruebas de poca oferta |
 
 **Contexto.** Para comparar la demanda entre franjas hace falta un eje estable. La jornada cambia de forma: un bloque de 08:00 a 09:30 puede pasar a ser de 08:00 a 09:00, y uno de una sola semana puede estar en otra hora. Si las filas de un mapa son bloques, algunas existen solo en ciertas semanas y no se pueden comparar.
 
@@ -95,12 +98,13 @@ Una solicitud con algún ticket `asistio=False` queda en el estado "no asistió"
 - **Horas vacías.** Una hora sin oferta dentro de la ventana se muestra con la trama de "sin oferta", no se oculta: ocultarla haría parecer contiguas dos franjas que no lo son. No se recorta la ventana a las horas con oferta, para que dos períodos se lean con las mismas filas.
 - **Poca oferta.** Una celda ofrecida en pocas fechas da una presión poco fiable: un bloque nocturno de una sola semana pedido dos veces marca 2,0. Una celda es de poca oferta si se ofreció en menos fechas que el menor entre `N_MINIMO` (5) y las fechas de su día de la semana con alguna oferta en el período. El segundo término evita que un período corto atenúe todo: en una semana cada celda se ofrece a lo más una vez, y en un mes con un lunes feriado las celdas del lunes se comparan con los tres lunes que hubo. La celda se muestra atenuada, con el número de fechas en el tooltip, y no entra en las franjas de mayor y menor demanda.
 
-**Decisión.** Pendiente.
+**Decisión.** Aceptada (2026-12-29), a pedido de QA: opción 3, como ya está en la pantalla.
 
 **Historial.**
 
 - **2026-12-28. Propuesto.**
 - **2026-12-29. Implementado.** La propuesta de desarrollo está en la pantalla. Falta la decisión del equipo.
+- **2026-12-29. Aplicado.** Se decide lo que está implementado. Los casos de US-18 que dependían de esta regla se ajustaron a ella y se ejecutan.
 
 ---
 
@@ -233,11 +237,11 @@ La regla del proyecto es no escribir colores literales fuera de `marca.css`, y e
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Implementado |
+| Estado | Aplicado |
 | Tipo | Interpretación |
 | Propone | Desarrollo |
 | Criterios | US-18 AC1 |
-| Casos afectados | `uso/tests/test_vista_indicadores.py`: `test_ocupacion_asignada_confirmada_y_usada`, `test_con_area_el_numerador_es_del_area_y_la_oferta_es_toda` |
+| Casos afectados | US-18 AC1-001 a AC1-006 y AC6-004; `uso/tests/test_vista_indicadores.py`: `test_ocupacion_asignada_confirmada_y_usada`, `test_con_area_el_numerador_es_del_area_y_la_oferta_es_toda` |
 
 **Contexto.** AC1 pide la tasa de ocupación de la sala, pero no dice qué cuenta como ocupado. El flujo tiene tres momentos distintos:
 
@@ -257,12 +261,13 @@ Entre uno y otro se pierden horas por no confirmadas, cancelaciones e inasistenc
 
 La diferencia entre la tasa asignada y la usada no es la capacidad desperdiciada: incluye también lo que sigue en curso (por venir, confirmada sin check-out aún). La capacidad desperdiciada se define aparte (ADR-18-17).
 
-**Decisión.** Pendiente.
+**Decisión.** Aceptada (2026-12-29), a pedido de QA: opción 3, como ya está en la pantalla.
 
 **Historial.**
 
 - **2026-12-28. Propuesto.**
 - **2026-12-29. Implementado.** La propuesta de desarrollo está en la pantalla. Falta la decisión del equipo.
+- **2026-12-29. Aplicado.** Se decide lo que está implementado. Los casos de US-18 que dependían de esta regla se ajustaron a ella y se ejecutan.
 
 ---
 
@@ -270,11 +275,11 @@ La diferencia entre la tasa asignada y la usada no es la capacidad desperdiciada
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Implementado |
+| Estado | Aplicado |
 | Tipo | Interpretación |
 | Propone | Desarrollo |
 | Criterios | US-18 AC2 |
-| Casos afectados | `uso/tests/test_indicadores.py`: `test_la_tasa_de_paso_de_cada_etapa`, `test_la_vencida_sale_del_flujo_y_cuenta_en_la_aprobacion`; `uso/tests/test_vista_indicadores.py`: `test_unidades_por_horas_aprobadas_ignora_el_filtro` |
+| Casos afectados | US-18 AC2-001 a AC2-004; `uso/tests/test_indicadores.py`: `test_la_tasa_de_paso_de_cada_etapa`, `test_la_vencida_sale_del_flujo_y_cuenta_en_la_aprobacion`; `uso/tests/test_vista_indicadores.py`: `test_unidades_por_horas_aprobadas_ignora_el_filtro` |
 
 **Contexto.** AC2 pide el ranking según la cantidad de bloques solicitados y aprobados. Los bloques no duran lo mismo, así que contarlos iguala uno de 90 minutos con uno de 60. El requisito original del cliente hablaba de horas. Además, AC2 no considera el uso: una unidad puede encabezar las aprobaciones y no usar la sala.
 
@@ -288,12 +293,13 @@ La diferencia entre la tasa asignada y la usada no es la capacidad desperdiciada
 
 *Tasa de aprobación.* Aceptadas sobre resueltas y vencidas, en solicitudes, con su n. Resueltas son las aceptadas y las rechazadas, incluidas las rechazadas por conflicto. Vencidas son las pendientes que llegaron a su fecha sin resolverse: ya no se pueden aprobar, así que cuentan como no aprobadas. Las pendientes que todavía pueden resolverse no tienen resultado y las retiradas no llegaron a decidirse, así que quedan fuera. Se muestra como tasa de paso de la primera etapa del flujo (ADR-18-10). La tabla de Unidades no la repite (ADR-18-19).
 
-**Decisión.** Pendiente.
+**Decisión.** Aceptada (2026-12-29), a pedido de QA: opción 2, como ya está en la pantalla.
 
 **Historial.**
 
 - **2026-12-28. Propuesto.**
 - **2026-12-29. Implementado.** La propuesta de desarrollo está en la pantalla. Falta la decisión del equipo.
+- **2026-12-29. Aplicado.** Se decide lo que está implementado. Los casos de US-18 que dependían de esta regla se ajustaron a ella y se ejecutan.
 
 ---
 
@@ -301,11 +307,11 @@ La diferencia entre la tasa asignada y la usada no es la capacidad desperdiciada
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Implementado |
+| Estado | Aplicado |
 | Tipo | Interpretación |
 | Propone | Desarrollo |
 | Criterios | US-18 AC3 |
-| Casos afectados | `uso/tests/test_indicadores.py`: `estado` (`test_pendiente_y_retirada` a `test_confirmada_que_no_termina_esta_por_venir`), `test_cada_etapa_cuadra_y_lo_que_avanza_entra_a_la_siguiente`, `test_lo_que_sigue_en_curso_no_es_una_salida`, `test_la_vencida_sale_del_flujo_y_cuenta_en_la_aprobacion`; `uso/tests/test_vista_indicadores.py`: `test_flujo_del_escenario`, `test_las_aprobadas_del_flujo_son_las_aceptadas_de_unidades` |
+| Casos afectados | US-18 AC3-001 a AC3-003; `uso/tests/test_indicadores.py`: `estado` (`test_pendiente_y_retirada` a `test_confirmada_que_no_termina_esta_por_venir`), `test_cada_etapa_cuadra_y_lo_que_avanza_entra_a_la_siguiente`, `test_lo_que_sigue_en_curso_no_es_una_salida`, `test_la_vencida_sale_del_flujo_y_cuenta_en_la_aprobacion`; `uso/tests/test_vista_indicadores.py`: `test_flujo_del_escenario`, `test_las_aprobadas_del_flujo_son_las_aceptadas_de_unidades` |
 
 **Contexto.** AC3 pide la distribución en aprobadas, rechazadas, canceladas e inasistencias. Esa división tiene tres problemas:
 
@@ -351,7 +357,7 @@ Las demás salidas no caben en las categorías de AC3 y se muestran con su nombr
 - La barra de estados se reemplaza por la tarjeta del flujo, y el detalle de los estados pasa a la tabla de la tarjeta.
 - La tarjeta dibuja el flujo como una cascada: una fila por etapa, todas a la escala de las creadas, en vez de un paso por hito. El último hito, usadas, no es una etapa y no tiene salidas, así que va como lo que avanza en la fila del uso. No se usa un Sankey: el flujo no se ramifica, y lo que sigue en curso se vería como una salida (`docs/diseno-dashboard-us-18.md`).
 
-**Decisión.** Pendiente.
+**Decisión.** Aceptada (2026-12-29), a pedido de QA: opción 3, como ya está en la pantalla.
 
 **Historial.**
 
@@ -359,6 +365,7 @@ Las demás salidas no caben en las categorías de AC3 y se muestran con su nombr
 - **2026-12-28. Propuesta cambiada.** De la opción 2, los estados agrupados en las categorías del AC en una barra, a la opción 3 (`16e41ae`).
 - **2026-12-29. Implementado.** La propuesta de desarrollo está en la pantalla. Falta la decisión del equipo.
 - **2026-12-29. Fusionado.** Se elimina ADR-18-02, «"No asistió" como métrica propia». Proponía que la ausencia del check-out no contara en Sanciones, pero ADR-G-05 ya había decidido que cuenta, y el sistema la cuenta desde `313e7a0`. Aquí queda lo que el dashboard sigue usando: el estado "no asistió" y su tasa.
+- **2026-12-29. Aplicado.** Se decide lo que está implementado. Los casos de US-18 que dependían de esta regla se ajustaron a ella y se ejecutan.
 
 ---
 
@@ -366,11 +373,11 @@ Las demás salidas no caben en las categorías de AC3 y se muestran con su nombr
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Implementado |
+| Estado | Aplicado |
 | Tipo | Interpretación |
 | Propone | Desarrollo |
 | Criterios | US-18 AC4 |
-| Casos afectados | `uso/tests/test_vista_indicadores.py`: `test_presion_dos_pedidas_sobre_una_ofrecida`, `test_una_celda_sin_oferta_no_tiene_presion`, `test_clases_de_presion` |
+| Casos afectados | US-18 AC4-001 a AC4-004 y AC5-001; `uso/tests/test_vista_indicadores.py`: `test_presion_dos_pedidas_sobre_una_ofrecida`, `test_una_celda_sin_oferta_no_tiene_presion`, `test_clases_de_presion` |
 
 **Contexto.** AC4 pide los bloques horarios de mayor y menor demanda. Los bloques cambian en el tiempo: un cambio de horario crea un bloque nuevo, y un bloque de una sola semana puede tener otra franja. Si se ranquean bloques, uno que existió pocas semanas aparece como poco demandado aunque se haya pedido cada vez que se ofreció.
 
@@ -388,13 +395,14 @@ Las demás salidas no caben en las categorías de AC3 y se muestran con su nombr
 
 *Sin mapa de horas aprobadas (US-18d).* Se descartó un segundo mapa con las horas aprobadas sobre las ofrecidas. Cada bloque y fecha admite una sola aprobada, así que ese mapa repite el de presión recortado en 100 %: donde la presión es baja, casi todo lo pedido se aprueba, y donde es alta, la franja sale llena. Lo único propio serían los rechazos del validador por franja, y eso ya lo dice la tasa de aprobación del flujo.
 
-**Decisión.** Pendiente.
+**Decisión.** Aceptada (2026-12-29), a pedido de QA: opción 3, como ya está en la pantalla.
 
 **Historial.**
 
 - **2026-12-28. Propuesto.**
 - **2026-12-29. Propuesta cambiada.** Se descarta el segundo mapa, el de horas aprobadas (`f537552`).
 - **2026-12-29. Implementado.** La propuesta de desarrollo está en la pantalla. Falta la decisión del equipo.
+- **2026-12-29. Aplicado.** Se decide lo que está implementado. Los casos de US-18 que dependían de esta regla se ajustaron a ella y se ejecutan.
 
 ---
 
@@ -402,11 +410,11 @@ Las demás salidas no caben en las categorías de AC3 y se muestran con su nombr
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Implementado |
+| Estado | Aplicado |
 | Tipo | Interpretación |
 | Propone | Desarrollo |
 | Criterios | US-18 AC5 |
-| Casos afectados | `uso/tests/test_vista_indicadores.py`: `test_con_area_el_numerador_es_del_area_y_la_oferta_es_toda`, `test_unidades_por_horas_aprobadas_ignora_el_filtro`; `uso/tests/test_indicadores.py`: `test_la_tasa_de_conflicto_cuenta_pares_bloque_fecha`, `test_el_tiempo_de_respuesta_va_por_fecha_de_envio_y_sin_los_rechazos_por_conflicto` |
+| Casos afectados | US-18 AC5-001 a AC5-004 y AC6-002; `uso/tests/test_vista_indicadores.py`: `test_con_area_el_numerador_es_del_area_y_la_oferta_es_toda`, `test_unidades_por_horas_aprobadas_ignora_el_filtro`; `uso/tests/test_indicadores.py`: `test_la_tasa_de_conflicto_cuenta_pares_bloque_fecha`, `test_el_tiempo_de_respuesta_va_por_fecha_de_envio_y_sin_los_rechazos_por_conflicto` |
 
 **Contexto.** AC5 pide que todos los indicadores se filtren por rango de fechas y por área académica.
 
@@ -432,12 +440,13 @@ Las demás salidas no caben en las categorías de AC3 y se muestran con su nombr
 
 `docs/indicadores-us-18.md` indica la fecha y el filtro de área de cada indicador.
 
-**Decisión.** Pendiente.
+**Decisión.** Aceptada (2026-12-29), a pedido de QA: opción 2, como ya está en la pantalla.
 
 **Historial.**
 
 - **2026-12-28. Propuesto.**
 - **2026-12-29. Implementado.** La propuesta de desarrollo está en la pantalla. Falta la decisión del equipo.
+- **2026-12-29. Aplicado.** Se decide lo que está implementado. Los casos de US-18 que dependían de esta regla se ajustaron a ella y se ejecutan.
 
 ---
 
@@ -445,11 +454,11 @@ Las demás salidas no caben en las categorías de AC3 y se muestran con su nombr
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Implementado |
+| Estado | Aplicado |
 | Tipo | Interpretación |
 | Propone | Desarrollo |
 | Criterios | US-18 AC6 |
-| Casos afectados | `uso/tests/test_vista_indicadores.py`: `test_la_cabecera_dice_periodo_y_ultimo_check_out` |
+| Casos afectados | US-18 AC6-001 a AC6-004; `uso/tests/test_vista_indicadores.py`: `test_la_cabecera_dice_periodo_y_ultimo_check_out` |
 
 **Contexto.** AC6 pide que cada gráfico indique su período y la fecha de actualización de los datos. Hay dos dificultades:
 
@@ -467,12 +476,13 @@ Las demás salidas no caben en las categorías de AC3 y se muestran con su nombr
 - Un dato con otro período lo indica donde aparece: la comparación con el período anterior dice "a la fecha" o "vs. anterior", y su recuadro nombra los dos tramos comparados (ADR-18-21). En la serie, una semana o un mes que el período corta va marcado como incompleto (ADR-18-22).
 - Si más adelante se guarda el cálculo en caché, la fecha de actualización pasa a ser la del cálculo guardado.
 
-**Decisión.** Pendiente.
+**Decisión.** Aceptada (2026-12-29), a pedido de QA: opción 2, como ya está en la pantalla.
 
 **Historial.**
 
 - **2026-12-28. Propuesto.**
 - **2026-12-29. Implementado.** La propuesta de desarrollo está en la pantalla. Falta la decisión del equipo.
+- **2026-12-29. Aplicado.** Se decide lo que está implementado. Los casos de US-18 que dependían de esta regla se ajustaron a ella y se ejecutan.
 
 ---
 
@@ -670,11 +680,11 @@ Se muestra el total, el desglose por causa y su proporción sobre las horas apro
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Implementado |
+| Estado | Aplicado |
 | Tipo | Diseño |
 | Propone | Desarrollo |
 | Criterios | US-18 AC2 |
-| Casos afectados | `uso/tests/test_vista_indicadores.py`: `test_unidades_se_ordenan_por_cualquier_columna`, `test_un_orden_desconocido_cae_al_de_por_defecto`, `test_los_enlaces_de_orden_conservan_los_filtros`; `uso/tests/test_indicadores.py`: `test_unidades_cuenta_las_solicitudes_emitidas` |
+| Casos afectados | US-18 AC2-001 y AC5-003; `uso/tests/test_vista_indicadores.py`: `test_unidades_se_ordenan_por_cualquier_columna`, `test_un_orden_desconocido_cae_al_de_por_defecto`, `test_los_enlaces_de_orden_conservan_los_filtros`; `uso/tests/test_indicadores.py`: `test_unidades_cuenta_las_solicitudes_emitidas` |
 
 **Contexto.** AC2 pide un ranking de unidades. Las historias derivadas proponían datos por unidad en cada etapa: confirmación, no asistencia, solicitudes emitidas. Con un ranking por indicador, la misma unidad aparece en varias listas, ordenada de distinta forma en cada una.
 
@@ -697,13 +707,14 @@ Se muestra el total, el desglose por causa y su proporción sobre las horas apro
 - **Celular.** Una tarjeta por unidad, con las cuatro cifras en una fila.
 - No se filtra por área (ADR-18-12).
 
-**Decisión.** Pendiente.
+**Decisión.** Aceptada (2026-12-29), a pedido de QA: opción 2, como ya está en la pantalla.
 
 **Historial.**
 
 - **2026-12-28. Propuesto.**
 - **2026-12-29. Propuesta cambiada.** Se quitan las tasas de la tabla de Unidades (`6914bac`).
 - **2026-12-29. Implementado.** La propuesta de desarrollo está en la pantalla. Falta la decisión del equipo.
+- **2026-12-29. Aplicado.** Se decide lo que está implementado. Los casos de US-18 que dependían de esta regla se ajustaron a ella y se ejecutan.
 
 ---
 

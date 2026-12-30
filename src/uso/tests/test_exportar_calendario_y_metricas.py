@@ -2,8 +2,8 @@
 
 La exportación todavía no existe: todos los casos terminan en
 `pytest.skip("Pendiente de implementación")` al empezar la Ejecución. La página de
-indicadores de US-18 sí existe, desde `3ab1b1c`, pero sin el contrato que se lee
-aquí. El Setup y el Teardown sí corren, y el código que sigue al `skip` ya está
+indicadores de US-18 sí existe, desde `3ab1b1c`, pero sin los controles que se leen
+aquí, y sus reglas de cálculo se decidieron después de escribir estos casos (ADR-G-32). El Setup y el Teardown sí corren, y el código que sigue al `skip` ya está
 escrito.
 
 Contrato provisional que leen las ayudas (de `_exportar` en adelante). Quien
@@ -14,7 +14,7 @@ casos (ADR-G-14):
   `desde`, `hasta`, `area` (solo indicadores) y `formato`: `csv`, `excel` o `pdf`;
 - el calendario (`panel_bloques`) tiene un formulario `data-exportar="calendario"`
   con los campos `Desde` y `Hasta` y un botón por formato: «CSV», «Excel» y «PDF»;
-- los indicadores (`panel_indicadores`, con el contrato de US-18) tienen un
+- los indicadores (`panel_indicadores`, la página de US-18) tienen un
   elemento `data-exportar="indicadores"` con un enlace por formato, que ya lleva
   los filtros de la página;
 - todo archivo dice «Generado el dd/mm/aaaa» y «Periodo dd/mm/aaaa a dd/mm/aaaa»;

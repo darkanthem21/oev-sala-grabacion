@@ -17,6 +17,7 @@ from oev.tests.servidor_simulado import base_restaurada, servidor  # noqa: F401
 from personas.models import Rol
 from solicitudes.models import Solicitud, SolicitudBloque
 from uso.checkout.models import Checkout, FormularioCheckout, FotoIntegridad
+from uso.checkout.tests.navegador import Navegador
 from utiles_pruebas import (
     avisos, cerrar, cliente, crear_area, crear_usuario, dom, eliminar, fecha_base, ficha, filas_de_tabla, jornada_semanal, url,
 )
@@ -28,6 +29,7 @@ REGISTRADO = "Check-out registrado con sus respuestas y evidencias."
 REVISAR = "Revisa los campos indicados. Si adjuntaste fotos, vuelve a seleccionarlas antes de enviar."
 OBSERVACION = "La sala quedó ordenada, limpia y con los equipos apagados."
 OBLIGATORIO = "Este campo es obligatorio."
+INCUMPLE = "Quedaron dos sillas fuera de lugar."
 MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
          "noviembre", "diciembre")
 
@@ -132,6 +134,22 @@ def _envio(cumple=True, **extra):
     datos.update({f"respuesta_{p}": "si" if cumple else "no" for p in _preguntas()})
     datos.update(extra)
     return datos
+
+
+def _abrir_checklist(client, codigo):
+    """La página del checklist, después de indicar que el solicitante asistió."""
+    return client.post(url("checkout_apoyo", codigo), {"asistencia": "si", "accion": "asistencia"})
+
+
+def _checklist_completo(pregunta):
+    """Todo lo que se escribe en el checklist: `"No"` con su observación en `pregunta` y `"Sí"` en las demás."""
+    respuestas = {f"respuesta_{p}": "no" if p == pregunta else "si" for p in _preguntas()}
+    return {**respuestas, f"observacion_{pregunta}": INCUMPLE, "hora_salida": "09:45", "observaciones": OBSERVACION}
+
+
+def _escribir(campos):
+    """Las acciones del navegador que responden y escriben esos campos."""
+    return [("escribir", campo, valor) for campo, valor in campos.items()]
 
 
 def _escenario():
@@ -1393,21 +1411,38 @@ def test_ac7_004_bloques_que_no_requieren_checkout(fases):
 # AC8 — Respaldo en el navegador ante cortes de conexión
 # ---------------------------------------------------------------------------
 
+@pytest.mark.vigilar_en_produccion
 def test_ac8_001_respuestas_conservadas_sin_conexion(fases):
     """[AC8-001] Respuestas conservadas ante un corte de conexión."""
     with fases.setup():
         # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
         area, rosa, apoyo, client = _escenario()
-        _reserva(rosa, area)
+        codigo = _codigo(_reserva(rosa, area))
+        # El checklist de ese bloque abierto en el navegador.
+        navegador = Navegador(client)
+        navegador.abrir(_abrir_checklist(client, codigo))
+        pregunta = _preguntas()[0]
 
     try:
         with fases.ejecucion():
-            # Responder parte del checklist, cortar la conexión y recargar la página.
-            pytest.skip("Pendiente de implementación")
+            # Responder `"No"` en la primera pregunta, con su observación, y escribir las observaciones finales.
+            navegador.hacer(*_escribir({f"respuesta_{pregunta}": "no", f"observacion_{pregunta}": INCUMPLE, "observaciones": OBSERVACION}))
+            # Cortar la conexión y, cuando vuelve, recargar la página.
+            navegador.hacer(("cortar",))
+            navegador.abrir(_abrir_checklist(client, codigo))
+            al_recargar = navegador.campos()
+            # Cerrar la pestaña y volver a abrir el checklist el mismo día.
+            navegador.cerrar_pestana()
+            navegador.abrir(_abrir_checklist(client, codigo))
+            al_reabrir = navegador.campos()
 
         with fases.verificacion():
-            # Las respuestas siguen en el formulario, recuperadas del navegador.
-            pass
+            # Al recargar, la respuesta y las dos observaciones siguen en el formulario.
+            escrito = ("no", INCUMPLE, OBSERVACION)
+            nombres = (f"respuesta_{pregunta}", f"observacion_{pregunta}", "observaciones")
+            assert tuple(al_recargar.get(n) for n in nombres) == escrito, "No se conservan al recargar"
+            # Al volver a abrir el checklist, también siguen.
+            assert tuple(al_reabrir.get(n) for n in nombres) == escrito, "Se pierden al cerrar la pestaña"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -1416,72 +1451,119 @@ def test_ac8_001_respuestas_conservadas_sin_conexion(fases):
             _limpiar([apoyo, rosa], [area])
 
 
-def test_ac8_002_envio_al_recuperar_la_conexion(fases):
+def test_ac8_002_envio_al_recuperar_la_conexion(fases, settings, tmp_path):
     """[AC8-002] Envío al recuperar la conexión."""
     with fases.setup():
+        # Archivos subidos en una carpeta temporal.
+        settings.MEDIA_ROOT = str(tmp_path)
         # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
         area, rosa, apoyo, client = _escenario()
-        _reserva(rosa, area)
+        codigo = _codigo(_reserva(rosa, area))
+        # El checklist de ese bloque abierto en el navegador, y la conexión cortada.
+        navegador = Navegador(client)
+        navegador.abrir(_abrir_checklist(client, codigo))
+        navegador.hacer(("cortar",))
+        pregunta = _preguntas()[0]
+        fotos = {f"foto_{pregunta}": _imagen(), "foto_final": _imagen("final.png")}
 
     try:
         with fases.ejecucion():
-            # Completar el checklist sin conexión y enviarlo al volver la conexión.
-            pytest.skip("Pendiente de implementación")
+            # Completar el checklist sin conexión, con `"No"` y su observación en la primera pregunta.
+            navegador.hacer(*_escribir(_checklist_completo(pregunta)))
+            # Cuando vuelve la conexión, recargar la página, elegir las fotografías y enviarlo.
+            navegador.abrir(_abrir_checklist(client, codigo))
+            navegador.enviar(url("checkout_apoyo", codigo), fotos)
 
         with fases.verificacion():
-            # El check-out queda registrado con las respuestas y observaciones guardadas sin conexión.
-            pass
+            # El check-out queda registrado una sola vez
+            registros = list(Checkout.objects.filter(ticket__solicitud__solicitante=rosa))
+            assert len(registros) == 1
+            # con las respuestas
+            respuestas = registros[0].respuestas
+            assert {p: r["cumple"] for p, r in respuestas.items()} == {p: p != pregunta for p in _preguntas()}
+            # y las observaciones escritas sin conexión.
+            assert (respuestas[pregunta]["observacion"], registros[0].observaciones) == (INCUMPLE, OBSERVACION)
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
-            # Eliminar la reserva, los usuarios y el área de prueba.
+            # Eliminar el check-out, la reserva, los usuarios, el área de prueba y los archivos temporales.
             _limpiar([apoyo, rosa], [area])
 
 
-def test_ac8_003_limpieza_de_la_copia_local(fases):
+@pytest.mark.vigilar_en_produccion
+def test_ac8_003_limpieza_de_la_copia_local(fases, settings, tmp_path):
     """[AC8-003] Limpieza de la copia local tras el envío."""
     with fases.setup():
+        # Archivos subidos en una carpeta temporal.
+        settings.MEDIA_ROOT = str(tmp_path)
         # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
         area, rosa, apoyo, client = _escenario()
-        _reserva(rosa, area)
+        codigo = _codigo(_reserva(rosa, area))
         # Una copia del checklist de ese bloque guardada en el navegador.
+        pregunta = _preguntas()[0]
+        navegador = Navegador(client)
+        navegador.abrir(_abrir_checklist(client, codigo))
+        navegador.hacer(("cortar",), *_escribir(_checklist_completo(pregunta)))
+        assert navegador.recuerda(OBSERVACION), "El Setup no dejó la copia en el navegador"
+        fotos = {f"foto_{pregunta}": _imagen(), "foto_final": _imagen("final.png")}
 
     try:
         with fases.ejecucion():
-            # Enviar el check-out de ese bloque.
-            pytest.skip("Pendiente de implementación")
+            # Enviar el check-out de ese bloque cuando vuelve la conexión.
+            navegador.hacer(("volver",))
+            navegador.enviar(url("checkout_apoyo", codigo), fotos)
 
         with fases.verificacion():
-            # La copia del navegador se borra al registrarse.
-            pass
+            # El check-out queda registrado.
+            assert Checkout.objects.filter(ticket__solicitud__solicitante=rosa).count() == 1
+            # La copia ya no está en el navegador.
+            assert not navegador.recuerda(OBSERVACION) and not navegador.recuerda(INCUMPLE), "La copia sigue guardada"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
-            # Eliminar la reserva, los usuarios y el área de prueba.
+            # Eliminar el check-out, la reserva, los usuarios, el área de prueba y los archivos temporales.
             _limpiar([apoyo, rosa], [area])
 
 
-def test_ac8_004_envio_diferido_de_un_bloque_registrado(fases):
+def test_ac8_004_envio_diferido_de_un_bloque_registrado(fases, settings, tmp_path):
     """[AC8-004] Envío diferido de un bloque ya registrado."""
     with fases.setup():
+        # Archivos subidos en una carpeta temporal.
+        settings.MEDIA_ROOT = str(tmp_path)
         # Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
         area, rosa, apoyo, client = _escenario()
-        _reserva(rosa, area)
+        codigo = _codigo(_reserva(rosa, area))
         # Un check-out de ese bloque guardado en el navegador sin conexión, y otra cuenta de apoyo que registró el check-out del mismo bloque.
+        pregunta = _preguntas()[0]
+        navegador = Navegador(client)
+        navegador.abrir(_abrir_checklist(client, codigo))
+        navegador.hacer(("cortar",), *_escribir(_checklist_completo(pregunta)))
+        assert navegador.recuerda(OBSERVACION), "El Setup no dejó la copia en el navegador"
+        fotos = {f"foto_{pregunta}": _imagen(), "foto_final": _imagen("final.png")}
+        otra = crear_usuario("apoyo2@uach.cl", roles=[Rol.APOYO])
+        cliente_otra = cliente(otra)
+        cliente_otra.post(url("checkout_apoyo", codigo), _envio())
+        assert Checkout.objects.filter(registrado_por=otra).count() == 1, "El Setup no registró el check-out de la otra cuenta"
 
     try:
         with fases.ejecucion():
             # Enviar el check-out guardado al volver la conexión.
-            pytest.skip("Pendiente de implementación")
+            navegador.hacer(("volver",))
+            respuesta = navegador.enviar(url("checkout_apoyo", codigo), fotos)
 
         with fases.verificacion():
-            # El navegador informa que el envío diferido se rechazó.
-            pass
+            # El navegador termina en la lista del día, sin el aviso de check-out registrado.
+            assert respuesta.redirect_chain and respuesta.redirect_chain[-1][0].startswith("/apoyo/?fecha=")
+            assert REGISTRADO not in avisos(dom(respuesta))
+            # Queda un solo registro, el de la otra cuenta, sin las respuestas del envío diferido.
+            registros = list(Checkout.objects.filter(ticket__solicitud__solicitante=rosa))
+            assert len(registros) == 1 and registros[0].registrado_por == otra
+            assert all(r["cumple"] for r in registros[0].respuestas.values())
     finally:
         with fases.teardown():
-            # Cerrar sesión y limpiar cookies del cliente HTTP.
-            cerrar(client)
-            # Eliminar la reserva, los usuarios y el área de prueba.
+            # Cerrar sesión y limpiar cookies de ambos clientes HTTP.
+            cerrar(client, cliente_otra)
+            # Eliminar el check-out, la reserva, los usuarios, el área de prueba y los archivos temporales.
             _limpiar([apoyo, rosa], [area])

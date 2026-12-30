@@ -51,8 +51,8 @@
   - **[002]:** Bloque pendiente para el administrador (verificar que el administrador puede ver los bloques terminados sin check-out señalados como pendientes)
   - **[003]:** Fin del señalamiento al completar (asegurar que en cuanto se registra el check-out el bloque deja de figurar como pendiente para ambos)
   - **[004]:** Bloques que no requieren check-out (comprobar que los bloques cancelados, no confirmados o aún no terminados no se señalan como pendientes)
-- **AC8: Respaldo en el navegador ante cortes de conexión:** Que se registre en caché del navegador por si se corta el internet. Se puede enviar cuando vuelva el internet. Se guardan las respuestas y las observaciones, sin las fotos, hasta el fin del día; la copia se borra al registrarse el check-out, y el envío diferido de un bloque que otra persona ya registró se rechaza sin duplicarlo.
-  - **[001]:** Respuestas conservadas ante un corte de conexión (verificar que las respuestas y observaciones del checklist, sin las fotos, se guardan en el navegador hasta el fin del día y se recuperan si se pierde la conexión o se recarga la página)
+- **AC8: Respaldo en el navegador ante cortes de conexión:** Que se registre en caché del navegador por si se corta el internet. Se puede enviar cuando vuelva el internet. Se guardan las respuestas y las observaciones, sin las fotos, hasta el fin del día; la copia se borra al registrarse el check-out, y el envío diferido de un bloque que otra persona ya registró se rechaza sin duplicarlo. Las fotos se eligen al volver la conexión, antes de enviar (ADR-G-31).
+  - **[001]:** Respuestas conservadas ante un corte de conexión (verificar que las respuestas y observaciones del checklist, sin las fotos, se guardan en el navegador hasta el fin del día y se recuperan si se pierde la conexión, se recarga la página o se cierra la pestaña)
   - **[002]:** Envío al recuperar la conexión (confirmar que el check-out guardado sin conexión se puede enviar al volver la conexión y queda registrado una sola vez)
   - **[003]:** Limpieza de la copia local tras el envío (asegurar que al registrarse el check-out se borra la copia guardada en el navegador, para que no se reenvíe ni quede expuesta)
   - **[004]:** Envío diferido de un bloque ya registrado (comprobar que si otra persona registró el check-out mientras no había conexión, el envío diferido se rechaza sin duplicar el registro)
@@ -1008,14 +1008,18 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
+    - El checklist de ese bloque abierto en el navegador.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Responder parte del checklist, cortar la conexión y recargar la página.
+    - Responder `"No"` en la primera pregunta, con su observación, y escribir las observaciones finales.
+    - Cortar la conexión y, cuando vuelve, recargar la página.
+    - Cerrar la pestaña y volver a abrir el checklist el mismo día.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Las respuestas siguen en el formulario, recuperadas del navegador.
+    - Al recargar, la respuesta y las dos observaciones siguen en el formulario.
+    - Al volver a abrir el checklist, también siguen.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -1024,62 +1028,74 @@
     - ===================
 
 #### Notas:
-> Pendiente de implementación: no hay respaldo del formulario en el navegador. Al implementarlo, estos casos necesitan una prueba de navegador (JavaScript), no solo de servidor; cómo hacerla se decide entonces (ADR-G-13). Las fotos no se guardan en el navegador porque no se pueden proteger allí (ADR-G-31).
+> La copia dura hasta el fin del día y no incluye las fotos (ADR-G-31): por eso el caso también cierra la pestaña. La prueba ejecuta el script de la página en un navegador mínimo (`navegador.py`, ADR-G-13), que distingue lo que se pierde al cerrar la pestaña de lo que queda en el equipo.
+>
+> Vigilar en producción (ADR-G-38): desde `1d16fb9`, `reporte.js` guarda lo escrito en `sessionStorage`: se recupera al recargar, pero se pierde al cerrar la pestaña. La página lo dice: «tus respuestas se conservan en esta pestaña».
 
 ### [AC8-002]
 > **Firma Implementación:** `test_ac8_002_envio_al_recuperar_la_conexion`
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Archivos subidos en una carpeta temporal.
     - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
+    - El checklist de ese bloque abierto en el navegador, y la conexión cortada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Completar el checklist sin conexión y enviarlo al volver la conexión.
+    - Completar el checklist sin conexión, con `"No"` y su observación en la primera pregunta.
+    - Cuando vuelve la conexión, recargar la página, elegir las fotografías y enviarlo.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El check-out queda registrado con las respuestas y observaciones guardadas sin conexión.
+    - El check-out queda registrado una sola vez
+    - con las respuestas
+    - y las observaciones escritas sin conexión.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar la reserva, los usuarios y el área de prueba.
+    - Eliminar el check-out, la reserva, los usuarios, el área de prueba y los archivos temporales.
     - ===================
 
 #### Notas:
-> Pendiente de implementación (ver AC8-001). Que un segundo envío no duplique el registro lo prueba AC4-002 en el servidor.
+> Las fotos no se guardan en el navegador: se eligen al volver la conexión, antes de enviar (ADR-G-31). Que un segundo envío no duplique el registro lo prueba AC4-002 en el servidor.
 
 ### [AC8-003]
 > **Firma Implementación:** `test_ac8_003_limpieza_de_la_copia_local`
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Archivos subidos en una carpeta temporal.
     - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
     - Una copia del checklist de ese bloque guardada en el navegador.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Enviar el check-out de ese bloque.
+    - Enviar el check-out de ese bloque cuando vuelve la conexión.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - La copia del navegador se borra al registrarse.
+    - El check-out queda registrado.
+    - La copia ya no está en el navegador.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
     - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar la reserva, los usuarios y el área de prueba.
+    - Eliminar el check-out, la reserva, los usuarios, el área de prueba y los archivos temporales.
     - ===================
 
 #### Notas:
-> Pendiente de implementación (ver AC8-001).
+> El navegador llega a la lista del día después de registrar el check-out. La prueba busca lo escrito en todo lo que quedó guardado, sin suponer dónde.
+>
+> Vigilar en producción (ADR-G-38): `reporte.js` no borra la copia al registrarse el check-out. Es a propósito, porque sin señal el envío falla, pero nada la borra después: queda en la pestaña hasta cerrarla.
 
 ### [AC8-004]
 > **Firma Implementación:** `test_ac8_004_envio_diferido_de_un_bloque_registrado`
 
 1. **Setup (Precondiciones):**
     - ===================
+    - Archivos subidos en una carpeta temporal.
     - Cuenta de apoyo con sesión iniciada y una reserva confirmada del día hábil anterior.
     - Un check-out de ese bloque guardado en el navegador sin conexión, y otra cuenta de apoyo que registró el check-out del mismo bloque.
     - ===================
@@ -1089,13 +1105,14 @@
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El navegador informa que el envío diferido se rechazó.
+    - El navegador termina en la lista del día, sin el aviso de check-out registrado.
+    - Queda un solo registro, el de la otra cuenta, sin las respuestas del envío diferido.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
-    - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar la reserva, los usuarios y el área de prueba.
+    - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
+    - Eliminar el check-out, la reserva, los usuarios, el área de prueba y los archivos temporales.
     - ===================
 
 #### Notas:
-> Pendiente de implementación (ver AC8-001). Que el servidor no duplique ni reemplace el registro de la otra persona lo prueba AC4-002; este caso prueba lo que ve quien hizo el envío diferido. Hoy el servidor responde a ese envío con la misma redirección que a uno aceptado.
+> El servidor rechaza el segundo envío con la misma respuesta de siempre: vuelve a la lista del día, donde el bloque figura con su check-out hecho, y no dice que el envío se rechazó (ADR-G-31, opción 6). AC4-002 prueba la regla en el servidor con dos cuentas; este caso, el recorrido de quien completó el check-out sin conexión.

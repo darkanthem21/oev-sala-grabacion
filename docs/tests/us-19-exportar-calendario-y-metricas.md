@@ -90,6 +90,8 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la exportación. Supuesto: el calendario exportado dice, para cada bloque reservado, la fecha, las horas y el área. El criterio no da la lista de datos, y `/configuracion/bloques/` muestra hoy la jornada y los bloqueos, pero no las reservas, que están en Validación. La reserva de dos bloques detecta un archivo con una fila por solicitud que pierde el segundo bloque.
@@ -134,6 +136,8 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la exportación. Supuesto: los dos extremos del periodo se incluyen, como en los indicadores (US-18 AC5-002) y en el historial de resoluciones (US-11 AC3-002).
@@ -177,6 +181,8 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la exportación. Una solicitud rechazada, retirada, cancelada o no confirmada libera su horario (docs/uso.md, Mis solicitudes). El caso no prohíbe que el archivo las muestre con su estado: solo que las presente como reservas. Las solicitudes en revisión quedan fuera, porque el criterio no dice si son parte del calendario.
@@ -218,6 +224,8 @@
     - Eliminar el bloqueo, las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la exportación. Los bloqueos son parte del calendario de todos los roles (US-17 AC2). Una exportación que parte de las solicitudes no los ve. El bloqueo empieza antes del periodo y dura varios días: así se nota una exportación que solo mira su primer día.
@@ -264,11 +272,13 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no existe la exportación ni la página de indicadores (US-18). Los indicadores son los de US-18 AC1 a AC4 y se calculan con sus mismos supuestos. La jornada tiene solo lunes para que «bloque horario» dé lo mismo en sus dos lecturas (US-18 AC4-001).
+> Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). Los indicadores son los de US-18 AC1 a AC4 y se calculan con sus mismos supuestos. La jornada tiene solo lunes para que «bloque horario» dé lo mismo en sus dos lecturas (US-18 AC4-001).
 >
-> Depende de ADR-G-32. Los valores esperados siguen las reglas de cálculo de los indicadores (US-18).
+> ADR-G-32 ya fijó las reglas de cálculo, en horas y con el flujo por etapas (US-18). Los valores esperados de este caso son anteriores: se ajustan al implementar la exportación.
 >
 > ADR-G-33 fijó una lista más larga que estos cuatro indicadores. Qué se exporta de ella se ajusta al implementar la exportación, con las reglas de ADR-G-32; el caso sigue pendiente.
 
@@ -299,6 +309,8 @@
     - Restaurar el reloj.
     - Eliminar la administradora de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la exportación. Supuesto: el periodo seleccionado se elige con una fecha de inicio y una de término, como en los indicadores (US-18 AC5-006). El criterio no fija los textos de las etiquetas: los escribe quien implemente la exportación, en el mismo pull request (ADR-G-14).
@@ -337,9 +349,11 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no existe la exportación ni la página de indicadores (US-18). El criterio nombra solo al administrador. No fija la respuesta (redirección a la entrada o `403`), solo que no se entregue el archivo. Proteger las páginas y no la dirección de la descarga dejaría los datos a la vista.
+> Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). El criterio nombra solo al administrador. No fija la respuesta (redirección a la entrada o `403`), solo que no se entregue el archivo. Proteger las páginas y no la dirección de la descarga dejaría los datos a la vista.
 
 ### [AC1-008]
 > **Firma Implementación:** `test_ac1_008_un_solo_bloque_bloqueado`
@@ -374,6 +388,8 @@
     - Eliminar el bloqueo, las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la exportación. La agenda permite bloquear un solo bloque (US-17). El caso falla si el archivo da por bloqueado el día completo o si omite el bloqueo.
@@ -406,9 +422,11 @@
     - Restaurar el reloj.
     - Eliminar la administradora de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no existe la exportación ni la página de indicadores (US-18). El criterio dice «al menos»: el caso no prohíbe otros formatos. Supuesto: los tres formatos valen para el calendario y para los indicadores, porque el criterio no los reparte.
+> Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). El criterio dice «al menos»: el caso no prohíbe otros formatos. Supuesto: los tres formatos valen para el calendario y para los indicadores, porque el criterio no los reparte.
 
 ### [AC2-002]
 > **Firma Implementación:** `test_ac2_002_csv_con_comas_y_tildes`
@@ -445,6 +463,8 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la exportación. El criterio no fija el separador: el lector lo detecta. Supuesto: la codificación es UTF-8, con o sin BOM.
@@ -485,9 +505,11 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no existe la exportación ni la página de indicadores (US-18). Supuesto: «Excel» es el formato `.xlsx`. El criterio pide Excel «para datos»: un número guardado como texto no se puede sumar ni graficar.
+> Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). Supuesto: «Excel» es el formato `.xlsx`. El criterio pide Excel «para datos»: un número guardado como texto no se puede sumar ni graficar.
 >
 > Depende de ADR-19-04. La decisión dice si se acepta una dependencia para escribir `.xlsx`.
 
@@ -526,11 +548,13 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no existe la exportación ni la página de indicadores (US-18). El caso no exige que el PDF sea un adjunto: el de check-out se abre en otra pestaña (docs/uso.md, Historial administrativo y formulario en PDF). La tasa es 2 bloques ocupados de 6.
+> Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). El caso no exige que el PDF sea un adjunto: el de check-out se abre en otra pestaña (docs/uso.md, Historial administrativo y formulario en PDF). La tasa es 2 bloques ocupados de 6.
 >
-> Depende de ADR-G-32. Los valores esperados siguen las reglas de cálculo de los indicadores (US-18).
+> ADR-G-32 ya fijó las reglas de cálculo, en horas y con el flujo por etapas (US-18). Los valores esperados de este caso son anteriores: se ajustan al implementar la exportación.
 
 ### [AC2-005]
 > **Firma Implementación:** `test_ac2_005_texto_que_empieza_como_formula`
@@ -569,9 +593,11 @@
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no existe la exportación ni la página de indicadores (US-18). Riesgo de seguridad propio de una exportación a planilla (inyección de fórmulas): además de `=`, una planilla ejecuta un texto que empieza con `+` o con `@`. El motivo lo escribe el solicitante; el nombre del área está en los dos contenidos. El caso no exige que el archivo lleve el motivo.
+> Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). Riesgo de seguridad propio de una exportación a planilla (inyección de fórmulas): además de `=`, una planilla ejecuta un texto que empieza con `+` o con `@`. El motivo lo escribe el solicitante; el nombre del área está en los dos contenidos. El caso no exige que el archivo lleve el motivo.
 >
 > Depende de ADR-19-01. La decisión dice si el archivo lleva el motivo que escribió el solicitante.
 
@@ -599,6 +625,8 @@
     - Restaurar el reloj.
     - Eliminar la administradora de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la exportación. El criterio no dice cómo responder a un formato desconocido. Supuesto: no se entrega un archivo en otro formato sin avisar.
@@ -627,9 +655,11 @@
     - Restaurar el reloj.
     - Eliminar la administradora de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no existe la exportación ni la página de indicadores (US-18). Los indicadores se exportan por otra dirección que el calendario (AC2-006). Van aparte para que el caso del calendario se pueda activar sin esperar a US-18.
+> Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). Los indicadores se exportan por otra dirección que el calendario (AC2-006). Van aparte para que el caso del calendario se pueda activar sin esperar a US-18.
 
 ### [AC3-001]
 > **Firma Implementación:** `test_ac3_001_indicadores_con_rango_y_area`
@@ -668,11 +698,13 @@
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no existe la exportación ni la página de indicadores (US-18). La exportación se hace con el control de la página ya filtrada, sin volver a escribir los filtros en la petición: así falla si ese control no los lleva. Si se pierde el rango, el ranking sube a 3 bloques; si se pierde el área, la tasa sube a `30 %`. El único filtro documentado del calendario es su periodo, que prueba AC1-002. Los filtros en Excel y en PDF los prueba AC7-001.
+> Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). La exportación se hace con el control de la página ya filtrada, sin volver a escribir los filtros en la petición: así falla si ese control no los lleva. Si se pierde el rango, el ranking sube a 3 bloques; si se pierde el área, la tasa sube a `30 %`. El único filtro documentado del calendario es su periodo, que prueba AC1-002. Los filtros en Excel y en PDF los prueba AC7-001.
 >
-> Depende de ADR-G-32. Los valores esperados siguen las reglas de cálculo de los indicadores (US-18).
+> ADR-G-32 ya fijó las reglas de cálculo, en horas y con el flujo por etapas (US-18). Los valores esperados de este caso son anteriores: se ajustan al implementar la exportación.
 
 ### [AC3-002]
 > **Firma Implementación:** `test_ac3_002_filtros_que_cambian_entre_exportaciones`
@@ -710,11 +742,13 @@
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no existe la exportación ni la página de indicadores (US-18). Es la parte «al momento de exportar» del criterio. Si los filtros se guardan en la sesión o el archivo en una caché, la primera pestaña recibe los datos de la segunda.
+> Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). Es la parte «al momento de exportar» del criterio. Si los filtros se guardan en la sesión o el archivo en una caché, la primera pestaña recibe los datos de la segunda.
 >
-> Depende de ADR-G-32. Los valores esperados siguen las reglas de cálculo de los indicadores (US-18).
+> ADR-G-32 ya fijó las reglas de cálculo, en horas y con el flujo por etapas (US-18). Los valores esperados de este caso son anteriores: se ajustan al implementar la exportación.
 
 ### [AC3-003]
 > **Firma Implementación:** `test_ac3_003_filtros_sin_coincidencias`
@@ -750,11 +784,13 @@
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no existe la exportación ni la página de indicadores (US-18). Supuesto: un periodo sin datos se exporta igual, porque «no hubo reservas» también es un dato para un informe.
+> Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). Supuesto: un periodo sin datos se exporta igual, porque «no hubo reservas» también es un dato para un informe.
 >
-> Depende de ADR-G-32. Los valores esperados siguen las reglas de cálculo de los indicadores (US-18).
+> ADR-G-32 ya fijó las reglas de cálculo, en horas y con el flujo por etapas (US-18). Los valores esperados de este caso son anteriores: se ajustan al implementar la exportación.
 
 ### [AC3-004]
 > **Firma Implementación:** `test_ac3_004_filtros_con_valores_manipulados`
@@ -791,9 +827,11 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no existe la exportación ni la página de indicadores (US-18). El criterio no dice qué hacer con un filtro inválido. El caso acepta un aviso o un archivo sin datos, y rechaza ignorar el filtro y exportar lo demás como si se hubiera aplicado. La reserva de mayo está en el mes en curso del reloj: así se nota también un filtro inválido reemplazado por el periodo inicial.
+> Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). El criterio no dice qué hacer con un filtro inválido. El caso acepta un aviso o un archivo sin datos, y rechaza ignorar el filtro y exportar lo demás como si se hubiera aplicado. La reserva de mayo está en el mes en curso del reloj: así se nota también un filtro inválido reemplazado por el periodo inicial.
 >
 > Depende de ADR-19-02. Si se decide rechazar un filtro inválido, la última verificación pasa a ser «Ninguna entrega un archivo adjunto.»
 
@@ -830,6 +868,8 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la exportación. El calendario se exporta por otra dirección que los indicadores (AC3-004), y su único filtro es el periodo. Vale lo mismo: se acepta un aviso o un archivo sin datos.
@@ -871,9 +911,11 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no existe la exportación ni la página de indicadores (US-18). El criterio dice que el archivo «debe incluir» los datos: se buscan en el contenido, no en el nombre del archivo, que se pierde al renombrarlo. El formato de las fechas no lo fija el criterio; quien implemente la exportación lo ajusta (ADR-G-14).
+> Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). El criterio dice que el archivo «debe incluir» los datos: se buscan en el contenido, no en el nombre del archivo, que se pierde al renombrarlo. El formato de las fechas no lo fija el criterio; quien implemente la exportación lo ajusta (ADR-G-14).
 
 ### [AC4-002]
 > **Firma Implementación:** `test_ac4_002_fecha_de_generacion_nocturna`
@@ -908,6 +950,8 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la exportación. A las 23:30 de Chile (UTC−4 en mayo) ya es martes en UTC.
@@ -938,9 +982,11 @@
     - Restaurar el reloj.
     - Eliminar la administradora de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no existe la exportación ni la página de indicadores (US-18). La página muestra un periodo aunque no se elija (US-18 AC6-002). El criterio no dice cuál es: el caso solo exige que el archivo diga el mismo.
+> Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). La página muestra un periodo aunque no se elija (US-18 AC6-002). El criterio no dice cuál es: el caso solo exige que el archivo diga el mismo.
 
 ### [AC4-004]
 > **Firma Implementación:** `test_ac4_004_fecha_nocturna_de_los_indicadores`
@@ -975,9 +1021,11 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no existe la exportación ni la página de indicadores (US-18). Los indicadores se exportan por otra dirección que el calendario (AC4-002) y pueden calcular su fecha por su cuenta.
+> Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). Los indicadores se exportan por otra dirección que el calendario (AC4-002) y pueden calcular su fecha por su cuenta.
 
 ### [AC5-001]
 > **Firma Implementación:** `test_ac5_001_datos_personales_del_calendario`
@@ -1013,6 +1061,8 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la exportación. Supuesto: «en pantalla» es la página desde la que se exporta, igual que en AC3. La otra lectura es cualquier página del rol: el administrador ve los correos en Usuarios y los acompañantes en Validación, y casi nada quedaría prohibido. El caso compara cada archivo con lo que muestra el calendario, porque el criterio no dice qué datos personales son esos. El nombre y el apellido se buscan por separado, porque pueden ir en columnas distintas; «Solicitante» no se busca solo, porque puede ser el título de una columna.
@@ -1052,9 +1102,11 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no existe la exportación ni la página de indicadores (US-18). Los indicadores de US-18 son cantidades por área, estado y bloque: ninguno nombra a una persona. Un Excel con las solicitudes de origen en otra hoja incumpliría el criterio.
+> Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). Los indicadores de US-18 son cantidades por área, estado y bloque: ninguno nombra a una persona. Un Excel con las solicitudes de origen en otra hoja incumpliría el criterio.
 >
 > Depende de ADR-19-02. La decisión dice qué es «en pantalla».
 
@@ -1095,6 +1147,8 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe la exportación. Supuesto: el «contenido exportado» es qué se exportó, de qué periodo y en qué formato, y no una copia del archivo. El criterio no dice dónde se consulta el registro: quien implemente la exportación ajusta cómo se lee (ADR-G-14).
@@ -1138,9 +1192,11 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no existe la exportación ni la página de indicadores (US-18). El criterio dice «cada exportación»: repetir la misma también se registra. Supuesto: los filtros son parte del contenido exportado, porque sin ellos el registro no dice qué datos salieron.
+> Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). El criterio dice «cada exportación»: repetir la misma también se registra. Supuesto: los filtros son parte del contenido exportado, porque sin ellos el registro no dice qué datos salieron.
 >
 > Depende de ADR-19-03. La decisión dice si los filtros son parte de lo que se guarda.
 
@@ -1179,9 +1235,11 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no existe la exportación ni la página de indicadores (US-18). Supuesto: solo es una exportación la que entrega un archivo, y un formato que no existe no lo entrega (AC2-006). Si se quisiera registrar también los intentos rechazados, tendrían que distinguirse de las exportaciones.
+> Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). Supuesto: solo es una exportación la que entrega un archivo, y un formato que no existe no lo entrega (AC2-006). Si se quisiera registrar también los intentos rechazados, tendrían que distinguirse de las exportaciones.
 >
 > Depende de ADR-19-03. La decisión dice si se registran los intentos rechazados.
 
@@ -1224,10 +1282,12 @@
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no existe la exportación ni la página de indicadores (US-18). El criterio describe una decisión de planificación y no un comportamiento del sistema. Lo que se puede probar es el riesgo de separar la historia: que un formato tenga su propia consulta y deje de coincidir con los otros. Si el equipo separa la historia, este caso se reparte entre las historias nuevas; si retira el criterio, pasa a AC2.
+> Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). El criterio describe una decisión de planificación y no un comportamiento del sistema. Lo que se puede probar es el riesgo de separar la historia: que un formato tenga su propia consulta y deje de coincidir con los otros. Si el equipo separa la historia, este caso se reparte entre las historias nuevas; si retira el criterio, pasa a AC2.
 >
 > Depende de ADR-19-04. La decisión dice si la historia se separa y cómo.
 >
-> Depende de ADR-G-32. Los valores esperados siguen las reglas de cálculo de los indicadores (US-18).
+> ADR-G-32 ya fijó las reglas de cálculo, en horas y con el flujo por etapas (US-18). Los valores esperados de este caso son anteriores: se ajustan al implementar la exportación.

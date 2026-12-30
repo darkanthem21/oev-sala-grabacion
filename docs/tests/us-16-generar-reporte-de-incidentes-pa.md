@@ -47,7 +47,7 @@
   - **[003]:** Check-out rechazado, check-out sin problemas y check-out con un incidente (impedir avisos de incidentes que no se generaron)
   - **[004]:** Falla del servidor de correo al avisar (asegurar que el incidente y el check-out no se pierden porque el aviso no salió)
   - **[005]:** Incidente generado al corregir una respuesta (garantizar que el aviso sale también cuando el problema se marca al corregir el check-out, y no solo al registrarlo)
-- **AC8: Respaldo en el navegador ante cortes de internet:** Que se registre en caché del navegador por si se corta el internet. Se puede enviar cuando vuelva el internet.
+- **AC8: Respaldo en el navegador ante cortes de internet:** Que se registre en caché del navegador por si se corta el internet. Se puede enviar cuando vuelva el internet. Valen las reglas de US-15 AC8: se guarda lo escrito, sin la fotografía, que se elige antes de enviar (ADR-G-31).
   - **[001]:** Reporte a medio escribir cuando se corta internet (confirmar el flujo principal en que lo escrito queda en el navegador y se recupera al recargar la página)
   - **[002]:** Envío del reporte guardado cuando vuelve internet (garantizar que el incidente llega completo, con su bloque y su solicitante)
   - **[003]:** Reintento de un envío que sí había llegado (impedir que el incidente y su aviso se dupliquen cuando internet se corta antes de la respuesta)
@@ -1257,15 +1257,17 @@
     - ===================
     - Una reserva confirmada de Sofía Solicitante para el lunes 2027-04-05, con el bloque de 08:10 a 09:40, terminado y sin check-out.
     - El personal de apoyo Pablo Apoyo (`pablo@uach.cl`) con la sesión iniciada en un cliente HTTP.
+    - El listado del check-out del bloque abierto en el navegador de Pablo.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Como Pablo, responder `"No"` en `"¿Los micrófonos quedaron guardados?"` y escribir en su reporte el tipo y la descripción `"Falta un micrófono de solapa"`,
-    - cortar la conexión y volver a abrir la página.
+    - Como Pablo, responder `"No"` en `"¿Los micrófonos quedaron guardados?"` y escribir en su reporte la descripción `"Falta un micrófono de solapa"` y, si el listado lo pide, el tipo;
+    - cortar la conexión y, cuando vuelve, recargar la página.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El reporte de incidente vuelve a aparecer abierto, con el tipo elegido y la descripción `"Falta un micrófono de solapa"`.
+    - El reporte de incidente vuelve a aparecer abierto,
+    - con la respuesta `"No"`, la descripción `"Falta un micrófono de solapa"` y el tipo, si lo tenía.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -1277,11 +1279,9 @@
     - ===================
 
 #### Notas:
-> Pendiente de implementación: no hay respaldo del check-out en el navegador. Ocurre en JavaScript, así que necesita una prueba de navegador; cómo hacerla depende de ADR-G-13.
+> La fotografía no se guarda en el navegador y hay que volver a elegirla (ADR-G-31). La prueba ejecuta el script de la página en un navegador mínimo (`navegador.py`, ADR-G-13).
 >
-> Supuesto: la fotografía no se guarda en el navegador, igual que en el check-out (ADR-G-31), y hay que volver a elegirla. El criterio no la excluye.
->
-> Depende de ADR-G-31. La decisión dice si la fotografía se vuelve a pedir o se guarda en el navegador.
+> El listado todavía no pide el tipo de incidente: que falte lo miden AC2-001 y AC2-002, y este caso lo comprueba cuando exista. Que la copia también se pierda al cerrar la pestaña lo mide US-15 AC8-001, sobre el mismo formulario.
 
 ### [AC8-002]
 > **Firma Implementación:** `test_ac8_002_envio_al_volver_internet`
@@ -1294,11 +1294,11 @@
     - ===================
     - Una reserva confirmada de Sofía Solicitante para el lunes 2027-04-05, con el bloque de 08:10 a 09:40, terminado y sin check-out.
     - El personal de apoyo Pablo Apoyo (`pablo@uach.cl`) con la sesión iniciada en un cliente HTTP.
-    - Un reporte de incidente completo de `"¿Los micrófonos quedaron guardados?"`: el primer tipo de la lista, la descripción `"Falta un micrófono de solapa"` y la fotografía `microfono.png`, guardado en el navegador sin conexión.
+    - El listado completo guardado en el navegador de Pablo sin conexión, con `"No"` en `"¿Los micrófonos quedaron guardados?"` y su reporte: la descripción `"Falta un micrófono de solapa"` y, si el listado lo pide, el primer tipo.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Recuperar la conexión, volver a elegir las fotografías y enviar el check-out guardado.
+    - Recuperar la conexión y recargar la página, volver a elegir las fotografías y enviar el check-out guardado.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
@@ -1315,9 +1315,7 @@
     - ===================
 
 #### Notas:
-> Pendiente de implementación (ver AC8-001). Supuesto: las fotografías se vuelven a pedir antes de enviar, la opción que propone QA. La fecha y hora serían las del envío y no las del momento sin conexión: el criterio no lo dice. Que otra persona haya registrado el bloque mientras tanto lo prueba US-15 AC8-004.
->
-> Depende de ADR-G-31, igual que AC8-001.
+> Las fotografías se vuelven a pedir antes de enviar (ADR-G-31). La fecha y la hora son las del envío y no las del momento sin conexión: el criterio no lo dice. Que otra persona haya registrado el bloque mientras tanto lo prueba US-15 AC8-004.
 
 ### [AC8-003]
 > **Firma Implementación:** `test_ac8_003_reintento_de_un_envio_que_llego`
@@ -1366,7 +1364,7 @@
     - ===================
     - Una reserva confirmada de Sofía Solicitante para el lunes 2027-04-05, con el bloque de 08:10 a 09:40, terminado y sin check-out.
     - El personal de apoyo Pablo Apoyo (`pablo@uach.cl`) con la sesión iniciada en un cliente HTTP.
-    - Un reporte de incidente completo de `"¿Los micrófonos quedaron guardados?"`: el primer tipo de la lista, la descripción `"Falta un micrófono de solapa"` y la fotografía `microfono.png`, guardado en el navegador sin conexión.
+    - El listado completo guardado en el navegador de Pablo sin conexión, con `"No"` en `"¿Los micrófonos quedaron guardados?"` y su reporte: la descripción `"Falta un micrófono de solapa"` y, si el listado lo pide, el primer tipo.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -1387,4 +1385,6 @@
     - ===================
 
 #### Notas:
-> Pendiente de implementación (ver AC8-001). La copia contiene datos de un incidente y del solicitante responsable. Misma regla que ADR-G-31 para el check-out.
+> La copia contiene datos de un incidente y del solicitante responsable. Es la misma regla de US-15 AC8-003, que mira el navegador justo después de enviar; este caso además vuelve a abrir la página del bloque.
+>
+> Vigilar en producción (ADR-G-38): `reporte.js` no borra la copia al registrarse el check-out, y tampoco al volver a abrir su página: queda en la pestaña hasta cerrarla.

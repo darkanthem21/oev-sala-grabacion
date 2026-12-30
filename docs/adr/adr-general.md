@@ -113,7 +113,7 @@ El contexto y las opciones anteriores se conservan, aunque ya no describan el si
 | ADR-G-10 | Puerta de ingreso frente a roles de la cuenta | US-01, US-07, US-08 | Interpretación | Aplicado |
 | ADR-G-11 | Qué es la prioridad de una solicitud | US-02, US-05, US-06, US-07 | Interpretación | Aplicado |
 | ADR-G-12 | Concurrencia en las pruebas | US-01, US-02, US-03, US-07, US-08, US-09, US-11, US-12, US-15, US-20 | Alcance de las pruebas | Aplicado |
-| ADR-G-13 | Pruebas de comportamiento en el navegador | US-01, US-02, US-06, US-07, US-09, US-13, US-14, US-15, US-16, US-20 | Alcance de las pruebas | Aceptado |
+| ADR-G-13 | Pruebas de comportamiento en el navegador | US-01, US-02, US-06, US-07, US-09, US-13, US-14, US-15, US-16, US-20 | Alcance de las pruebas | Aplicado |
 | ADR-G-14 | Textos de funcionalidades no implementadas | US-01, US-02, US-03, US-13, US-15, US-16, US-18, US-19 | Alcance de las pruebas | Aceptado |
 | ADR-G-15 | Ítems mínimos del listado de check-out | US-15, US-20 | Alcance de las pruebas | Aplicado |
 | ADR-G-16 | Duración y configuración del bloqueo temporal | US-01, US-04 | Valor sin criterio | Aplicado |
@@ -130,8 +130,8 @@ El contexto y las opciones anteriores se conservan, aunque ya no describan el si
 | ADR-G-28 | Imagen en una inasistencia y observaciones obligatorias del check-out | US-20, US-15 | Criterio abierto | Aplicado |
 | ADR-G-29 | Qué es un reporte de incidente y qué es su tipo | US-16, US-13, US-12 | Conflicto | Propuesto |
 | ADR-G-30 | Corrección de un check-out ya enviado | US-16, US-13, US-15 | Conflicto | Aceptado en parte |
-| ADR-G-31 | Respaldo sin conexión del check-out y su envío diferido | US-15, US-16 | Conflicto | Aceptado en parte |
-| ADR-G-32 | Cómo se calculan los indicadores de ocupación | US-18, US-19 | Criterio abierto | Propuesto |
+| ADR-G-31 | Respaldo sin conexión del check-out y su envío diferido | US-15, US-16 | Conflicto | Aceptado |
+| ADR-G-32 | Cómo se calculan los indicadores de ocupación | US-18, US-19 | Criterio abierto | Aceptado |
 | ADR-G-33 | Lista de indicadores de ocupación | US-18, US-19 | Criterio abierto | Aceptado |
 | ADR-G-34 | Vigencia de los bloques y jornada de las fechas pasadas | US-18, US-04, US-17, US-19 | Diseño | Aplicado |
 | ADR-G-35 | Consultas del check-out que ningún criterio pide | US-20, US-16, US-13, US-15 | Criterio abierto | Propuesto |
@@ -519,11 +519,11 @@ La distribución por estado de US-18 muestra las inasistencias. Si reutiliza `So
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Aceptado |
+| Estado | Aplicado |
 | Tipo | Alcance de las pruebas |
 | Propone | QA |
 | Criterios | US-01 AC2, US-02 AC7, US-06 AC1, AC4 y AC5, US-07 AC1 y AC2, US-09 AC3, US-13 AC3, US-14 AC5, US-15 AC8, US-16 AC1 y AC8, US-20 AC1 y AC2 |
-| Casos afectados | US-01 AC2-002; US-02 AC7-006; US-06 AC1-005, AC4-001, AC4-002, AC5-001 y AC5-003; US-07 AC1-001, AC1-005, AC2-001 a AC2-005; US-09 AC3-001; US-13 AC3-001; US-14 AC5-001 (comprueba la clase `cancelada`, no el tachado); US-15 AC8-001 a AC8-004; US-16 AC1-001 y AC8-001; US-20 AC1-002, AC2-001 y AC2-002 |
+| Casos afectados | US-01 AC2-002; US-02 AC7-006; US-06 AC1-005, AC4-001, AC4-002, AC5-001 y AC5-003; US-07 AC1-001, AC1-005, AC2-001 a AC2-005; US-09 AC3-001; US-13 AC3-001; US-14 AC5-001 (comprueba la clase `cancelada`, no el tachado); US-15 AC8-001 a AC8-004; US-16 AC1-001, AC8-001, AC8-002 y AC8-004; US-20 AC1-002, AC2-001 y AC2-002 |
 
 **Contexto.** Parte del comportamiento lo dibuja el navegador (Alpine): el agrupamiento y el orden del panel del validador, el control de mostrar contraseña y, cuando exista, el respaldo del check-out sin conexión. pytest verifica los datos que entrega el servidor, no lo que ve el usuario.
 
@@ -533,16 +533,20 @@ En US-20, AC2-002 busca `preventDefault`, `showModal` y `requestSubmit` en el te
 
 1. **Aceptar el contrato de datos** como cobertura y dejar US-15 AC8 como manual.
 2. **Incorporar una herramienta de navegador** (por ejemplo Playwright) para estos casos. Requiere decidir cómo se miden con la herramienta QA, que hoy trabaja con pytest y sus fases.
+3. **Ejecutar el script de la página en Node, con un DOM mínimo** (2026-12-29). Django sirve la página y Node ejecuta el mismo `reporte.js` del commit que se mide. No instala nada, pero solo imita lo que ese script usa.
 
 **Propuesta.** Opción 1 hasta que se implemente US-15 AC8, que no tiene alternativa; entonces evaluar la opción 2.
 
 **Decisión.** Aceptada (2026-12-18): opción 1 hasta que se implemente US-15 AC8; entonces se evalúa la opción 2.
+
+Aceptada (2026-12-29): opción 3 para US-15 AC8 y US-16 AC8, porque el respaldo ya existe en parte (`1d16fb9`) y hay que medirlo. Los demás casos siguen con la opción 1. La opción 2 queda descartada por ahora: pide un navegador en cada equipo y en los 86 commits que mide la herramienta QA.
 
 **Historial.**
 
 - **2026-12-18. Propuesto.**
 - **2026-12-18. Aceptado.** Se acepta la propuesta de QA.
 - **2026-12-29. Falta para Aplicado.** La decisión vale hasta que se implemente US-15 AC8, y hoy no lo está. Cuando se implemente, hay que evaluar la opción 2. US-16 AC8 pide el mismo respaldo y espera lo mismo.
+- **2026-12-29. Aplicado.** Los siete casos de US-15 AC8 y US-16 AC8 que esperaban esta decisión se ejecutan con `src/uso/checkout/tests/navegador.py`. Hace falta `node` en el PATH; la imagen de CI (`ubuntu-latest`) ya lo trae. Si el respaldo pasa a usar IndexedDB o un service worker, hay que agregarlos a esa ayuda.
 
 ---
 
@@ -554,7 +558,7 @@ En US-20, AC2-002 busca `preventDefault`, `showModal` y `requestSubmit` en el te
 | Tipo | Alcance de las pruebas |
 | Propone | QA |
 | Criterios | US-01 AC7, US-02 AC8; vale para todo caso con un texto que su criterio no fija |
-| Casos afectados | US-01 AC7-001 a AC7-008, US-02 AC8-001 a AC8-008. La misma regla la citan US-01 AC6-002; US-03 AC3-002; US-13 AC4-008 y AC5-002; US-15 AC3-001; US-16 AC3-001, AC4-001 y AC7-001; US-18 AC5-006 y AC6-001; US-19 AC1-006, AC4-001 y AC6-001 |
+| Casos afectados | US-01 AC7-001 a AC7-008, US-02 AC8-001 a AC8-008. La misma regla la citan US-01 AC6-002; US-03 AC3-002; US-13 AC4-008 y AC5-002; US-15 AC3-001; US-16 AC3-001, AC4-001 y AC7-001; US-19 AC1-006, AC4-001 y AC6-001 |
 
 **Contexto.** Estos casos se escribieron antes de que existan las pantallas: sus oráculos dicen "se rechaza" o "se acepta" sin el texto exacto del mensaje. El ciclo QA pide literales en las aserciones (qa-1, 8.4).
 
@@ -792,7 +796,7 @@ Con cualquiera de las dos se agrega a US-08 AC4 el caso de D-2: la cuenta recibe
 | Estado | Aplicado |
 | Tipo | Interpretación |
 | Propone | QA (la división de US-03) y el equipo (la de las demás historias) |
-| Criterios | US-03 AC1 a AC4; US-06, US-07, US-08, US-11, US-12 y US-15; vale para todas las historias de `docs/tests/casos-de-uso.md` |
+| Criterios | US-03 AC1 a AC4; US-06, US-07, US-08, US-11, US-12 y US-15; vale para todas las historias de `docs/casos-de-uso.md` |
 | Casos afectados | Ninguno: los documentos de casos, las pruebas, los marcadores y los CSV de las historias no cambian |
 
 **Contexto.** El documento de casos de uso trataba los casos de uso como una capa aparte (CU-01 a CU-13), derivada de las historias después del diseño. Sus fichas repetían los criterios y los casos de prueba, y quedaron atrasadas respecto de ellos. Se decidió que cada historia sea un caso de uso y que el documento conserve solo lo que no está en otro lado: los actores, quién inicia cada historia y cómo se relacionan las historias. La especificación de cada caso de uso son los criterios y los casos de prueba de su historia.
@@ -841,7 +845,7 @@ La opción 4 la pidió el equipo.
 - Cada parte repite los casos de uso que comparte con otra: US-07a y US-07b tienen los mismos casos, cada uno con su actor. Entre todas las partes de una historia se cubren todos sus criterios.
 - Un `<<extend>>` sobre el caso de uso de otra historia cuenta como iniciador al actor del caso base.
 - Dos historias de actores distintos que dependen una de otra no se fusionan: la dependencia se anota como precondición.
-- La división vale solo en `docs/tests/casos-de-uso.md` y en sus diagramas: el documento de casos, las pruebas, el marcador y el CSV siguen siendo de la historia entera.
+- La división vale solo en `docs/casos-de-uso.md` y en sus diagramas: el documento de casos, las pruebas, el marcador y el CSV siguen siendo de la historia entera.
 
 *Divisiones vigentes:*
 
@@ -857,7 +861,7 @@ La opción 4 la pidió el equipo.
 **Historial.**
 
 - **2026-12-20. Aceptado.** Se acepta la propuesta de QA, la opción 2, con sus tres puntos.
-- **2026-12-21. Aplicado.** US-03 se divide en US-03a y US-03b en `docs/tests/casos-de-uso.md`.
+- **2026-12-21. Aplicado.** US-03 se divide en US-03a y US-03b en `docs/casos-de-uso.md`.
 - **2026-12-21. Decisión cambiada.** A pedido del equipo se acepta la opción 4, porque es más clara. Reemplaza el tercer punto de la propuesta: un rol que hace parte de lo que hace otro sí es un iniciador, y tiene su propia parte. Se dividen US-07, US-08, US-11, US-12 y US-15. US-12 queda en US-12a, del Administrador, y US-12b, del Personal de apoyo: la sanción automática de AC8, como extensión del check-out. La letra a de US-03 es del Planificador de tareas porque su recordatorio era precondición de US-03b.
 - **2026-12-22. Decisión cambiada.** ADR-G-24 retira US-12b: la sanción automática sale de US-12 AC8, que es una pregunta abierta (ADR-12-01). US-12 queda con un solo actor iniciador y no se divide.
 - **2026-12-29. Actualización.** La alerta de la plataforma (US-03 AC2-002 a AC2-004) pasa de US-03a a US-03b. ADR-03-04 decidió que aparece cuando la reserva entra al plazo de confirmación, sin esperar la tarea, así que no la inicia el Planificador de tareas: la ve el Solicitante al entrar. US-03a conserva AC1, AC2-001 y la parte de AC3 sobre el mensaje, y deja de ser precondición de US-03b, que es la razón por la que lleva la letra a. Las letras no cambian, para no romper las referencias.
@@ -881,7 +885,7 @@ La opción 4 la pidió el equipo.
 | Estado | Aplicado |
 | Tipo | Interpretación |
 | Propone | El equipo |
-| Criterios | Vale para todas las historias de `docs/tests/casos-de-uso.md`; retira US-12b (US-12 AC8) |
+| Criterios | Vale para todas las historias de `docs/casos-de-uso.md`; retira US-12b (US-12 AC8) |
 | Casos afectados | Ninguno: los documentos de casos, las pruebas, los marcadores y los CSV de las historias no cambian |
 
 **Contexto.** La auditoría de los diagramas de casos de uso del 2026-12-22 encontró casos de uso y actores que ningún criterio respalda, o que eligen una opción de un criterio abierto:
@@ -987,7 +991,7 @@ Para los feriados, opción 5: la sala no funciona en un feriado cargado, y es la
 - **2026-12-18. Propuesto.** Como ADR-03-01, sobre la hora del aviso y el fin de semana.
 - **2026-12-18. Aceptado.** Se acepta la propuesta de QA, las opciones 2 y 4.
 - **2026-12-24. Reabierto.** La auditoría de US-03 encuentra que «días hábiles» no dice nada de los feriados. Se abrió este ADR con las opciones 5 y 6.
-- **2026-12-28. Actualización.** `docs/casos-de-uso.md` y su ficha CU-05 ya no existen. ADR-G-22 las reemplazó por US-03a en `docs/tests/casos-de-uso.md`, que cita los criterios y no los repite: ese punto de la propuesta no tiene nada pendiente.
+- **2026-12-28. Actualización.** `docs/casos-de-uso.md` y su ficha CU-05 ya no existen. ADR-G-22 las reemplazó por US-03a en el documento actual, entonces en `docs/tests/` y desde el 2026-12-29 en `docs/casos-de-uso.md`, que cita los criterios y no los repite: ese punto de la propuesta no tiene nada pendiente.
 - **2026-12-29. Falta para Aplicado.** US-03 AC1 tiene las dos reglas desde `c8f2537`. Falta el código: la tarea cuenta días corridos y envía a cualquier hora. También falta decidir los feriados. La alerta de la plataforma usa el mismo plazo y cambia a la vez (ADR-03-04).
 - **2026-12-29. Fusionado.** ADR-03-01, «Hora de la tarea y avisos que caen en fin de semana», tenía la primera decisión, y este ADR, «Los feriados en el plazo de confirmación en días hábiles», la completaba. Se reúnen aquí porque la decisión alcanza a tres historias.
 
@@ -1053,6 +1057,7 @@ La auditoría de US-18 y US-19 en `4792cf3` agrega dos situaciones. Ninguna se h
 **Historial.**
 
 - **2026-12-24. Propuesto.**
+- **2026-12-29. Actualización.** Los casos de US-18 ya se ejecutan, así que esa parte se medirá en el próximo ciclo. US-19 sigue pendiente de implementación.
 
 ---
 
@@ -1189,11 +1194,11 @@ Con un incidente ya enviado, opción 3. Cumple US-16 AC6, evita avisar al admini
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Aceptado en parte |
+| Estado | Aceptado |
 | Tipo | Conflicto |
 | Propone | QA |
 | Criterios | US-15 AC8 ("Que se registre en caché del navegador por si se corta el internet. Se puede enviar cuando vuelva el internet."; "sin las fotos"; "se rechaza sin duplicarlo"), AC3 (foto final obligatoria) y AC4; US-16 AC8 (respaldo del reporte de incidente, en el mismo formulario) |
-| Casos afectados | US-15 AC8-001 a AC8-004 y US-16 AC8-001, AC8-002 y AC8-004 (pendientes de implementación); US-15 AC4-002 |
+| Casos afectados | US-15 AC8-001 a AC8-004 y US-16 AC8-001, AC8-002 y AC8-004; US-15 AC4-002 |
 
 **Contexto.** US-15 AC8 no está implementado. Faltaban reglas para diseñarlo y probarlo:
 
@@ -1231,10 +1236,10 @@ US-16 AC8 pide lo mismo que US-15 AC8, porque el reporte de incidente se escribe
 
 Para la foto y el segundo envío, opciones 2 y 5: se mantienen las dos reglas aceptadas y quien hizo el envío diferido sabe qué pasó. Una sola implementación sirve para las dos historias. US-15 AC8-002 y AC8-004, y US-16 AC8-001 y AC8-002, se escriben con esta decisión cuando se implemente AC8 (ADR-G-13).
 
-**Decisión.** Aceptada en parte:
+**Decisión.** Aceptada:
 
 - *Decidido (2026-12-18).* Opción 1: se guarda lo escrito, sin las fotos, hasta el fin del día.
-- *Pendiente.* Cómo llega la foto obligatoria en un envío diferido (opción 2, 3 o 4) y qué responde el servidor al segundo envío (opción 5 o 6). La opción 3 cambiaría lo ya decidido.
+- *Decidido (2026-12-29), a pedido de QA.* Lo que está implementado: la foto se elige al volver la conexión, antes de enviar (opción 2), y la respuesta al segundo envío no cambia (opción 6). US-15 AC8-004 comprueba que el envío diferido no duplica ni reemplaza el registro y que no se anuncia como registrado.
 
 **Historial.**
 
@@ -1244,6 +1249,8 @@ Para la foto y el segundo envío, opciones 2 y 5: se mantienen las dos reglas ac
 - **2026-12-28. Actualización.** ADR-15-05 pasa a `adr-general.md` como ADR-G-31, porque US-16 AC8 pide el mismo respaldo sobre el mismo formulario.
 - **2026-12-29. Falta para Aplicado.** US-15 AC8 tiene las reglas desde `c8f2537`: qué se guarda, hasta cuándo y sin las fotos. Falta decidir lo pendiente y después implementar el respaldo. La forma de probarlo depende de ADR-G-13.
 - **2026-12-29. Fusionado.** ADR-15-01, «Respaldo del check-out en el navegador», se reúne aquí: este ADR siempre fue su continuación.
+- **2026-12-29. Aceptado.** Se decide lo que faltaba. El Contexto dice que el navegador no guarda nada: así era al escribirlo. Desde `1d16fb9`, `reporte.js` guarda lo escrito en la pestaña (`sessionStorage`) y lo recupera al recargar.
+- **2026-12-29. Falta para Aplicado.** El código cumple a medias lo decidido el 2026-12-18: la copia se pierde al cerrar la pestaña en vez de durar hasta el fin del día (US-15 AC8-001), y no se borra al registrarse el check-out (US-15 AC8-003 y US-16 AC8-004). Los tres casos fallan y están en ADR-G-38. Falta también quitar esa nota de los diagramas de US-15a y US-16.
 
 ---
 
@@ -1251,11 +1258,11 @@ Para la foto y el segundo envío, opciones 2 y 5: se mantienen las dos reglas ac
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Criterio abierto |
 | Propone | QA |
 | Criterios | US-18 AC1 a AC6 (indicadores, filtros y periodo); US-19 AC1 y AC3 (exporta los mismos valores) |
-| Casos afectados | Cambian de valor con otra decisión: US-18 AC1-003, AC1-004, AC3-003, AC4-003, AC4-004, AC5-001 a AC5-004 y AC6-002; US-19 AC1-005, AC2-004, AC3-001 a AC3-003 y AC7-001. Todos pendientes de implementación |
+| Casos afectados | Cambian de valor con otra decisión: US-18 AC1-003, AC1-004, AC3-003, AC4-003, AC4-004, AC5-001 a AC5-004 y AC6-002; US-19 AC1-005, AC2-004, AC3-001 a AC3-003 y AC7-001. Los de US-18 se ejecutan; los de US-19 siguen pendientes de implementación |
 
 **Contexto.** Los criterios nombran los indicadores, pero no sus reglas. Los casos suponen una lectura y la declaran en su Nota. Con una página de prueba se comprobó que hay reglas que ningún caso fija: los casos de US-18 pasan igual si se cuentan o no como aprobados los bloques cancelados o no confirmados, si se cuentan o no las retiradas en la demanda, si el ranking se ordena por solicitados o por aprobados, y si los datos se guardan o se recalculan. Lo mismo pasa con la reserva a la que nadie asistió. La página no existe todavía. Viene de las auditorías de US-18 y US-19 en `4792cf3`.
 
@@ -1278,7 +1285,19 @@ Para la foto y el segundo envío, opciones 2 y 5: se mantienen las dos reglas ac
 | 8 | Si el filtro ofrece áreas desactivadas | Sí, como el filtro de Sanciones (`FiltroSancionesForm`): su historial sigue siendo un dato | Ninguno |
 | 9 | Si los datos se guardan o se calculan al abrir la página | Al abrir la página. Guardarlos solo si resulta lenta, con su fecha real | AC6-004 |
 
-**Decisión.** Pendiente.
+**Decisión.** Aceptada (2026-12-29), a pedido de QA: opción 2. En cada punto vale lo que está implementado:
+
+| Punto | Regla decidida | ADR |
+| --- | --- | --- |
+| 1 | Horas de la reserva sobre horas ofrecidas, en tres tasas: asignada, confirmada y usada. La principal es la usada. Sin horas ofrecidas, un aviso y no un porcentaje | ADR-18-03, ADR-18-08 |
+| 2 | La reserva confirmada a la que nadie asistió cuenta en la tasa confirmada y no en la usada | ADR-18-08 |
+| 3 | La tabla de unidades ordena por horas aprobadas, de mayor a menor, y no lista áreas sin solicitudes. Aprobada es toda solicitud aceptada, aunque después se cancele o no se confirme | ADR-18-09, ADR-18-19 |
+| 4 | Un solo estado por solicitud, en un flujo de tres etapas. No asistió, no confirmada y cancelada tarde se muestran por separado | ADR-18-10 |
+| 5 | Horas pedidas sobre horas ofrecidas, por día de la semana y hora. Cuenta todo lo pedido, también lo rechazado y lo retirado | ADR-18-04, ADR-18-11 |
+| 6 | La fecha de la reserva, con los dos extremos incluidos; el tiempo de respuesta usa la fecha de envío. Al entrar, el mes en curso | ADR-18-12 |
+| 7 | Las horas del área sobre todas las que ofreció la sala. La tabla de unidades no se filtra por área: destaca la elegida | ADR-18-12 |
+| 8 | El filtro ofrece también las áreas desactivadas | — |
+| 9 | Se calcula al abrir la página, y la cabecera dice a qué hora | ADR-18-13 |
 
 **Historial.**
 
@@ -1295,6 +1314,8 @@ Para la foto y el segundo envío, opciones 2 y 5: se mantienen las dos reglas ac
   | 6 | ADR-18-12 | Filtra por fecha de reserva, salvo el tiempo de respuesta |
   | 8 | Sin ADR | Ninguna: el filtro del dashboard también ofrece las áreas desactivadas (`FiltroIndicadoresForm`) |
   | 9 | ADR-18-13 | Ninguna: también calcula al abrir la página |
+- **2026-12-29. Aceptado.** Se decide lo que está implementado. Los criterios AC1 a AC6 de US-18 y sus 27 casos se ajustaron a estas reglas y se ejecutan, junto con los dos de AC7.
+- **2026-12-29. Falta para Aplicado.** Los casos de US-19 que exportan indicadores todavía esperan los valores de la propuesta de QA, en bloques. Se ajustan al implementar la exportación.
 
 ---
 
@@ -1326,6 +1347,7 @@ Para la foto y el segundo envío, opciones 2 y 5: se mantienen las dos reglas ac
 - **2026-12-29. Aceptado.** El equipo da por buena la lista que aprobó el cliente. De esa aprobación solo hay constancia en `docs/indicadores-us-18.md`.
 - **2026-12-29. Falta para Aplicado.** Escribir la lista en US-18 AC8 y los criterios de US-18b a US-18e, que siguen «Por definir», y ajustar US-18 AC8-001 y US-19 AC1-005.
 - **2026-12-29. Actualización.** US-18 AC8 tiene la lista y US-18 AC8-001 comprueba que la página muestra esos once gráficos y ninguno más; ya no lleva `decision_pendiente`. Falta para Aplicado: los criterios de US-18b a US-18e, que siguen «Por definir», y US-19 AC1-005, que espera la exportación y las reglas de ADR-G-32. El diagrama de US-18 todavía dice que la lista está pendiente.
+- **2026-12-29. Actualización.** Las reglas de cálculo que esperaba US-19 AC1-005 ya están decididas (ADR-G-32).
 
 ---
 
@@ -1337,7 +1359,7 @@ Para la foto y el segundo envío, opciones 2 y 5: se mantienen las dos reglas ac
 | Tipo | Diseño |
 | Propone | Desarrollo y QA |
 | Criterios | US-18 AC1 (tasa de ocupación en un periodo elegido) y AC4; US-04 AC3 (cambios de la jornada); US-17 (restricción de bloques); US-19 AC1 (calendario de un periodo) |
-| Casos afectados | US-18 AC1-006 (pendiente de implementación); `agenda/tests/test_vigencia.py` (nuevo); `solicitudes/tests/test_solicitud_reserva.py`: `test_ac3_008_bloques_invalidos_o_manipulados`, `_desactivar_dia` y `_reactivar` fijan `vigente_hasta` |
+| Casos afectados | US-18 AC1-006; `agenda/tests/test_vigencia.py` (nuevo); `solicitudes/tests/test_solicitud_reserva.py`: `test_ac3_008_bloques_invalidos_o_manipulados`, `_desactivar_dia` y `_reactivar` fijan `vigente_hasta` |
 
 **Contexto.** La ocupación (AC1) y la presión de demanda por franja (AC4) se calculan sobre las horas ofrecidas en el período. Las suspensiones temporales quedan en `Bloqueo`, con su rango y la fecha en que se levantaron. Los cambios permanentes de la plantilla semanal no guardaban cuándo ocurrieron:
 
@@ -1398,6 +1420,7 @@ Se descartan:
 - **2026-12-29. Actualización.** ADR-P-04 ajusta los casos que desactivaban bloques sin escribir `vigente_hasta`.
 - **2026-12-29. Actualización.** `jornada()` y `disponibilidad()` siguen respondiendo con la jornada de hoy. Quien haga el calendario exportado de US-19 tiene que usar la vigencia para los periodos pasados, como `oferta()`.
 - **2026-12-29. Fusionado.** ADR-18-01, con este mismo título, planteaba el mismo problema y tenía aplicada la misma opción. Este ADR se llamaba «Jornada de las fechas pasadas» y seguía en Propuesto. Se reúnen aquí porque la decisión alcanza a cuatro historias.
+- **2026-12-29. Actualización.** US-18 AC1-006 ya se ejecuta sobre la página de indicadores: comprueba que un cambio de jornada no mueve la tasa de una semana pasada.
 
 ---
 
@@ -1446,7 +1469,7 @@ Se descartan:
 | Tipo | Alcance de las pruebas |
 | Propone | QA |
 | Criterios | Ninguno cambia |
-| Casos afectados | Los 41 de la tabla |
+| Casos afectados | Los 44 de la tabla |
 
 **Contexto.** Hasta el 2026-12-29, las pruebas que documentan un defecto quedaban activas y fallaban en CI hasta corregir el código (qa-1, 8.6, y qa-5, 4.1). El job `publicar` de `.github/workflows/imagen.yml` depende del job `pruebas`: con esas pruebas en `main`, no se publica ninguna imagen, ni siquiera la que corrige uno de los defectos.
 
@@ -1464,13 +1487,13 @@ Se descartan:
 - CI ejecuta `pytest -q --skip-vigilar-en-produccion`. Sin esa opción, las pruebas etiquetadas se ejecutan.
 - Para ver cómo están los defectos: `pytest -m vigilar_en_produccion`.
 
-*Ojo.* Omitir la prueba no corrige el defecto: **los 41 llegan a producción**, y CI ya no avisa si alguno empeora. Los de prioridad Alta incumplen un criterio en su flujo principal o les falta una función que el criterio exige.
+*Ojo.* Omitir la prueba no corrige el defecto: **los 44 llegan a producción**, y CI ya no avisa si alguno empeora. Los de prioridad Alta incumplen un criterio en su flujo principal o les falta una función que el criterio exige.
 
 *Cómo entra y sale un caso.* - Entra solo si el defecto está comprobado, con su fila en esta tabla y su Nota en el documento de la historia. Una prueba que falla porque quedó desactualizada se corrige; no se etiqueta.
 - Sale en el mismo pull request que corrige el defecto: se quitan la etiqueta, la Nota y la fila. Desde ahí CI vuelve a protegerlo.
 - Si una prueba etiquetada pasa en local, el defecto ya está corregido y hay que sacarla de la lista.
 
-La prioridad es la Etiqueta QA del caso (qa-5, 5.1). Nueve casos entraron sin prioridad, porque todavía no pasaban por un informe de conclusiones; el mismo 2026-12-29 recibieron la del caso donde se comprobó el defecto, y su Observación QA lo cita.
+La prioridad es la Etiqueta QA del caso (qa-5, 5.1). Nueve casos entraron sin prioridad, porque todavía no pasaban por un informe de conclusiones; el mismo 2026-12-29 recibieron la del caso donde se comprobó el defecto, y su Observación QA lo cita. Los tres de AC8 (US-15 y US-16) esperan la suya del próximo informe de conclusiones.
 
 | Caso | Prioridad | Qué pasa hoy |
 | --- | --- | --- |
@@ -1515,6 +1538,9 @@ La prioridad es la Etiqueta QA del caso (qa-5, 5.1). Nueve casos entraron sin pr
 | US-03 AC1-002 | Baja | Los avisos salen también antes de las 08:00 |
 | US-03 AC3-001 | Baja | El recordatorio no incluye el motivo de la reserva |
 | US-08 AC4-006 | Baja | Una cuenta reactivada conserva el bloqueo por intentos fallidos |
+| US-15 AC8-001 | Sin asignar | Lo escrito en el check-out se pierde al cerrar la pestaña, en vez de durar hasta el fin del día |
+| US-15 AC8-003 | Sin asignar | La copia del check-out sigue en el navegador después de registrarlo |
+| US-16 AC8-004 | Sin asignar | La copia del reporte de incidente sigue en el navegador después de registrarlo |
 
 **Historial.**
 
@@ -1523,6 +1549,7 @@ La prioridad es la Etiqueta QA del caso (qa-5, 5.1). Nueve casos entraron sin pr
 - **2026-12-29. Actualización.** Sale US-07 AC1-006, corregido: quedan 43.
 - **2026-12-29. Actualización.** Sale US-11 AC4-005, corregido: quedan 42.
 - **2026-12-29. Actualización.** Sale US-04 AC7-003: ADR-G-04 decidió marcar la solicitud que supera el máximo, que es lo que hace el sistema. La lista pasa de 42 a 41.
+- **2026-12-29. Actualización.** Entran US-15 AC8-001 y AC8-003, y US-16 AC8-004: el respaldo del check-out existe desde `1d16fb9`, pero cumple a medias lo decidido en ADR-G-31. La lista pasa de 41 a 44.
 
 ---
 

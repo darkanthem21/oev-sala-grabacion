@@ -147,3 +147,4 @@ Escribir un `.xlsx` pide además una dependencia nueva. `src/personas/carga.py` 
 **Historial.**
 
 - **2026-12-28. Propuesto.**
+- **2026-12-29. Actualización.** La página de indicadores de US-18 ya existe (`3ab1b1c`) y sus reglas están decididas (ADR-G-32): los 18 casos que la necesitaban ya solo esperan la exportación.

@@ -37,9 +37,11 @@ Cada palabra tiene un solo sentido en todo el dashboard.
 | Unidad | El área académica por la que se pidió (`solicitud.area`) | — |
 
 **Diferencia con Sanciones.** `Solicitud.objects.inasistencias()` y el panel de
-Sanciones cuentan como inasistencia la no confirmada y la cancelada tarde, y no
-cuentan `asistio=False`. Sus cifras no coinciden con las del dashboard
-(ADR-18-10).
+Sanciones cuentan como inasistencia la no confirmada, la cancelada tarde y, desde
+`313e7a0`, la ausencia marcada en todos los bloques de la reserva, cuando ya venció
+el plazo para corregirla (ADR-G-05). El dashboard muestra las tres por separado y
+llama «no asistió» a la que tiene la ausencia en algún bloque, sin esperar ese
+plazo. Sus cifras pueden no coincidir (ADR-18-10).
 
 ## Conceptos base
 

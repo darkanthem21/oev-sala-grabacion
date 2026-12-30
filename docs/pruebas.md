@@ -170,6 +170,7 @@ Las pruebas automatizadas están construidas con **`pytest`** y **`pytest-django
 - Las pruebas de cada módulo viven en `src/<modulo>/tests/` (ej. `src/personas/tests/`, `src/solicitudes/tests/`, `src/uso/tests/`). Las del check-out están en su subpaquete, `src/uso/checkout/tests/`.
 - Todas son funciones de `pytest`: `python src/manage.py test` no las encuentra.
 - La base de datos es PostgreSQL. Con `DB_ENGINE=sqlite3` se usa una base en memoria, que sirve para una revisión rápida, pero 13 casos solo valen en PostgreSQL. US-02 AC5-007 se salta. US-12 AC1-001 a AC1-005 y AC2-001 a AC2-006, y US-15 AC6-003, fallan sin que haya un defecto, porque la pestaña Sanciones usa `ArraySubquery`.
+- Los casos del respaldo del check-out (US-15 AC8 y US-16 AC8) ejecutan el JavaScript de la página en Node, con `src/uso/checkout/tests/navegador.py`. Hace falta `node` en el PATH y no se instala ningún paquete; sin él, esos casos fallan y lo dicen (ADR-G-13).
 
 ## Ejecución
 

@@ -4,12 +4,12 @@ En el sistema, un incidente es cada pregunta del check-out respondida «No», co
 su observación (la descripción) y su foto de integridad (la evidencia). La
 administradora los ve en Configuración, Check-out, Incidencias.
 
-Todavía no existen el tipo de incidente, el aviso por correo ni el respaldo en
-el navegador que pide AC8: desde `1d16fb9` la pestaña conserva lo escrito, pero se
-pierde al cerrarla. Las pruebas del tipo suponen un control llamado `tipo_<pregunta>`
-con la etiqueta «Tipo de incidente», como `observacion_<pregunta>` y
-`foto_<pregunta>`. Quien lo implemente lo cumple o cambia `_control_tipo`, no lo
-que esperan los casos. Mientras no exista, `_reporte` arma el reporte sin tipo,
+Todavía no existen el tipo de incidente ni el aviso por correo. El respaldo en el
+navegador (AC8) está a medias: desde `1d16fb9` la pestaña conserva lo escrito, pero no lo
+borra al registrar el check-out. Las pruebas del tipo suponen un control llamado
+`tipo_<pregunta>` con la etiqueta «Tipo de incidente», como `observacion_<pregunta>` y
+`foto_<pregunta>`. Quien lo implemente lo cumple o cambia `_control_tipo`, no lo que
+esperan los casos. Mientras no exista, `_reporte` arma el reporte sin tipo,
 para que los demás casos midan lo suyo.
 """
 
@@ -25,6 +25,7 @@ from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
 
+from uso.checkout.tests.navegador import Navegador
 from utiles_pruebas import cerrar, cliente, crear_area, crear_usuario, dom, eliminar, ficha, solicitud_directa, url
 from utiles_pruebas import bloque as _bloque
 
@@ -193,6 +194,25 @@ def _reporte(client, ticket, clave, descripcion, foto):
     if tipos:
         campos[f"tipo_{clave}"] = tipos[0][0]
     return campos
+
+
+def _reporte_escrito(respuesta, clave, descripcion):
+    """Las acciones del navegador que responden `"No"` y llenan el reporte, con el primer
+    tipo si el listado de `respuesta` lo ofrece."""
+    recuadro = _recuadro(respuesta, clave)
+    tipos = _tipos(recuadro, clave) if recuadro is not None else []
+    campos = [(f"respuesta_{clave}", "no"), (f"observacion_{clave}", descripcion)] + [(f"tipo_{clave}", v) for v, _ in tipos[:1]]
+    return [("escribir", campo, valor) for campo, valor in campos]
+
+
+def _llenar_sin_conexion(navegador, respuesta):
+    """Corta la conexión y llena el listado, con un reporte de los micrófonos. Faltan solo las fotografías."""
+    navegador.abrir(respuesta)
+    navegador.hacer(
+        ("cortar",), ("escribir", "respuesta_basura", "si"),
+        *_reporte_escrito(respuesta, "microfonos", "Falta un micrófono de solapa"),
+        ("escribir", "hora_salida", "09:45"),
+        ("escribir", "observaciones", "La sala quedó cerrada y con las luces apagadas."))
 
 
 def _sin(reporte, campo):
@@ -1773,17 +1793,25 @@ def test_ac8_001_reporte_conservado_sin_internet(fases, settings, tmp_path):
         # El personal de apoyo Pablo Apoyo (`pablo@uach.cl`) con la sesión iniciada en un cliente HTTP.
         pablo = _persona("pablo@uach.cl", "Pablo", "Apoyo", rol="APOYO")
         client = cliente(pablo)
+        # El listado del check-out del bloque abierto en el navegador de Pablo.
+        navegador = Navegador(client)
+        abierto = _abrir_listado(client, ticket)
+        navegador.abrir(abierto)
 
     try:
         with fases.ejecucion():
-            # Como Pablo, responder `"No"` en `"¿Los micrófonos quedaron guardados?"` y escribir en su reporte el tipo y la descripción `"Falta un micrófono de solapa"`,
-            pytest.skip("Pendiente de implementación")
-            # cortar la conexión y volver a abrir la página.
-            pass
+            # Como Pablo, responder `"No"` en `"¿Los micrófonos quedaron guardados?"` y escribir en su reporte la descripción `"Falta un micrófono de solapa"` y, si el listado lo pide, el tipo;
+            escrito = _reporte_escrito(abierto, "microfonos", "Falta un micrófono de solapa")
+            navegador.hacer(*escrito)
+            # cortar la conexión y, cuando vuelve, recargar la página.
+            navegador.hacer(("cortar",))
+            navegador.abrir(_abrir_listado(client, ticket))
 
         with fases.verificacion():
-            # El reporte de incidente vuelve a aparecer abierto, con el tipo elegido y la descripción `"Falta un micrófono de solapa"`.
-            pass
+            # El reporte de incidente vuelve a aparecer abierto,
+            assert navegador.se_ve("observacion_microfonos"), "El reporte aparece cerrado"
+            # con la respuesta `"No"`, la descripción `"Falta un micrófono de solapa"` y el tipo, si lo tenía.
+            assert {campo: navegador.campos().get(campo) for _, campo, _ in escrito} == {campo: valor for _, campo, valor in escrito}
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -1814,13 +1842,17 @@ def test_ac8_002_envio_al_volver_internet(fases, settings, tmp_path):
         # El personal de apoyo Pablo Apoyo (`pablo@uach.cl`) con la sesión iniciada en un cliente HTTP.
         pablo = _persona("pablo@uach.cl", "Pablo", "Apoyo", rol="APOYO")
         client = cliente(pablo)
-        # Un reporte de incidente completo de `"¿Los micrófonos quedaron guardados?"`: el primer tipo de la lista, la descripción `"Falta un micrófono de solapa"` y la fotografía `microfono.png`, guardado en el navegador sin conexión.
-        reporte = _reporte(client, ticket, "microfonos", "Falta un micrófono de solapa", "microfono.png")
+        # El listado completo guardado en el navegador de Pablo sin conexión, con `"No"` en `"¿Los micrófonos quedaron guardados?"` y su reporte: la descripción `"Falta un micrófono de solapa"` y, si el listado lo pide, el primer tipo.
+        navegador = Navegador(client)
+        _llenar_sin_conexion(navegador, _abrir_listado(client, ticket))
+        assert navegador.recuerda("Falta un micrófono de solapa"), "El Setup no dejó la copia en el navegador"
+        fotos = {"foto_microfonos": _imagen("microfono.png", color=(20, 90, 160)), "foto_final": _imagen("final.png")}
 
     try:
         with fases.ejecucion():
-            # Recuperar la conexión, volver a elegir las fotografías y enviar el check-out guardado.
-            pytest.skip("Pendiente de implementación")
+            # Recuperar la conexión y recargar la página, volver a elegir las fotografías y enviar el check-out guardado.
+            navegador.abrir(_abrir_listado(client, ticket))
+            navegador.enviar(url("checkout_apoyo", ticket.ticket), fotos)
 
         with fases.verificacion():
             # El check-out del bloque queda registrado.
@@ -1892,6 +1924,7 @@ def test_ac8_003_reintento_de_un_envio_que_llego(fases, settings, tmp_path, djan
             shutil.rmtree(tmp_path, ignore_errors=True)
 
 
+@pytest.mark.vigilar_en_produccion
 def test_ac8_004_copia_borrada_tras_el_envio(fases, settings, tmp_path):
     """[AC8-004] Copia del navegador después de registrar el reporte."""
     with fases.setup():
@@ -1908,19 +1941,24 @@ def test_ac8_004_copia_borrada_tras_el_envio(fases, settings, tmp_path):
         # El personal de apoyo Pablo Apoyo (`pablo@uach.cl`) con la sesión iniciada en un cliente HTTP.
         pablo = _persona("pablo@uach.cl", "Pablo", "Apoyo", rol="APOYO")
         client = cliente(pablo)
-        # Un reporte de incidente completo de `"¿Los micrófonos quedaron guardados?"`: el primer tipo de la lista, la descripción `"Falta un micrófono de solapa"` y la fotografía `microfono.png`, guardado en el navegador sin conexión.
-        reporte = _reporte(client, ticket, "microfonos", "Falta un micrófono de solapa", "microfono.png")
+        # El listado completo guardado en el navegador de Pablo sin conexión, con `"No"` en `"¿Los micrófonos quedaron guardados?"` y su reporte: la descripción `"Falta un micrófono de solapa"` y, si el listado lo pide, el primer tipo.
+        navegador = Navegador(client)
+        _llenar_sin_conexion(navegador, _abrir_listado(client, ticket))
+        assert navegador.recuerda("Falta un micrófono de solapa"), "El Setup no dejó la copia en el navegador"
+        fotos = {"foto_microfonos": _imagen("microfono.png", color=(20, 90, 160)), "foto_final": _imagen("final.png")}
 
     try:
         with fases.ejecucion():
             # Recuperar la conexión, enviar el check-out guardado y volver a abrir su página.
-            pytest.skip("Pendiente de implementación")
+            navegador.hacer(("volver",))
+            navegador.enviar(url("checkout_apoyo", ticket.ticket), fotos)
+            navegador.abrir(client.get(url("checkout_apoyo", ticket.ticket)))
 
         with fases.verificacion():
             # El check-out del bloque queda registrado.
             assert _checkout(ticket) is not None
             # El navegador ya no guarda la copia del reporte.
-            pass
+            assert not navegador.recuerda("Falta un micrófono de solapa"), "La copia sigue guardada"
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.

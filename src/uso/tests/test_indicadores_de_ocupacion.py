@@ -1,27 +1,13 @@
 """US-18: Indicador visual de ocupacion.
 
-La página de indicadores existe desde `3ab1b1c` (PR #87), pero no sigue el contrato
-de abajo, y las reglas de cálculo que suponen los casos están sin decidir (ADR-G-32).
-Mientras tanto, los casos de AC1 a AC7 terminan en
-`pytest.skip("Pendiente de implementación")` al empezar la Ejecución. El Setup y
-el Teardown sí corren, y el código que sigue al `skip` ya está escrito. AC8-001 no
-usa el contrato: lee los títulos de los gráficos de la página (ADR-G-33).
+Los casos leen la página de indicadores (`panel_indicadores`, desde `3ab1b1c`) como la
+ve la administradora: cada gráfico se busca por su título, y sus datos, en su tabla.
+Las reglas de cálculo son las decididas en ADR-G-32 y en los ADR de US-18; su resumen
+está en `docs/indicadores-us-18.md`.
 
-Contrato provisional que leen las ayudas (`_pagina`, `_grafico` y las que siguen).
-Quien active los casos adapta la página o estas ayudas, no lo que esperan los casos
-(ADR-G-14):
-
-- la vista se llama `panel_indicadores` (constante `VISTA`; US-19 usa el mismo nombre
-  en `test_exportar_calendario_y_metricas.py`) y recibe `desde`, `hasta` y `area`;
-- cada gráfico va en un elemento con `data-indicador`: `tasa`, `ranking`,
-  `distribucion` o `demanda`;
-- dentro de él, `data-campo="periodo"` y `data-campo="actualizado"` llevan sus
-  fechas como `dd/mm/aaaa`;
-- la tasa va en `data-campo="valor"`;
-- el ranking y la distribución llevan sus datos en una tabla, que además hace
-  accesible el gráfico: área, solicitados y aprobados; estado y cantidad;
-- los bloques extremos van en `data-demanda="mayor"` y `data-demanda="menor"`,
-  como «08:10 a 09:40 · 3 solicitudes».
+En los commits de `main` anteriores a `3ab1b1c` la página no existe y los casos fallan
+al abrirla. En los siguientes, la página cambió de forma varias veces: el flujo por
+etapas y los títulos de hoy llegaron con `c40d4c4`.
 """
 
 import re
@@ -33,7 +19,7 @@ import pytest
 from django.utils import timezone
 
 from utiles_pruebas import (
-    cerrar, cliente, control_de, crear_area, crear_usuario, dom, eliminar, filas_de_tabla, solicitud_directa, url,
+    cerrar, cliente, control_de, crear_area, crear_usuario, dom, eliminar, solicitud_directa, url,
 )
 from utiles_pruebas import bloque as _bloque
 
@@ -43,7 +29,6 @@ pytestmark = [pytest.mark.django_db, pytest.mark.us18]
 # QA colecciona este archivo en commits de `main` anteriores a ellos (qa-1, 8.5).
 
 VISTA = "panel_indicadores"
-INDICADORES = ("tasa", "ranking", "distribucion", "demanda")
 # Los títulos de los gráficos de la lista que aprobó el cliente (ADR-G-33).
 LISTA_CONFIRMADA = (
     "Flujo de solicitudes", "Ocupación", "Demanda y uso por semana", "Presión de demanda por franja",
@@ -174,6 +159,21 @@ def _cancelar(solicitud):
     return _como_solicitante(solicitud, "cancelar_solicitud", "estado_confirmacion", "CANCELADA")
 
 
+def _registrar_checkout(solicitud, asistio=True):
+    """El check-out de cada bloque de la reserva, con la asistencia o la ausencia."""
+    from uso.checkout.models import Checkout
+
+    for ticket in solicitud.solicitudes_bloques.all():
+        Checkout.objects.create(ticket=ticket, formulario={}, revision=1, respuestas={}, asistio=asistio)
+
+
+def _usada(validador, solicitante, area, fecha, *horas):
+    """Una reserva confirmada a la que el solicitante asistió, según el check-out."""
+    solicitud = _confirmada(validador, solicitante, area, fecha, *horas)
+    _registrar_checkout(solicitud)
+    return solicitud
+
+
 def _limpiar(usuarios, areas):
     """Borra los check-outs de las reservas de prueba y luego lo demás."""
     from uso.checkout.models import Checkout
@@ -183,7 +183,7 @@ def _limpiar(usuarios, areas):
 
 
 # ---------------------------------------------------------------------------
-# Ayudas de US-18: lectura de la página (contrato provisional)
+# Ayudas de US-18: lectura de la página
 # ---------------------------------------------------------------------------
 
 def _pagina(client, desde=None, hasta=None, area=None, **cabeceras):
@@ -192,9 +192,11 @@ def _pagina(client, desde=None, hasta=None, area=None, **cabeceras):
     return client.get(url(VISTA, **filtros), **cabeceras)
 
 
-def _grafico(respuesta, nombre):
-    """El elemento del gráfico `nombre`, o None si la página no lo muestra."""
-    return next((n for n in dom(respuesta).buscar() if n.attrs.get("data-indicador") == nombre), None)
+def _grafico(respuesta, titulo):
+    """La sección del gráfico con ese título, o None si la página no lo muestra."""
+    return next((seccion for seccion in dom(respuesta).buscar("section", clase="grafico")
+                 if any(n.texto == titulo and n.attrs.get("id") == seccion.attrs.get("aria-labelledby")
+                        for n in seccion.buscar())), None)
 
 
 def _titulos(respuesta):
@@ -202,52 +204,74 @@ def _titulos(respuesta):
     return [h.texto for seccion in dom(respuesta).buscar("section", clase="grafico") for h in seccion.buscar("h4")]
 
 
-def _campo(grafico, campo):
-    """El texto de `data-campo` dentro de un gráfico, o cadena vacía."""
-    nodo = grafico.primero(data_campo=campo) if grafico is not None else None
-    return nodo.texto if nodo is not None else ""
+def _filas(grafico):
+    """Las filas de las tablas del gráfico, por su encabezado: `{"Usada": ["4,5", "30 %"], ...}`."""
+    filas = {}
+    for tr in grafico.buscar("tr") if grafico is not None else []:
+        th = tr.primero("th")
+        if th is not None and th.attrs.get("scope") == "row":
+            filas[th.texto] = [td.texto for td in tr.buscar("td")]
+    return filas
 
 
 def _tasa(respuesta):
-    """La tasa de ocupación como `"30 %"`, o None si no hay un porcentaje."""
-    valor = re.search(r"(\d+(?:,\d+)?)\s*%", _campo(_grafico(respuesta, "tasa"), "valor"))
-    return f"{valor.group(1)} %" if valor else None
+    """La cifra principal del gráfico Ocupación, la tasa usada (`"30 %"`), o None si no la muestra."""
+    grafico = _grafico(respuesta, "Ocupación")
+    cifra = grafico.primero("p", clase="cifra-principal") if grafico is not None else None
+    return cifra.texto if cifra is not None else None
 
 
-def _tabla(respuesta, nombre):
-    grafico = _grafico(respuesta, nombre)
-    return filas_de_tabla(grafico.primero("table")) if grafico is not None else []
+def _tasas(respuesta):
+    """Las tres tasas de ocupación: `{"Asignada": "30 %", "Confirmada": "20 %", "Usada": "10 %"}`."""
+    return {etapa: celdas[1] for etapa, celdas in _filas(_grafico(respuesta, "Ocupación")).items() if etapa != "Ofrecida"}
 
 
-def _ranking(respuesta):
-    """Las filas del ranking, en orden: (área, bloques solicitados, bloques aprobados)."""
-    return [(fila[0], int(fila[1]), int(fila[2])) for fila in _tabla(respuesta, "ranking")]
+def _horas_ofrecidas(respuesta):
+    """Las horas ofrecidas que acompañan a la cifra principal, como `"15 h"`."""
+    grafico = _grafico(respuesta, "Ocupación")
+    horas = re.search(r"usada de (\S+ h) ofrecidas", grafico.texto) if grafico is not None else None
+    return horas.group(1) if horas else None
 
 
-def _de_area(ranking, nombre):
-    """Las cantidades (solicitados, aprobados) de cada fila de esa área."""
-    return [(solicitados, aprobados) for area, solicitados, aprobados in ranking if area == nombre]
+def _unidades(respuesta):
+    """Las filas de la tabla de unidades, en orden: (área, horas solicitadas, horas aprobadas)."""
+    grafico = _grafico(respuesta, "Unidades académicas")
+    filas = []
+    for tr in grafico.buscar("tr") if grafico is not None else []:
+        celdas = {td.attrs.get("data-titulo"): td.texto for td in tr.buscar("td")}
+        if "Solicitadas" in celdas:
+            filas.append((tr.primero("th").texto, celdas["Solicitadas"], celdas["Aprobadas"]))
+    return filas
 
 
-def _distribucion(respuesta):
-    """Las solicitudes por estado: `{"aprobadas": 4, "rechazadas": 3, ...}`."""
-    return {fila[0].lower(): int(fila[1]) for fila in _tabla(respuesta, "distribucion")}
+def _de_area(unidades, nombre):
+    """Las horas (solicitadas, aprobadas) de cada fila de esa área."""
+    return [(solicitadas, aprobadas) for area, solicitadas, aprobadas in unidades if area == nombre]
 
 
-def _demanda(respuesta, extremo):
-    """El bloque de demanda `"mayor"` o `"menor"`: (horario, solicitudes)."""
-    grafico = _grafico(respuesta, "demanda")
-    nodo = grafico.primero(data_demanda=extremo) if grafico is not None else None
-    texto = nodo.texto if nodo is not None else ""
-    horario = re.search(r"\d\d:\d\d a \d\d:\d\d", texto)
-    cantidad = re.search(r"(\d+) solicitud", texto)
-    return (horario.group(0) if horario else None, int(cantidad.group(1)) if cantidad else None)
+def _flujo(respuesta):
+    """Las solicitudes de cada estado del flujo: `{"creadas": 10, "aprobadas": 7, "rechazada": 3, ...}`."""
+    grafico = _grafico(respuesta, "Flujo de solicitudes")
+    flujo = {estado.split(": ", 1)[-1]: int(celdas[0]) for estado, celdas in _filas(grafico).items()}
+    creadas = re.search(r"entran (\d+) creadas", grafico.texto) if grafico is not None else None
+    if creadas:
+        flujo["creadas"] = int(creadas.group(1))
+    return flujo
 
 
-def _fechas(respuesta, campo):
-    """Las fechas `dd/mm/aaaa` de `data-campo` en cada uno de los cuatro gráficos."""
-    return {nombre: re.findall(r"\d\d/\d\d/\d{4}", _campo(_grafico(respuesta, nombre), campo))
-            for nombre in INDICADORES}
+def _franjas(respuesta, extremo):
+    """Las franjas de `"Mayor demanda"` o `"Menor demanda"`, en orden: `[("Lunes 08:00", "1,00"), ...]`."""
+    grafico = _grafico(respuesta, "Presión de demanda por franja")
+    listas = grafico.primero("div", clase="extremos") if grafico is not None else None
+    hijos = [n for n in listas.hijos if not isinstance(n, str)] if listas is not None else []
+    lista = next((sigue for titulo, sigue in zip(hijos, hijos[1:]) if titulo.texto == extremo), None)
+    return [tuple(li.texto.rsplit(" ", 1)) for li in lista.buscar("li")] if lista is not None else []
+
+
+def _cabecera(respuesta):
+    """Los datos de la línea que encabeza los gráficos: el periodo, el cálculo, el último check-out…"""
+    linea = dom(respuesta).primero("p", clase="meta")
+    return [span.texto for span in linea.buscar("span")] if linea is not None else []
 
 
 def _tiene_filtros(respuesta):
@@ -283,10 +307,10 @@ def test_ac1_001_tasa_de_ocupacion_de_una_semana(fases):
         sofia = _persona("sofia@uach.cl", "Sofía", "Solicitante", areas=[decanatura])
         # La validadora Valeria Vidal.
         valeria = _persona("valeria@uach.cl", "Valeria", "Vidal", rol="VALIDADOR")
-        # Una reserva confirmada de Sofía para el lunes 2027-04-05, con los dos bloques.
-        _confirmada(valeria, sofia, decanatura, date(2027, 4, 5), "08:10", "09:50")
-        # Una reserva confirmada de Sofía para el miércoles 2027-04-07, con el bloque de las 08:10.
-        _confirmada(valeria, sofia, decanatura, date(2027, 4, 7), "08:10")
+        # Una reserva usada de Sofía (confirmada y con el check-out de que asistió) para el lunes 2027-04-05, con los dos bloques.
+        _usada(valeria, sofia, decanatura, date(2027, 4, 5), "08:10", "09:50")
+        # Una reserva usada de Sofía (confirmada y con el check-out de que asistió) para el miércoles 2027-04-07, con el bloque de las 08:10.
+        _usada(valeria, sofia, decanatura, date(2027, 4, 7), "08:10")
         # Reloj fijado en el lunes 2027-05-03 a las 10:00.
         reloj.mover(date(2027, 5, 3))
         # La administradora Andrea Muñoz con la sesión iniciada en un cliente HTTP.
@@ -296,18 +320,17 @@ def test_ac1_001_tasa_de_ocupacion_de_una_semana(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-09
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-05", "2027-04-09")
-            # y leer el indicador de la tasa de ocupación.
-            tasa = _tasa(respuesta)
+            # y leer el gráfico Ocupación.
+            tasa, ofrecidas = _tasa(respuesta), _horas_ofrecidas(respuesta)
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # La página muestra el indicador de la tasa de ocupación
-            assert _grafico(respuesta, "tasa") is not None, "La página no muestra la tasa de ocupación"
-            # con el valor `30 %`: 3 bloques ocupados de 10.
+            # La cifra principal del gráfico es `30 %`: 4,5 horas de uso (3 bloques)
             assert tasa == "30 %"
+            # de `15 h` ofrecidas (10 bloques de 90 minutos).
+            assert ofrecidas == "15 h"
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -332,12 +355,12 @@ def test_ac1_002_tasa_de_tres_periodos(fases):
         sofia = _persona("sofia@uach.cl", "Sofía", "Solicitante", areas=[decanatura])
         # La validadora Valeria Vidal.
         valeria = _persona("valeria@uach.cl", "Valeria", "Vidal", rol="VALIDADOR")
-        # Una reserva confirmada de Sofía para el lunes 2027-04-05, con los dos bloques.
-        _confirmada(valeria, sofia, decanatura, date(2027, 4, 5), "08:10", "09:50")
-        # Una reserva confirmada de Sofía para el miércoles 2027-04-07, con el bloque de las 08:10.
-        _confirmada(valeria, sofia, decanatura, date(2027, 4, 7), "08:10")
-        # Una reserva confirmada de Sofía para el martes 2027-04-13, con el bloque de las 08:10.
-        _confirmada(valeria, sofia, decanatura, date(2027, 4, 13), "08:10")
+        # Una reserva usada de Sofía (confirmada y con el check-out de que asistió) para el lunes 2027-04-05, con los dos bloques.
+        _usada(valeria, sofia, decanatura, date(2027, 4, 5), "08:10", "09:50")
+        # Una reserva usada de Sofía (confirmada y con el check-out de que asistió) para el miércoles 2027-04-07, con el bloque de las 08:10.
+        _usada(valeria, sofia, decanatura, date(2027, 4, 7), "08:10")
+        # Una reserva usada de Sofía (confirmada y con el check-out de que asistió) para el martes 2027-04-13, con el bloque de las 08:10.
+        _usada(valeria, sofia, decanatura, date(2027, 4, 13), "08:10")
         # Reloj fijado en el lunes 2027-05-03 a las 10:00.
         reloj.mover(date(2027, 5, 3))
         # La administradora Andrea Muñoz con la sesión iniciada en un cliente HTTP.
@@ -347,7 +370,6 @@ def test_ac1_002_tasa_de_tres_periodos(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-09,
-            pytest.skip("Pendiente de implementación")
             primera = _pagina(client, "2027-04-05", "2027-04-09")
             # con el periodo del 2027-04-12 al 2027-04-16
             segunda = _pagina(client, "2027-04-12", "2027-04-16")
@@ -359,11 +381,11 @@ def test_ac1_002_tasa_de_tres_periodos(fases):
         with fases.verificacion():
             # Las tres respuestas retornan código HTTP `200 OK`.
             assert [r.status_code for r in (primera, segunda, juntas)] == [200, 200, 200]
-            # La tasa de la primera semana es `30 %`: 3 bloques ocupados de 10.
+            # La tasa de la primera semana es `30 %`: 4,5 horas de uso de 15 ofrecidas.
             assert tasas[0] == "30 %"
-            # La tasa de la segunda semana es `10 %`: 1 bloque ocupado de 10.
+            # La tasa de la segunda semana es `10 %`: 1,5 horas de uso de 15 ofrecidas.
             assert tasas[1] == "10 %"
-            # La tasa de las dos semanas juntas es `20 %`: 4 bloques ocupados de 20.
+            # La tasa de las dos semanas juntas es `20 %`: 6 horas de uso de 30 ofrecidas.
             assert tasas[2] == "20 %"
     finally:
         with fases.teardown():
@@ -389,8 +411,8 @@ def test_ac1_003_solicitudes_que_no_ocupan_la_sala(fases):
         sofia = _persona("sofia@uach.cl", "Sofía", "Solicitante", areas=[decanatura])
         # La validadora Valeria Vidal.
         valeria = _persona("valeria@uach.cl", "Valeria", "Vidal", rol="VALIDADOR")
-        # Una reserva confirmada de Sofía para el lunes 2027-04-05, con el bloque de las 08:10.
-        _confirmada(valeria, sofia, decanatura, date(2027, 4, 5), "08:10")
+        # Una reserva usada de Sofía (confirmada y con el check-out de que asistió) para el lunes 2027-04-05, con el bloque de las 08:10.
+        _usada(valeria, sofia, decanatura, date(2027, 4, 5), "08:10")
         # Una solicitud de Sofía en revisión para el martes 2027-04-06, con el bloque de las 08:10.
         _solicitud(sofia, decanatura, date(2027, 4, 6), "08:10")
         # Una solicitud rechazada de Sofía para el miércoles 2027-04-07, con el bloque de las 08:10.
@@ -401,6 +423,8 @@ def test_ac1_003_solicitudes_que_no_ocupan_la_sala(fases):
         _aceptada(valeria, sofia, decanatura, date(2027, 4, 8), "09:50")
         # Una reserva de Sofía para el viernes 2027-04-09, con el bloque de las 08:10, que cancela antes de la semana de la reserva.
         _cancelar(_confirmada(valeria, sofia, decanatura, date(2027, 4, 9), "08:10"))
+        # Una reserva confirmada de Sofía para el viernes 2027-04-09, con el bloque de las 09:50, y el check-out de que no asistió.
+        _registrar_checkout(_confirmada(valeria, sofia, decanatura, date(2027, 4, 9), "09:50"), asistio=False)
         # Reloj fijado en el lunes 2027-05-03 a las 10:00.
         reloj.mover(date(2027, 5, 3))
         # La administradora Andrea Muñoz con la sesión iniciada en un cliente HTTP.
@@ -410,16 +434,19 @@ def test_ac1_003_solicitudes_que_no_ocupan_la_sala(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-09
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-05", "2027-04-09")
-            # y leer el indicador de la tasa de ocupación.
-            tasa = _tasa(respuesta)
+            # y leer las tres tasas del gráfico Ocupación.
+            tasas = _tasas(respuesta)
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # La tasa de ocupación es `10 %`: solo ocupa la sala la reserva confirmada del lunes.
-            assert tasa == "10 %"
+            # La tasa usada es `10 %`: solo la reserva del lunes usó la sala.
+            assert tasas.get("Usada") == "10 %"
+            # La tasa confirmada es `20 %`: suma la reserva a la que nadie asistió.
+            assert tasas.get("Confirmada") == "20 %"
+            # La tasa asignada es `30 %`: suma además la reserva que Sofía no confirmó.
+            assert tasas.get("Asignada") == "30 %"
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -451,8 +478,8 @@ def test_ac1_004_tasa_sobre_los_bloques_ofrecidos(fases):
         bloquear(Bloqueo(desde=date(2027, 4, 5), hasta=date(2027, 4, 6), motivo=Motivo.FERIADO), None)
         # El bloque de las 09:50 del miércoles 2027-04-07, quitado solo por esa semana.
         quitar(_bloque(date(2027, 4, 7), "09:50"), None, fecha=date(2027, 4, 7))
-        # Una reserva confirmada de Sofía para el jueves 2027-04-08, con los dos bloques.
-        _confirmada(valeria, sofia, decanatura, date(2027, 4, 8), "08:10", "09:50")
+        # Una reserva usada de Sofía (confirmada y con el check-out de que asistió) para el jueves 2027-04-08, con los dos bloques.
+        _usada(valeria, sofia, decanatura, date(2027, 4, 8), "08:10", "09:50")
         # Reloj fijado en el lunes 2027-05-03 a las 10:00.
         reloj.mover(date(2027, 5, 3))
         # La administradora Andrea Muñoz con la sesión iniciada en un cliente HTTP.
@@ -462,15 +489,14 @@ def test_ac1_004_tasa_sobre_los_bloques_ofrecidos(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-09
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-05", "2027-04-09")
-            # y leer el indicador de la tasa de ocupación.
+            # y leer la tasa de ocupación, la cifra principal del gráfico Ocupación.
             tasa = _tasa(respuesta)
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # La tasa de ocupación es `40 %`: 2 bloques ocupados de los 5 que se ofrecieron.
+            # La tasa de ocupación es `40 %`: 3 horas de uso de las 7,5 que se ofrecieron.
             assert tasa == "40 %"
     finally:
         with fases.teardown():
@@ -498,8 +524,8 @@ def test_ac1_005_periodo_sin_reservas_y_sin_bloques(fases):
         sofia = _persona("sofia@uach.cl", "Sofía", "Solicitante", areas=[decanatura])
         # La validadora Valeria Vidal.
         valeria = _persona("valeria@uach.cl", "Valeria", "Vidal", rol="VALIDADOR")
-        # Una reserva confirmada de Sofía para el lunes 2027-04-05, con el bloque de las 08:10.
-        _confirmada(valeria, sofia, decanatura, date(2027, 4, 5), "08:10")
+        # Una reserva usada de Sofía (confirmada y con el check-out de que asistió) para el lunes 2027-04-05, con el bloque de las 08:10.
+        _usada(valeria, sofia, decanatura, date(2027, 4, 5), "08:10")
         # Reloj fijado en el lunes 2027-05-03 a las 10:00.
         reloj.mover(date(2027, 5, 3))
         # La administradora Andrea Muñoz con la sesión iniciada en un cliente HTTP.
@@ -509,22 +535,22 @@ def test_ac1_005_periodo_sin_reservas_y_sin_bloques(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-12 al 2027-04-16, sin reservas,
-            pytest.skip("Pendiente de implementación")
             semana = _pagina(client, "2027-04-12", "2027-04-16")
             # y con el periodo del 2027-04-10 al 2027-04-11, un fin de semana sin bloques.
             finde = _pagina(client, "2027-04-10", "2027-04-11")
-            # Leer la tasa de ocupación de las dos respuestas.
-            tasa_semana, tasa_finde = _tasa(semana), _tasa(finde)
+            # Leer el gráfico Ocupación de las dos respuestas.
+            tasa_semana, tasa_finde, grafico_finde = _tasa(semana), _tasa(finde), _grafico(finde, "Ocupación")
 
         with fases.verificacion():
             # Las dos respuestas retornan código HTTP `200 OK`.
             assert [semana.status_code, finde.status_code] == [200, 200]
             # La tasa de la semana sin reservas es `0 %`.
             assert tasa_semana == "0 %"
-            # La página del fin de semana muestra el indicador de la tasa de ocupación
-            assert _grafico(finde, "tasa") is not None, "La página no muestra la tasa de ocupación"
-            # sin ningún porcentaje mayor que `0 %`.
-            assert tasa_finde in (None, "0 %")
+            # En el fin de semana, el gráfico Ocupación dice `"Sin horas ofrecidas en el período."`
+            assert grafico_finde is not None, "La página no muestra el gráfico Ocupación"
+            assert "Sin horas ofrecidas en el período." in grafico_finde.texto
+            # y no muestra ningún porcentaje.
+            assert tasa_finde is None and "%" not in grafico_finde.texto
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -551,8 +577,8 @@ def test_ac1_006_tasa_anterior_a_un_cambio_de_jornada(fases):
         sofia = _persona("sofia@uach.cl", "Sofía", "Solicitante", areas=[decanatura])
         # La validadora Valeria Vidal.
         valeria = _persona("valeria@uach.cl", "Valeria", "Vidal", rol="VALIDADOR")
-        # Una reserva confirmada de Sofía para el lunes 2027-04-05, con el bloque de las 08:10.
-        _confirmada(valeria, sofia, decanatura, date(2027, 4, 5), "08:10")
+        # Una reserva usada de Sofía (confirmada y con el check-out de que asistió) para el lunes 2027-04-05, con el bloque de las 08:10.
+        _usada(valeria, sofia, decanatura, date(2027, 4, 5), "08:10")
         # Con el reloj en el lunes 2027-05-03 a las 09:00, los cinco bloques de las 09:50 quitados de la jornada.
         reloj.mover(date(2027, 5, 3), time(9, 0))
         for dia in range(3, 8):
@@ -566,15 +592,14 @@ def test_ac1_006_tasa_anterior_a_un_cambio_de_jornada(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-09
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-05", "2027-04-09")
-            # y leer el indicador de la tasa de ocupación.
+            # y leer la tasa de ocupación, la cifra principal del gráfico Ocupación.
             tasa = _tasa(respuesta)
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # La tasa de ocupación es `10 %`: 1 bloque ocupado de los 10 que se ofrecieron esa semana.
+            # La tasa de ocupación es `10 %`: 1,5 horas de uso de las 15 que se ofrecieron esa semana.
             assert tasa == "10 %"
     finally:
         with fases.teardown():
@@ -617,6 +642,8 @@ def test_ac2_001_ranking_de_tres_areas(fases):
         _rechazada(valeria, bruno, decanatura, date(2027, 4, 7), "09:50")
         # Una solicitud de Bruno en revisión para el jueves 2027-04-08, con el bloque de las 08:10.
         _solicitud(bruno, decanatura, date(2027, 4, 8), "08:10")
+        # Una solicitud rechazada de Bruno para el viernes 2027-04-09, con los dos bloques.
+        _rechazada(valeria, bruno, decanatura, date(2027, 4, 9), "08:10", "09:50")
         # Una solicitud de Carla en revisión para el viernes 2027-04-09, con el bloque de las 08:10.
         _solicitud(carla, postgrado, date(2027, 4, 9), "08:10")
         # Reloj fijado en el lunes 2027-05-03 a las 10:00.
@@ -628,22 +655,21 @@ def test_ac2_001_ranking_de_tres_areas(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-09
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-05", "2027-04-09")
-            # y leer las filas del ranking de áreas.
-            ranking = _ranking(respuesta)
+            # y leer las filas de la tabla Unidades académicas.
+            unidades = _unidades(respuesta)
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # El ranking muestra las áreas en este orden: `"Educación Continua Online"`, `"Decanatura"` y `"Postgrado"`.
-            assert [fila[0] for fila in ranking] == ["Educación Continua Online", "Decanatura", "Postgrado"]
-            # `"Educación Continua Online"` tiene 4 bloques solicitados y 2 aprobados.
-            assert _de_area(ranking, "Educación Continua Online") == [(4, 2)]
-            # `"Decanatura"` tiene 3 bloques solicitados y 1 aprobado.
-            assert _de_area(ranking, "Decanatura") == [(3, 1)]
-            # `"Postgrado"` tiene 1 bloque solicitado y ninguno aprobado.
-            assert _de_area(ranking, "Postgrado") == [(1, 0)]
+            # La tabla muestra las áreas en este orden: `"Educación Continua Online"`, `"Decanatura"` y `"Postgrado"`.
+            assert [fila[0] for fila in unidades] == ["Educación Continua Online", "Decanatura", "Postgrado"]
+            # `"Educación Continua Online"` tiene `6 h` solicitadas y `3 h` aprobadas.
+            assert _de_area(unidades, "Educación Continua Online") == [("6 h", "3 h")]
+            # `"Decanatura"` tiene `7,5 h` solicitadas y `1,5 h` aprobadas.
+            assert _de_area(unidades, "Decanatura") == [("7,5 h", "1,5 h")]
+            # `"Postgrado"` tiene `1,5 h` solicitadas y `0 h` aprobadas.
+            assert _de_area(unidades, "Postgrado") == [("1,5 h", "0 h")]
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -683,18 +709,17 @@ def test_ac2_002_area_desactivada_en_el_ranking(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-09
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-05", "2027-04-09")
-            # y leer las filas del ranking de áreas.
-            filas = _de_area(_ranking(respuesta), "Decanatura")
+            # y leer las filas de la tabla Unidades académicas.
+            filas = _de_area(_unidades(respuesta), "Decanatura")
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # El ranking muestra el área `"Decanatura"`
-            assert len(filas) == 1, "El ranking no muestra una vez el área desactivada"
-            # con 2 bloques solicitados y 2 aprobados.
-            assert filas[0] == (2, 2)
+            # La tabla muestra una vez el área `"Decanatura"`
+            assert len(filas) == 1, "La tabla no muestra una vez el área desactivada"
+            # con `3 h` solicitadas y `3 h` aprobadas.
+            assert filas[0] == ("3 h", "3 h")
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -730,20 +755,19 @@ def test_ac2_003_solicitante_de_dos_areas(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-09
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-05", "2027-04-09")
-            # y leer las filas del ranking de áreas.
-            ranking = _ranking(respuesta)
+            # y leer las filas de la tabla Unidades académicas.
+            unidades = _unidades(respuesta)
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # El ranking muestra una sola vez el área `"Decanatura"`
-            assert len(_de_area(ranking, "Decanatura")) == 1
-            # con 2 bloques solicitados y 2 aprobados.
-            assert _de_area(ranking, "Decanatura")[0] == (2, 2)
-            # El área `"Educación Continua Online"` no aparece, o aparece con 0 bloques solicitados y 0 aprobados.
-            assert _de_area(ranking, "Educación Continua Online") in ([], [(0, 0)])
+            # La tabla muestra una sola vez el área `"Decanatura"`
+            assert len(_de_area(unidades, "Decanatura")) == 1
+            # con `3 h` solicitadas y `3 h` aprobadas.
+            assert _de_area(unidades, "Decanatura")[0] == ("3 h", "3 h")
+            # El área `"Educación Continua Online"` no aparece.
+            assert _de_area(unidades, "Educación Continua Online") == []
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -779,16 +803,15 @@ def test_ac2_004_nombre_de_area_con_codigo(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-09
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-05", "2027-04-09")
-            # y leer las filas del ranking de áreas.
-            ranking = _ranking(respuesta)
+            # y leer las filas de la tabla Unidades académicas.
+            unidades = _unidades(respuesta)
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # El ranking muestra el nombre del área como texto, con 1 bloque solicitado.
-            assert ranking == [("</script><script>alert(1)</script>", 1, 1)]
+            # La tabla muestra el nombre del área como texto, con `1,5 h` solicitadas y aprobadas.
+            assert unidades == [("</script><script>alert(1)</script>", "1,5 h", "1,5 h")]
             # El HTML de la página no contiene `<script>alert(1)</script>` sin escapar.
             assert "<script>alert(1)</script>" not in respuesta.content.decode("utf-8")
     finally:
@@ -840,22 +863,25 @@ def test_ac3_001_distribucion_en_los_cuatro_estados(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-16
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-05", "2027-04-16")
-            # y leer la distribución de solicitudes por estado.
-            distribucion = _distribucion(respuesta)
+            # y leer la tabla del gráfico Flujo de solicitudes.
+            flujo = _flujo(respuesta)
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # La distribución muestra 4 solicitudes aprobadas,
-            assert distribucion.get("aprobadas") == 4
-            # 3 rechazadas,
-            assert distribucion.get("rechazadas") == 3
-            # 2 canceladas
-            assert distribucion.get("canceladas") == 2
-            # y 1 inasistencia.
-            assert distribucion.get("inasistencias") == 1
+            # Entran 10 solicitudes creadas.
+            assert flujo.get("creadas") == 10
+            # Avanzan 7 aprobadas,
+            assert flujo.get("aprobadas") == 7
+            # salen 3 rechazadas,
+            assert flujo.get("rechazada") == 3
+            # salen 2 canceladas a tiempo
+            assert flujo.get("cancelada a tiempo") == 2
+            # y sale 1 no confirmada.
+            assert flujo.get("no confirmada") == 1
+            # Avanzan 4 confirmadas.
+            assert flujo.get("confirmadas") == 4
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -896,22 +922,25 @@ def test_ac3_002_solicitudes_en_revision_y_retiradas(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-09
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-05", "2027-04-09")
-            # y leer la distribución de solicitudes por estado.
-            distribucion = _distribucion(respuesta)
+            # y leer la tabla del gráfico Flujo de solicitudes.
+            flujo = _flujo(respuesta)
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # La distribución muestra 1 solicitud aprobada,
-            assert distribucion.get("aprobadas") == 1
-            # 0 rechazadas,
-            assert distribucion.get("rechazadas") == 0
-            # 0 canceladas
-            assert distribucion.get("canceladas") == 0
-            # y 0 inasistencias.
-            assert distribucion.get("inasistencias") == 0
+            # Avanza 1 aprobada.
+            assert flujo.get("aprobadas") == 1
+            # Sale 1 retirada.
+            assert flujo.get("retirada") == 1
+            # Salen 2 vencidas sin resolver: las dos en revisión, cuya fecha ya pasó.
+            assert flujo.get("vencida sin resolver") == 2
+            # Salen 0 rechazadas,
+            assert flujo.get("rechazada") == 0
+            # 0 canceladas, a tiempo o tarde,
+            assert [flujo.get(e) for e in ("cancelada a tiempo", "cancelada tarde")] == [0, 0]
+            # y 0 que no asistieron o no confirmaron.
+            assert [flujo.get(e) for e in ("no asistió", "no confirmada")] == [0, 0]
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -965,20 +994,23 @@ def test_ac3_003_inasistencias_por_sus_tres_causas(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-09
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-05", "2027-04-09")
-            # y leer la distribución de solicitudes por estado.
-            distribucion = _distribucion(respuesta)
+            # y leer la tabla del gráfico Flujo de solicitudes.
+            flujo = _flujo(respuesta)
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # La distribución muestra 3 inasistencias,
-            assert distribucion.get("inasistencias") == 3
-            # 0 solicitudes aprobadas
-            assert distribucion.get("aprobadas") == 0
-            # y 0 canceladas.
-            assert distribucion.get("canceladas") == 0
+            # Avanzan 3 aprobadas.
+            assert flujo.get("aprobadas") == 3
+            # Sale 1 no confirmada,
+            assert flujo.get("no confirmada") == 1
+            # sale 1 cancelada tarde
+            assert flujo.get("cancelada tarde") == 1
+            # y sale 1 que no asistió.
+            assert flujo.get("no asistió") == 1
+            # Ninguna de las tres se repite en otro estado: 0 canceladas a tiempo, 0 usadas y 0 confirmadas sin check-out.
+            assert [flujo.get(e) for e in ("cancelada a tiempo", "usadas", "confirmada sin check-out aún")] == [0, 0, 0]
     finally:
         with fases.teardown():
             # Eliminar el check-out de prueba.
@@ -1026,22 +1058,19 @@ def test_ac4_001_bloques_con_mayor_y_menor_demanda(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-23
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-05", "2027-04-23")
-            # y leer los bloques con mayor y menor demanda.
-            mayor, menor = _demanda(respuesta, "mayor"), _demanda(respuesta, "menor")
+            # y leer las franjas de mayor y de menor demanda.
+            mayor, menor = _franjas(respuesta, "Mayor demanda"), _franjas(respuesta, "Menor demanda")
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # El bloque de mayor demanda es el de `08:10` a `09:40`,
-            assert mayor[0] == "08:10 a 09:40"
-            # con 3 solicitudes.
-            assert mayor[1] == 3
-            # El bloque de menor demanda es el de `11:30` a `13:00`,
-            assert menor[0] == "11:30 a 13:00"
-            # con 1 solicitud.
-            assert menor[1] == 1
+            # La franja de mayor demanda es la del lunes a las `08:00`, con `1,00`.
+            assert mayor[:1] == [("Lunes 08:00", "1,00")]
+            # La franja de las `09:00`, que comparten los dos primeros bloques, marca `0,93`.
+            assert ("Lunes 09:00", "0,93") in mayor
+            # La franja de menor demanda es la del lunes a las `12:00`, con `0,33`.
+            assert menor[:1] == [("Lunes 12:00", "0,33")]
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -1082,18 +1111,15 @@ def test_ac4_002_bloque_que_nadie_pidio(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-16
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-05", "2027-04-16")
-            # y leer el bloque con menor demanda.
-            menor = _demanda(respuesta, "menor")
+            # y leer las franjas de menor demanda.
+            menor = _franjas(respuesta, "Menor demanda")
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # El bloque de menor demanda es el de `11:30` a `13:00`,
-            assert menor[0] == "11:30 a 13:00"
-            # con 0 solicitudes.
-            assert menor[1] == 0
+            # La franja de menor demanda es la del lunes a las `12:00`, con `0,00`.
+            assert menor[:1] == [("Lunes 12:00", "0,00")]
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -1125,6 +1151,8 @@ def test_ac4_003_demanda_con_pocas_aprobaciones(fases):
         _rechazada(valeria, bruno, decanatura, date(2027, 4, 5), "08:10")
         # Una solicitud de Bruno en revisión para el lunes 2027-04-12, con el bloque de las 08:10.
         _solicitud(bruno, decanatura, date(2027, 4, 12), "08:10")
+        # Una solicitud retirada por Sofía para el lunes 2027-04-12, con el bloque de las 08:10.
+        _retirada(sofia, decanatura, date(2027, 4, 12), "08:10")
         # Reservas confirmadas de Sofía con el bloque de las 09:50 para los lunes 2027-04-05 y 2027-04-12.
         for dia in (5, 12):
             _confirmada(valeria, sofia, decanatura, date(2027, 4, dia), "09:50")
@@ -1139,22 +1167,17 @@ def test_ac4_003_demanda_con_pocas_aprobaciones(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-16
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-05", "2027-04-16")
-            # y leer los bloques con mayor y menor demanda.
-            mayor, menor = _demanda(respuesta, "mayor"), _demanda(respuesta, "menor")
+            # y leer las franjas de mayor y de menor demanda.
+            mayor, menor = _franjas(respuesta, "Mayor demanda"), _franjas(respuesta, "Menor demanda")
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # El bloque de mayor demanda es el de `08:10` a `09:40`,
-            assert mayor[0] == "08:10 a 09:40"
-            # con 3 solicitudes.
-            assert mayor[1] == 3
-            # El bloque de menor demanda es el de `11:30` a `13:00`,
-            assert menor[0] == "11:30 a 13:00"
-            # con 1 solicitud.
-            assert menor[1] == 1
+            # La franja de mayor demanda es la del lunes a las `08:00`, con `2,00`.
+            assert mayor[:1] == [("Lunes 08:00", "2,00")]
+            # La franja de menor demanda es la del lunes a las `12:00`, con `0,50`.
+            assert menor[:1] == [("Lunes 12:00", "0,50")]
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -1203,22 +1226,17 @@ def test_ac4_004_horario_quitado_y_vuelto_a_agregar(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-30
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-05", "2027-04-30")
-            # y leer los bloques con mayor y menor demanda.
-            mayor, menor = _demanda(respuesta, "mayor"), _demanda(respuesta, "menor")
+            # y leer las franjas de mayor y de menor demanda.
+            mayor, menor = _franjas(respuesta, "Mayor demanda"), _franjas(respuesta, "Menor demanda")
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # El bloque de mayor demanda es el de `08:10` a `09:40`,
-            assert mayor[0] == "08:10 a 09:40"
-            # con 3 solicitudes.
-            assert mayor[1] == 3
-            # El bloque de menor demanda es el de `09:50` a `11:20`,
-            assert menor[0] == "09:50 a 11:20"
-            # con 2 solicitudes.
-            assert menor[1] == 2
+            # La franja de mayor demanda es la del lunes a las `08:00`, con `0,75`.
+            assert mayor[:1] == [("Lunes 08:00", "0,75")]
+            # La franja de menor demanda es la del lunes a las `10:00` o a las `11:00`, que solo ocupa el bloque de las 09:50, con `0,50`.
+            assert menor[:1] in ([("Lunes 10:00", "0,50")], [("Lunes 11:00", "0,50")])
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -1265,31 +1283,26 @@ def test_ac5_001_indicadores_con_un_rango_de_fechas(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-09
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-05", "2027-04-09")
-            # y leer el ranking, la distribución por estado y los bloques con mayor y menor demanda.
-            ranking, distribucion = _ranking(respuesta), _distribucion(respuesta)
-            mayor, menor = _demanda(respuesta, "mayor"), _demanda(respuesta, "menor")
+            # y leer la tabla de unidades, el flujo de solicitudes y las franjas de mayor y menor demanda.
+            unidades, flujo = _unidades(respuesta), _flujo(respuesta)
+            mayor, menor = _franjas(respuesta, "Mayor demanda"), _franjas(respuesta, "Menor demanda")
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # En el ranking, `"Decanatura"` tiene 2 bloques solicitados y 1 aprobado.
-            assert _de_area(ranking, "Decanatura") == [(2, 1)]
-            # El área `"Educación Continua Online"` no aparece, o aparece con 0 bloques solicitados y 0 aprobados.
-            assert _de_area(ranking, "Educación Continua Online") in ([], [(0, 0)])
-            # La distribución muestra 1 solicitud aprobada
-            assert distribucion.get("aprobadas") == 1
-            # y 1 rechazada.
-            assert distribucion.get("rechazadas") == 1
-            # El bloque de mayor demanda es el de `08:10` a `09:40`,
-            assert mayor[0] == "08:10 a 09:40"
-            # con 2 solicitudes.
-            assert mayor[1] == 2
-            # El bloque de menor demanda es el de `09:50` a `11:20`,
-            assert menor[0] == "09:50 a 11:20"
-            # con 0 solicitudes.
-            assert menor[1] == 0
+            # En la tabla de unidades, `"Decanatura"` tiene `3 h` solicitadas y `1,5 h` aprobadas.
+            assert _de_area(unidades, "Decanatura") == [("3 h", "1,5 h")]
+            # El área `"Educación Continua Online"` no aparece.
+            assert _de_area(unidades, "Educación Continua Online") == []
+            # En el flujo avanza 1 solicitud aprobada
+            assert flujo.get("aprobadas") == 1
+            # y sale 1 rechazada.
+            assert flujo.get("rechazada") == 1
+            # La franja de mayor demanda es la del lunes a las `08:00`, con `2,00`.
+            assert mayor[:1] == [("Lunes 08:00", "2,00")]
+            # La franja de menor demanda es la del lunes a las `10:00` o a las `11:00`, que solo ocupa el bloque de las 09:50, con `0,00`.
+            assert menor[:1] in ([("Lunes 10:00", "0,00")], [("Lunes 11:00", "0,00")])
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -1314,9 +1327,9 @@ def test_ac5_002_reservas_en_los_extremos_del_rango(fases):
         sofia = _persona("sofia@uach.cl", "Sofía", "Solicitante", areas=[decanatura])
         # La validadora Valeria Vidal.
         valeria = _persona("valeria@uach.cl", "Valeria", "Vidal", rol="VALIDADOR")
-        # Reservas confirmadas de Sofía con el bloque de las 08:10 para el lunes 2027-04-05, el martes 2027-04-06, el viernes 2027-04-09 y el lunes 2027-04-12.
+        # Reservas usadas de Sofía (confirmadas y con el check-out de que asistió) con el bloque de las 08:10 para el lunes 2027-04-05, el martes 2027-04-06, el viernes 2027-04-09 y el lunes 2027-04-12.
         for dia in (5, 6, 9, 12):
-            _confirmada(valeria, sofia, decanatura, date(2027, 4, dia), "08:10")
+            _usada(valeria, sofia, decanatura, date(2027, 4, dia), "08:10")
         # Reloj fijado en el lunes 2027-05-03 a las 10:00.
         reloj.mover(date(2027, 5, 3))
         # La administradora Andrea Muñoz con la sesión iniciada en un cliente HTTP.
@@ -1326,17 +1339,16 @@ def test_ac5_002_reservas_en_los_extremos_del_rango(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-06 al 2027-04-09
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-06", "2027-04-09")
-            # y leer la distribución por estado y la tasa de ocupación.
-            distribucion, tasa = _distribucion(respuesta), _tasa(respuesta)
+            # y leer el flujo de solicitudes y la tasa de ocupación.
+            flujo, tasa = _flujo(respuesta), _tasa(respuesta)
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # La distribución muestra 2 solicitudes aprobadas: la del primer y la del último día del rango.
-            assert distribucion.get("aprobadas") == 2
-            # La tasa de ocupación es `25 %`: 2 bloques ocupados de 8.
+            # En el flujo avanzan 2 solicitudes aprobadas: la del primer y la del último día del rango.
+            assert flujo.get("aprobadas") == 2
+            # La tasa de ocupación es `25 %`: 3 horas de uso de 12 ofrecidas.
             assert tasa == "25 %"
     finally:
         with fases.teardown():
@@ -1364,14 +1376,14 @@ def test_ac5_003_indicadores_de_un_area(fases):
         carla = _persona("carla@uach.cl", "Carla", "Soto", areas=[educacion])
         # La validadora Valeria Vidal.
         valeria = _persona("valeria@uach.cl", "Valeria", "Vidal", rol="VALIDADOR")
-        # Reservas confirmadas de Bruno con el bloque de las 08:10 para los lunes 2027-04-05 y 2027-04-12.
+        # Reservas usadas de Bruno (confirmadas y con el check-out de que asistió) con el bloque de las 08:10 para los lunes 2027-04-05 y 2027-04-12.
         for dia in (5, 12):
-            _confirmada(valeria, bruno, decanatura, date(2027, 4, dia), "08:10")
+            _usada(valeria, bruno, decanatura, date(2027, 4, dia), "08:10")
         # Una solicitud rechazada de Carla para el lunes 2027-04-05, con el bloque de las 09:50.
         _rechazada(valeria, carla, educacion, date(2027, 4, 5), "09:50")
-        # Reservas confirmadas de Sofía con el bloque de las 09:50 para los lunes 2027-04-05 y 2027-04-12.
+        # Reservas usadas de Sofía (confirmadas y con el check-out de que asistió) con el bloque de las 09:50 para los lunes 2027-04-05 y 2027-04-12.
         for dia in (5, 12):
-            _confirmada(valeria, sofia, educacion, date(2027, 4, dia), "09:50")
+            _usada(valeria, sofia, educacion, date(2027, 4, dia), "09:50")
         # Reloj fijado en el lunes 2027-05-03 a las 10:00.
         reloj.mover(date(2027, 5, 3))
         # La administradora Andrea Muñoz con la sesión iniciada en un cliente HTTP.
@@ -1381,34 +1393,28 @@ def test_ac5_003_indicadores_de_un_area(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-16 y el área `"Decanatura"`
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-05", "2027-04-16", decanatura.pk)
-            # y leer los cuatro indicadores.
-            tasa, ranking = _tasa(respuesta), _ranking(respuesta)
-            distribucion = _distribucion(respuesta)
-            mayor, menor = _demanda(respuesta, "mayor"), _demanda(respuesta, "menor")
+            # y leer la tasa de ocupación, la tabla de unidades, el flujo y las franjas de mayor y menor demanda.
+            tasa, unidades, flujo = _tasa(respuesta), _unidades(respuesta), _flujo(respuesta)
+            mayor, menor = _franjas(respuesta, "Mayor demanda"), _franjas(respuesta, "Menor demanda")
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # La tasa de ocupación es `50 %`: 2 bloques ocupados por el área de 4.
+            # La tasa de ocupación es `50 %`: 3 horas de uso del área, de las 6 que ofreció la sala.
             assert tasa == "50 %"
-            # En el ranking, `"Decanatura"` tiene 2 bloques solicitados y 2 aprobados.
-            assert _de_area(ranking, "Decanatura") == [(2, 2)]
-            # El área `"Educación Continua Online"` no aparece, o aparece con 0 bloques solicitados y 0 aprobados.
-            assert _de_area(ranking, "Educación Continua Online") in ([], [(0, 0)])
-            # La distribución muestra 2 solicitudes aprobadas
-            assert distribucion.get("aprobadas") == 2
-            # y 0 rechazadas.
-            assert distribucion.get("rechazadas") == 0
-            # El bloque de mayor demanda es el de `08:10` a `09:40`,
-            assert mayor[0] == "08:10 a 09:40"
-            # con 2 solicitudes.
-            assert mayor[1] == 2
-            # El bloque de menor demanda es el de `09:50` a `11:20`,
-            assert menor[0] == "09:50 a 11:20"
-            # con 0 solicitudes.
-            assert menor[1] == 0
+            # En el flujo avanzan 2 solicitudes aprobadas
+            assert flujo.get("aprobadas") == 2
+            # y salen 0 rechazadas.
+            assert flujo.get("rechazada") == 0
+            # La franja de mayor demanda es la del lunes a las `08:00`, con `1,00`.
+            assert mayor[:1] == [("Lunes 08:00", "1,00")]
+            # La franja de menor demanda es la del lunes a las `10:00` o a las `11:00`, que solo ocupa el bloque de las 09:50, con `0,00`.
+            assert menor[:1] in ([("Lunes 10:00", "0,00")], [("Lunes 11:00", "0,00")])
+            # La tabla de unidades sigue mostrando las dos áreas: `"Decanatura"` con `3 h` solicitadas y `3 h` aprobadas,
+            assert _de_area(unidades, "Decanatura") == [("3 h", "3 h")]
+            # y `"Educación Continua Online"` con `4,5 h` y `3 h`.
+            assert _de_area(unidades, "Educación Continua Online") == [("4,5 h", "3 h")]
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -1434,12 +1440,12 @@ def test_ac5_004_rango_y_area_a_la_vez(fases):
         sofia = _persona("sofia@uach.cl", "Sofía", "Solicitante", areas=[educacion])
         # La validadora Valeria Vidal.
         valeria = _persona("valeria@uach.cl", "Valeria", "Vidal", rol="VALIDADOR")
-        # Una reserva confirmada de Bruno para el lunes 2027-04-05, con el bloque de las 08:10.
-        _confirmada(valeria, bruno, decanatura, date(2027, 4, 5), "08:10")
-        # Una reserva confirmada de Bruno para el lunes 2027-04-12, con los dos bloques.
-        _confirmada(valeria, bruno, decanatura, date(2027, 4, 12), "08:10", "09:50")
-        # Una reserva confirmada de Sofía para el martes 2027-04-06, con los dos bloques.
-        _confirmada(valeria, sofia, educacion, date(2027, 4, 6), "08:10", "09:50")
+        # Una reserva usada de Bruno (confirmada y con el check-out de que asistió) para el lunes 2027-04-05, con el bloque de las 08:10.
+        _usada(valeria, bruno, decanatura, date(2027, 4, 5), "08:10")
+        # Una reserva usada de Bruno (confirmada y con el check-out de que asistió) para el lunes 2027-04-12, con los dos bloques.
+        _usada(valeria, bruno, decanatura, date(2027, 4, 12), "08:10", "09:50")
+        # Una reserva usada de Sofía (confirmada y con el check-out de que asistió) para el martes 2027-04-06, con los dos bloques.
+        _usada(valeria, sofia, educacion, date(2027, 4, 6), "08:10", "09:50")
         # Reloj fijado en el lunes 2027-05-03 a las 10:00.
         reloj.mover(date(2027, 5, 3))
         # La administradora Andrea Muñoz con la sesión iniciada en un cliente HTTP.
@@ -1449,20 +1455,19 @@ def test_ac5_004_rango_y_area_a_la_vez(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-09 y el área `"Decanatura"`
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-05", "2027-04-09", decanatura.pk)
-            # y leer la tasa de ocupación, el ranking y la distribución por estado.
-            tasa, ranking, distribucion = _tasa(respuesta), _ranking(respuesta), _distribucion(respuesta)
+            # y leer la tasa de ocupación, la tabla de unidades y el flujo de solicitudes.
+            tasa, unidades, flujo = _tasa(respuesta), _unidades(respuesta), _flujo(respuesta)
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # La tasa de ocupación es `10 %`: 1 bloque ocupado de 10.
+            # La tasa de ocupación es `10 %`: 1,5 horas de uso de 15 ofrecidas.
             assert tasa == "10 %"
-            # En el ranking, `"Decanatura"` tiene 1 bloque solicitado y 1 aprobado.
-            assert _de_area(ranking, "Decanatura") == [(1, 1)]
-            # La distribución muestra 1 solicitud aprobada.
-            assert distribucion.get("aprobadas") == 1
+            # En la tabla de unidades, `"Decanatura"` tiene `1,5 h` solicitadas y `1,5 h` aprobadas.
+            assert _de_area(unidades, "Decanatura") == [("1,5 h", "1,5 h")]
+            # En el flujo avanza 1 solicitud aprobada.
+            assert flujo.get("aprobadas") == 1
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -1498,7 +1503,6 @@ def test_ac5_005_filtros_con_valores_manipulados(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el inicio `2027-13-45`, que no es una fecha,
-            pytest.skip("Pendiente de implementación")
             respuestas = [_pagina(client, "2027-13-45", "2027-04-09")]
             # con el periodo invertido, del 2027-04-09 al 2027-04-05,
             respuestas.append(_pagina(client, "2027-04-09", "2027-04-05"))
@@ -1529,8 +1533,9 @@ def test_ac5_006_campos_de_filtro(fases):
     with fases.setup():
         # Reloj fijado en el lunes 2027-05-03 a las 10:00.
         reloj = _Reloj(date(2027, 5, 3))
-        # Dos áreas activas, `"Decanatura"` y `"Educación Continua Online"`.
+        # Dos áreas activas, `"Decanatura"` y `"Educación Continua Online"`, y una desactivada, `"Postgrado"`.
         decanatura, educacion = crear_area("Decanatura"), crear_area("Educación Continua Online")
+        postgrado = crear_area("Postgrado", activa=False)
         # La administradora Andrea Muñoz con la sesión iniciada en un cliente HTTP.
         andrea = _persona("andrea@uach.cl", "Andrea", "Muñoz", rol="ADMINISTRADOR")
         client = cliente(andrea)
@@ -1538,13 +1543,12 @@ def test_ac5_006_campos_de_filtro(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client)
             # y leer el formulario de filtros.
             raiz = dom(respuesta)
             label_desde, desde = control_de(raiz, "Desde")
             label_hasta, hasta = control_de(raiz, "Hasta")
-            label_area, area = control_de(raiz, "Área académica")
+            label_area, area = control_de(raiz, "Unidad")
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
@@ -1561,8 +1565,8 @@ def test_ac5_006_campos_de_filtro(fases):
             assert label_area is not None
             # vinculado por su `for` a un `<select>`
             assert area is not None and area.tag == "select"
-            # que ofrece las áreas `"Decanatura"` y `"Educación Continua Online"`.
-            assert {"Decanatura", "Educación Continua Online"} <= {o.texto for o in area.buscar("option")}
+            # que ofrece las áreas `"Decanatura"`, `"Educación Continua Online"` y `"Postgrado"`.
+            assert {"Decanatura", "Educación Continua Online", "Postgrado"} <= {o.texto for o in area.buscar("option")}
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -1570,7 +1574,7 @@ def test_ac5_006_campos_de_filtro(fases):
             # Restaurar el reloj.
             reloj.stop()
             # Eliminar la administradora y las áreas de prueba.
-            _limpiar([andrea], [decanatura, educacion])
+            _limpiar([andrea], [decanatura, educacion, postgrado])
 
 
 # ---------------------------------------------------------------------------
@@ -1590,7 +1594,10 @@ def test_ac6_001_periodo_y_actualizacion_de_cada_grafico(fases):
         # La validadora Valeria Vidal.
         valeria = _persona("valeria@uach.cl", "Valeria", "Vidal", rol="VALIDADOR")
         # Una reserva confirmada de Sofía para el lunes 2027-04-05, con el bloque de las 08:10.
-        _confirmada(valeria, sofia, decanatura, date(2027, 4, 5), "08:10")
+        reserva = _confirmada(valeria, sofia, decanatura, date(2027, 4, 5), "08:10")
+        # Con el reloj en el lunes 2027-04-05 a las 09:45, el check-out de esa reserva: Sofía asistió.
+        reloj.mover(date(2027, 4, 5), time(9, 45))
+        _registrar_checkout(reserva)
         # Reloj fijado en el lunes 2027-05-03 a las 10:00.
         reloj.mover(date(2027, 5, 3))
         # La administradora Andrea Muñoz con la sesión iniciada en un cliente HTTP.
@@ -1600,20 +1607,22 @@ def test_ac6_001_periodo_y_actualizacion_de_cada_grafico(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-09
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-05", "2027-04-09")
-            # y leer los cuatro gráficos.
-            periodos, actualizados = _fechas(respuesta, "periodo"), _fechas(respuesta, "actualizado")
+            # y leer la línea de datos de la cabecera.
+            cabecera = _cabecera(respuesta)
+            graficos = _titulos(respuesta)
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # Los cuatro gráficos indican el inicio del periodo, `05/04/2027`,
-            assert {n: p[:1] for n, p in periodos.items()} == {n: ["05/04/2027"] for n in INDICADORES}
-            # y su término, `09/04/2027`.
-            assert {n: p[1:] for n, p in periodos.items()} == {n: ["09/04/2027"] for n in INDICADORES}
-            # Los cuatro gráficos indican la fecha de actualización de los datos, `03/05/2027`.
-            assert actualizados == {n: ["03/05/2027"] for n in INDICADORES}
+            # La cabecera indica el periodo, `"Del 5 de abril de 2027 al 9 de abril de 2027"`,
+            assert "Del 5 de abril de 2027 al 9 de abril de 2027" in cabecera
+            # la hora del cálculo, `"Calculado a las 10:00"`,
+            assert "Calculado a las 10:00" in cabecera
+            # y hasta cuándo llegan los datos, `"Último check-out el 05/04 a las 09:45"`.
+            assert "Último check-out el 05/04 a las 09:45" in cabecera
+            # Es una sola línea, encima de todos los gráficos.
+            assert graficos and len(dom(respuesta).buscar("p", clase="meta")) == 1
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -1640,6 +1649,8 @@ def test_ac6_002_graficos_sin_elegir_un_periodo(fases):
         valeria = _persona("valeria@uach.cl", "Valeria", "Vidal", rol="VALIDADOR")
         # Una reserva confirmada de Sofía para el lunes 2027-04-05, con el bloque de las 08:10.
         _confirmada(valeria, sofia, decanatura, date(2027, 4, 5), "08:10")
+        # Una reserva confirmada de Sofía para el miércoles 2027-05-05, con el bloque de las 08:10.
+        _confirmada(valeria, sofia, decanatura, date(2027, 5, 5), "08:10")
         # Reloj fijado en el lunes 2027-05-03 a las 10:00.
         reloj.mover(date(2027, 5, 3))
         # La administradora Andrea Muñoz con la sesión iniciada en un cliente HTTP.
@@ -1649,26 +1660,17 @@ def test_ac6_002_graficos_sin_elegir_un_periodo(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir la página de indicadores sin elegir un periodo
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client)
-            # y leer los cuatro gráficos.
-            periodos = _fechas(respuesta, "periodo")
-            # Volver a abrirla con el periodo que indica la tasa de ocupación y leer la distribución por estado de las dos respuestas.
-            elegido = [datetime.strptime(f, "%d/%m/%Y").date().isoformat() for f in periodos["tasa"][:2]]
-            distribuciones = [_distribucion(r) for r in (respuesta, _pagina(client, *elegido))]
+            # y leer la línea de datos de la cabecera y el flujo de solicitudes.
+            cabecera, flujo = _cabecera(respuesta), _flujo(respuesta)
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # Los cuatro gráficos indican una fecha de inicio y una de término.
-            assert {n: len(p) for n, p in periodos.items()} == {n: 2 for n in INDICADORES}
-            # El periodo es el mismo en los cuatro gráficos.
-            assert all(p == periodos["tasa"] for p in periodos.values())
-            # La fecha de inicio no es posterior a la de término.
-            inicio, termino = (datetime.strptime(f, "%d/%m/%Y").date() for f in periodos["tasa"])
-            assert inicio <= termino
-            # La distribución por estado es la misma en las dos respuestas.
-            assert distribuciones[0] == distribuciones[1], "Los datos no son del periodo que indican los gráficos"
+            # La cabecera indica el mes en curso, `"Del 1 de mayo de 2027 al 31 de mayo de 2027"`.
+            assert "Del 1 de mayo de 2027 al 31 de mayo de 2027" in cabecera
+            # El flujo cuenta solo la solicitud de ese mes: 1 creada.
+            assert flujo.get("creadas") == 1
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -1695,27 +1697,26 @@ def test_ac6_003_fecha_de_actualizacion_nocturna(fases):
         valeria = _persona("valeria@uach.cl", "Valeria", "Vidal", rol="VALIDADOR")
         # Una reserva confirmada de Sofía para el lunes 2027-04-05, con el bloque de las 08:10.
         _confirmada(valeria, sofia, decanatura, date(2027, 4, 5), "08:10")
-        # Reloj fijado en el lunes 2027-05-03 a las 23:30, hora de Chile.
-        reloj.mover(date(2027, 5, 3), time(23, 30))
+        # Reloj fijado en el lunes 2027-05-31 a las 23:30, hora de Chile.
+        reloj.mover(date(2027, 5, 31), time(23, 30))
         # La administradora Andrea Muñoz con la sesión iniciada en un cliente HTTP.
         andrea = _persona("andrea@uach.cl", "Andrea", "Muñoz", rol="ADMINISTRADOR")
         client = cliente(andrea)
 
     try:
         with fases.ejecucion():
-            # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-09
-            pytest.skip("Pendiente de implementación")
-            respuesta = _pagina(client, "2027-04-05", "2027-04-09")
-            # y leer los cuatro gráficos.
-            actualizados = _fechas(respuesta, "actualizado")
+            # Como Andrea, abrir la página de indicadores sin elegir un periodo
+            respuesta = _pagina(client)
+            # y leer la línea de datos de la cabecera.
+            cabecera = _cabecera(respuesta)
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # Los cuatro gráficos indican la fecha de actualización `03/05/2027`.
-            assert all("03/05/2027" in fechas for fechas in actualizados.values()), actualizados
-            # Ninguno indica la fecha `04/05/2027`, que es la de ese momento en UTC.
-            assert not any("04/05/2027" in fechas for fechas in actualizados.values()), actualizados
+            # La cabecera indica la hora de Chile, `"Calculado a las 23:30"`,
+            assert "Calculado a las 23:30" in cabecera, cabecera
+            # y el mes en curso en Chile, `"Del 1 de mayo de 2027 al 31 de mayo de 2027"`, y no junio, que es el mes de ese momento en UTC.
+            assert "Del 1 de mayo de 2027 al 31 de mayo de 2027" in cabecera, cabecera
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -1747,29 +1748,30 @@ def test_ac6_004_datos_que_cambian_entre_dos_consultas(fases):
         _confirmada(valeria, sofia, decanatura, date(2027, 4, 5), "08:10")
         # Con el reloj en el martes 2027-03-02 a las 10:00, Andrea ya abrió la página de indicadores con el periodo del 2027-04-05 al 2027-04-09.
         reloj.mover(date(2027, 3, 2))
-        # La página existe desde `3ab1b1c`: en los commits anteriores no hay qué abrir. Al
-        # activar el caso se quitan esta condición y `_existe_la_pagina`.
+        # La página existe desde `3ab1b1c`: en un commit anterior el caso falla al abrirla en la
+        # Ejecución, y no aquí (qa-1, 8.5).
         if _existe_la_pagina():
             _pagina(client, "2027-04-05", "2027-04-09")
         # Con el reloj en el miércoles 2027-03-03 a las 09:00, otra reserva confirmada de Sofía para el martes 2027-04-06, con el bloque de las 08:10.
         reloj.mover(date(2027, 3, 3), time(9, 0))
         _confirmada(valeria, sofia, decanatura, date(2027, 4, 6), "08:10")
-        # Reloj fijado en el miércoles 2027-03-03 a las 10:00.
-        reloj.mover(date(2027, 3, 3))
+        # Reloj fijado en el miércoles 2027-03-03 a las 11:00.
+        reloj.mover(date(2027, 3, 3), time(11, 0))
 
     try:
         with fases.ejecucion():
             # Como Andrea, volver a abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-09
-            pytest.skip("Pendiente de implementación")
             respuesta = _pagina(client, "2027-04-05", "2027-04-09")
-            # y leer el indicador de la tasa de ocupación.
-            tasa, actualizado = _tasa(respuesta), _fechas(respuesta, "actualizado")["tasa"]
+            # y leer la tasa confirmada del gráfico Ocupación y la línea de datos de la cabecera.
+            tasas, cabecera = _tasas(respuesta), _cabecera(respuesta)
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
             assert respuesta.status_code == 200
-            # El indicador muestra `20 %` con la fecha de actualización `03/03/2027`, o `10 %` con la fecha `02/03/2027`.
-            assert (tasa, actualizado) in (("20 %", ["03/03/2027"]), ("10 %", ["02/03/2027"]))
+            # La tasa confirmada es `20 %`: incluye la reserva posterior a la primera consulta.
+            assert tasas.get("Confirmada") == "20 %"
+            # La cabecera indica la hora de la segunda consulta, `"Calculado a las 11:00"`.
+            assert "Calculado a las 11:00" in cabecera
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -1798,7 +1800,6 @@ def test_ac7_001_acceso_desde_el_panel(fases):
     try:
         with fases.ejecucion():
             # Como Andrea, abrir el panel de administración `/configuracion/`
-            pytest.skip("Pendiente de implementación")
             panel = client.get("/configuracion/", follow=True)
             # y seguir el enlace a la página de indicadores.
             enlace = next((a for a in dom(panel).buscar("a") if a.attrs.get("href") == url(VISTA)), None)
@@ -1809,8 +1810,8 @@ def test_ac7_001_acceso_desde_el_panel(fases):
             assert enlace is not None, "El panel de administración no enlaza a los indicadores"
             # La página de indicadores retorna código HTTP `200 OK`
             assert respuesta.status_code == 200
-            # y muestra el indicador de la tasa de ocupación.
-            assert _grafico(respuesta, "tasa") is not None, "La página no muestra la tasa de ocupación"
+            # y muestra el gráfico Ocupación.
+            assert _grafico(respuesta, "Ocupación") is not None, "La página no muestra la tasa de ocupación"
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -1845,7 +1846,6 @@ def test_ac7_002_acceso_sin_sesion_o_con_otro_rol(fases):
     try:
         with fases.ejecucion():
             # Con cada uno de los cuatro clientes, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-09
-            pytest.skip("Pendiente de implementación")
             respuestas = [_pagina(c, "2027-04-05", "2027-04-09") for c in clientes]
             # y pedir lo mismo como lo haría htmx, con la cabecera `HX-Request: true`.
             respuestas += [_pagina(c, "2027-04-05", "2027-04-09", headers={"HX-Request": "true"}) for c in clientes]
@@ -1853,8 +1853,8 @@ def test_ac7_002_acceso_sin_sesion_o_con_otro_rol(fases):
         with fases.verificacion():
             # Ninguna de las ocho respuestas retorna código HTTP `200 OK`.
             assert [r.status_code for r in respuestas if r.status_code == 200] == []
-            # Ninguna de las ocho respuestas muestra el indicador de la tasa de ocupación.
-            assert [_grafico(r, "tasa") for r in respuestas] == [None] * 8
+            # Ninguna de las ocho respuestas muestra el gráfico Ocupación.
+            assert [_grafico(r, "Ocupación") for r in respuestas] == [None] * 8
     finally:
         with fases.teardown():
             # Cerrar la sesión de los clientes HTTP.
