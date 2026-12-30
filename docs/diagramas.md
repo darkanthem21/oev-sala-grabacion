@@ -1093,9 +1093,7 @@ se omiten el autor y la fecha de la corrección.
 La preparación de preguntas y evidencias para pantalla y PDF se comparte en
 `resumen_respuestas()`. La condición de incumplimiento reside en
 `RespuestaCheckoutQuerySet.faltas_integridad()` y los permisos de consulta
-comunes en `puede_consultar()`. La [revisión técnica de US-20](revision-us-20.md)
-detalla las duplicaciones retiradas, las referencias verificadas y los elementos
-de compatibilidad que se conservan.
+comunes en `puede_consultar()`.
 
 ![Editar, probar y publicar el listado](diagramas/us-20/editar-checkout.png)
 

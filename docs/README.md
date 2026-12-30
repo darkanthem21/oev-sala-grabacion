@@ -67,13 +67,3 @@ los ADR.
 | [qa-4](tests/qa-4-consumir-los-informes-de-conclusiones.md) | Llevar cada hallazgo a su destino y borrar los informes. |
 | [qa-5](tests/qa-5-trabajo-entre-ciclos.md) | El ciclo completo y el trabajo que deja entre mediciones. |
 | [Informe rezagado 01](tests/informe_rezagado_01.md) | Lo que quedó sin destino en los últimos ciclos. |
-
-## Evidencia histórica
-
-### Revisiones técnicas de 2026
-
-Los resultados corresponden a cada revisión. Algunos comandos citan pruebas que se retiraron después.
-
-- [US-10](revision-us-10.md). Consulta y aplicación de sanciones al solicitante, 10 de diciembre.
-- [US-11](revision-us-11.md). Historial de resoluciones y permisos, 10 de diciembre.
-- [US-20](revision-us-20.md). Formulario y cierre de la sala, 2 de noviembre, con cambios del 6 de noviembre.

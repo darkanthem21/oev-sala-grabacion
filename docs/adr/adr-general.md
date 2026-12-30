@@ -1595,7 +1595,7 @@ Quien seguía una de esas citas llegaba a otra regla o a ninguna.
 
 - Un criterio se cita con el número y el contenido que tiene en `docs/tests/us-*.md`. Si la cita está fuera de su historia, lleva la historia: `US-08 AC1`.
 - Un comportamiento sin criterio cita su ADR. Si tampoco tiene ADR, cita solo la historia.
-- No se citan tareas de Trello ni requisitos que no estén escritos en el repositorio. `docs/revision-us-11.md` conserva sus «T1» a «T6» porque los define ahí mismo.
+- No se citan tareas de Trello ni requisitos que no estén escritos en el repositorio. `docs/revision-us-11.md`, retirado el 2026-12-29, conservaba sus «T1» a «T6» porque los definía ahí mismo.
 - Un comentario no da por decidido lo que su ADR tiene pendiente.
 
 *Citas corregidas:*
