@@ -18,7 +18,7 @@
   - **[003]:** Nombre vacío o duplicado (asegurar que se rechaza un nombre vacío, con solo espacios o igual al de otra área aunque cambien las mayúsculas, sin guardar nada y con un mensaje claro)
   - **[004]:** Desactivación y reactivación de un área (comprobar que el área cambia de estado sin eliminarse, que sigue en el listado marcada como inactiva y que puede volver a activarse)
   - **[005]:** Acción repetida, desconocida o sobre un área inexistente (garantizar que desactivar dos veces o reactivar un área ya activa no altera nada, y que una acción desconocida o un identificador inexistente se rechazan sin efectos)
-  - **[006]:** Gestión de áreas restringida al administrador (impedir que usuarios sin sesión o sin el rol Administrador vean el listado o creen, editen o desactiven áreas, aun enviando la petición directamente)
+  - **[006]:** Gestión de áreas restringida al administrador (impedir que usuarios sin sesión o sin el rol Administrador, también la cuenta de soporte, vean el listado o creen, editen o desactiven áreas, aun enviando la petición directamente)
 - **AC2: Pertenencia de un usuario a varias áreas:** Un usuario debe poder pertenecer a más de un área: hay docentes que dictan en más de un programa.
   - **[001]:** Asociación de un usuario a varias áreas (confirmar que el administrador puede asignar dos o más áreas activas a un mismo usuario y que todas quedan registradas en su cuenta)
   - **[002]:** Áreas del usuario disponibles al solicitar (verificar que un solicitante con varias áreas puede pedir la sala con cualquiera de ellas y que cada solicitud queda ligada al área elegida)
@@ -100,9 +100,16 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar la solicitud, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > El historial es la página de Mis solicitudes (US-09) y va en Ejecución porque el criterio es que muestre el nombre nuevo.
+>
+> Ajuste de salud: El caso lee Mis solicitudes (US-09). De otras historias vienen `consultas_db` y `consultas_lectura` +4 (`2205b5c` +1, la sanción vigente de US-10; `e3aaafc` +2, el aviso por confirmar de US-03; `ca92549` +1, el corte de US-06), `memoria_peak_mb` +16,9 KB (`ca92549`) y `memoria_final_mb` +24,6 KB (`8849f74`, el check-out de US-15, y `ca92549`). Las etiquetas `sum_90` de las cuatro métricas descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-003]
 > **Firma Implementación:** `test_ac1_003_nombre_vacio_o_duplicado`
@@ -185,7 +192,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `29a9106` hasta hoy (`ca92549`): el panel de áreas responde `500` cuando el identificador del área no es numérico (`area=abc`, `area=` o `area=1.5`); con `area=999999` responde `404`.
+    - Defecto real desde `29a9106` hasta hoy (`485e6c5`): el panel de áreas responde `500` cuando el identificador del área no es numérico (`area=abc`, `area=` o `area=1.5`); con `area=999999` responde `404`.
     - Causa: `areas()` (`src/personas/views.py`, línea 175) llama a `get_object_or_404(Area, pk=request.POST.get("area"))`, y con un valor no numérico Django lanza `ValueError` antes de buscar.
     - Corrección: validar que el identificador sea un entero positivo antes de buscar (o atrapar `ValueError` y `TypeError`) y responder `404`, como con un identificador inexistente.
     - Impacto: es una entrada manipulada y sin efectos en los datos, pero queda en los registros como error del servidor y no como un rechazo controlado.
@@ -198,7 +205,7 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Área activa `"Decanatura"`, área inactiva `"Rectoría"`, un cliente sin sesión y un solicitante y un validador con sesión iniciada.
+    - Área activa `"Decanatura"`, área inactiva `"Rectoría"`, un cliente sin sesión y, con sesión iniciada, un solicitante, un validador y una cuenta de soporte (`is_staff` sin roles).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -217,7 +224,7 @@
     - ===================
 
 #### Notas:
->
+> La cuenta de soporte entra a `/admin/`, pero no gestiona las áreas desde el panel (ADR-05-06).
 
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_asociacion_a_varias_areas`
@@ -269,17 +276,22 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `7770bef` hasta hoy (`ca92549`): al enviar la solicitud, cada bloque lee sus áreas dos veces sin prefetch. Con 1, 2 y 3 bloques, el envío del paso 3 hace 43, 57 y 71 consultas, 7, 9 y 11 de ellas de áreas.
-    - Causa: `guardar_solicitud_completa` (`src/solicitudes/services.py`, línea 291) carga los bloques sin `prefetch_related("areas")`, y `SolicitudBloque.clean` (`src/solicitudes/models.py`, línea 430) llama a `self.bloque.admite(...)` dos veces por bloque: desde `full_clean` (`services.py`, línea 297) y desde `save` (`models.py`, línea 468).
+    - Defecto real desde `7770bef` hasta hoy (`485e6c5`): al enviar la solicitud, cada bloque lee sus áreas dos veces sin prefetch. Con 1, 2 y 3 bloques, el envío del paso 3 hace 43, 57 y 71 consultas, 7, 9 y 11 de ellas de áreas.
+    - Causa: `guardar_solicitud_completa` (`src/solicitudes/services.py`, línea 291) carga los bloques sin `prefetch_related("areas")`, y `SolicitudBloque.clean` (`src/solicitudes/models.py`, línea 429) llama a `self.bloque.admite(...)` dos veces por bloque: desde `full_clean` (`services.py`, línea 297) y desde `save` (`models.py`, línea 467).
     - Corrección: `Bloque.objects.filter(id__in=bloques_ids).prefetch_related("areas")` en `services.py`, línea 291. El envío baja de 43 a 42 consultas con 1 bloque y de 71 a 66 con 3.
     - Impacto: solo de rendimiento; con el prefetch, las lecturas de áreas del envío dejan de crecer con el número de bloques. No cambia qué bloques se aceptan.
+8. **Etiquetas:**
+    - consultas_db:sum_60
+    - consultas_lectura:sum_60
+    - memoria_final_mb:sum_40
+    - memoria_peak_mb:sum_20
 
 #### Notas:
 > El criterio exige recorrer dos veces el asistente de US-02, así que casi todo lo medido es de esa historia.
 >
-> Ajuste de salud: El caso recorre el asistente de solicitud de US-02. De otras historias vienen `consultas_db` y `consultas_lectura` +24 de los +38 (`63c714a`, `5f55e1f` y `758fc2d`) y `memoria_final_mb` +28,9 de los +66,4 KB (`758fc2d`), contados desde el objetivo de cada métrica (`63c714a`, el bloqueo de la cuenta de US-10; `5f55e1f`, las correcciones del asistente de US-02; `758fc2d`, los límites y marcas de US-04). Las etiquetas `consultas_db:sum_60`, `consultas_lectura:sum_60` y `memoria_final_mb:sum_40` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso recorre el asistente de solicitud de US-02. De otras historias vienen `consultas_db` y `consultas_lectura` +24 de los +38 (`5f55e1f` +2, US-02; `758fc2d` +20, US-04; `e3aaafc` +2, US-03), `memoria_final_mb` +27,6 de los +64,7 KB (`758fc2d`) y `memoria_peak_mb` +78,9 de los +416,8 KB (`758fc2d`; `a97e316`, el borrador de US-02; `ed1621b`, la vigencia de bloques de US-18). Las etiquetas `sum_60`, `sum_60`, `sum_40` y `sum_20` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 >
-> Costo explicado: `consultas_lectura` +14 en `7770bef`, por los bloques reservados para algunas áreas (AC6 de esta misma historia). Es un costo de US-05 y no lleva ajuste. También suma +347,8 KB de memoria de pico, +36,3 KB de final y +21 ms, sin ajuste. Una parte de las consultas es evitable: la lectura de las áreas de cada bloque sin prefetch (Observación QA de este caso).
+> Costo explicado: `consultas_lectura` +14 en `7770bef`, por los bloques reservados para algunas áreas (AC6 de esta misma historia). Es un costo de US-05 y no lleva ajuste. También suma +332,5 KB de memoria de pico, +29,6 KB de final y +29 ms, sin ajuste. Una parte de las consultas es evitable: la lectura de las áreas de cada bloque sin prefetch (Observación QA de este caso).
 
 ### [AC2-003]
 > **Firma Implementación:** `test_ac2_003_retiro_de_una_de_sus_areas`
@@ -311,10 +323,6 @@
 
 #### Notas:
 > El paso 1 y el paso 2 son del asistente de US-02 y van en Ejecución porque el criterio es el área que fija el asistente.
->
-> Ajuste de salud: El caso recorre el asistente de solicitud de US-02 y los paneles de cuentas de US-08, donde se administra la pertenencia a las áreas. De otras historias vienen `consultas_db` y `consultas_lectura` +5 de los +8 (`5f55e1f` y `758fc2d`), contados desde el objetivo de cada métrica (`5f55e1f`, las correcciones del asistente de US-02; `758fc2d`, los límites y marcas de US-04). Las etiquetas `consultas_db:sum_60` y `consultas_lectura:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
->
-> Costo explicado: `consultas_lectura` +3 en `7770bef`, por los bloques reservados para algunas áreas (AC6 de esta misma historia). Es un costo de US-05 y no lleva ajuste. También suma +158,3 KB de memoria de pico, sin ajuste.
 
 ### [AC2-004]
 > **Firma Implementación:** `test_ac2_004_solicitante_sin_area_activa`
@@ -380,6 +388,7 @@
     - ===================
     - Áreas activas `"Decanatura"` y `"Rectoría"` e inactiva `"Educación Continua"`.
     - Solicitante con las tres áreas y otro solo con `"Educación Continua"`, ambos con sesión iniciada.
+    - Parámetros del sistema ya creados, con sus valores por defecto.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -396,9 +405,14 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_lectura:sum_90
+    - consultas_db:sum_70
 
 #### Notas:
 > El selector de área y el asistente son de US-02 y van en Ejecución porque el criterio es lo que ofrece el formulario de solicitud.
+>
+> Ajuste de salud: `consultas_db` y `consultas_lectura` suben +2 en `e3aaafc` por el aviso por confirmar de US-03, que lee los parámetros en cada página. Las etiquetas `consultas_db:sum_70` y `consultas_lectura:sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste. `memoria_peak_mb` (+22,3 KB) y `memoria_final_mb` (+20,7 KB) suben en el mismo commit y no llevan ajuste, porque una parte puede ser la creación de la fila, que ahora va en el Setup.
 
 ### [AC3-002]
 > **Firma Implementación:** `test_ac3_002_envio_con_un_area_desactivada`
@@ -425,13 +439,19 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_80
+    - consultas_lectura:sum_70
+    - consultas_escritura:sum_90
+    - memoria_peak_mb:sum_30
+    - memoria_final_mb:sum_30
 
 #### Notas:
 > El selector de área y los pasos 1 y 2 son del asistente de US-02 y van en Ejecución porque el criterio es lo que el asistente acepta: un cambio del asistente cambia también las métricas de este caso. Si baja su salud sin cambios de US-05, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 >
-> Costo explicado: `consultas_lectura` +1 en `7770bef`, por los bloques reservados para algunas áreas (AC6 de esta misma historia). Es un costo de US-05 y no lleva ajuste. También suma +95,7 KB de memoria de pico y +24,7 KB de final, sin ajuste.
+> Costo explicado: `consultas_lectura` +1 en `7770bef`, por los bloques reservados para algunas áreas (AC6 de esta misma historia). Es un costo de US-05 y no lleva ajuste. También suma +87,2 KB de memoria de pico y +16,7 KB de final, sin ajuste.
 >
-> Ajuste de salud: El caso recorre el asistente de solicitud de US-02. De otras historias vienen `consultas_db` y `consultas_lectura` +1 de los +2 (`758fc2d`), contados desde el objetivo de cada métrica (`758fc2d`, los límites y marcas de US-04). Las etiquetas `consultas_db:sum_50` y `consultas_lectura:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso recorre el asistente de solicitud de US-02. De otras historias vienen `consultas_db` +3 de los +4 (`758fc2d`, US-04; `e3aaafc`, US-03; `a97e316`, el borrador de US-02), `consultas_lectura` +2 de los +3 (`758fc2d` y `e3aaafc`), `consultas_escritura` +1 de +1, `memoria_peak_mb` +48,6 de los +139,2 KB y `memoria_final_mb` +8,6 de los +27,4 KB (`a97e316`). Las etiquetas `sum_80`, `sum_70`, `sum_90`, `sum_30` y `sum_30` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC3-003]
 > **Firma Implementación:** `test_ac3_003_conservacion_del_historial`
@@ -458,9 +478,16 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > La aprobación (US-07), Mis solicitudes (US-09) y el historial de validación (US-11) van en Ejecución porque el criterio es que la pendiente se resuelva y el historial siga visible.
+>
+> Ajuste de salud: El caso lee Mis solicitudes (US-09). De otras historias vienen `consultas_db` y `consultas_lectura` +4 (`2205b5c` +1, la sanción vigente de US-10; `e3aaafc` +2, el aviso por confirmar de US-03; `ca92549` +1, el corte de US-06), `memoria_peak_mb` +52,0 KB y `memoria_final_mb` +27,9 KB (`8849f74`, el check-out de US-15, y `ca92549`). Las etiquetas `sum_90` de las cuatro métricas descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC3-004]
 > **Firma Implementación:** `test_ac3_004_imposibilidad_de_borrar_un_area`
@@ -488,8 +515,6 @@
 
 #### Notas:
 > El panel de Django niega el borrado (`has_delete_permission`) y el modelo protege el historial con `PROTECT` en las solicitudes y en `CambioArea`.
->
-> Ajuste de salud: El panel de administración lee el rol del usuario para decidir el acceso. Del cambio de `es_administrador` de US-08 (`fe9d8f1`) vienen `consultas_db` +1 y `consultas_lectura` +1, toda la subida, que no son de US-05. Las etiquetas `consultas_db:sum_90` y `consultas_lectura:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC3-005]
 > **Firma Implementación:** `test_ac3_005_area_desactivada_en_la_cuenta`
@@ -515,13 +540,16 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
 
 #### Notas:
 > Las casillas y las áreas del solicitante se leen dentro de Ejecución porque hacen falta mientras el área está desactivada, antes de reactivarla.
 >
-> Ajuste de salud: El caso recorre el asistente de solicitud de US-02 y los paneles de cuentas de US-08, donde se administra la pertenencia a las áreas. De otras historias vienen `consultas_db` y `consultas_lectura` +2 de los +3 (`5f55e1f` y `758fc2d`), contados desde el objetivo de cada métrica (`5f55e1f`, las correcciones del asistente de US-02; `758fc2d`, los límites y marcas de US-04). Las etiquetas `consultas_db:sum_70` y `consultas_lectura:sum_70` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso abre el asistente de solicitud de US-02. `consultas_db` y `consultas_lectura` suben +1 en `e3aaafc` por el aviso por confirmar de US-03. Las etiquetas `sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 >
-> Costo explicado: `consultas_lectura` +1 en `7770bef`, por los bloques reservados para algunas áreas (AC6 de esta misma historia). Es un costo de US-05 y no lleva ajuste. También suma +99,6 KB de memoria de pico y +24,7 KB de final, sin ajuste.
+> Costo explicado: `consultas_lectura` +1 en `7770bef`, por los bloques reservados para algunas áreas (AC6 de esta misma historia). Es un costo de US-05 y no lleva ajuste. También suma +87,4 KB de memoria de pico y +15,3 KB de final, sin ajuste.
 
 ### [AC5-001]
 > **Firma Implementación:** `test_ac5_001_areas_como_registros_editables`
@@ -548,13 +576,16 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
 
 #### Notas:
 > El área nueva se lee dentro de Ejecución porque su identificador hace falta para asociarla a la cuenta. La asociación pasa por el panel de cuentas (US-08).
 >
-> Costo explicado: `consultas_lectura` +1 en `7770bef`, por los bloques reservados para algunas áreas (AC6 de esta misma historia). Es un costo de US-05 y no lleva ajuste. También suma +98,4 KB de memoria de pico y +23,6 KB de final, sin ajuste.
+> Costo explicado: `consultas_lectura` +1 en `7770bef`, por los bloques reservados para algunas áreas (AC6 de esta misma historia). Es un costo de US-05 y no lleva ajuste. También suma +85,6 KB de memoria de pico y +13,8 KB de final, sin ajuste.
 >
-> Ajuste de salud: El caso recorre el asistente de solicitud de US-02 y los paneles de cuentas de US-08, donde se administra la pertenencia a las áreas. De otras historias vienen `consultas_db` y `consultas_lectura` +2 de los +3 (`5f55e1f` y `758fc2d`), contados desde el objetivo de cada métrica (`5f55e1f`, las correcciones del asistente de US-02; `758fc2d`, los límites y marcas de US-04). Las etiquetas `consultas_db:sum_70` y `consultas_lectura:sum_70` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso abre el asistente de solicitud de US-02. `consultas_db` y `consultas_lectura` suben +1 en `e3aaafc` por el aviso por confirmar de US-03. Las etiquetas `sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC5-002]
 > **Firma Implementación:** `test_ac5_002_instalacion_sin_areas_fijas`
@@ -667,11 +698,14 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Quitar las restricciones y eliminar el usuario y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
 
 #### Notas:
 > Los bloques ofrecidos y el calendario son del asistente de US-02 y van en Ejecución porque el criterio es lo que se ofrece con cada área: un cambio del asistente cambia también las métricas de este caso. Si baja su salud sin cambios de US-05, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 >
-> Ajuste de salud: El caso recorre el asistente de solicitud de US-02. De otras historias vienen `consultas_db` y `consultas_lectura` +5 de los +5 (`5f55e1f` y `758fc2d`), contados desde el objetivo de cada métrica (`5f55e1f`, las correcciones del asistente de US-02; `758fc2d`, los límites y marcas de US-04). Las etiquetas `consultas_db:sum_90` y `consultas_lectura:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso recorre el asistente de solicitud de US-02. `consultas_db` y `consultas_lectura` suben +2 en `e3aaafc` por el aviso por confirmar de US-03. Las etiquetas `sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC6-003]
 > **Firma Implementación:** `test_ac6_003_rechazo_en_servidor`
@@ -698,11 +732,15 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Quitar las restricciones y eliminar el usuario y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_70
 
 #### Notas:
 > El paso 1 y el paso 2 son del asistente de US-02 y van en Ejecución porque el criterio es lo que el asistente acepta con cada área: un cambio del asistente cambia también las métricas de este caso. Si baja su salud sin cambios de US-05, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 >
-> Ajuste de salud: El caso recorre el asistente de solicitud de US-02. De otras historias vienen `consultas_db` y `consultas_lectura` +10 de los +10 (`5f55e1f` y `758fc2d`), `memoria_peak_mb` +13,8 KB, más que los +12,7 que subió (`758fc2d`), y `memoria_final_mb` +12,8 KB, más que los +11,8 que subió (`758fc2d`), contados desde el objetivo de cada métrica (`5f55e1f`, las correcciones del asistente de US-02; `758fc2d`, los límites y marcas de US-04). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso recorre el asistente de solicitud de US-02. De otras historias vienen `consultas_db` y `consultas_lectura` +2 de los +2 (`e3aaafc`, el aviso por confirmar de US-03) y `memoria_peak_mb` +8,8 de los +12,0 KB (`ed1621b`, la vigencia de bloques de US-18). Las etiquetas `sum_90`, `sum_90` y `sum_70` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC6-004]
 > **Firma Implementación:** `test_ac6_004_usuario_con_varias_areas`
@@ -731,8 +769,6 @@
 
 #### Notas:
 > Las consultas de los horarios ofrecidos abren el paso 1 del asistente de US-02 y van en Ejecución porque el criterio es lo que se ofrece con cada área.
->
-> Ajuste de salud: El caso recorre el asistente de solicitud de US-02. De otras historias vienen `consultas_db` y `consultas_lectura` +2 de los +2 (`758fc2d`), contados desde el objetivo de cada métrica (`758fc2d`, los límites y marcas de US-04). Las etiquetas `consultas_db:sum_90` y `consultas_lectura:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC6-005]
 > **Firma Implementación:** `test_ac6_005_bloque_sin_areas_o_con_areas_inactivas`
@@ -760,8 +796,6 @@
 
 #### Notas:
 > Las consultas de los bloques ofrecidos abren el paso 1 del asistente de US-02 y van en Ejecución porque el criterio es lo que se ofrece con cada área: un cambio del asistente cambia también las métricas de este caso. Si baja su salud sin cambios de US-05, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
->
-> Ajuste de salud: El caso recorre el asistente de solicitud de US-02. De otras historias vienen `consultas_db` y `consultas_lectura` +2 de los +2 (`758fc2d`), contados desde el objetivo de cada métrica (`758fc2d`, los límites y marcas de US-04). Las etiquetas `consultas_db:sum_90` y `consultas_lectura:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC6-006]
 > **Firma Implementación:** `test_ac6_006_restriccion_con_solicitudes_existentes`
@@ -786,9 +820,11 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Quitar las restricciones y eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
 
 #### Notas:
->
+> Ajuste de salud: `memoria_peak_mb` sube +11,3 KB en `ed1621b` por los campos de vigencia de los bloques, de US-18. La etiqueta `memoria_peak_mb:sum_90` descuenta esa parte. Quitarla cuando la métrica dé 100 sin ajuste.
 
 ### [AC6-007]
 > **Firma Implementación:** `test_ac6_007_restriccion_en_todas_las_semanas`
@@ -816,10 +852,13 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Quitar la restricción y eliminar el bloque movido, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
 
 #### Notas:
 > El cambio de horario «solo esta semana» crea un bloque con fecha que hereda las áreas del bloque de la jornada (`agenda.services.cambiar`).
 >
 > Las consultas de los bloques ofrecidos abren el paso 1 del asistente de US-02 y van en Ejecución porque el criterio es lo que se ofrece cada semana: un cambio del asistente cambia también las métricas de este caso. Si baja su salud sin cambios de US-05, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 >
-> Ajuste de salud: El caso recorre el asistente de solicitud de US-02. De otras historias vienen `consultas_db` y `consultas_lectura` +3 de los +3 (`758fc2d`), contados desde el objetivo de cada métrica (`758fc2d`, los límites y marcas de US-04). Las etiquetas `consultas_db:sum_90` y `consultas_lectura:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso cambia el horario de un bloque. `consultas_db` y `consultas_lectura` suben +2 en `ed1621b`, por la restricción de vigencia de los bloques de US-18, que se comprueba con una consulta en cada `full_clean`. Las etiquetas `sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.

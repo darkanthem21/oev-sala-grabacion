@@ -6,13 +6,13 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 | --- | --- |
 | Documento de casos | `docs/tests/us-01-inicio-de-sesion.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-01 (cuenta desactivada), ADR-G-10 (puerta frente a roles), ADR-G-13 (navegador), ADR-G-14 (textos de AC7), ADR-G-16 (duración del bloqueo), ADR-G-17 (intentos de una cuenta desactivada) |
+| Decisiones generales que también la afectan | ADR-G-01 (cuenta desactivada), ADR-G-10 (puerta frente a roles), ADR-G-13 (navegador), ADR-G-14 (textos de AC7), ADR-G-16 (duración del bloqueo), ADR-G-17 (intentos de una cuenta desactivada), ADR-G-38 (defectos que CI omite) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
 | ADR-01-01 | El código de 6 dígitos frente al enlace de recuperación | Conflicto | Aceptado |
 | ADR-01-02 | Reglas del código de 6 dígitos | Criterio abierto | Aceptado |
-| ADR-01-03 | La ruta heredada `/login/` dentro de US-01 | Interpretación | Propuesto |
+| ADR-01-03 | La ruta heredada `/login/` dentro de US-01 | Interpretación | Aplicado |
 | ADR-01-04 | Ingreso sin JavaScript | Interpretación | Propuesto |
 | ADR-01-05 | La puerta del solicitante con una sesión ya abierta | Criterio abierto | Propuesto |
 | ADR-01-06 | El tiempo de respuesta como canal para descubrir cuentas | Alcance de las pruebas | Propuesto |
@@ -87,7 +87,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aplicado |
 | Tipo | Interpretación |
 | Propone | QA |
 | Criterios | US-01 AC1 ("La página debe mostrar un formulario con los campos…") |
@@ -102,11 +102,14 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 
 **Propuesta.** Opción 1: la ruta existe, hay enlaces y marcadores que apuntan a ella y la corrección ya está en `main`. Retirar el caso dejaría una ruta viva sin prueba.
 
-**Decisión.** Pendiente.
+**Decisión.** Aceptada (registrada el 2026-12-29), a pedido de QA: opción 1. La ruta heredada es parte de US-01.
 
 **Historial.**
 
 - **2026-12-20. Propuesto.**
+- **2026-12-29. Aceptado.** La decisión es anterior: unas las tomó el equipo y otras las pidió el cliente, y no quedó anotado cuál fue el caso de esta ni su fecha. Se registra ahora porque el sistema ya funciona así.
+- **2026-12-29. Falta para Aplicado.** Escribir en US-01 AC1 que los enlaces antiguos de ingreso llevan al formulario y conservan el destino.
+- **2026-12-29. Aplicado.** US-01 AC1 lo dice. AC1-003 no cambia.
 
 ---
 

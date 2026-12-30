@@ -175,6 +175,9 @@ def test_ac1_001_sancion_vigente_con_motivo_inicio_y_termino(fases):
         client = cliente(solicitante)
         # La Oficina aplica al solicitante una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"Tres inasistencias en febrero"`.
         _sancionar(solicitante, date(2027, 3, 1), date(2027, 3, 31))
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -215,6 +218,9 @@ def test_ac1_002_sancion_que_empieza_hoy_es_vigente(fases):
         client = cliente(solicitante)
         # La Oficina aplica al solicitante una sanción desde el 2027-03-10 hasta el 2027-04-08, con motivo `"Inasistencia del 2027-03-09"`.
         _sancionar(solicitante, date(2027, 3, 10), date(2027, 4, 8), "Inasistencia del 2027-03-09")
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -258,6 +264,9 @@ def test_ac1_003_sancion_levantada_no_se_muestra_vigente(fases):
         reloj = _reloj()
         # Sesión del solicitante iniciada en un cliente HTTP.
         client = cliente(solicitante)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -292,6 +301,9 @@ def test_ac1_004_motivo_con_html_se_muestra_como_texto(fases):
         client = cliente(solicitante)
         # La Oficina aplica al solicitante una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"<script>alert('sancion')</script> Inasistencias"`.
         _sancionar(solicitante, date(2027, 3, 1), date(2027, 3, 31), "<script>alert('sancion')</script> Inasistencias")
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -335,6 +347,9 @@ def test_ac2_001_formulario_bloqueado_con_mensaje_y_fecha(fases):
         bloques = [_bloque(LUNES, "08:10"), _bloque(LUNES, "09:40")]
         # La Oficina aplica al solicitante una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"Tres inasistencias en febrero"`.
         _sancionar(solicitante, date(2027, 3, 1), date(2027, 3, 31))
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -417,6 +432,9 @@ def test_ac2_003_entrada_por_area_bloqueada(fases):
         bloques = [_bloque(LUNES, "08:10"), _bloque(LUNES, "09:40")]
         # La Oficina aplica al solicitante una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"Tres inasistencias en febrero"`.
         _sancionar(solicitante, date(2027, 3, 1), date(2027, 3, 31))
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -511,6 +529,9 @@ def test_ac3_001_aviso_visible_al_iniciar_sesion(fases):
         client = cliente()
         # La Oficina aplica al solicitante una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"Tres inasistencias en febrero"`.
         _sancionar(solicitante, date(2027, 3, 1), date(2027, 3, 31))
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -549,6 +570,9 @@ def test_ac3_002_aviso_visible_fuera_del_formulario(fases):
         client = cliente(solicitante)
         # La Oficina aplica al solicitante una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"Tres inasistencias en febrero"`.
         _sancionar(solicitante, date(2027, 3, 1), date(2027, 3, 31))
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -644,6 +668,9 @@ def test_ac4_001_sanciones_pasadas_con_motivo_y_periodo(fases):
         reloj = _reloj()
         # Sesión del solicitante iniciada en un cliente HTTP.
         client = cliente(solicitante)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -692,6 +719,9 @@ def test_ac4_002_sancion_levantada_entre_las_pasadas(fases):
         reloj = _reloj()
         # Sesión del solicitante iniciada en un cliente HTTP.
         client = cliente(solicitante)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -736,6 +766,9 @@ def test_ac4_003_vigente_y_pasadas_en_su_seccion(fases):
         _sancionar(solicitante, date(2027, 3, 1), date(2027, 3, 31))
         # Sesión del solicitante iniciada en un cliente HTTP.
         client = cliente(solicitante)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -787,6 +820,9 @@ def test_ac4_004_sanciones_de_otro_solicitante(fases):
         _sancionar(b, date(2027, 3, 1), date(2027, 3, 31), "Sanción vigente de otra cuenta")
         # Sesión de A iniciada en un cliente HTTP.
         client = cliente(a)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -918,6 +954,9 @@ def test_ac5_002_ultimo_minuto_del_termino_sigue_bloqueado(fases):
         reloj = _reloj(time(23, 59), date(2027, 3, 31))
         # Sesión del solicitante iniciada en un cliente HTTP.
         client = cliente(solicitante)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1025,12 +1064,10 @@ def test_ac6_001_reserva_aprobada_queda_en_estado_definido(fases):
             estado = _estado_en_historial(client.get(url("mis_solicitudes")), reserva)
             # Leer si el calendario (`/solicitar/bloques/`) ofrece el bloque de 08:10 a 09:40 del lunes 2027-03-22.
             ofrecido = "08:10 - 09:40" in _horarios(client_a.get(url("bloques_dia", fecha=LUNES.isoformat())))
-            # Mantenida: la reserva dice `"Aceptada"` y el calendario no ofrece su bloque.
-            mantenida = estado == "Aceptada" and not ofrecido
-            # Cancelada: la reserva dice `"Cancelada"` y el calendario vuelve a ofrecer su bloque.
-            cancelada = estado == "Cancelada" and ofrecido
-            # La reserva está en uno de los dos estados, mantenida o cancelada, y no en una mezcla de ambos.
-            assert mantenida or cancelada, f"Estado de la reserva: {estado!r}; el calendario ofrece su bloque: {ofrecido}"
+            # La reserva sigue diciendo `"Aceptada"`.
+            assert estado == "Aceptada", f"Estado de la reserva tras la sanción: {estado!r}"
+            # El calendario no ofrece su bloque.
+            assert not ofrecido, "El calendario vuelve a ofrecer el bloque de una reserva que se mantiene"
     finally:
         with fases.teardown():
             # Cerrar la sesión de los dos clientes HTTP.
@@ -1041,7 +1078,6 @@ def test_ac6_001_reserva_aprobada_queda_en_estado_definido(fases):
             eliminar(usuarios=[solicitante, administrador, validador], areas=[area], solicitudes=[reserva])
 
 
-@pytest.mark.decision_pendiente
 def test_ac6_002_reserva_aprobada_se_mantiene_y_se_confirma(fases):
     """[AC6-002] Confirmación de una reserva aprobada antes de la sanción."""
     from solicitudes.models import Solicitud

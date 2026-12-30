@@ -2,8 +2,8 @@
 
 La exportación todavía no existe: todos los casos terminan en
 `pytest.skip("Pendiente de implementación")` al empezar la Ejecución. La página de
-indicadores de US-18 sí existe, desde `3ab1b1c`, pero sin el contrato que se lee
-aquí. El Setup y el Teardown sí corren, y el código que sigue al `skip` ya está
+indicadores de US-18 sí existe, desde `3ab1b1c`, pero sin los controles que se leen
+aquí, y sus reglas de cálculo se decidieron después de escribir estos casos (ADR-G-32). El Setup y el Teardown sí corren, y el código que sigue al `skip` ya está
 escrito.
 
 Contrato provisional que leen las ayudas (de `_exportar` en adelante). Quien
@@ -14,7 +14,7 @@ casos (ADR-G-14):
   `desde`, `hasta`, `area` (solo indicadores) y `formato`: `csv`, `excel` o `pdf`;
 - el calendario (`panel_bloques`) tiene un formulario `data-exportar="calendario"`
   con los campos `Desde` y `Hasta` y un botón por formato: «CSV», «Excel» y «PDF»;
-- los indicadores (`panel_indicadores`, con el contrato de US-18) tienen un
+- los indicadores (`panel_indicadores`, la página de US-18) tienen un
   elemento `data-exportar="indicadores"` con un enlace por formato, que ya lleva
   los filtros de la página;
 - todo archivo dice «Generado el dd/mm/aaaa» y «Periodo dd/mm/aaaa a dd/mm/aaaa»;
@@ -417,16 +417,27 @@ def _periodo(respuesta):
     return fechas.groups() if fechas else (None, None)
 
 
-def _campo_de_pagina(pagina, campo):
-    """El texto de un `data-campo` del gráfico de la tasa (contrato de US-18)."""
-    grafico = next((n for n in dom(pagina).buscar() if n.attrs.get("data-indicador") == "tasa"), None)
-    nodo = grafico.primero(data_campo=campo) if grafico is not None else None
-    return nodo.texto if nodo is not None else ""
+def _tasas_de_pagina(pagina):
+    """Las tasas de ocupación de la página, en la tabla del gráfico «Ocupación»: `["30 %", "20 %", "10 %"]`."""
+    grafico = next((seccion for seccion in dom(pagina).buscar("section", clase="grafico")
+                    if any(h.texto == "Ocupación" for h in seccion.buscar("h4"))), None)
+    filas = grafico.buscar("tr") if grafico is not None else []
+    return [tr.buscar("td")[-1].texto for tr in filas
+            if tr.primero("th", scope="row") is not None and tr.primero("th").texto != "Ofrecida"]
+
+
+def _periodo_de_pagina(pagina):
+    """El inicio y el término de los campos del filtro de la página, como `dd/mm/aaaa`."""
+    filtro = dom(pagina).primero("form", clase="filtros")
+    campos = {n.attrs.get("name"): n.attrs.get("value") for n in filtro.buscar("input")} if filtro is not None else {}
+    return [date.fromisoformat(campos[c]).strftime("%d/%m/%Y") for c in ("desde", "hasta") if campos.get(c)]
 
 
 def _registro(client):
     """Las filas del registro de exportaciones: [usuario, fecha y hora, contenido]."""
-    return filas_de_tabla(dom(client.get(url("registro_exportaciones"))).primero("table"))
+    respuesta = client.get(url("registro_exportaciones"))
+    assert respuesta.status_code == 200, "La página del registro de exportaciones no abre"
+    return filas_de_tabla(dom(respuesta).primero("table"))
 
 
 # ---------------------------------------------------------------------------
@@ -710,7 +721,7 @@ def test_ac1_005_indicadores_del_dashboard(fases):
             # y el de menor demanda, el de 09:50 a 11:20, con 1.
             assert _demanda(respuesta, "Menor demanda") == ("09:50 a 11:20", 1)
             # La página de indicadores muestra la misma tasa de ocupación, `50 %`.
-            assert "50 %" in _campo_de_pagina(pagina, "valor")
+            assert "50 %" in _tasas_de_pagina(pagina)
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -853,6 +864,64 @@ def test_ac1_008_un_solo_bloque_bloqueado(fases):
             assert respuesta.status_code == 200 and _tipo(respuesta) == CSV and _adjunto(respuesta) is not None
             # El único bloque bloqueado del archivo es el del martes 2027-04-06 de 09:50 a 11:20.
             assert bloqueados == [("06/04/2027", "09:50", "11:20")]
+    finally:
+        with fases.teardown():
+            # Cerrar la sesión del cliente HTTP.
+            cerrar(client)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar el bloqueo, las solicitudes, los usuarios y el área de prueba.
+            type(bloqueo).objects.filter(pk=bloqueo.pk).delete()
+            _limpiar([sofia, valeria, andrea], [decanatura])
+            # Restaurar la jornada semanal que venía en la base.
+            _restaurar_jornada(jornada)
+
+
+def test_ac1_009_bloque_bloqueado_que_despues_se_quito(fases):
+    """[AC1-009] Bloque bloqueado que después se quitó de la jornada."""
+    from agenda.models import Bloqueo, Motivo
+    from agenda.services import bloquear, quitar
+
+    with fases.setup():
+        # Reloj fijado en el lunes 2027-03-01 a las 10:00.
+        reloj = _Reloj(date(2027, 3, 1))
+        # La jornada semanal con dos bloques de lunes a viernes, de 08:10 a 09:40 y de 09:50 a 11:20 (10 bloques por semana).
+        jornada = _jornada(dias=range(5), horas=("08:10", "09:50"))
+        # Un área activa `"Decanatura"` y la solicitante Sofía Solicitante de esa área.
+        decanatura = crear_area("Decanatura")
+        sofia = _persona("sofia@uach.cl", "Sofía", "Solicitante", areas=[decanatura])
+        # La validadora Valeria Vidal.
+        valeria = _persona("valeria@uach.cl", "Valeria", "Vidal", rol="VALIDADOR")
+        # Una reserva confirmada de Sofía para el lunes 2027-04-05, con el bloque de las 08:10.
+        _confirmada(valeria, sofia, decanatura, date(2027, 4, 5), "08:10")
+        # Un bloqueo vigente del martes 2027-04-06, solo del bloque de las 09:50, con el motivo Mantención.
+        bloqueo = Bloqueo(desde=date(2027, 4, 6), hasta=date(2027, 4, 6),
+                          bloque=_bloque(date(2027, 4, 6), "09:50"), motivo=Motivo.MANTENCION)
+        bloquear(bloqueo, None)
+        # Con el reloj en el martes 2027-04-20 a las 10:00, el bloque de las 09:50 de los martes quitado de la jornada.
+        reloj.mover(date(2027, 4, 20))
+        quitar(_bloque(date(2027, 4, 20), "09:50"), None)
+        # Reloj fijado en el lunes 2027-05-03 a las 10:00.
+        reloj.mover(date(2027, 5, 3))
+        # La administradora Andrea Muñoz con la sesión iniciada en un cliente HTTP.
+        andrea = _persona("andrea@uach.cl", "Andrea", "Muñoz", rol="ADMINISTRADOR")
+        client = cliente(andrea)
+
+    try:
+        with fases.ejecucion():
+            # Como Andrea, abrir el calendario `/configuracion/bloques/` y exportar a CSV el periodo del 2027-04-05 al 2027-04-09
+            pytest.skip("Pendiente de implementación")
+            pagina = client.get(url("panel_bloques"))
+            respuesta = _exportar_periodo(client, pagina, "CSV", "2027-04-05", "2027-04-09")
+            # y leer las filas del archivo.
+            filas = _tabla(respuesta, "Fecha", "Inicio", "Término", "Área", "Estado")
+            bloqueados = [tuple(f[:3]) for f in filas if f[4] == "Bloqueado"]
+
+        with fases.verificacion():
+            # La exportación retorna código HTTP `200 OK` con un archivo CSV adjunto.
+            assert respuesta.status_code == 200 and _tipo(respuesta) == CSV and _adjunto(respuesta) is not None
+            # El archivo sigue mostrando bloqueado el martes 2027-04-06 de 09:50 a 11:20.
+            assert ("06/04/2027", "09:50", "11:20") in bloqueados
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -1106,8 +1175,9 @@ def test_ac2_005_texto_que_empieza_como_formula(fases):
             assert [celda for celda in en_csv if celda.startswith(("=", "+", "@"))] == []
             # Ninguna celda de los dos Excel es una fórmula.
             assert [texto for texto, _, es_formula in en_excel if es_formula] == []
-            # Los cuatro archivos muestran el nombre del área como texto.
-            assert all('=HYPERLINK("http://ejemplo.cl","Ver")' in _texto(r) for r in archivos)
+            # Los cuatro archivos muestran como texto los nombres de las dos áreas.
+            nombres = ('=HYPERLINK("http://ejemplo.cl","Ver")', "@SUM(1+1)")
+            assert all(nombre in _texto(r) for r in archivos for nombre in nombres)
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -1579,7 +1649,7 @@ def test_ac4_003_periodo_sin_elegir_fechas(fases):
             # El archivo incluye la fecha de inicio y la de término del periodo que cubre,
             assert None not in periodo, "El archivo no dice qué periodo cubre"
             # que son las mismas que muestra la página.
-            assert list(periodo) == re.findall(r"\d\d/\d\d/\d{4}", _campo_de_pagina(pagina, "periodo"))
+            assert list(periodo) == _periodo_de_pagina(pagina)
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.

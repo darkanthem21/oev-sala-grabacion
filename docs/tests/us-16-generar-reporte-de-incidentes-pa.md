@@ -47,7 +47,7 @@
   - **[003]:** Check-out rechazado, check-out sin problemas y check-out con un incidente (impedir avisos de incidentes que no se generaron)
   - **[004]:** Falla del servidor de correo al avisar (asegurar que el incidente y el check-out no se pierden porque el aviso no salió)
   - **[005]:** Incidente generado al corregir una respuesta (garantizar que el aviso sale también cuando el problema se marca al corregir el check-out, y no solo al registrarlo)
-- **AC8: Respaldo en el navegador ante cortes de internet:** Que se registre en caché del navegador por si se corta el internet. Se puede enviar cuando vuelva el internet.
+- **AC8: Respaldo en el navegador ante cortes de internet:** Que se registre en caché del navegador por si se corta el internet. Se puede enviar cuando vuelva el internet. Valen las reglas de US-15 AC8: se guarda lo escrito, sin la fotografía, que se elige antes de enviar (ADR-G-31).
   - **[001]:** Reporte a medio escribir cuando se corta internet (confirmar el flujo principal en que lo escrito queda en el navegador y se recupera al recargar la página)
   - **[002]:** Envío del reporte guardado cuando vuelve internet (garantizar que el incidente llega completo, con su bloque y su solicitante)
   - **[003]:** Reintento de un envío que sí había llegado (impedir que el incidente y su aviso se dupliquen cuando internet se corta antes de la respuesta)
@@ -73,6 +73,7 @@
     - ===================
     - Como Pablo, abrir el check-out del bloque, indicar que Sofía asistió y continuar al listado
     - y leer el recuadro de `"¿Los micrófonos quedaron guardados?"`.
+    - Abrir la página en el navegador de Pablo, responder `"No"` en `"¿Los micrófonos quedaron guardados?"` y después `"Sí"`.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
@@ -80,7 +81,7 @@
     - El recuadro de la pregunta ofrece las respuestas `"Sí"` y `"No"`
     - e incluye los campos de su reporte de incidente,
     - sin un botón ni un enlace que haya que pulsar para abrirlo.
-    - La página carga `reporte.js`, el script que muestra el reporte al marcar `"No"` y lo oculta con `"Sí"`.
+    - La descripción y la evidencia no se ven sin responder, se ven con `"No"` y se vuelven a ocultar con `"Sí"`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -94,7 +95,7 @@
 #### Notas:
 > Supuesto: un ítem «marcado como problema» es una pregunta del listado respondida «No», como lo define docs/uso.md (Hacer el check-out).
 >
-> La apertura ocurre en el navegador: el caso prueba lo que el servidor entrega para que ocurra (ADR-G-13), no que el recuadro se vea. Un defecto dentro de `reporte.js` no lo hace fallar.
+> La apertura ocurre en el navegador: la prueba ejecuta `reporte.js` en un navegador mínimo (`navegador.py`, ADR-G-13), que dice qué campos quedan a la vista. Hasta el 2026-12-29 solo comprobaba que la página cargara el script, y un defecto dentro de él no la hacía fallar. El tiempo de Ejecución incluye arrancar Node.
 
 ### [AC1-002]
 > **Firma Implementación:** `test_ac1_002_checklist_sin_problemas`
@@ -150,8 +151,10 @@
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
     - El bloque tiene exactamente dos reportes de incidente.
-    - El de `"¿La sala está sin basura ni objetos personales?"` tiene la descripción `"Quedó basura en el piso"`.
-    - El de `"¿Los micrófonos quedaron guardados?"` tiene la descripción `"Falta un micrófono de solapa"`.
+    - El de `"¿La sala está sin basura ni objetos personales?"` tiene la descripción `"Quedó basura en el piso"`
+    - y una fotografía de contenido idéntico al de `piso.png`.
+    - El de `"¿Los micrófonos quedaron guardados?"` tiene la descripción `"Falta un micrófono de solapa"`
+    - y una fotografía de contenido idéntico al de `microfono.png`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -272,7 +275,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `0036d3b` hasta hoy (`ca92549`): el reporte guarda la descripción y la fotografía, pero no el tipo de incidente, porque el formulario no lo ofrece.
+    - Defecto real desde `0036d3b` hasta hoy (`485e6c5`): el reporte guarda la descripción y la fotografía, pero no el tipo de incidente, porque el formulario no lo ofrece.
     - Causa: no existe el campo; ver la Observación QA de AC3-001.
     - Corrección: la de AC3-001. El tipo se tiene que mostrar en dos plantillas: la del personal de apoyo (`incidencias.html`), que es la que lee este caso, y la del administrador (`detalle_incidencias_admin.html`).
     - Impacto: el reporte queda sin uno de los tres datos que pide AC2.
@@ -319,7 +322,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `0036d3b` hasta hoy (`ca92549`): el recuadro del reporte pide la descripción y la evidencia, cada una con su etiqueta vinculada, pero no el tipo de incidente.
+    - Defecto real desde `0036d3b` hasta hoy (`485e6c5`): el recuadro del reporte pide la descripción y la evidencia, cada una con su etiqueta vinculada, pero no el tipo de incidente.
     - Causa: no existe el campo; ver la Observación QA de AC3-001.
     - Corrección: la de AC3-001, con la etiqueta «Tipo de incidente» vinculada al control. Con botones de opción, el texto va en la `<legend>` del grupo y se ajusta el caso.
     - Impacto: el personal de apoyo no puede indicar qué clase de problema encontró.
@@ -407,7 +410,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `0036d3b` hasta hoy (`ca92549`): el reporte de incidente no tiene un tipo. Pide solo la descripción y la foto, y el check-out se cierra sin clasificar el problema. AC3 pide que el tipo se elija de una lista predefinida.
+    - Defecto real desde `0036d3b` hasta hoy (`485e6c5`): el reporte de incidente no tiene un tipo. Pide solo la descripción y la foto, y el check-out se cierra sin clasificar el problema. AC3 pide que el tipo se elija de una lista predefinida.
     - Causa: `CheckoutForm` (`src/uso/checkout/forms.py`, líneas 90 a 92) crea por cada pregunta los campos `respuesta_`, `observacion_` y `foto_`, pero ningún `tipo_`, y `RespuestaCheckout` (`src/uso/checkout/models.py`) no tiene dónde guardarlo.
     - Corrección: 1) agregar la lista de tipos y un `ChoiceField` `tipo_<pregunta>` con la etiqueta «Tipo de incidente», que `clean` exija cuando la respuesta es «No», como la observación. 2) Agregar el campo `tipo` a `RespuestaCheckout`, con su migración y admitiendo vacío para los registros anteriores, y llenarlo en `guardar_reporte`. 3) Mostrar el control en `_listado.html` y el tipo en `incidencias.html` y `detalle_incidencias_admin.html`. 4) En `reporte.js`, línea 8, sumar `select` a `"textarea, input"`: sin eso el navegador no lo hace obligatorio con «No» ni lo deshabilita con «Sí». 5) Enviar el tipo en las pruebas de US-15 AC2-005, AC3-004 y AC3-005, que si no fallarían.
     - Impacto: el administrador no puede clasificar ni contar los incidentes por tipo y tiene que leer cada descripción. Falta un dato que exigen AC2 y AC3.
@@ -453,7 +456,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `0036d3b` hasta hoy (`ca92549`): un envío manipulado con el tipo «Cualquier cosa» se acepta: el servidor ignora el campo y cierra el check-out, cuando debería rechazarlo.
+    - Defecto real desde `0036d3b` hasta hoy (`485e6c5`): un envío manipulado con el tipo «Cualquier cosa» se acepta: el servidor ignora el campo y cierra el check-out, cuando debería rechazarlo.
     - Causa: `CheckoutForm` no define ningún campo de tipo, así que no hay nada que validar; ver la Observación QA de AC3-001.
     - Corrección: la de AC3-001. La lista se tiene que comprobar en el servidor: un `ChoiceField` lo hace, y con la lista puesta solo en la página este caso sigue fallando.
     - Impacto: el día que exista el tipo, sin esa comprobación cualquier texto podría guardarse como tipo.
@@ -504,7 +507,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `0036d3b` hasta hoy (`ca92549`): un check-out con un problema se cierra sin el tipo de incidente. La descripción y la foto sí se exigen, cada una con su mensaje; falta solo el tercer dato.
+    - Defecto real desde `0036d3b` hasta hoy (`485e6c5`): un check-out con un problema se cierra sin el tipo de incidente. La descripción y la foto sí se exigen, cada una con su mensaje; falta solo el tercer dato.
     - Causa: no existe el campo; ver la Observación QA de AC3-001.
     - Corrección: la de AC3-001. El tipo tiene que ser obligatorio cuando la respuesta es «No», con su mensaje junto al control: si es opcional, este caso sigue fallando.
     - Impacto: el check-out se cierra con un reporte incompleto, que es lo que AC4 impide.
@@ -857,7 +860,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta hoy (`ca92549`): durante 10 minutos el autor puede cambiar la descripción y la foto de un reporte ya enviado. AC6 dice que no debe ser editable después del envío.
+    - Defecto real desde `72ac1e6` hasta hoy (`485e6c5`): durante 10 minutos el autor puede cambiar la descripción y la foto de un reporte ya enviado. AC6 dice que no debe ser editable después del envío.
     - Causa: `Checkout.puede_editar` (`src/uso/checkout/models.py`, línea 70) solo mira el autor y el plazo, y `guardar_reporte` (`src/uso/checkout/services.py`, líneas 31 y 32) borra las fotos y las respuestas y las vuelve a crear.
     - Corrección: si el equipo confirma que el reporte se cierra al enviarlo, agregar a `puede_editar` la condición `and not self.respuestas_detalladas.filter(cumple=False).exists()`. Cubre también AC6-004 y AC6-006. Hay que ajustar dos textos que quedarían falsos: el de `reporte.html` que dice que el plazo de 10 minutos ha finalizado y la sección «Modificar un check-out» de `docs/uso.md`.
     - Impacto: el administrador puede actuar sobre un reporte que después cambia, y su página no dice que se editó. Solo puede hacerlo el autor, y `EdicionCheckout` conserva la descripción y la foto anteriores, aunque ninguna página las muestra.
@@ -904,7 +907,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta hoy (`ca92549`): al corregir la respuesta a «Sí», el incidente ya enviado desaparece: sale del listado del administrador y su dirección responde `404`. Pasa lo mismo al corregir el check-out a inasistencia (AC6-006).
+    - Defecto real desde `72ac1e6` hasta hoy (`485e6c5`): al corregir la respuesta a «Sí», el incidente ya enviado desaparece: sale del listado del administrador y su dirección responde `404`. Pasa lo mismo al corregir el check-out a inasistencia (AC6-006).
     - Causa: la misma de AC6-003: `puede_editar` no mira si hay un incidente, y `guardar_reporte` borra las respuestas anteriores.
     - Corrección: la de AC6-003. Congelar solo la descripción y la foto no basta: hay que cerrar también el cambio de respuesta y el de asistencia.
     - Impacto: el administrador que ya había visto el reporte deja de encontrarlo. El estado anterior queda en `EdicionCheckout`, que ninguna página muestra.
@@ -992,7 +995,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta hoy (`ca92549`): al corregir el check-out a inasistencia, el incidente ya enviado desaparece del listado del administrador.
+    - Defecto real desde `72ac1e6` hasta hoy (`485e6c5`): al corregir el check-out a inasistencia, el incidente ya enviado desaparece del listado del administrador.
     - Causa: la de AC6-003: `puede_editar` no mira si hay un incidente, y `guardar_reporte` borra las respuestas anteriores.
     - Corrección: la de AC6-003, que cierra también el cambio de asistencia.
     - Impacto: el de AC6-004: el administrador que ya había visto el reporte deja de encontrarlo. El estado anterior queda en `EdicionCheckout`, que ninguna página muestra.
@@ -1040,7 +1043,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `0036d3b` hasta hoy (`ca92549`): no sale ningún aviso cuando se genera un incidente. El administrador solo se entera si abre Configuración → Check-out → Incidencias.
+    - Defecto real desde `0036d3b` hasta hoy (`485e6c5`): no sale ningún aviso cuando se genera un incidente. El administrador solo se entera si abre Configuración → Check-out → Incidencias.
     - Causa: `guardar_reporte` (`src/uso/checkout/services.py`) guarda el incidente y termina, y no existe una plantilla de correo para incidentes. La vista `checkout` solo muestra un mensaje a quien envió.
     - Corrección: al final de `guardar_reporte`, si quedó alguna respuesta «No» y antes no había ninguna, llamar a `avisar_al_confirmar` (`src/notificaciones/services.py`) por cada usuario activo con el rol de administrador, con una plantilla nueva que diga el bloque, el solicitante y los incidentes. No conviene ponerlo en la vista `checkout`: no avisaría del incidente que nace al corregir un check-out (AC7-005).
     - Impacto: un daño en la sala puede pasar inadvertido hasta que alguien abra el listado, incluso con otra reserva el mismo día. El reporte no se pierde.
@@ -1088,7 +1091,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `0036d3b` hasta hoy (`ca92549`): ningún administrador recibe el aviso; se esperaban las dos cuentas activas con ese rol.
+    - Defecto real desde `0036d3b` hasta hoy (`485e6c5`): ningún administrador recibe el aviso; se esperaban las dos cuentas activas con ese rol.
     - Causa: no existe el aviso; ver la Observación QA de AC7-001.
     - Corrección: la de AC7-001. Los destinatarios son solo las cuentas activas con el rol de administrador: el aviso no debe llegar a una cuenta inactiva, ni a un validador, un solicitante o el personal de apoyo, porque nombra al solicitante responsable.
     - Impacto: el mismo de AC7-001.
@@ -1139,7 +1142,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `0036d3b` hasta hoy (`ca92549`): el check-out con un incidente no genera un aviso. El envío rechazado y el check-out sin problemas tampoco avisan, y eso es correcto.
+    - Defecto real desde `0036d3b` hasta hoy (`485e6c5`): el check-out con un incidente no genera un aviso. El envío rechazado y el check-out sin problemas tampoco avisan, y eso es correcto.
     - Causa: no existe el aviso; ver la Observación QA de AC7-001.
     - Corrección: la de AC7-001. El aviso va después de guardar y solo si quedó algún «No».
     - Impacto: el mismo de AC7-001.
@@ -1187,7 +1190,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `0036d3b` hasta hoy (`ca92549`): con el correo caído, el check-out y el incidente se guardan, pero solo porque no se intenta avisar.
+    - Defecto real desde `0036d3b` hasta hoy (`485e6c5`): con el correo caído, el check-out y el incidente se guardan, pero solo porque no se intenta avisar.
     - Causa: no existe el aviso; ver la Observación QA de AC7-001.
     - Corrección: la de AC7-001, con `avisar_al_confirmar`, que envía después de confirmar la transacción y deja el error en el log. Un envío directo haría fallar el registro del check-out.
     - Impacto: el mismo de AC7-001.
@@ -1234,7 +1237,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `0036d3b` hasta hoy (`ca92549`): un incidente que nace al corregir el check-out no genera ningún aviso al administrador.
+    - Defecto real desde `72ac1e6` hasta hoy (`485e6c5`): un incidente que nace al corregir el check-out no genera ningún aviso al administrador.
     - Causa: la de AC7-001: `guardar_reporte` (`src/uso/checkout/services.py`) guarda el incidente y termina, sin avisar.
     - Corrección: la de AC7-001, puesta en `guardar_reporte` y no en la vista `checkout`: por ahí pasan el primer envío y las correcciones.
     - Impacto: el de AC7-001: el daño puede pasar inadvertido hasta que alguien abra el listado.
@@ -1257,15 +1260,17 @@
     - ===================
     - Una reserva confirmada de Sofía Solicitante para el lunes 2027-04-05, con el bloque de 08:10 a 09:40, terminado y sin check-out.
     - El personal de apoyo Pablo Apoyo (`pablo@uach.cl`) con la sesión iniciada en un cliente HTTP.
+    - El listado del check-out del bloque abierto en el navegador de Pablo.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Como Pablo, responder `"No"` en `"¿Los micrófonos quedaron guardados?"` y escribir en su reporte el tipo y la descripción `"Falta un micrófono de solapa"`,
-    - cortar la conexión y volver a abrir la página.
+    - Como Pablo, responder `"No"` en `"¿Los micrófonos quedaron guardados?"` y escribir en su reporte la descripción `"Falta un micrófono de solapa"` y, si el listado lo pide, el tipo;
+    - cortar la conexión y, cuando vuelve, recargar la página.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El reporte de incidente vuelve a aparecer abierto, con el tipo elegido y la descripción `"Falta un micrófono de solapa"`.
+    - El reporte de incidente vuelve a aparecer abierto,
+    - con la respuesta `"No"`, la descripción `"Falta un micrófono de solapa"` y el tipo, si lo tenía.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -1277,11 +1282,9 @@
     - ===================
 
 #### Notas:
-> Pendiente de implementación: no hay respaldo del check-out en el navegador. Ocurre en JavaScript, así que necesita una prueba de navegador; cómo hacerla depende de ADR-G-13.
+> La fotografía no se guarda en el navegador y hay que volver a elegirla (ADR-G-31). La prueba ejecuta el script de la página en un navegador mínimo (`navegador.py`, ADR-G-13).
 >
-> Supuesto: la fotografía no se guarda en el navegador, igual que en el check-out (ADR-G-31), y hay que volver a elegirla. El criterio no la excluye.
->
-> Depende de ADR-G-31. La decisión dice si la fotografía se vuelve a pedir o se guarda en el navegador.
+> El listado todavía no pide el tipo de incidente: que falte lo miden AC2-001 y AC2-002, y este caso lo comprueba cuando exista. Que la copia también se pierda al cerrar la pestaña lo mide US-15 AC8-001, sobre el mismo formulario.
 
 ### [AC8-002]
 > **Firma Implementación:** `test_ac8_002_envio_al_volver_internet`
@@ -1294,11 +1297,11 @@
     - ===================
     - Una reserva confirmada de Sofía Solicitante para el lunes 2027-04-05, con el bloque de 08:10 a 09:40, terminado y sin check-out.
     - El personal de apoyo Pablo Apoyo (`pablo@uach.cl`) con la sesión iniciada en un cliente HTTP.
-    - Un reporte de incidente completo de `"¿Los micrófonos quedaron guardados?"`: el primer tipo de la lista, la descripción `"Falta un micrófono de solapa"` y la fotografía `microfono.png`, guardado en el navegador sin conexión.
+    - El listado completo guardado en el navegador de Pablo sin conexión, con `"No"` en `"¿Los micrófonos quedaron guardados?"` y su reporte: la descripción `"Falta un micrófono de solapa"` y, si el listado lo pide, el primer tipo.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Recuperar la conexión, volver a elegir las fotografías y enviar el check-out guardado.
+    - Recuperar la conexión y recargar la página, volver a elegir las fotografías y enviar el check-out guardado.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
@@ -1315,9 +1318,7 @@
     - ===================
 
 #### Notas:
-> Pendiente de implementación (ver AC8-001). Supuesto: las fotografías se vuelven a pedir antes de enviar, la opción que propone QA. La fecha y hora serían las del envío y no las del momento sin conexión: el criterio no lo dice. Que otra persona haya registrado el bloque mientras tanto lo prueba US-15 AC8-004.
->
-> Depende de ADR-G-31, igual que AC8-001.
+> Las fotografías se vuelven a pedir antes de enviar (ADR-G-31). La fecha y la hora son las del envío y no las del momento sin conexión: el criterio no lo dice. Que otra persona haya registrado el bloque mientras tanto lo prueba US-15 AC8-004.
 
 ### [AC8-003]
 > **Firma Implementación:** `test_ac8_003_reintento_de_un_envio_que_llego`
@@ -1366,7 +1367,7 @@
     - ===================
     - Una reserva confirmada de Sofía Solicitante para el lunes 2027-04-05, con el bloque de 08:10 a 09:40, terminado y sin check-out.
     - El personal de apoyo Pablo Apoyo (`pablo@uach.cl`) con la sesión iniciada en un cliente HTTP.
-    - Un reporte de incidente completo de `"¿Los micrófonos quedaron guardados?"`: el primer tipo de la lista, la descripción `"Falta un micrófono de solapa"` y la fotografía `microfono.png`, guardado en el navegador sin conexión.
+    - El listado completo guardado en el navegador de Pablo sin conexión, con `"No"` en `"¿Los micrófonos quedaron guardados?"` y su reporte: la descripción `"Falta un micrófono de solapa"` y, si el listado lo pide, el primer tipo.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -1385,6 +1386,15 @@
     - Eliminar los check-outs con sus reportes, la reserva, los usuarios y el área de prueba.
     - Borrar los archivos subidos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `4712898` hasta hoy (`485e6c5`): lo escrito en el reporte queda guardado en la pestaña después de registrar el check-out, hasta que se cierra. Se ve en la lista del día, al reabrir la página del bloque y con otra cuenta en la misma pestaña. ADR-G-31 decidió que la copia se borre al registrarse.
+    - Causa: `src/uso/static/uso/checkout/reporte.js` guarda la copia en `sessionStorage` y a propósito no la borra al enviar, porque sin señal el envío falla. Nada la borra después, cuando el servidor ya confirmó el registro.
+    - Corrección: borrarla cuando una página muestre que el bloque ya tiene check-out. 1) Poner `data-checkout-hecho="<código>"` en la marca «Completado» de `uso/bloques.html` y en «Check-out completado» de `uso/checkout/reporte.html`. 2) Cargar `reporte.js` también en `uso/bloques.html`. 3) En `reporte.js`, quitar de `sessionStorage` las claves `checkout:` de esos códigos. Si el envío falla, la copia se conserva. Es la misma corrección de US-15 AC8-003.
+    - Impacto: en un equipo compartido, otra persona puede leer el texto del incidente con las herramientas del navegador si usa la misma pestaña. Es acotado: la página no lo muestra (la clave lleva la cuenta), no se puede reenviar y no incluye fotos ni los datos del solicitante.
 
 #### Notas:
-> Pendiente de implementación (ver AC8-001). La copia contiene datos de un incidente y del solicitante responsable. Misma regla que ADR-G-31 para el check-out.
+> La copia guarda lo escrito del incidente y el código del bloque, no los datos del solicitante. Es la misma regla de US-15 AC8-003, que mira el navegador justo después de enviar; este caso además vuelve a abrir la página del bloque.
+>
+> Vigilar en producción (ADR-G-38): `reporte.js` no borra la copia al registrarse el check-out, y tampoco al volver a abrir su página: queda en la pestaña hasta cerrarla.

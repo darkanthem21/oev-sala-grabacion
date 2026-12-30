@@ -18,6 +18,7 @@
   - **[003]:** Resoluciones hechas por un administrador (garantizar que el historial incluye las solicitudes que resolvió un administrador, y no solo las de cuentas con el rol Validador)
   - **[004]:** Historial con más resoluciones de las que caben en una página (asegurar que al recorrer las páginas cada resolución aparece exactamente una vez, aunque varias tengan la misma hora)
   - **[005]:** Acceso sin sesión o con una cuenta que no valida (impedir que un visitante, un solicitante o el personal de apoyo vean el historial de resoluciones)
+  - **[006]:** Historial de 150 resoluciones recorrido por tres validadores a la vez (asegurar que, con los meses acumulados, cada validador llega a todas las resoluciones, cada una una sola vez y sin demoras largas)
 - **AC2: Datos de cada registro:** Cada registro debe mostrar la solicitud, el bloque, la decisión tomada, el motivo y la fecha y hora de la resolución.
   - **[001]:** Registro de una solicitud rechazada con dos bloques (confirmar el flujo principal en que el registro muestra la solicitud, todos sus bloques, la decisión, el motivo y la fecha y hora de la resolución)
   - **[002]:** Registros de una aprobación y de un rechazo (asegurar que cada registro muestra su propia decisión y su propio motivo, y que una aprobación sin motivo no muestra el de otra)
@@ -84,9 +85,21 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Defecto real desde `fe9d8f1` hasta hoy (`485e6c5`): cada `GET` de quien valida al historial o al detalle de una resolución repite una consulta idéntica, la de su rol de administrador.
+    - Causa: `puede_validar` (`src/solicitudes/views.py`) evalúa `es_administrador` para dar acceso, y `_envoltorio_validacion`, en el mismo archivo, lo vuelve a evaluar para elegir el encabezado. `Usuario.tiene_rol` (`src/personas/models.py`) consulta los grupos cada vez.
+    - Corrección: evaluar `es_administrador` una sola vez por petición y pasar el resultado a `_envoltorio_validacion`. Va junto con la de US-07 AC3-001.
+    - Impacto: solo de rendimiento. Este caso baja de 10 a 9 consultas, y lo que se muestra no cambia.
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_70
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > Flujo principal del criterio. Cada validador aprueba una y rechaza otra, para que el caso falle tanto si la vista se limita al validador de la sesión como si se limita a una sola decisión. Las cuatro solicitudes son de fechas distintas para que ninguna aprobación choque con otra.
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_peak_mb` +9,3 de los +13,1 KB y `memoria_final_mb` +13,5 de los +16,1 KB. Las etiquetas `memoria_peak_mb:sum_70` y `memoria_final_mb:sum_80` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-002]
 > **Firma Implementación:** `test_ac1_002_solicitudes_en_revision_y_retiradas`
@@ -118,9 +131,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > «Resueltas» se lee como aprobadas o rechazadas por alguien que valida. Una retirada cambió de estado, pero no la resolvió nadie. El registro `#A` es el control: sin él, el caso pasaría también con un historial vacío.
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_peak_mb` +10,5 de los +11,6 KB y `memoria_final_mb` +14,5 de los +15,4 KB. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-003]
 > **Firma Implementación:** `test_ac1_003_resoluciones_de_un_administrador`
@@ -152,9 +170,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Supuesto: «todos los validadores» incluye al administrador cuando resuelve, porque el administrador también aprueba y rechaza y la resolución queda a su nombre (docs/uso.md, Administración). ADR-G-22 lo confirma: US-11 se divide en US-11a Validador y US-11b Administrador, que consultan el mismo historial.
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_peak_mb` +11,0 KB, más que los +9,7 que subió y `memoria_final_mb` +15,2 KB, más que los +13,4 que subió. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-004]
 > **Firma Implementación:** `test_ac1_004_historial_de_varias_paginas`
@@ -185,9 +208,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > «Todas» se lee como que ninguna resolución se pierde ni se repite al paginar. Las 25 se resuelven con el reloj detenido, con la misma fecha y hora: si el orden del historial no desempata, una página puede repetir o saltarse filas. 25 supera la página de 20 filas que describe docs/diagramas/us-11.
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_peak_mb` +18,4 de los +20,6 KB y `memoria_final_mb` +19,9 de los +21,1 KB. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-005]
 > **Firma Implementación:** `test_ac1_005_acceso_sin_sesion_o_sin_rol`
@@ -219,6 +247,44 @@
 
 #### Notas:
 > Riesgo de seguridad del mismo flujo: el historial expone los motivos y los nombres de todas las resoluciones. El criterio no fija la respuesta (redirección a la entrada o `403`), solo que no se vea el historial.
+
+### [AC1-006]
+> **Firma Implementación:** `test_ac1_006_carga_historial_de_150_resoluciones`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Reloj fijado en el lunes 2027-03-01 a las 10:00.
+    - Un área activa `"Decanatura"`, la solicitante Sofía Solicitante de esa área y tres validadores.
+    - 150 solicitudes de Sofía rechazadas, 50 por cada validador, una por minuto desde las 10:00, para los seis bloques de 25 días hábiles desde el lunes 2027-04-05.
+    - Reloj movido al martes 2027-03-02 a las 10:00.
+    - Las direcciones de todas las páginas del historial, siguiendo el enlace a la página siguiente.
+    - Un cliente HTTP del servidor simulado por cada validador y cada página, con la sesión iniciada.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Realizar juntos los `GET` de los tres validadores a todas las páginas de `/validacion/historial/`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Todas las páginas retornan código HTTP `200 OK`; ninguna falla ni responde `500`.
+    - Entre sus páginas, cada validador ve las 150 resoluciones, cada una exactamente una vez.
+    - Cada página llega en menos de `5` segundos, contando la espera.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar la sesión de los clientes HTTP.
+    - Restaurar el reloj.
+    - Eliminar las solicitudes, los usuarios y el área de prueba.
+    - ===================
+
+#### Notas:
+> AC1-004 prueba la paginación con 25 resoluciones y una sola persona. Aquí el historial tiene el tamaño de varios meses de uso y tres personas lo recorren a la vez. Con páginas de 20 filas (docs/diagramas/us-11) son 8 páginas y 24 peticiones.
+>
+> El máximo de `5` segundos lo fija ADR-G-40; ningún criterio lo pide.
+>
+> Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real.
+>
+> Costo explicado: la memoria final queda 69,7 KB sobre el objetivo en `485e6c5` (98 puntos), sin un salto que supere la tolerancia; el caso atiende 24 peticiones con hilos.
 
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_registro_de_un_rechazo_con_dos_bloques`
@@ -252,9 +318,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Flujo principal del criterio. «La solicitud» se lee como su número y su fecha; «el bloque», como todos los bloques que pidió: la solicitud tiene dos para detectar un registro que muestre solo el primero. El criterio no fija el formato de las fechas: es el de docs/uso.md (Historial).
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_peak_mb` +10,3 KB, más que los +8,6 que subió y `memoria_final_mb` +14,4 KB, más que los +11,7 que subió. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC2-002]
 > **Firma Implementación:** `test_ac2_002_registros_de_una_aprobacion_y_un_rechazo`
@@ -287,9 +358,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_80
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Aprobar una solicitud sin competencia no pide motivo (docs/uso.md, Sin tope).
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_peak_mb` +10,4 de los +13,2 KB y `memoria_final_mb` +14,6 de los +16,3 KB. Las etiquetas `memoria_peak_mb:sum_80` y `memoria_final_mb:sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC2-003]
 > **Firma Implementación:** `test_ac2_003_fecha_y_hora_de_una_resolucion_nocturna`
@@ -318,9 +394,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Las 22:30 del miércoles en Chile (UTC−3 en marzo) son la 01:30 del jueves en UTC. Las tres fechas del caso son distintas: envío el 01/03, resolución el 03/03 y reserva el 05/04, para que el registro no pueda acertar mostrando otra.
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_peak_mb` +10,0 KB, más que los +9,2 que subió y `memoria_final_mb` +14,0 KB, más que los +12,2 que subió. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC2-004]
 > **Firma Implementación:** `test_ac2_004_aprobada_y_despues_cancelada`
@@ -382,9 +463,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Riesgo de seguridad del mismo flujo: el motivo lo escribe una persona y el historial lo muestra a todos los que validan.
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_peak_mb` +11,3 KB, más que los +9,0 que subió y `memoria_final_mb` +15,2 KB, más que los +12,0 que subió. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC3-001]
 > **Firma Implementación:** `test_ac3_001_filtro_por_rango_de_fechas`
@@ -417,9 +503,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Flujo principal del criterio. Supuesto: el rango es de la fecha de la resolución, porque el historial es de decisiones «con fecha y hora». Las reservas son todas de abril, fuera del rango: un filtro por la fecha de la reserva no mostraría `#B`.
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_peak_mb` +9,8 KB, más que los +9,5 que subió y `memoria_final_mb` +13,8 KB, más que los +12,7 que subió. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC3-002]
 > **Firma Implementación:** `test_ac3_002_resoluciones_en_los_extremos_del_rango`
@@ -454,9 +545,13 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Supuesto: los dos extremos del rango se incluyen completos, en la hora de Chile. En UTC (Chile es UTC−3 en marzo), `#A` cae el martes y `#C` el jueves: un filtro en UTC mostraría `#A` y perdería `#C`; uno que corte «hasta» a las 00:00 perdería `#C`.
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_final_mb` +15,0 KB, más que los +11,5 que subió. La etiqueta `memoria_final_mb:sum_90` descuenta esa parte. Quitarla cuando la métrica dé 100 sin ajuste.
 
 ### [AC3-003]
 > **Firma Implementación:** `test_ac3_003_filtro_por_area_academica`
@@ -487,9 +582,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Las dos solicitudes son de la misma persona, que pertenece a las dos áreas: el filtro debe usar el área con que se pidió la sala, no las áreas del solicitante.
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_peak_mb` +11,5 de los +12,0 KB y `memoria_final_mb` +15,6 KB, más que los +15,1 que subió. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC3-004]
 > **Firma Implementación:** `test_ac3_004_filtro_por_tipo_de_decision`
@@ -523,9 +623,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Se prueban los dos valores del filtro: un filtro que siempre devolviera las rechazadas pasaría con uno solo.
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_peak_mb` +16,7 de los +17,1 KB y `memoria_final_mb` +16,1 de los +16,5 KB. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC3-005]
 > **Firma Implementación:** `test_ac3_005_filtro_por_validador`
@@ -556,9 +661,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_80
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Se filtra por el validador que no tiene la sesión: así el caso falla si el filtro, o la vista, usa al usuario de la sesión en vez del elegido.
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_peak_mb` +10,4 de los +13,1 KB y `memoria_final_mb` +14,3 de los +16,1 KB. Las etiquetas `memoria_peak_mb:sum_80` y `memoria_final_mb:sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC3-006]
 > **Firma Implementación:** `test_ac3_006_filtros_combinados`
@@ -597,9 +707,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Supuesto: «además» se lee como que los filtros se pueden usar juntos y el historial muestra lo que cumple todos. Cada solicitud de B a E falla en un solo filtro, para que el caso detecte cuál se ignora al combinarlos.
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_peak_mb` +11,0 KB, más que los +10,9 que subió y `memoria_final_mb` +15,0 KB, más que los +14,6 que subió. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC3-007]
 > **Firma Implementación:** `test_ac3_007_historial_filtrado_de_varias_paginas`
@@ -634,9 +749,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Las aprobadas son las más antiguas: sin el filtro quedarían en la segunda página. Si el enlace a la página siguiente pierde la decisión, aparecen ahí.
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_peak_mb` +18,8 de los +19,8 KB y `memoria_final_mb` +20,3 de los +20,9 KB. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC3-008]
 > **Firma Implementación:** `test_ac3_008_campos_de_filtro`
@@ -712,9 +832,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_60
+    - memoria_final_mb:sum_70
 
 #### Notas:
 > Los filtros llegan en la dirección (docs/diagramas.md, US-11), así que cualquiera puede escribirlos a mano. El criterio no dice qué hacer con un valor inválido: el caso solo exige que la página no se caiga.
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_peak_mb` +15,0 de los +25,6 KB y `memoria_final_mb` +14,4 de los +20,2 KB. Las etiquetas `memoria_peak_mb:sum_60` y `memoria_final_mb:sum_70` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC3-010]
 > **Firma Implementación:** `test_ac3_010_filtros_con_htmx`
@@ -747,9 +872,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > El formulario de filtros y los enlaces de página usan `hx-get` y reemplazan solo la tabla. `Vary` impide que el navegador muestre la tabla sola al volver atrás (`e6f50ac`).
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_peak_mb` +9,9 de los +10,0 KB y `memoria_final_mb` +14,9 KB, más que los +14,4 que subió. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC4-001]
 > **Firma Implementación:** `test_ac4_001_historial_y_detalle_sin_acciones_de_cambio`
@@ -781,9 +911,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_70
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > Flujo principal del criterio: lo que el validador ve en el historial no le ofrece cambiar nada. Las plantillas usan htmx (README.md, Desarrollo), por eso se buscan también sus atributos de escritura. El formulario de filtros va por `GET` y el de cerrar sesión no toca los registros.
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_peak_mb` +13,1 de los +18,0 KB y `memoria_final_mb` +13,3 de los +17,1 KB. Las etiquetas `memoria_peak_mb:sum_70` y `memoria_final_mb:sum_80` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC4-002]
 > **Firma Implementación:** `test_ac4_002_peticiones_de_escritura_al_historial`
@@ -851,9 +986,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > `/admin/` es la única vía que documenta el proyecto para cambiar una solicitud fuera del flujo de validación (docs/uso.md, Historial; docs/diagramas.md, US-11). El `GET` es el control: el administrador puede ver la resolución, pero no editarla. Se solapa con US-07 AC5-004, que prueba la misma inmutabilidad desde la resolución; aquí es el criterio de US-11.
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_peak_mb` +31,9 KB, más que los +28,6 que subió y `memoria_final_mb` +21,9 KB, más que los +18,7 que subió. La baja de memoria de `ed1621b` ya está descontada. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC4-004]
 > **Firma Implementación:** `test_ac4_004_borrado_en_la_administracion`
@@ -884,9 +1024,16 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > El borrado en lote se prueba aparte del individual: en la administración de Django son caminos distintos, y el de lote puede borrar sin preguntar por cada fila. Se solapa con US-07 AC5-004 (ver AC4-003).
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `consultas_db` y `consultas_lectura` +3 de los +3, `memoria_peak_mb` +31,3 de los +31,6 KB y `memoria_final_mb` +24,1 de los +24,6 KB. La baja de memoria de `ed1621b` ya está descontada. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC4-005]
 > **Firma Implementación:** `test_ac4_005_bloques_y_acompanantes_en_la_administracion`
@@ -923,20 +1070,13 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Media
-7. **Observación QA (Comentario):**
-    - Defecto real desde `b706282` hasta hoy (`ca92549`): un bloque de la jornada que usan solicitudes resueltas se puede editar en `/admin/agenda/bloque/<id>/change/`, y el historial y el detalle de esas resoluciones pasan a mostrar el horario nuevo, aunque la decisión se tomó sobre el otro.
-    - Causa: `SolicitudBloque.inicio` y `termino` (`src/solicitudes/models.py`, líneas 404 y 408) leen el bloque en vivo, y `BloqueAdmin` (`src/agenda/admin.py`, línea 8) no restringe la edición de un bloque con solicitudes. El panel de la agenda sí conserva la hora, porque no edita el bloque en el lugar.
-    - Corrección: dejar `inicio`, `termino`, `dia` y `fecha` de solo lectura en `BloqueAdmin` cuando el bloque tiene solicitudes, o guardar las horas en `SolicitudBloque` al resolver. Lo decide ADR-G-26.
-    - Impacto: quien valida deja de poder respaldar una decisión con el registro, que no avisa del cambio. Solo se llega con la cuenta técnica o un superusuario, y no se pierden datos de la solicitud.
 
 #### Notas:
 > El registro muestra los bloques (AC2) y la solicitud original muestra los acompañantes (AC5): cambiarlos por separado cambia el registro aunque la solicitud no se toque. El caso no exige un código de respuesta, porque esas páginas pueden no existir; exige que nada cambie.
 >
-> Depende de ADR-G-26. Con las opciones 1 y 2, el caso queda como está; con la opción 3, se quitan los pasos que editan el bloque de la agenda y su Observación QA.
+> Depende de ADR-G-26. Con las opciones 1 y 2, el caso queda como está; con la opción 3, se quitan los pasos que editan el bloque de la agenda.
 >
-> El paso que edita el bloque en `/admin/` es posterior a la última medición completa de `main`, donde el caso figura aprobado sin ese paso. El defecto existe desde `b706282`: la próxima medición lo mostrará fallando desde ese commit, y no es una regresión reciente.
+> Desde `ed1621b` la página de `/admin/` exige «vigente desde» (ADR-G-34) y el caso lo envía con su valor actual. Sin ese dato el formulario se rechazaría y el caso pasaría sin haber probado nada. El caso falló desde `b706282` hasta `f01cb60`; `abe5dcb` dejó esas horas de solo lectura.
 
 ### [AC5-001]
 > **Firma Implementación:** `test_ac5_001_apertura_de_la_solicitud_desde_su_registro`
@@ -1018,9 +1158,14 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > La solicitud que pierde un bloque en competencia lleva en su registro también el número de la que lo obtuvo (docs/uso.md, Historial): el caso comprueba que el enlace del registro abre la suya. Los motivos del solicitante son distintos para saber qué solicitud se abrió.
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_peak_mb` +17,3 de los +17,7 KB y `memoria_final_mb` +17,4 de los +17,6 KB. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC5-003]
 > **Firma Implementación:** `test_ac5_003_detalle_sin_sesion_o_sin_rol`
@@ -1113,6 +1258,11 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Riesgo de seguridad del mismo flujo: el motivo y las observaciones los escribe el solicitante y el detalle los muestra a quienes validan. El motivo y las observaciones son texto libre al solicitar (docs/uso.md, Solicitar una reserva).
+>
+> Ajuste de salud: `8849f74` (US-15) hace que esta página lea también el check-out de cada bloque. No es código de US-11. De la subida sobre el objetivo en `485e6c5`, trae `memoria_peak_mb` +11,6 de los +11,7 KB y `memoria_final_mb` +14,6 KB, más que los +14,2 que subió. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.

@@ -412,6 +412,9 @@ def test_ac2_003_coincidencia_solo_en_el_bloque_o_en_la_fecha(fases):
         _pedir(ana, decanatura, horas=("09:40",))
         # `"Rosa Pérez"` con sesión iniciada en su cliente HTTP.
         client = cliente(rosa)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -701,6 +704,9 @@ def test_ac4_002_empate_de_prioridad(fases):
         # Validador con sesión iniciada en su cliente HTTP.
         validador = _validador()
         client = cliente(validador)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1324,6 +1330,9 @@ def test_ac9_002_acciones_disponibles_en_una_disputa(fases):
         _pedir(luis, decanatura)
         # `"Rosa Pérez"` con sesión iniciada en su cliente HTTP.
         client = cliente(rosa)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():

@@ -201,6 +201,8 @@
 
 #### Notas:
 > «De inmediato» se interpreta como la siguiente carga del panel, sin reenviar solicitudes ni reiniciar nada. La lectura del panel va en Ejecución porque el criterio es lo que ve el validador. El orden y el dibujo de la disputa los hace el componente en el navegador (ADR-G-13): el test ordena con los datos que entrega el servidor.
+>
+> Costo explicado: `ca92549` (#86) suma 2 consultas (28 a 30) y 0,084 MB de memoria pico, porque el panel entrega el corte de cada fecha y las áreas que pueden pedir cada bloque (AC3 a AC5).
 
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_mismo_bloque_y_misma_fecha`
@@ -273,6 +275,7 @@
     - Solicitud pendiente de `"Luis Soto"` por el mismo bloque, una semana después.
     - Solicitud pendiente de `"Ana Díaz"` por el bloque de las 09:40 del miércoles 2027-04-07.
     - `"Rosa Pérez"` con sesión iniciada en su cliente HTTP.
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -289,9 +292,21 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Defecto real desde `ca92549` hasta hoy (`485e6c5`): la pestaña Próximas de Mis solicitudes lee `Parametros` para calcular el corte de cada solicitud, aunque ninguna esté en disputa. El corte solo se muestra en las que lo están.
+    - Causa: en `src/solicitudes/views.py`, `_contexto_historial` llama a `Parametros.cargar()` siempre que la vista es `proximas`.
+    - Corrección: leer los parámetros y calcular el corte solo si alguna solicitud de la página tiene `en_disputa`.
+    - Impacto: solo de rendimiento, una consulta de más en cada carga sin disputas. No cambia lo que se ve.
+8. **Etiquetas:**
+    - consultas_db:sum_60
+    - consultas_lectura:sum_80
+    - memoria_peak_mb:sum_50
+    - memoria_final_mb:sum_80
 
 #### Notas:
->
+> Ajuste de salud: Mis solicitudes suma 3 lecturas por el aviso de confirmación (`2205b5c`, #74, y `e3aaafc`, #82, US-03) y memoria por el check-out de cada bloque (`8849f74`, #83, US-15). Los ajustes descuentan esa parte. Quitarlos cuando la métrica dé 100 sin ellos. El `INSERT` de la fila de `Parametros` ya no se mide, porque el Setup la crea: hay que recalcular los ajustes en el ciclo siguiente. La lectura restante es la del plazo de la disputa, evitable aquí (Observación QA de este caso).
 
 ### [AC2-004]
 > **Firma Implementación:** `test_ac2_004_rival_retirada_o_resuelta`
@@ -381,9 +396,16 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_60
+    - memoria_final_mb:sum_70
 
 #### Notas:
 > «El momento después del cual ya nadie puede pedirla»: el corte mismo todavía sirve para pedir.
+>
+> Ajuste de salud: el envío del asistente suma 23 lecturas de otras historias: `63c714a` (#60) +2, `7770bef` (#65, US-05) +6, `758fc2d` (#69, US-04) +14 y `e3aaafc` (#82, US-03) +1. `758fc2d` trae además 0,013 MB de memoria pico y 0,019 MB de memoria final. Los ajustes descuentan esa parte. `duracion_ejecucion` sube por las mismas consultas y no se ajusta, porque su serie oscila. Quitarlos cuando la métrica dé 100 sin ellos.
 
 ### [AC3-003]
 > **Firma Implementación:** `test_ac3_003_cambio_de_los_parametros_del_plazo`
@@ -485,6 +507,7 @@
     - Solicitud pendiente de `"Posgrado"` por el bloque de las 08:10 del miércoles 2027-04-07, enviada a las 15:00.
     - Solicitud pendiente de `"Decanatura"` por el mismo bloque y fecha, enviada a las 15:20.
     - Validador con sesión iniciada en su cliente HTTP.
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -502,9 +525,16 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_20
+    - memoria_final_mb:sum_20
 
 #### Notas:
 > `"Decanatura"` se crea primero y va antes en el alfabeto: si el desempate usara el área, quedaría primera. El orden y el dibujo de la disputa los hace el componente en el navegador (ADR-G-13): el test ordena con los datos que entrega el servidor.
+>
+> Costo explicado: `ca92549` (#86) suma 2 lecturas y 0,105 MB de memoria pico, porque el panel entrega el corte de cada fecha y las áreas que pueden pedir cada bloque.
+>
+> Ajuste de salud: `2205b5c` (#74), `8849f74` (#83, US-15) y `ed1621b` (#87, US-18) traen el 22 % de la subida de la memoria pico, y `8849f74` el 24 % de la final. Los ajustes `sum_20` descuentan esa parte. Quitarlos cuando la métrica dé 100 sin ellos.
 
 ### [AC4-003]
 > **Firma Implementación:** `test_ac4_003_disputas_en_semanas_distintas`
@@ -748,7 +778,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `9cf198f` hasta hoy (`ed1621b`): al rechazar una solicitud porque otra obtuvo el bloque, Mis solicitudes muestra solo el motivo que escribió el validador. Si ese motivo no lo explica, la fila no dice que el bloque se asignó a otra solicitud. El correo sí lo dice.
+    - Defecto real desde `124ae67` hasta hoy (`485e6c5`): al rechazar una solicitud porque otra obtuvo el bloque, Mis solicitudes muestra solo el motivo que escribió el validador. Si ese motivo no lo explica, la fila no dice que el bloque se asignó a otra solicitud. El correo sí lo dice.
     - Causa: `src/solicitudes/templates/solicitudes/_tabla_historial.html` muestra `motivo_resolucion` y no usa `asignada_a`, que ya guarda la solicitud que obtuvo el bloque.
     - Corrección: en la fila de una rechazada con `asignada_a`, agregar la frase del correo (`"Uno o más de esos bloques se asignaron a otra solicitud."`), sin nombrar a la otra persona.
     - Impacto: quien no lee el correo no sabe que perdió el bloque frente a otra solicitud y puede creer que la suya tenía un problema.
@@ -786,9 +816,11 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: Mis solicitudes avisa que hay disputa, pero no nombra a los rivales. El código y el manual lo hacen a propósito («sin nombrarla», docs/uso.md), y el criterio pide lo contrario. Supuesto: la solicitante aparece en la lista con su nombre.
+> Pendiente de implementación: Mis solicitudes avisa que hay disputa, pero no nombra a los rivales. El código lo hace a propósito (lo dicen un comentario de `_tabla_historial.html` y `docs/diagramas.md`), y el criterio pide lo contrario. Supuesto: la solicitante aparece en la lista con su nombre.
 >
 > Depende de ADR-06-02. La decisión dice si la fila nombra a los rivales, si muestra solo su área o si no dice nada de ellos.
 
@@ -819,6 +851,8 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: Mis solicitudes avisa que hay disputa, pero no nombra a los rivales. El test busca a los rivales dentro del elemento `<li>` de cada bloque; si la interfaz los pone en otro lugar, se ajusta la lectura.
@@ -850,6 +884,8 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: Mis solicitudes avisa que hay disputa, pero no nombra a los rivales. El criterio dice «según la prioridad» y no nombra el empate. Supuesto: se desempata como en AC4, por hora de envío.
@@ -884,7 +920,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `9cf198f` hasta hoy (`ed1621b`): la fila de una solicitud en disputa muestra la fecha y la hora del corte solo como `"Plazo para pedirlo"`. No dice que desde ese momento se puede resolver.
+    - Defecto real desde `9cf198f` hasta hoy (`485e6c5`): la fila de una solicitud en disputa muestra la fecha y la hora del corte solo como `"Plazo para pedirlo"`. No dice que desde ese momento se puede resolver.
     - Causa: el texto de la disputa en `src/solicitudes/templates/solicitudes/_tabla_historial.html` presenta el corte solo como el límite para pedir el bloque.
     - Corrección: agregar a ese texto que la disputa se puede resolver desde esa fecha y hora.
     - Impacto: el solicitante ve la fecha, pero no sabe que es también desde cuándo puede esperar una respuesta.
@@ -922,6 +958,8 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: Mis solicitudes avisa que hay disputa, pero no nombra a los rivales. El criterio limita lo que se muestra a nombre y área.
@@ -966,6 +1004,7 @@
     - Áreas activas `"Decanatura"` (prioridad 1) y `"Educación Continua"` (prioridad 5).
     - Solicitudes pendientes de `"Rosa Pérez"` y `"Luis Soto"` por el bloque de las 08:10 del miércoles 2027-04-07.
     - `"Rosa Pérez"` con sesión iniciada en su cliente HTTP.
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -982,6 +1021,13 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_60
+    - consultas_lectura:sum_80
+    - memoria_peak_mb:sum_50
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > La historia menciona coordinarse con un colega: eso ocurre fuera del sistema.
+>
+> Ajuste de salud: Mis solicitudes suma 3 lecturas por el aviso de confirmación (`2205b5c`, #74, y `e3aaafc`, #82, US-03) y memoria por el check-out de cada bloque (`8849f74`, #83, US-15). Los ajustes descuentan esa parte. Quitarlos cuando la métrica dé 100 sin ellos. El `INSERT` de la fila de `Parametros` ya no se mide, porque el Setup la crea: hay que recalcular los ajustes en el ciclo siguiente. La lectura restante es el plazo de la disputa (`ca92549`, #86), un costo de US-06.

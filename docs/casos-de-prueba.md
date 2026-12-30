@@ -2,6 +2,8 @@
 
 El detalle de los casos de prueba, sus precondiciones y su trazabilidad paso a paso se documentan en `docs/tests/`. Los CSV de métricas se generan localmente y Git los ignora.
 
+La herramienta QA que se menciona en este documento, con la que se miden y auditan los casos, está en su propio repositorio: [DEV_QA_Metrics](https://github.com/ShutUp-Pls/DEV_QA_Metrics).
+
 ## Resultados de ejecución
 
 El [resumen de la corrida](tests/ejecucion/resumen.md) enlaza cada ficha con los resultados por caso. Incluye las pruebas que CI omite por el ADR-G-38.
@@ -170,6 +172,7 @@ Las pruebas automatizadas están construidas con **`pytest`** y **`pytest-django
 - Las pruebas de cada módulo viven en `src/<modulo>/tests/` (ej. `src/personas/tests/`, `src/solicitudes/tests/`, `src/uso/tests/`). Las del check-out están en su subpaquete, `src/uso/checkout/tests/`.
 - Todas son funciones de `pytest`: `python src/manage.py test` no las encuentra.
 - La base de datos es PostgreSQL. Con `DB_ENGINE=sqlite3` se usa una base en memoria, que sirve para una revisión rápida, pero 13 casos solo valen en PostgreSQL. US-02 AC5-007 se salta. US-12 AC1-001 a AC1-005 y AC2-001 a AC2-006, y US-15 AC6-003, fallan sin que haya un defecto, porque la pestaña Sanciones usa `ArraySubquery`.
+- Los casos del respaldo del check-out (US-15 AC8 y US-16 AC8) ejecutan el JavaScript de la página en Node, con `src/uso/checkout/tests/navegador.py`. Hace falta `node` en el PATH y no se instala ningún paquete; sin él, esos casos fallan y lo dicen (ADR-G-13).
 
 ## Ejecución
 
@@ -197,6 +200,19 @@ En integración continua (`.github/workflows/imagen.yml`), cada pull request y p
 > **Ojo con los defectos conocidos:** `pytest` a secas falla en las pruebas con `@pytest.mark.vigilar_en_produccion`. Documentan defectos comprobados que ya están en producción. CI las omite para no frenar la publicación. La lista, con su prioridad, está en [ADR-G-38](adr/adr-general.md). Una prueba que falla sin esa etiqueta es una regresión o quedó desactualizada.
 
 > **Casos omitidos (`SKIPPED`):** las pruebas decoradas con `@pytest.mark.decision_pendiente` se saltan automáticamente salvo que se indique `--run-decision-pendiente`. Asimismo, los casos documentados pendientes de implementación mantienen su estructura de 4 fases con `pytest.skip("Pendiente de implementación")` dentro de `fases.ejecucion()`.
+
+## Pruebas de carga y de concurrencia
+
+Comprueban que un criterio se cumple igual con muchas personas a la vez, con muchos registros o con dos acciones en el mismo instante. Son casos de su historia, con su marcador, y su nombre lleva `carga` o `concurrencia` después del número del caso.
+
+- **Servidor simulado:** corren en local con `src/oev/tests/servidor_simulado.py`, que imita el [servidor propio](despliegue.md#servidor-propio): 1 CPU, un worker y 4 hilos. No se conectan a ningún servidor real, y no deben hacerlo: la máquina se comparte con el WordPress de la profesora.
+- **Tiempo máximo:** cada petición de un caso de carga debe responder en menos de 5 segundos, contando la espera. Ningún criterio lo pide: lo fija [ADR-G-40](adr/adr-general.md).
+- **Base de datos:** requieren PostgreSQL. Con `DB_ENGINE=sqlite3` se saltan.
+
+```sh
+# También toma US-08 AC8-001 y AC8-004, que hablan de la carga de una planilla
+pytest -k "_carga_ or _concurrencia_"
+```
 
 ## Medición por commit (`medicion/`)
 
@@ -275,6 +291,18 @@ bash medicion/pytest_history_oev.sh --repo . --reemplazar \
 - **Resultados:** los CSV están en `.gitignore`, así que quedan solo en tu equipo. Cada corrida guarda además sus registros y un respaldo del CSV anterior en `~/pytest_history_oev_<fecha>/`.
 - **Filas copiadas:** si un commit no cambia nada que afecte a una prueba, el script la repite menos veces y agrega una fila del commit anterior, marcada en `mensaje_error` como `Muestra copiada de <commit>`.
 - **Comparaciones:** los tiempos dependen del equipo. Compara solo resultados medidos en el mismo.
+
+## Corte de la evaluación QA
+
+La evaluación QA de este ciclo y sus conclusiones cubren `main` **hasta el commit `485e6c5`** (`485e6c52f395c689b73628afad5bbd788138626d`, PR #95, versión `v1.0.0`, 2026-12-29): 93 commits de la primera línea.
+
+- **Qué incluye:** el código de `main` hasta ese commit, medido con las pruebas de la rama `fix/casos-prueba`.
+- **Qué no incluye:** lo que entre a `main` después. Un defecto corregido o introducido más tarde no cambia las conclusiones de este ciclo: se evalúa en el siguiente.
+- **Al empezar otro ciclo**, se cambia aquí el commit antes de medir.
+
+## Métricas y análisis cuantitativo
+
+Las métricas de las pruebas y su análisis cuantitativo están en una **hoja de cálculo en el Drive del equipo**, no en este repositorio. Los CSV de los que salen se generan en el equipo de quien mide y Git los ignora ([Almacenamiento de Resultados CSV](#almacenamiento-de-resultados-csv)).
 
 ## Códigos de Estado HTTP
 

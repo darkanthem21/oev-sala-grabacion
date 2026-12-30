@@ -24,10 +24,6 @@ REP ..> AVI : <<include>>
 VIS --> A
 AVI --> A
 
-note as NRES
-  ADR-G-31: cómo se envía después sin las
-  fotos, que son obligatorias, está abierto.
-end note
 note as NDAT
   ADR-G-29: si el tipo es un dato propio,
   cuáles son los tipos y si hay un reporte
@@ -47,7 +43,6 @@ note as NVIS
   revisa estos reportes. US-12 cuenta estos
   incidentes por solicitante.
 end note
-RES .. NRES
 DAT .. NDAT
 VIS .. NVIS
 AVI .. NAVI

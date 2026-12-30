@@ -9,6 +9,7 @@ import pytest
 from django.test import Client
 from django.utils import timezone
 
+from oev.tests.servidor_simulado import base_restaurada, clave_de_produccion, servidor  # noqa: F401
 from personas.models import Rol
 from solicitudes.models import Solicitud
 from utiles_pruebas import (
@@ -142,6 +143,9 @@ def test_ac1_001_listado_con_fecha_bloques_y_estado(fases):
         a = _solicitud(solicitante, area, date(2027, 4, 5), horas=horas)
         # La solicitud B, en revisión, para el martes 2027-04-06 con el bloque de 08:10 a 09:40.
         b = _solicitud(solicitante, area, date(2027, 4, 6), horas=horas[:1])
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -195,6 +199,9 @@ def test_ac1_002_solicitudes_de_otros_solicitantes(fases):
         c = _solicitud(beto, area, date(2027, 4, 6), horas=(hora,))
         # La solicitud D de Beto, aceptada y confirmada, del lunes 2027-03-01.
         d = _solicitud(beto, area, date(2027, 3, 1), EstadoV.ACEPTADA, EstadoC.CONFIRMADA, horas=(hora,))
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -242,6 +249,9 @@ def test_ac1_003_solicitudes_de_todas_las_areas(fases):
         b = _solicitud(solicitante, area_y, date(2027, 4, 6), horas=(hora,))
         # El solicitante elige el área X al empezar una solicitud nueva.
         elegir_area(client, area_x)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -294,6 +304,9 @@ def test_ac1_004_estado_actual_de_cada_solicitud(fases):
         f = nueva(date(2027, 4, 9), EstadoV.ACEPTADA, EstadoC.CANCELADA, cancelada_en=timezone.now())
         # `G` retirada por el solicitante, para el lunes 2027-04-12.
         g = nueva(date(2027, 4, 12), EstadoV.RETIRADA)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -344,6 +357,9 @@ def test_ac1_005_historial_de_varias_paginas(fases):
         dias = [date(2027, 4, 5) + timedelta(days=n) for n in range(40)]
         dias = [d for d in dias if d.weekday() < 5][:21]
         solicitudes = [_solicitud(solicitante, area, d, horas=(hora,)) for d in dias]
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -387,6 +403,9 @@ def test_ac1_006_pestana_o_pagina_manipuladas(fases):
         hora = "08:10"
         # La solicitud A, en revisión, para el lunes 2027-04-05.
         a = _solicitud(solicitante, area, date(2027, 4, 5), horas=(hora,))
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -416,6 +435,86 @@ def test_ac1_006_pestana_o_pagina_manipuladas(fases):
             eliminar(usuarios=[solicitante], areas=[area])
 
 
+@pytest.mark.django_db(transaction=True)
+def test_ac1_007_carga_historiales_mientras_otros_ingresan(fases, servidor, request):
+    """[AC1-007] Historial consultado por doce solicitantes mientras otros cuatro ingresan."""
+    from configuracion.models import Parametros
+
+    with fases.setup():
+        # Reloj fijado en el miércoles 2027-03-10 a las 15:00.
+        reloj = _reloj()
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        Parametros.cargar()
+        # Un área activa y 12 solicitantes de esa área, cada uno con la sesión iniciada en un cliente HTTP del servidor simulado.
+        area = crear_area("Decanatura")
+        solicitantes = [crear_usuario(f"solicitante{n:02d}@uach.cl", areas=[area]) for n in range(1, 13)]
+        clientes = [servidor.cliente(s) for s in solicitantes]
+        # 10 solicitudes por solicitante, 120 en total, una por día hábil desde el lunes 2027-04-05: cinco en revisión y cinco rechazadas.
+        dias = [d for d in (date(2027, 4, 5) + timedelta(days=n) for n in range(12)) if d.weekday() < 5]
+        nombres = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes")
+        horarios = (("08:10", "08:10 – 09:40"), ("09:40", "09:40 – 11:10"), ("11:10", "11:10 – 12:40"),
+                    ("14:10", "14:10 – 15:40"), ("15:40", "15:40 – 17:10"), ("17:10", "17:10 – 18:40"))
+        esperados = []
+        for i, solicitante in enumerate(solicitantes):
+            hora, horario = horarios[i % 6]
+            suyas = {}
+            for n, dia in enumerate(dias):
+                if n % 2:
+                    s = _solicitud(solicitante, area, dia, EstadoV.RECHAZADA, horas=(hora,),
+                                   motivo_resolucion="La sala está ocupada.", resuelta_en=timezone.now())
+                else:
+                    s = _solicitud(solicitante, area, dia, horas=(hora,))
+                suyas[f"#{s.pk}"] = (f"{nombres[dia.weekday()]} {dia:%d/%m/%Y}", [horario],
+                                     "Rechazada" if n % 2 else "En revisión por la Oficina")
+            esperados.append(suyas)
+        # Otros 4 solicitantes (`ingreso1@uach.cl` a `ingreso4@uach.cl`, clave `"ClaveValida123"`), cuya contraseña se calcula como en producción (`clave_de_produccion`).
+        request.getfixturevalue("clave_de_produccion")  # recién aquí, para que las 12 cuentas anteriores no paguen ese cálculo
+        ingresantes = [crear_usuario(f"ingreso{n}@uach.cl", areas=[area], clave="ClaveValida123") for n in range(1, 5)]
+        # Un cliente HTTP del servidor simulado, sin sesión, para cada uno de los 4.
+        puertas = [servidor.cliente() for _ in ingresantes]
+
+    try:
+        with fases.ejecucion():
+            # Enviar juntos los 4 `POST` a `/solicitante/entrar/` y, detrás de ellos, los 12 `GET` a `/solicitar/mis-solicitudes/`.
+            atenciones = servidor.atender([
+                *[lambda c=c, correo=u.email: c.post(url("login_solicitante"), {"username": correo, "password": "ClaveValida123"})
+                  for c, u in zip(puertas, ingresantes)],
+                *[lambda c=c: c.get(url("mis_solicitudes")) for c in clientes],
+            ])
+            ingresos, consultas = atenciones[:4], atenciones[4:]
+
+        with fases.verificacion():
+            # Los 12 historiales retornan `200 OK`; ninguno falla ni responde `500`.
+            distintos = [a for a in consultas if a.estado != 200]
+            assert len(consultas) == 12 and not distintos, f"{len(distintos)} de 12 historiales no respondieron 200: {distintos}"
+            historiales = [_filas(a.respuesta) for a in consultas]
+            # Cada historial tiene exactamente las 10 solicitudes de su dueño.
+            ajenos = [(s.email, sorted(filas)) for s, filas, suyas in zip(solicitantes, historiales, esperados)
+                      if set(filas) != set(suyas)]
+            assert not ajenos, f"{len(ajenos)} de 12 historiales no muestran justo las solicitudes de su dueño: {ajenos[:2]}"
+            # Cada fila muestra la fecha, el bloque y el estado de esa solicitud.
+            malas = [(numero, suyas[numero], (_fecha(tr), _bloques(tr), _estado(tr)))
+                     for filas, suyas in zip(historiales, esperados) for numero, tr in filas.items()
+                     if (_fecha(tr), _bloques(tr), _estado(tr)) != suyas[numero]]
+            assert not malas, f"{len(malas)} de 120 filas con otros datos (número, esperado, mostrado): {malas[:2]}"
+            # Los 4 ingresos retornan `204 No Content` y cada uno abre la sesión de su propia persona.
+            assert [a.estado for a in ingresos] == [204] * 4, f"Ingresos: {ingresos}"
+            cruzadas = [u.email for c, u in zip(puertas, ingresantes) if c.session.get("_auth_user_id") != str(u.pk)]
+            assert not cruzadas, f"Quedaron sin sesión o con la de otra persona: {cruzadas}"
+            # Cada petición termina en menos de `5` segundos, contando la espera.
+            demora_ingreso, demora_consulta = max(a.segundos for a in ingresos), max(a.segundos for a in consultas)
+            assert max(demora_ingreso, demora_consulta) < 5, (
+                f"El ingreso más lento tardó {demora_ingreso:.2f} s y el historial más lento, {demora_consulta:.2f} s")
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies de los 16 clientes HTTP.
+            cerrar(*clientes, *puertas)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar las solicitudes, los usuarios y el área de prueba.
+            eliminar(usuarios=[*solicitantes, *ingresantes], areas=[area])
+
+
 # ---------------------------------------------------------------------------
 # AC2 — Motivo de una solicitud rechazada
 # ---------------------------------------------------------------------------
@@ -435,6 +534,9 @@ def test_ac2_001_motivo_de_la_solicitud_rechazada(fases):
         a = _solicitud(solicitante, area, date(2027, 4, 5), horas=(hora,))
         # El validador rechaza la solicitud A desde su panel con el motivo `"La sala estará en mantención ese día."`
         _resolver(client_v, a, "rechazar", "La sala estará en mantención ese día.")
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -482,6 +584,9 @@ def test_ac2_002_motivo_solo_en_su_solicitud(fases):
         c = _solicitud(solicitante, area, date(2027, 4, 7), EstadoV.ACEPTADA, horas=(hora,))
         # La solicitud D, en revisión, para el jueves 2027-04-08.
         d = _solicitud(solicitante, area, date(2027, 4, 8), horas=(hora,))
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -532,6 +637,9 @@ def test_ac2_003_motivo_con_html_o_javascript(fases):
         # La solicitud A, rechazada con el motivo `<script>alert("x")</script> <b>Sala ocupada</b> & cerrada`, para el lunes 2027-04-05.
         a = _solicitud(solicitante, area, date(2027, 4, 5), EstadoV.RECHAZADA, horas=(hora,),
                        motivo_resolucion=motivo, resuelta_en=timezone.now())
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -755,6 +863,9 @@ def test_ac3_004_solicitud_ajena_inexistente_o_sin_sesion(fases):
         a = _solicitud(ana, area, date(2027, 4, 5), horas=(hora,))
         # Un número de solicitud que no existe.
         inexistente = a.pk + 1000
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -943,6 +1054,9 @@ def test_ac5_001_solicitudes_pasadas_en_anteriores(fases):
                        motivo_resolucion="La sala está ocupada.", resuelta_en=timezone.now())
         # La solicitud C, en revisión, para el lunes 2027-04-05.
         c = _solicitud(solicitante, area, date(2027, 4, 5), horas=horas[:1])
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1005,6 +1119,9 @@ def test_ac5_002_limite_entre_pasadas_y_proximas(fases):
         b = confirmada(date(2027, 3, 10))
         # La solicitud C, aceptada y confirmada, del jueves 2027-03-11 (mañana).
         c = confirmada(date(2027, 3, 11))
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1067,6 +1184,9 @@ def test_ac5_003_solicitudes_pasadas_en_cualquier_estado(fases):
         e = pasada(date(2027, 3, 2), EstadoV.ACEPTADA)
         # `F` aceptada y confirmada, del miércoles 2027-03-03.
         f = pasada(date(2027, 3, 3), EstadoV.ACEPTADA, EstadoC.CONFIRMADA)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1089,9 +1209,10 @@ def test_ac5_003_solicitudes_pasadas_en_cualquier_estado(fases):
             assert estado_c is not None and not re.search("inasistencia", estado_c.texto, re.I)
             # La fila `#D` dice `"Cancelada"`
             assert _estado(_fila(filas, d)) == "Cancelada"
-            # y dice que cuenta como inasistencia.
+            # y su nota dice `"Cuenta como inasistencia: se canceló en la semana de la reserva."`.
             estado_d = _celda(_fila(filas, d), "Estado")
-            assert estado_d is not None and re.search("inasistencia", estado_d.texto, re.I), "La cancelada en su semana no dice que cuenta como inasistencia"
+            notas_d = [n.texto for n in estado_d.buscar("span", clase="pista")] if estado_d is not None else []
+            assert "Cuenta como inasistencia: se canceló en la semana de la reserva." in notas_d, f"Notas de la cancelada en su semana: {notas_d}"
             # La fila `#E` dice `"No confirmada (inasistencia)"`.
             assert _estado(_fila(filas, e)) == "No confirmada (inasistencia)"
             # La fila `#F` dice `"Confirmada"`.

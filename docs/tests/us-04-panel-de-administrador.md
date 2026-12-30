@@ -47,10 +47,10 @@
   - **[001]:** Tope de reservas por usuario (verificar que el tope de reservas por usuario tiene un valor por defecto, se puede editar y se aplica a las solicitudes nuevas)
   - **[002]:** Duración mínima de una reserva (comprobar que se puede definir una duración mínima de reserva y que se aplica al solicitar)
   - **[003]:** Periodicidad de resolución de las solicitudes (verificar que se puede ajustar cada cuánto se resuelven las solicitudes y que el sistema la respeta)
-- **AC7: Límite de bloques por oficina y por persona:** limite de bloques por oficina y persona. La oficina es el área académica (US-05). Los límites por persona y por área se cuentan por mes calendario, sumando las solicitudes pendientes y las aceptadas; la solicitud que los supera se registra y llega marcada al validador. La solicitud con más bloques que el máximo por solicitud se rechaza en el servidor.
+- **AC7: Límite de bloques por oficina y por persona:** limite de bloques por oficina y persona. La oficina es el área académica (US-05). Los límites por persona y por área se cuentan por mes calendario, sumando las solicitudes pendientes y las aceptadas; la solicitud que los supera se registra y llega marcada al validador. La solicitud con más bloques que el máximo por solicitud también se registra y llega marcada al validador (ADR-G-04).
   - **[001]:** Límite de bloques por persona (confirmar que se puede configurar cuántos bloques puede pedir una persona en el mes calendario y que la solicitud que lo excede se registra y llega marcada al validador)
   - **[002]:** Límite de bloques por oficina (verificar que se puede configurar un límite mensual de bloques por área académica que suma las solicitudes pendientes y aceptadas de todas sus personas, y que la que lo excede llega marcada al validador)
-  - **[003]:** Límite de bloques por solicitud (asegurar que una solicitud con más bloques que el máximo configurado se rechaza en el servidor, aunque se manipule el formulario)
+  - **[003]:** Límite de bloques por solicitud (verificar que una solicitud con más bloques que el máximo configurado se registra completa y llega marcada al validador)
 
 ---
 
@@ -83,17 +83,13 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `eed76db` hasta hoy (`ca92549`): un `GET` de la vista semanal del panel, a la que vuelve cada guardado de un bloque, lee dos veces la plantilla semanal. Hace 11 consultas en `de79529` (8 en `eed76db`); la vista mensual hace 7, sin duplicadas.
-    - Causa: `_contexto` (`src/agenda/views.py`, línea 303) llama a `plantilla_semanal()` y después a `jornada()` (`src/agenda/models.py`, línea 314), que la vuelve a llamar. Desde `7770bef` cada lectura arrastra el prefetch de áreas.
+    - Defecto real desde `eed76db` hasta hoy (`485e6c5`): un `GET` de la vista semanal del panel, a la que vuelve cada guardado de un bloque, lee dos veces la plantilla semanal. Hace 11 consultas en `de79529` (8 en `eed76db`); la vista mensual hace 7, sin duplicadas.
+    - Causa: `_contexto` (`src/agenda/views.py`, línea 304) llama a `plantilla_semanal()` y después a `jornada()` (`src/agenda/models.py`, línea 326), que la vuelve a llamar. Desde `7770bef` cada lectura arrastra el prefetch de áreas.
     - Corrección: que `jornada()` reciba la plantilla ya leída, o leerla una sola vez en `_contexto` y derivar de ella la jornada. Ahorra 2 consultas y unos 95 KB por render.
     - Impacto: lo pagan todos los guardados de bloques (también AC1-002 y AC1-003). No cambia lo que muestra el panel.
 
 #### Notas:
 > La consulta de los horarios ofrecidos va en Ejecución porque el criterio es lo que el asistente ofrece: mide también la página del paso 1 de US-02 y los bloques por área de US-05.
->
-> Ajuste de salud: El caso guarda bloques en el panel, que desde US-05 también lee y revisa las áreas de cada bloque. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` y `consultas_lectura` +5 de los +7 (`7770bef`) y `memoria_peak_mb` +98 de los +169 KB (`7770bef`), contados desde el objetivo de cada métrica, que no son de US-04. La parte de ese commit que es la lectura repetida de la plantilla semanal (Observación QA de AC1-001) es de US-04 y no se descuenta. Las etiquetas `consultas_db:sum_70`, `consultas_lectura:sum_70` y `memoria_peak_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
->
-> Costo explicado: `memoria_final_mb` +151 KB en `7770bef` (los bloques por área de US-05). No lleva ajuste porque la herramienta mide la memoria retenida con PostgreSQL y no se pudo separar qué parte es la lectura repetida de la plantilla semanal, que es de US-04.
 
 ### [AC1-002]
 > **Firma Implementación:** `test_ac1_002_cambio_y_retiro_de_un_bloque`
@@ -120,13 +116,15 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Restaurar los bloques originales y eliminar el bloque nuevo, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_80
+    - consultas_lectura:sum_80
+    - memoria_peak_mb:sum_70
 
 #### Notas:
 > La consulta de los horarios ofrecidos va en Ejecución porque el criterio es lo que el asistente ofrece: mide también la página del paso 1 de US-02 y los bloques por área de US-05.
 >
-> Ajuste de salud: El caso guarda bloques en el panel, que desde US-05 también lee y revisa las áreas de cada bloque. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` y `consultas_lectura` +9 de los +12 (`7770bef`) y `memoria_peak_mb` +154 de los +290 KB (`7770bef`), contados desde el objetivo de cada métrica, que no son de US-04. La parte de ese commit que es la lectura repetida de la plantilla semanal (Observación QA de AC1-001) es de US-04 y no se descuenta. Las etiquetas `consultas_db:sum_80`, `consultas_lectura:sum_80` y `memoria_peak_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
->
-> Costo explicado: `memoria_final_mb` +15 KB en `7770bef` (los bloques por área de US-05). No lleva ajuste porque la herramienta mide la memoria retenida con PostgreSQL y no se pudo separar qué parte es la lectura repetida de la plantilla semanal, que es de US-04.
+> Ajuste de salud: La vigencia de los bloques de US-18 (`ed1621b`) agrega una restricción que se comprueba con una consulta, dos veces por cada cambio de horario. De ahí vienen `consultas_db` y `consultas_lectura` +2 de los +2 y `memoria_peak_mb` +9,4 de los +14,4 KB, contados desde el objetivo de cada métrica, que no son de US-04. Quitar los ajustes cuando la métrica dé 100 sin ellos.
 
 ### [AC1-003]
 > **Firma Implementación:** `test_ac1_003_bloque_con_horario_invalido`
@@ -153,9 +151,7 @@
     - ===================
 
 #### Notas:
-> Costo explicado: `memoria_final_mb` +294 KB en `7770bef` (los bloques por área de US-05). No lleva ajuste porque la herramienta mide la memoria retenida con PostgreSQL y no se pudo separar qué parte es la lectura repetida de la plantilla semanal, que es de US-04.
 >
-> Ajuste de salud: El caso guarda bloques en el panel, que desde US-05 también lee y revisa las áreas de cada bloque. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` y `consultas_lectura` +4 de los +6 (`7770bef`) y `memoria_peak_mb` +174 de los +313 KB (`7770bef`), contados desde el objetivo de cada métrica, que no son de US-04. La parte de ese commit que es la lectura repetida de la plantilla semanal (Observación QA de AC1-001) es de US-04 y no se descuenta. Las etiquetas `consultas_db:sum_70`, `consultas_lectura:sum_70` y `memoria_peak_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC1-004]
 > **Firma Implementación:** `test_ac1_004_configuracion_de_la_anticipacion`
@@ -185,7 +181,7 @@
 #### Notas:
 > La anticipación mínima se configura con el día y la hora límite para pedir y con el desfase en semanas; la prueba cambia el desfase. La lectura del calendario va en Ejecución porque el criterio es lo que ve el solicitante: mide también el calendario de US-02.
 >
-> Ajuste de salud: El caso abre páginas del solicitante (US-02), porque el criterio es lo que ve el solicitante. De los bloques por área de US-05 (`7770bef`) y del calendario que descuenta los bloques propios de US-02 (`5f55e1f`) vienen `consultas_db` y `consultas_lectura` +2 de los +3 (`7770bef` y `5f55e1f`), `memoria_peak_mb` +98 de los +119 KB (`7770bef`) y `memoria_final_mb` +23 de los +39 KB (`7770bef`), contados desde el objetivo de cada métrica, que no son de US-04. La subida de `758fc2d` es de US-04 y no se descuenta. Las etiquetas `consultas_db:sum_70`, `consultas_lectura:sum_70`, `memoria_peak_mb:sum_80` y `memoria_final_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Costo explicado: `consultas_db` y `consultas_lectura` +1 en `e3aaafc` (US-03): la franja «por confirmar» vuelve a leer `Parametros`. No lleva ajuste porque es evitable (Observación QA de AC3-004).
 
 ### [AC1-005]
 > **Firma Implementación:** `test_ac1_005_configuracion_del_plazo_de_confirmacion`
@@ -214,9 +210,9 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `da01bef` hasta hoy (`ca92549`): el recordatorio cuenta el plazo en días corridos. Con el plazo en 5 días hábiles no se avisa la reserva del lunes siguiente, a 5 hábiles y 7 corridos; con 7 sí.
-    - Causa: `recordar_confirmaciones` (`src/solicitudes/services.py`, línea 621, código de US-03) filtra con `fecha__lte=hoy + timedelta(days=plazo)`.
-    - Corrección: la de US-03 AC1-001, contar el plazo en días hábiles (ADR-G-25).
+    - Defecto real desde `da01bef` hasta hoy (`485e6c5`): el recordatorio cuenta el plazo en días corridos. Con el plazo en 5 días hábiles no se avisa la reserva del lunes siguiente, a 5 hábiles y 7 corridos; con 7 sí.
+    - Causa: `recordar_confirmaciones` (`src/solicitudes/services.py`, línea 621, código de US-03) filtra con `fecha__lte=hoy + timedelta(days=plazo)`. Desde `e3aaafc`, `por_confirmar` (`src/solicitudes/models.py`, línea 47) repite la misma cuenta para la franja de las páginas.
+    - Corrección: la de US-03 AC1-001, contar el plazo en días hábiles (ADR-G-25), ahora en los dos lugares.
     - Impacto: en US-04 se ve en un flujo secundario, que el recordatorio use el valor nuevo del panel. Es el mismo defecto de US-03 AC1-001 y se corrige una sola vez.
 
 #### Notas:
@@ -249,7 +245,7 @@
     - ===================
 
 #### Notas:
-> Costo explicado: la memoria sube +29 KB en `758fc2d`: el formulario de Reglas tiene un parámetro nuevo, la «Anticipación máxima» (`meses_anticipacion`). Es un costo de US-04 y no lleva ajuste.
+>
 
 ### [AC1-007]
 > **Firma Implementación:** `test_ac1_007_panel_restringido_al_administrador`
@@ -275,7 +271,7 @@
     - ===================
 
 #### Notas:
-> Ajuste de salud: Cada petición rechazada de un usuario con sesión pregunta por su rol. Del cambio de `staff_member_required` a `solo_administradores` de US-08 (`2aa7fc9`) vienen `consultas_db` +8 de 8, `consultas_lectura` +8 de 8, `memoria_peak_mb` +10,3 de 18,6 KB y `memoria_final_mb` +9,1 de 17,4 KB, que no son de US-04. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_60` y `memoria_final_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+>
 
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_valores_por_defecto`
@@ -327,7 +323,7 @@
     - ===================
 
 #### Notas:
-> Costo explicado: `memoria_peak_mb` +167 KB, unos 15 KB por cada uno de los 11 guardados, en `758fc2d`: el formulario de Reglas tiene un parámetro nuevo, la «Anticipación máxima» (`meses_anticipacion`). Es un costo de US-04 y no lleva ajuste.
+> Costo explicado: `memoria_peak_mb` +90 KB en `2205b5c`: cada campo de Reglas lleva una copia de su valor guardado (`data-guardado`) para marcar y deshacer los cambios, y el caso guarda la página muchas veces. Es un costo de US-04 y no lleva ajuste.
 
 ### [AC2-003]
 > **Firma Implementación:** `test_ac2_003_guardado_sin_cambios`
@@ -379,7 +375,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): `Parametros(...).save()` pisa la configuración vigente. Con el tope en 12 y términos propios, `Parametros(intentos_maximos=7).save()` no crea otra fila, pero deja el tope en 8 y los términos en el texto por defecto, sin aviso ni registro de cambio.
+    - Defecto real desde `dc057b4` hasta hoy (`485e6c5`): `Parametros(...).save()` pisa la configuración vigente. Con el tope en 12 y términos propios, `Parametros(intentos_maximos=7).save()` no crea otra fila, pero deja el tope en 8 y los términos en el texto por defecto, sin aviso ni registro de cambio.
     - Causa: `Parametros.save` (`src/configuracion/models.py`) fuerza `pk = 1` y guarda el objeto nuevo completo, con los valores por defecto de los campos que no se indicaron.
     - Corrección: que guardar un `Parametros` nuevo cuando ya existe la fila vigente falle, o que solo se pueda modificar la vigente con `Parametros.cargar()`. En el mismo cambio, este caso deja de afirmar `Parametros.cargar().intentos_maximos == 7`, que certifica la sobrescritura.
     - Impacto: la interfaz no expone este camino (la administración de Django responde `403` al agregar); solo lo alcanzan código propio o una migración de datos. AC2-004 pide una sola configuración vigente, y la hay.
@@ -439,11 +435,14 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Restaurar el bloque original, eliminar el nuevo, la solicitud, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
 
 #### Notas:
 > Cambiar el horario de un bloque con pedidos encima va en dos tiempos (US-17 AC4): primero la lista de afectadas sin guardar nada; al confirmar, las pendientes se rechazan con aviso por correo y el pedido conserva el bloque original (inactivo) con su horario. El estado del bloque se lee dentro de Ejecución porque hace falta entre los dos envíos.
 >
-> Ajuste de salud: El caso guarda bloques en el panel, que desde US-05 también lee y revisa las áreas de cada bloque. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` y `consultas_lectura` +8 de los +8 (`7770bef`), `memoria_peak_mb` +93 de los +95 KB (`7770bef`) y `memoria_final_mb` +79 de los +81 KB (`7770bef`), contados desde el objetivo de cada métrica, que no son de US-04. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: La vigencia de los bloques de US-18 (`ed1621b`) agrega una restricción que se comprueba con una consulta: una vez en el envío sin confirmar y dos al confirmar. De ahí vienen `consultas_db` y `consultas_lectura` +3 de los +3, contados desde el objetivo de cada métrica, que no son de US-04. Quitar los ajustes cuando la métrica dé 100 sin ellos.
 >
 > Regla de ADR-G-18 (Aceptado): un cambio de la jornada que deja sin sala a una solicitud enviada la rechaza o la cancela, con aviso. El caso prueba la pendiente que se rechaza; la aprobada que se cancela la prueba AC3-005.
 
@@ -499,15 +498,17 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `758fc2d` hasta hoy (`ca92549`): el asistente lee `Parametros` varias veces por petición. Un paso 1 válido la lee 2 veces y uno con la fecha fuera de período, 8. El caso pasó de 46 a 50 consultas y de 4 a 8 duplicadas en `758fc2d`; hoy hace 51, con 9 duplicadas.
-    - Causa: `obtener_limites_reserva` (`src/solicitudes/wizard.py`) llama a `primera_fecha_pedible()`, que ya carga `Parametros`, y la carga otra vez para leer `meses_anticipacion`; `motivo_horario_invalido` y `marcas` (`src/solicitudes/services.py`) la repiten. `Parametros.cargar()` consulta la base en cada llamada.
-    - Corrección: leer `Parametros` una vez por petición y pasarlo como argumento opcional a `primera_fecha_pedible`, `obtener_limites_reserva` y `marcas`. El paso 1 rechazado baja de 24 a 17 consultas.
+    - Defecto real desde `758fc2d` hasta hoy (`485e6c5`): el asistente lee `Parametros` varias veces por petición. Un paso 1 válido la lee 2 veces y uno con la fecha fuera de período, 8. El caso pasó de 46 a 50 consultas y de 4 a 8 duplicadas en `758fc2d`; hoy hace 51, con 9 duplicadas.
+    - Causa: `obtener_limites_reserva` (`src/solicitudes/wizard.py`) llama a `primera_fecha_pedible()`, que ya carga `Parametros`, y la carga otra vez para leer `meses_anticipacion`; `motivo_horario_invalido` y `marcas` (`src/solicitudes/services.py`) la repiten. Desde `e3aaafc` también la lee `por_confirmar` (`src/solicitudes/models.py`, línea 47), para la franja «por confirmar». `Parametros.cargar()` consulta la base en cada llamada.
+    - Corrección: leer `Parametros` una vez por petición y pasarlo como argumento opcional a `primera_fecha_pedible`, `obtener_limites_reserva`, `marcas` y `por_confirmar`. El paso 1 rechazado baja de 24 a 17 consultas.
     - Impacto: solo de rendimiento, en páginas que usan todos los solicitantes; no cambia ninguna regla. Es la misma causa de US-02 AC10-001 y se corrige una sola vez.
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_60
 
 #### Notas:
 > Los dos envíos del paso 1 son del asistente de US-02 y van en Ejecución porque son el comportamiento bajo prueba.
 >
-> Ajuste de salud: El caso abre páginas del solicitante (US-02), porque el criterio es lo que ve el solicitante. De los bloques por área de US-05 (`7770bef`) y del calendario que descuenta los bloques propios de US-02 (`5f55e1f`) vienen `consultas_db` y `consultas_lectura` +3 de los +7 (`7770bef` y `5f55e1f`) y `memoria_peak_mb` +146 de los +165 KB (`7770bef`), contados desde el objetivo de cada métrica, que no son de US-04. La subida de `758fc2d` es de US-04 y no se descuenta. Las etiquetas `consultas_db:sum_40`, `consultas_lectura:sum_40` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: De la vigencia de los bloques de US-18 (`ed1621b`) vienen `memoria_peak_mb` +8,3 de los +13,7 KB, contados desde el objetivo, que no son de US-04. La consulta de más de `e3aaafc` es una lectura repetida de `Parametros` (Observación QA) y no se descuenta. Quitar el ajuste cuando la métrica dé 100 sin él.
 
 ### [AC3-005]
 > **Firma Implementación:** `test_ac3_005_bloque_quitado_con_reserva_aprobada`
@@ -587,8 +588,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2aa7fc9` hasta hoy (`ca92549`): agregar, cambiar o quitar un bloque de la jornada no deja registro de quién lo hizo ni cuándo; agregar un bloque desde el panel solo escribe en `agenda_bloque`.
-    - Causa: `editar_bloque` (`src/agenda/views.py`) guarda el `Bloque` sin autor ni fecha de cambio, y no existe un registro de la jornada; los únicos son `CambioParametro`, `CambioArea` y `CambioUsuario`.
+    - Defecto real desde `2aa7fc9` hasta hoy (`485e6c5`): agregar, cambiar o quitar un bloque de la jornada no deja registro de quién lo hizo ni cuándo; agregar un bloque desde el panel solo escribe en `agenda_bloque`.
+    - Causa: `editar_bloque` (`src/agenda/views.py`) guarda el `Bloque` sin autor ni fecha de cambio, y no existe un registro de la jornada; los únicos son `CambioParametro`, `CambioArea` y `CambioUsuario`. Desde `ed1621b`, `vigente_desde` y `vigente_hasta` guardan el día en que el bloque entró o salió, pero no quién lo cambió, y la pestaña Bloques no lo muestra como registro.
     - Corrección: registrar cada alta, cambio y baja de un bloque con el autor y la fecha, como `CambioParametro`, y mostrarlo en la pestaña Bloques.
     - Impacto: no hay trazabilidad de los cambios de la jornada, que afectan a las solicitudes ya enviadas (ADR-G-18). Si el equipo decide que el registro de AC4 no cubre los bloques (ADR-04-01), el caso se retira o pasa a otra historia.
 
@@ -750,15 +751,13 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `758fc2d` hasta hoy (`ca92549`): el asistente lee `Parametros` varias veces por petición. El paso 3 la lee 5 veces. El caso pasó de 25 a 29 consultas y de 1 a 4 duplicadas en `758fc2d`; hoy hace 30, con 5 duplicadas.
-    - Causa: `obtener_limites_reserva` (`src/solicitudes/wizard.py`) llama a `primera_fecha_pedible()`, que ya carga `Parametros`, y la carga otra vez para leer `meses_anticipacion`; `motivo_horario_invalido` y `marcas` (`src/solicitudes/services.py`) la repiten. `Parametros.cargar()` consulta la base en cada llamada.
-    - Corrección: leer `Parametros` una vez por petición y pasarlo como argumento opcional a `primera_fecha_pedible`, `obtener_limites_reserva` y `marcas`. El paso 3 baja de 18 a 14 consultas.
+    - Defecto real desde `758fc2d` hasta hoy (`485e6c5`): el asistente lee `Parametros` varias veces por petición. El paso 3 la lee 5 veces. El caso pasó de 25 a 29 consultas y de 1 a 4 duplicadas en `758fc2d`; hoy hace 30, con 5 duplicadas.
+    - Causa: `obtener_limites_reserva` (`src/solicitudes/wizard.py`) llama a `primera_fecha_pedible()`, que ya carga `Parametros`, y la carga otra vez para leer `meses_anticipacion`; `motivo_horario_invalido` y `marcas` (`src/solicitudes/services.py`) la repiten. Desde `e3aaafc` también la lee `por_confirmar` (`src/solicitudes/models.py`, línea 47), para la franja «por confirmar». `Parametros.cargar()` consulta la base en cada llamada.
+    - Corrección: leer `Parametros` una vez por petición y pasarlo como argumento opcional a `primera_fecha_pedible`, `obtener_limites_reserva`, `marcas` y `por_confirmar`. El paso 3 baja de 18 a 14 consultas.
     - Impacto: solo de rendimiento, en páginas que usan todos los solicitantes; no cambia ninguna regla. Es la misma causa de US-02 AC10-001 y se corrige una sola vez.
 
 #### Notas:
 > La lectura del paso 3 va en Ejecución porque el criterio es lo que ve el solicitante: mide también la página del asistente de US-02.
->
-> Ajuste de salud: El caso abre páginas del solicitante (US-02), porque el criterio es lo que ve el solicitante. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` y `consultas_lectura` +1 de los +5 (`7770bef`), contados desde el objetivo de cada métrica, que no son de US-04. La subida de `758fc2d` es de US-04 y no se descuenta. Las etiquetas `consultas_db:sum_20` y `consultas_lectura:sum_20` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC5-003]
 > **Firma Implementación:** `test_ac5_003_formato_y_caracteres_especiales`
@@ -788,15 +787,13 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `758fc2d` hasta hoy (`ca92549`): el asistente lee `Parametros` varias veces por petición. El paso 3 la lee 5 veces. El caso pasó de 25 a 29 consultas y de 1 a 4 duplicadas en `758fc2d`; hoy hace 30, con 5 duplicadas.
-    - Causa: `obtener_limites_reserva` (`src/solicitudes/wizard.py`) llama a `primera_fecha_pedible()`, que ya carga `Parametros`, y la carga otra vez para leer `meses_anticipacion`; `motivo_horario_invalido` y `marcas` (`src/solicitudes/services.py`) la repiten. `Parametros.cargar()` consulta la base en cada llamada.
-    - Corrección: leer `Parametros` una vez por petición y pasarlo como argumento opcional a `primera_fecha_pedible`, `obtener_limites_reserva` y `marcas`. El paso 3 baja de 18 a 14 consultas.
+    - Defecto real desde `758fc2d` hasta hoy (`485e6c5`): el asistente lee `Parametros` varias veces por petición. El paso 3 la lee 5 veces. El caso pasó de 25 a 29 consultas y de 1 a 4 duplicadas en `758fc2d`; hoy hace 30, con 5 duplicadas.
+    - Causa: `obtener_limites_reserva` (`src/solicitudes/wizard.py`) llama a `primera_fecha_pedible()`, que ya carga `Parametros`, y la carga otra vez para leer `meses_anticipacion`; `motivo_horario_invalido` y `marcas` (`src/solicitudes/services.py`) la repiten. Desde `e3aaafc` también la lee `por_confirmar` (`src/solicitudes/models.py`, línea 47), para la franja «por confirmar». `Parametros.cargar()` consulta la base en cada llamada.
+    - Corrección: leer `Parametros` una vez por petición y pasarlo como argumento opcional a `primera_fecha_pedible`, `obtener_limites_reserva`, `marcas` y `por_confirmar`. El paso 3 baja de 18 a 14 consultas.
     - Impacto: solo de rendimiento, en páginas que usan todos los solicitantes; no cambia ninguna regla. Es la misma causa de US-02 AC10-001 y se corrige una sola vez.
 
 #### Notas:
 > La lectura del paso 3 va en Ejecución porque el criterio es lo que ve el solicitante: mide también la página del asistente de US-02.
->
-> Ajuste de salud: El caso abre páginas del solicitante (US-02), porque el criterio es lo que ve el solicitante. De los bloques por área de US-05 (`7770bef`) vienen `consultas_db` y `consultas_lectura` +1 de los +5 (`7770bef`), contados desde el objetivo de cada métrica, que no son de US-04. La subida de `758fc2d` es de US-04 y no se descuenta. Las etiquetas `consultas_db:sum_20` y `consultas_lectura:sum_20` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC5-004]
 > **Firma Implementación:** `test_ac5_004_terminos_vacios`
@@ -823,18 +820,9 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar los registros de cambio y el administrador.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Alta
-7. **Observación QA (Comentario):**
-    - Defecto real desde `2aa7fc9` hasta `de79529`, corregido en `2b633d7`: el panel guarda los términos vacíos o con solo espacios, deja un registro de cambio y avisa «1 cambio guardado». Desde `5f55e1f`, el paso 3 del asistente muestra entonces «No puedes enviar la solicitud porque la OEV aún no ha publicado los términos y condiciones.» y nadie puede enviar una solicitud hasta que el administrador vuelva a escribir el texto.
-    - Causa: `Parametros.terminos` (`src/configuracion/models.py`) es `TextField(blank=True)`, y `ParametrosForm` (`src/configuracion/forms.py`) no tiene `clean_terminos`.
-    - Corrección: agregar `clean_terminos` que rechace el texto vacío tras quitar los espacios, con el aviso «Corrige lo marcado en rojo. No se guardó nada.» y un error en el campo. Quien lo implemente escribe en el caso el texto literal del error.
-    - Impacto: un descuido del administrador deja el sistema sin recibir solicitudes, sin aviso en el panel. AC5 lo prohíbe y ADR-G-08 eligió impedirlo en el panel. El bloqueo del asistente es la red de seguridad de US-02 y no cambia.
 
 #### Notas:
 > Impide en su origen el caso de los términos vacíos (ADR-G-08), que antes probaba US-02 AC10-006 desde el asistente.
->
-> `2b633d7` rechaza los términos vacíos en `Parametros.clean`, y por eso también desde `/admin/`. Los campos 6 y 7 describen el defecto anterior a ese commit: los quita el ciclo siguiente.
 
 ### [AC6-001]
 > **Firma Implementación:** `test_ac6_001_tope_de_reservas_por_usuario`
@@ -856,6 +844,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el administrador creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe el parámetro. Marcado `@pytest.mark.decision_pendiente`: candidato del AC6 sin definir (ADR-G-06). Se prueba como un tope de solicitudes, distinto del tope mensual de bloques, porque ese ya lo prueban AC2-001 (valor por defecto), AC2-002 (edición) y AC7-001 (cómo se aplica, ADR-G-04). Si el equipo decide que es el mismo tope (ADR-04-02), este caso no mide nada propio y se retira.
@@ -880,6 +870,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el administrador creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe el parámetro. Marcado `@pytest.mark.decision_pendiente`: candidato del AC6 sin definir.
@@ -904,6 +896,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el administrador creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe el parámetro. Marcado `@pytest.mark.decision_pendiente`: candidato del AC6 sin definir.
@@ -930,9 +924,15 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los registros de cambio, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > La segunda solicitud usa otro bloque de la misma fecha, para que caiga siempre en el mismo mes. El tope mensual marca la solicitud y no la rechaza (ADR-G-04). El panel del validador (US-07) va en Ejecución porque el criterio es cómo le llega la solicitud.
+>
+> Ajuste de salud: El caso envía el asistente (US-02) y abre el panel del validador, porque el criterio es cómo llega la solicitud. Del corte y las áreas de US-06 (`ca92549`) vienen `consultas_db` y `consultas_lectura` +2 de los +2. De `a97e316` (US-02, +21,9 KB), `ca92549` (+83,0 KB) y `ed1621b` (US-18, +11,3 KB) viene toda la subida de `memoria_peak_mb` (+115,7 KB), contada desde el objetivo. No son de US-04. Quitar los ajustes cuando la métrica dé 100 sin ellos.
 
 ### [AC7-002]
 > **Firma Implementación:** `test_ac7_002_limite_de_bloques_por_oficina`
@@ -956,6 +956,8 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: no existe un límite de bloques por área.
@@ -965,30 +967,30 @@
 
 1. **Setup (Precondiciones):**
     - ===================
-    - Máximo de `2` bloques por solicitud en la configuración vigente.
-    - Área activa `"Decanatura"` y solicitante con sesión iniciada y el asistente abierto.
+    - Máximo de `2` bloques por solicitud y tope mensual por persona de `8` en la configuración vigente.
+    - Área activa `"Decanatura"` y solicitante con sesión iniciada.
+    - Validador con sesión iniciada.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Enviar el paso 1 con los tres primeros bloques de la primera fecha pedible.
+    - Enviar como solicitante una solicitud con los tres primeros bloques de la primera fecha pedible y revisar cómo llega al validador.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - El servidor rechaza el paso 1: retorna `200 OK` sin avanzar al paso 2.
+    - La solicitud se registra pendiente, con sus tres bloques.
+    - Llega al validador con la marca `"Supera el máximo por solicitud"` y ninguna otra.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
-    - Cerrar sesión y limpiar cookies del cliente HTTP.
-    - Eliminar los usuarios y el área de prueba.
+    - Cerrar sesión y limpiar cookies de los clientes HTTP.
+    - Eliminar la solicitud, los usuarios y el área de prueba.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Alta
-7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): el máximo de bloques por solicitud se marca en vez de rechazarse. Con el máximo en 2, el paso 1 acepta 3 bloques y la solicitud se registra completa y pendiente. Desde `758fc2d` el paso 3 avisa «Pides 3 bloques y el máximo por solicitud es 2. Puedes enviar la solicitud.» y la solicitud queda con `sobre_bloques_por_solicitud=True`.
-    - Causa: `marcas` (`src/solicitudes/services.py`, línea 217) calcula `sobre_bloques_por_solicitud` y `guardar_solicitud_completa` lo guarda como marca; ni el paso 1 (`src/solicitudes/views.py`) ni `guardar_solicitud_completa` rechazan la selección. `SECCIONES` (`src/configuracion/forms.py`) dice «Por encima de este número también llega marcada».
-    - Corrección: rechazar en el servidor el paso 1 y `guardar_solicitud_completa` cuando la cantidad supere `max_bloques_solicitud`, con el mensaje que hoy es aviso. Quitar la marca `sobre_bloques_por_solicitud` y su texto en el panel del validador, y corregir el texto de Reglas. La marca del tope mensual queda como está (ADR-G-04).
-    - Impacto: AC7 no se cumple y el validador recibe solicitudes que el criterio no admite. Si el equipo reabre ADR-G-04 y elige marcar, AC7 y este caso se reescriben y el defecto desaparece.
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
 
 #### Notas:
-> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
-> El máximo por solicitud se rechaza en el servidor y los topes mensuales se marcan (ADR-G-04). El texto del panel de Reglas todavía dice que la solicitud sobre el máximo «llega marcada». Quien implemente el rechazo agrega aquí el texto literal del error.
+> El máximo por solicitud marca la solicitud y no la rechaza, igual que el tope mensual (ADR-G-04). Hasta el 2026-12-29 el caso pedía el rechazo. El tope mensual queda holgado para que solo aparezca la marca del máximo. El panel del validador (US-07) va en Ejecución porque el criterio es cómo le llega la solicitud; las dos marcas juntas las prueba US-07 AC1-008.
+>
+> Ajuste de salud: El caso envía el asistente (US-02) y abre el panel del validador, porque el criterio es cómo llega la solicitud. Del corte y las áreas de US-06 (`ca92549`) vienen `consultas_db` y `consultas_lectura` +2 de los +2. De `a97e316` (US-02, +20,3 KB), `ca92549` (+84,7 KB) y `ed1621b` (US-18, +15,6 KB) viene toda la subida de `memoria_peak_mb` (+116,1 KB), contada desde el objetivo. No son de US-04. Quitar los ajustes cuando la métrica dé 100 sin ellos.

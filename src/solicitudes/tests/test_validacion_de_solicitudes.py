@@ -7,11 +7,12 @@ import pytest
 from django.core import mail
 from django.utils import timezone
 
+from oev.tests.servidor_simulado import base_restaurada, servidor  # noqa: F401
 from personas.models import Rol
 from solicitudes.models import Solicitud
 from utiles_pruebas import (
-    bloque, cerrar, cliente, crear_area, crear_usuario, datos_json, dom, eliminar, fecha_base, marcar_bloques,
-    post_datos, post_horario, solicitud_directa, url,
+    bloque, cerrar, cliente, crear_area, crear_usuario, datos_json, dom, eliminar, enviar_solicitud, fecha_base,
+    marcar_bloques, post_datos, post_horario, solicitud_directa, url,
 )
 
 pytestmark = [pytest.mark.django_db, pytest.mark.us07]
@@ -185,6 +186,9 @@ def test_ac1_004_acceso_restringido(fases):
         apoyo = crear_usuario("apoyo@uach.cl", roles=[Rol.APOYO])
         clientes = {"validador": cliente(validador), "admin": cliente(admin), "solicitante": cliente(solicitante),
                     "apoyo": cliente(apoyo), "anónimo": cliente()}
+        # Configuración de la sala ya creada, como queda en producción desde la primera vez que se lee.
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -278,6 +282,112 @@ def test_ac1_006_panel_en_fin_de_semana(fases):
             cerrar(client)
             # Eliminar la solicitud, los usuarios y el área de prueba.
             eliminar(usuarios=[validador, solicitante], areas=[area])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_ac1_007_carga_panel_con_120_pendientes(fases, servidor):
+    """[AC1-007] Panel con 120 solicitudes pendientes abierto por seis validadores a la vez."""
+    with fases.setup():
+        # Áreas activas `"Decanatura"` y `"Educación Continua"` y 40 solicitantes (`"Persona 01"` a `"Persona 40"`), 20 de cada área.
+        areas = [crear_area("Decanatura"), crear_area("Educación Continua")]
+        solicitantes = [crear_usuario(f"persona{n:02d}@uach.cl", areas=[areas[n % 2]], nombre=f"Persona {n:02d}")
+                        for n in range(1, 41)]
+        # 120 solicitudes pendientes, tres por solicitante, en los diez días hábiles de las dos primeras semanas pedibles: cada uno de los 60 horarios lo piden dos personas. Cada solicitud tiene su propio motivo (`"Motivo 001"` a `"Motivo 120"`) y de 1 a 5 personas.
+        lunes = fecha_base()
+        dias = [lunes + timedelta(days=d) for d in (0, 1, 2, 3, 4, 7, 8, 9, 10, 11)]
+        horas = (("08:10", "09:40"), ("09:40", "11:10"), ("11:10", "12:40"),
+                 ("14:10", "15:40"), ("15:40", "17:10"), ("17:10", "18:40"))
+        esperadas = {}
+        for i in range(120):
+            n = i % 40 + 1
+            dia, (inicio, termino) = dias[i % 10], horas[(i // 10) % 6]
+            motivo, personas = f"Motivo {i + 1:03d}", i % 5 + 1
+            solicitud = solicitud_directa(solicitantes[n - 1], areas[n % 2], dia, [bloque(dia, inicio)],
+                                          motivo=motivo, personas=personas)
+            esperadas[solicitud.pk] = (f"Persona {n:02d}", ("Decanatura", "Educación Continua")[n % 2], dia.isoformat(),
+                                       [(inicio, termino)], motivo, personas)
+        # Seis validadores, cada uno con sesión iniciada en un cliente HTTP del servidor simulado.
+        validadores = [_validador(f"validador{n}@uach.cl", f"Validador {n}") for n in range(1, 7)]
+        clientes = [servidor.cliente(v) for v in validadores]
+
+    try:
+        with fases.ejecucion():
+            # Realizar juntos los seis `GET` a `/validador/`.
+            consultas = servidor.atender([lambda c=c: c.get(url("panel_validador")) for c in clientes])
+
+        with fases.verificacion():
+            # Los seis paneles retornan `200 OK`; ninguno falla ni responde `500`.
+            distintos = [a for a in consultas if a.estado != 200]
+            assert len(consultas) == 6 and not distintos, f"{len(distintos)} de 6 paneles no respondieron 200: {distintos}"
+            paneles = [datos_json(a.respuesta, "datos-panel") for a in consultas]
+            # Cada panel trae exactamente 120 solicitudes por resolver.
+            cantidades = [len(p["solicitudes"]) for p in paneles]
+            assert cantidades == [120] * 6, f"Solicitudes por resolver en cada panel: {cantidades}"
+            # En cada panel, cada solicitud lleva su propio solicitante, área, fecha, bloque, motivo y cantidad de personas.
+            for panel in paneles:
+                area_de = {a["id"]: a["nombre"] for a in panel["areas"]}
+                horario = {b["id"]: (b["inicio"], b["termino"]) for b in panel["bloques"]}
+                mostradas = {s["id"]: (s["encargado"]["nombre"], area_de.get(s["area"]), s["fecha"],
+                                       [horario.get(b["bloque"]) for b in s["bloques"]], s["motivo"], s["personas"])
+                             for s in panel["solicitudes"]}
+                malas = [(esperada, mostradas.get(pk)) for pk, esperada in esperadas.items() if mostradas.get(pk) != esperada]
+                assert not malas, f"{len(malas)} de 120 solicitudes faltan o llevan otros datos (pedida, mostrada): {malas[:2]}"
+            # Cada panel llega en menos de `5` segundos, contando la espera.
+            demora = max(a.segundos for a in consultas)
+            assert demora < 5, f"El panel más lento tardó {demora:.2f} s"
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies de los clientes HTTP.
+            cerrar(*clientes)
+            # Eliminar las solicitudes, los usuarios y las áreas de prueba.
+            eliminar(usuarios=[*validadores, *solicitantes], areas=areas)
+
+
+def test_ac1_008_marcas_de_las_que_superan_un_limite(fases):
+    """[AC1-008] Marcas de las solicitudes que superan un límite."""
+    with fases.setup():
+        from configuracion.models import Parametros
+
+        # Máximo de `2` bloques por solicitud y tope mensual por persona de `3` en la configuración vigente.
+        parametros = Parametros.cargar()
+        parametros.max_bloques_solicitud = 2
+        parametros.tope_mensual = 3
+        parametros.save()
+        # Área activa `"Decanatura"` y tres solicitantes, cada uno con sesión iniciada en su propio cliente HTTP.
+        area = crear_area("Decanatura")
+        personas = [crear_usuario(f"{n}@uach.cl", areas=[area], nombre=n.capitalize()) for n in ("uno", "dos", "tres")]
+        clientes = [cliente(p) for p in personas]
+        # Tres solicitudes enviadas para la primera fecha pedible, una por solicitante: A con dos bloques, B con tres y C con cuatro.
+        fecha = fecha_base()
+        horas = ("08:10", "09:40", "11:10", "14:10")
+        for c, cuantos in zip(clientes, (2, 3, 4)):
+            enviar_solicitud(c, fecha, [bloque(fecha, h) for h in horas[:cuantos]])
+        a, b, c = [Solicitud.objects.get(solicitante=p) for p in personas]
+        # Validador con sesión iniciada.
+        validador = _validador()
+        client = cliente(validador)
+
+    try:
+        with fases.ejecucion():
+            # Realizar `GET` a `/validador/` y leer las marcas de cada solicitud.
+            datos = _panel(client)
+            marcas = {s["id"]: sorted(s.get("marcas", [])) for s in datos["solicitudes"]}
+
+        with fases.verificacion():
+            # Las tres solicitudes están entre las pendientes.
+            assert set(marcas) == {a.pk, b.pk, c.pk}
+            # A no lleva marcas.
+            assert marcas[a.pk] == []
+            # B lleva solo la marca `"Supera el máximo por solicitud"`.
+            assert marcas[b.pk] == ["Supera el máximo por solicitud"]
+            # C lleva las dos: `"Supera el máximo por solicitud"` y `"Supera el tope mensual"`.
+            assert marcas[c.pk] == ["Supera el máximo por solicitud", "Supera el tope mensual"]
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies de los clientes HTTP.
+            cerrar(client, *clientes)
+            # Eliminar las solicitudes, los usuarios y el área de prueba.
+            eliminar(usuarios=[validador, *personas], areas=[area])
 
 
 # ---------------------------------------------------------------------------
@@ -638,6 +748,90 @@ def test_ac3_005_bloque_liberado_por_una_cancelacion(fases):
             assert respuesta.status_code == 200
             b.refresh_from_db()
             assert b.estado_validacion == EstadoV.ACEPTADA
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            cerrar(client)
+            # Eliminar las solicitudes, los usuarios y el área de prueba.
+            eliminar(usuarios=[validador, *personas], areas=[area])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_ac3_006_concurrencia_aprobaciones_en_el_mismo_instante(fases, servidor):
+    """[AC3-006] Cuatro validadores aprueban en el mismo instante solicitudes que compiten."""
+    with fases.setup():
+        # Cuatro validadores, cada uno con sesión iniciada en su propio cliente HTTP.
+        validadores = [_validador(f"validador{n}@uach.cl", f"Validador {n}") for n in range(1, 5)]
+        clientes = [servidor.cliente(v) for v in validadores]
+        # Área activa `"Decanatura"` y cuatro solicitantes.
+        area = crear_area("Decanatura")
+        solicitantes = [crear_usuario(f"rival{n}@uach.cl", areas=[area], nombre=f"Rival {n}") for n in range(1, 5)]
+        # Cinco rondas, una por cada día de la primera semana pedible: en cada una, los cuatro solicitantes tienen una solicitud pendiente por el bloque de las 08:10.
+        dias = [fecha_base() + timedelta(days=d) for d in range(5)]
+        rondas = [[solicitud_directa(s, area, dia, [bloque(dia, "08:10")]) for s in solicitantes] for dia in dias]
+
+    try:
+        with fases.ejecucion():
+            # En cada ronda, los cuatro validadores aprueban en el mismo instante una solicitud distinta, con el motivo `"La sala está ocupada por otra actividad."` para las otras.
+            resultados = [
+                servidor.a_la_vez(*[lambda c=c, s=s: _resolver(c, s, "aprobar", MOTIVO) for c, s in zip(clientes, rivales)])
+                for rivales in rondas
+            ]
+
+        with fases.verificacion():
+            # Ninguna aprobación falla ni responde `500`.
+            malas = [a for aprobaciones in resultados for a in aprobaciones if a.estado is None or a.estado >= 500]
+            assert not malas, f"{len(malas)} de 20 aprobaciones fallaron: {malas}"
+            # En cada ronda, exactamente una aprobación responde `200 OK`.
+            codigos = [[a.estado for a in aprobaciones] for aprobaciones in resultados]
+            assert [c.count(200) for c in codigos] == [1] * 5, f"Códigos de las cuatro aprobaciones de cada ronda: {codigos}"
+            # En cada ronda queda aceptada una sola solicitud: la que aprobó el validador que recibió el `200 OK`.
+            estados = [[Solicitud.objects.get(pk=s.pk).estado_validacion for s in rivales] for rivales in rondas]
+            aceptadas = [[i for i, estado in enumerate(ronda) if estado == EstadoV.ACEPTADA] for ronda in estados]
+            assert aceptadas == [[c.index(200)] for c in codigos], (
+                f"Posición de las aceptadas en cada ronda: {aceptadas}; códigos: {codigos}")
+            # Las otras tres de cada ronda quedan rechazadas.
+            rechazadas = [ronda.count(EstadoV.RECHAZADA) for ronda in estados]
+            assert rechazadas == [3] * 5, f"Solicitudes rechazadas en cada ronda: {rechazadas}"
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies de los cuatro clientes HTTP.
+            cerrar(*clientes)
+            # Eliminar las solicitudes, los usuarios y el área de prueba.
+            eliminar(usuarios=[*validadores, *solicitantes], areas=[area])
+
+
+def test_ac3_007_aviso_de_la_solicitud_aprobada(fases, django_capture_on_commit_callbacks):
+    """[AC3-007] Aviso de la solicitud aprobada."""
+    with fases.setup():
+        # Validador con sesión iniciada y bandeja de correo vacía.
+        validador = _validador()
+        client = cliente(validador)
+        mail.outbox.clear()
+        # Una solicitud pendiente de `uno@uach.cl` por el bloque de las 08:10 de la primera fecha pedible.
+        area, personas, (solicitud,) = _competencia(("uno",))
+        # Otra solicitud pendiente, de `dos@uach.cl`, por el bloque de las 09:40 de esa fecha, que no compite con la primera.
+        personas.append(crear_usuario("dos@uach.cl", areas=[area], nombre="Dos"))
+        solicitud_directa(personas[1], area, solicitud.fecha, [bloque(solicitud.fecha, "09:40")])
+
+    try:
+        with fases.ejecucion():
+            # Aprobar la solicitud de `uno@uach.cl`.
+            with django_capture_on_commit_callbacks(execute=True):
+                respuesta = _resolver(client, solicitud, "aprobar")
+
+        with fases.verificacion():
+            # La respuesta retorna `200 OK` y la solicitud queda aceptada.
+            assert respuesta.status_code == 200
+            solicitud.refresh_from_db()
+            assert solicitud.estado_validacion == EstadoV.ACEPTADA
+            # Sale exactamente un correo, a `uno@uach.cl`.
+            assert [m.to for m in mail.outbox] == [["uno@uach.cl"]], "El aviso de la aprobación no salió solo a quien la pidió"
+            # Su asunto dice que la solicitud fue aceptada.
+            correo = mail.outbox[0]
+            assert "aceptada" in correo.subject.lower()
+            # El texto nombra el número de la solicitud y su bloque, `"de 08:10 a 09:40"`.
+            assert f"#{solicitud.pk}" in correo.body and "de 08:10 a 09:40" in correo.body
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.

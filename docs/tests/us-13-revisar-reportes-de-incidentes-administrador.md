@@ -17,13 +17,13 @@
   - **[002]:** Check-out sin incumplimientos y check-out de una inasistencia (impedir que el listado presente como reporte de incidente un check-out que no tiene ninguno)
   - **[003]:** Reporte generado hace más de tres meses (garantizar que el listado llega a todos los reportes y no los recorta por antigüedad)
   - **[004]:** Listado con 31 reportes (asegurar que la paginación no pierde ni repite reportes)
-  - **[005]:** Listado sin sesión o con una cuenta sin rol de administrador (impedir que los incidentes de los solicitantes queden expuestos a quien no administra)
+  - **[005]:** Listado sin sesión o con una cuenta sin rol de administrador (impedir que los incidentes de los solicitantes queden expuestos a quien no administra, tampoco al personal de apoyo)
 - **AC2: Datos de cada reporte:** Cada reporte debe mostrar: fecha y bloque, solicitante responsable, personal de apoyo que lo generó, tipo de incidente y descripción.
   - **[001]:** Reporte de un check-out con un incidente (confirmar el flujo principal en que el administrador abre el reporte y ve los cinco datos del criterio)
   - **[002]:** Reporte con dos incidentes y una pregunta cumplida (garantizar que cada tipo de incidente va con su propia descripción y que lo cumplido no se informa como incidente)
   - **[003]:** Reporte anterior a un cambio del formulario de check-out (asegurar que el tipo de incidente es el que se preguntó ese día y no el del formulario vigente)
   - **[004]:** Descripción con código HTML o JavaScript (proteger el reporte frente a un texto con etiquetas o código, que debe mostrarse como texto)
-  - **[005]:** Reporte abierto sin sesión, por el solicitante responsable o por un validador (impedir que la dirección directa del reporte exponga sus datos)
+  - **[005]:** Reporte abierto sin sesión, por el solicitante responsable, por un validador o por el personal de apoyo (impedir que la dirección directa del reporte exponga sus datos)
 - **AC3: Evidencia fotográfica legible:** El administrador debe poder ver la evidencia fotográfica adjunta en tamaño legible.
   - **[001]:** Reporte con una fotografía de 4000 × 3000 píxeles y la foto final de la sala (confirmar el flujo principal en que el administrador llega desde el reporte a las dos fotos en un tamaño legible y no en una miniatura)
   - **[002]:** Reporte con dos incidentes y una fotografía distinta en cada uno (garantizar que cada foto acompaña al incidente que respalda)
@@ -86,7 +86,7 @@
     - ===================
 
 #### Notas:
-> Flujo principal. Supuesto: un reporte de incidente es el de un check-out con al menos una pregunta respondida «No», que docs/uso.md llama reporte de faltas de integridad. El listado es Configuración → Check-out → Incidencias, y cada reporte es su detalle. docs/uso.md todavía no los describe: solo menciona el Historial, que lista todos los check-outs de los últimos dos meses.
+> Flujo principal. Supuesto: un reporte de incidente es el de un check-out con al menos una pregunta respondida «No», que docs/uso.md llama reporte de faltas de integridad. El listado es Configuración → Check-out → Incidencias, y cada reporte es su detalle. El manual del administrador los describe en «Consultar incidencias» (docs/manuales/Manual-Administrador.md); el Historial es otra página, con todos los check-outs.
 
 ### [AC1-002]
 > **Firma Implementación:** `test_ac1_002_checkouts_sin_incidentes_no_son_reportes`
@@ -200,27 +200,26 @@
     - Un cliente HTTP sin sesión.
     - El solicitante Bruno Díaz de esa área, con la sesión iniciada en otro cliente HTTP.
     - Un validador, con la sesión iniciada en un tercer cliente HTTP.
+    - Una cuenta de personal de apoyo, con la sesión iniciada en un cuarto cliente HTTP.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Realizar `GET` a `/configuracion/checkout/incidencias/` con los tres clientes HTTP.
+    - Realizar `GET` a `/configuracion/checkout/incidencias/` con los cuatro clientes HTTP.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Ninguna de las tres respuestas retorna `200 OK`
+    - Ninguna de las cuatro respuestas retorna `200 OK`
     - ni contiene el nombre `"Ana Rojas"`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
-    - Cerrar la sesión de los tres clientes HTTP.
+    - Cerrar la sesión de los cuatro clientes HTTP.
     - Restaurar el reloj.
     - Eliminar el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
 
 #### Notas:
-> Riesgo de seguridad del mismo flujo. El criterio no fija la respuesta (redirección a la puerta o rechazo): el caso solo exige que no se entregue el listado. El personal de apoyo no se incluye porque el criterio no dice si puede ver el listado, y docs/uso.md le permite abrir cada reporte.
->
-> Depende de ADR-13-03. Si se decide que solo entra el administrador, el caso suma una cuenta con el rol de apoyo.
+> Riesgo de seguridad del mismo flujo. El criterio no fija la respuesta (redirección a la puerta o rechazo): el caso solo exige que no se entregue el listado. El personal de apoyo tampoco entra: ve los mismos datos en sus propias páginas (ADR-13-03).
 
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_reporte_con_sus_cinco_datos`
@@ -372,19 +371,20 @@
     - Un cliente HTTP sin sesión.
     - Ana, con la sesión iniciada en otro cliente HTTP.
     - Un validador, con la sesión iniciada en un tercer cliente HTTP.
+    - Una cuenta de personal de apoyo, con la sesión iniciada en un cuarto cliente HTTP.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
-    - Realizar `GET` al reporte `/configuracion/checkout/incidencias/<id>/` con los tres clientes HTTP.
+    - Realizar `GET` al reporte `/configuracion/checkout/incidencias/<id>/` con los cuatro clientes HTTP.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
-    - Ninguna de las tres respuestas retorna `200 OK`
+    - Ninguna de las cuatro respuestas retorna `200 OK`
     - ni contiene la descripción `"El micrófono no enciende"`.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
-    - Cerrar la sesión de los tres clientes HTTP.
+    - Cerrar la sesión de los cuatro clientes HTTP.
     - Restaurar el reloj.
     - Eliminar el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
@@ -392,7 +392,7 @@
 #### Notas:
 > Es una dirección distinta de la del listado (AC1-005), con su propio permiso. El personal de apoyo tiene otra página con los mismos datos (`/apoyo/checkout/<código>/integridad/`, de US-20). El acceso a las fotos lo prueba US-15 AC3-004.
 >
-> Depende de ADR-13-03. Si se decide que solo entra el administrador, el caso suma una cuenta con el rol de apoyo.
+> Solo el administrador abre este reporte (ADR-13-03).
 
 ### [AC3-001]
 > **Firma Implementación:** `test_ac3_001_fotos_del_reporte_en_tamano_legible`
@@ -499,7 +499,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `f323eaa` hasta hoy (`ca92549`): el reporte no muestra ninguna foto, solo los botones «Descargar foto de integridad» y «Descargar fotografía final». AC3 pide «ver la evidencia fotográfica adjunta en tamaño legible».
+    - Defecto real desde `f323eaa` hasta hoy (`485e6c5`): el reporte no muestra ninguna foto, solo los botones «Descargar foto de integridad» y «Descargar fotografía final». AC3 pide «ver la evidencia fotográfica adjunta en tamaño legible».
     - Causa: `src/uso/templates/uso/checkout/detalle_incidencias_admin.html` solo pone enlaces, y las vistas `foto_integridad` y `foto_cierre` (`src/uso/checkout/views.py`, líneas 219 y 227) responden con `as_attachment=True`, que obliga al navegador a descargar.
     - Corrección: en la plantilla, poner sobre cada enlace un `<img>` con la misma dirección (`foto_integridad` con `caso.foto.pk` y `foto_cierre` con `registro.pk`), un `alt` que diga qué muestra y `loading="lazy"`. Para el tamaño sirve de modelo `.checkout-preview img` de `checkout.css`. Las vistas no cambian: también las usan las páginas del personal de apoyo. Si se corrigen solo las fotos de los incidentes y no la final, el caso sigue fallando.
     - Impacto: para evaluar la gravedad hay que bajar cada foto y abrirla con otro programa. La evidencia no se pierde: se baja en su tamaño original y, pasados los 10 minutos de corrección, el PDF la muestra.
@@ -540,6 +540,8 @@
     - Restaurar el reloj.
     - Eliminar los check-outs, las reservas, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el listado no tiene un filtro por fecha. Supuesto: el criterio no dice si el filtro es un día o un rango. El caso vale para las dos lecturas: con un rango, el inicio y el término son el 2027-03-02, y los reportes del día anterior y del siguiente comprueban los dos extremos.
@@ -574,6 +576,8 @@
     - Restaurar el reloj.
     - Eliminar los check-outs, las reservas, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el listado no tiene un filtro por área académica.
@@ -607,6 +611,8 @@
     - Restaurar el reloj.
     - Eliminar los check-outs, las reservas, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el listado no tiene un filtro por usuario responsable. Los dos reportes de Ana, con el de Bruno entre medio, aseguran que el filtro reúne todos los de una persona.
@@ -643,6 +649,8 @@
     - Restaurar el reloj.
     - Eliminar los check-outs, las reservas, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el listado no tiene estos filtros. Cada una de las otras tres reservas incumple un solo filtro, así que el reporte de más dice cuál se ignoró.
@@ -676,6 +684,8 @@
     - Restaurar el reloj.
     - Eliminar los check-outs, las reservas, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el listado no tiene un filtro por área académica. Supuesto: el área de un reporte es la de su reserva. En el listado de sanciones de US-12 el área es la de la persona, y copiar ese filtro haría fallar este caso.
@@ -711,6 +721,8 @@
     - Restaurar el reloj.
     - Eliminar el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el listado no tiene un filtro por fecha. Supuesto: la fecha del filtro es la que AC2 pide mostrar en cada reporte, «fecha y bloque». El criterio también admite la fecha de registro, que es la que usan las semanas del Historial (docs/uso.md).
@@ -745,6 +757,8 @@
     - Restaurar el reloj.
     - Eliminar el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el listado no tiene estos filtros. El criterio no dice qué hacer con un valor desconocido: ignorar el filtro, no mostrar reportes o avisar valen igual. El caso solo exige que no haya un `500`. Hoy pasaría porque el listado ignora los filtros: se activa junto con AC4-001 a AC4-003.
@@ -775,6 +789,8 @@
     - Cerrar la sesión del cliente HTTP.
     - Eliminar los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el listado no tiene estos filtros. El criterio no fija los textos de las etiquetas ni si el usuario se elige de una lista o se escribe: los tres textos son los del criterio y quien implemente los filtros los confirma o los cambia en el caso (ADR-G-14).
@@ -809,6 +825,8 @@
     - Restaurar el reloj.
     - Eliminar la sanción, el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el reporte no permite sancionar; hoy se hace en el detalle de la persona de la pestaña Sanciones (US-12 AC3). Supuesto: «sin salir de la vista» se lee como que el administrador sigue en el reporte después de sancionar, con o sin recarga de la página.
@@ -846,6 +864,8 @@
     - Restaurar el reloj.
     - Eliminar el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el reporte no tiene un formulario de sanción. Los tres datos son los que US-12 AC3 pide para aplicar una sanción, con los textos del formulario que ya existe en el detalle de la persona. El criterio no fija los textos: quien lo implemente los confirma o los cambia en el caso (ADR-G-14).
@@ -880,6 +900,8 @@
     - Restaurar el reloj.
     - Eliminar la sanción, los check-outs, las reservas, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el reporte no permite sancionar. Las reglas de la sanción las prueba US-12 AC3; aquí se prueba que el rechazo tampoco saca al administrador de la vista. Que dos sanciones no se cruzan lo dice docs/uso.md (Aplicar una sanción).
@@ -909,6 +931,8 @@
     - Restaurar el reloj.
     - Eliminar la sanción, el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el reporte no permite sancionar. US-12 AC3-005 prueba el envío repetido desde el detalle de la persona, que es otra entrada.
@@ -942,6 +966,8 @@
     - Restaurar el reloj.
     - Eliminar el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el reporte no permite sancionar. El personal de apoyo es el riesgo propio de esta entrada: ya puede leer el reporte en su propia página (docs/uso.md, Consultar las faltas de integridad), y un permiso compartido con la lectura le permitiría sancionar. Hoy pasaría porque nadie puede sancionar desde el reporte: se activa junto con AC5-001.
@@ -1039,9 +1065,16 @@
     - Restaurar el reloj.
     - Eliminar el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > `/admin/` no lista los check-outs, pero sí las solicitudes (docs/uso.md, Superusuario y panel de Django), y el reporte depende de la reserva. docs/uso.md dice que una solicitud resuelta no se borra. La eliminación individual y la acción del listado son dos caminos distintos de `/admin/`.
+>
+> Ajuste de salud: Desde `8849f74` (US-15), el panel de solicitudes de `/admin/` lee también el check-out de cada bloque, y eso no es de US-13. Trae toda la subida de cada métrica: `consultas_db` y `consultas_lectura` +3 (`consultas_db` pasa de 16 a 19), `memoria_peak_mb` de 0,996 a 1,046 MB y `memoria_final_mb` de 0,812 a 0,843 MB. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N tiene tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC7-001]
 > **Firma Implementación:** `test_ac7_001_reporte_con_su_sancion_derivada`
@@ -1072,6 +1105,8 @@
     - Restaurar el reloj.
     - Eliminar la sanción, el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: el reporte no indica si derivó en una sanción y una sanción no guarda de qué reporte viene. Supuesto: un reporte «derivó en una sanción» cuando la sanción se aplicó desde él (AC5). El envío va en Ejecución porque hoy no se puede hacer en Setup; cuando exista AC5, pasa a Setup. El criterio no dice qué identifica a la sanción: se toman el motivo y el periodo.
@@ -1109,6 +1144,8 @@
     - Restaurar el reloj.
     - Eliminar las sanciones, los check-outs, las reservas, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: mismo supuesto que AC7-001. El caso falla si el reporte muestra las sanciones del solicitante en vez de la que derivó de él.
@@ -1144,6 +1181,8 @@
     - Restaurar el reloj.
     - Eliminar la sanción, el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: mismo supuesto que AC7-001. El criterio dice «si ya derivó»: haberla levantado no cambia que derivó. Sin el estado, el administrador creería que la sanción sigue vigente. Levantar no borra la sanción (docs/uso.md, Levantar una sanción).

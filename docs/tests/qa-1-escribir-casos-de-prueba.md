@@ -12,7 +12,7 @@
 | --- | --- |
 | Lo hace | Una sesión de IA, una historia |
 | Entrada | La historia (*Como / Quiero / Para*) y sus criterios de aceptación, en el mensaje |
-| Salida | `docs/tests/us-XX-<slug>.md` con los casos documentados y `src/<modulo>/tests/test_<tema>.py` con sus pruebas, en correspondencia 1 a 1; el marcador en `pytest.ini` y la fila en `docs/pruebas.md` |
+| Salida | `docs/tests/us-XX-<slug>.md` con los casos documentados y `src/<modulo>/tests/test_<tema>.py` con sus pruebas, en correspondencia 1 a 1; el marcador en `pytest.ini` y la fila en `docs/casos-de-prueba.md` |
 | Viene de | El backlog |
 | Sigue | Pipeline 2 |
 
@@ -43,7 +43,7 @@
 | Entrada | El mensaje trae `US-XX`, la historia y sus criterios. Si falta la historia o sus criterios, pídelos y no sigas. Si ya existe un `docs/tests/us-XX-*.md`, no lo sobrescribas: termina y avisa (cambiar casos existentes es trabajo entre ciclos, qa-5, 4.2) |
 | Lee, en las etapas 1 a 3 | **Solo documentación**: `README.md`, `CONTRIBUTING.md`, `docs/*.md`, `docs/uso/`, `docs/diagramas/`, `docs/adr/*.md`, los `.md` de otras historias en `docs/tests/` (como ejemplo de forma) y los documentos qa-2 y qa-5. **No** leas `src/` (ni el código ni sus README), ni el historial de código con git, ni el código de `../qa-metricas`, ni levantes la aplicación (4.2) |
 | Lee, en la etapa 4 | Todo el proyecto: `src/`, `src/conftest.py`, `src/utiles_pruebas.py`, las pruebas de otras historias y la historia git |
-| Escribe | `docs/tests/us-XX-<slug>.md` (nuevo), `src/<modulo>/tests/test_<tema>.py` (nuevo), una línea en `pytest.ini` (sección `markers`) y una fila en `docs/pruebas.md` (tabla «Historias de Usuario y Suites») |
+| Escribe | `docs/tests/us-XX-<slug>.md` (nuevo), `src/<modulo>/tests/test_<tema>.py` (nuevo), una línea en `pytest.ini` (sección `markers`) y una fila en `docs/casos-de-prueba.md` (tabla «Historias de Usuario y Suites») |
 | No toca | Todo lo demás. En especial: los `.md` de otras historias, `docs/adr/`, `src/conftest.py`, `src/utiles_pruebas.py`, los CSV y el código del proyecto |
 | Preguntas | Solo si falta la entrada. Lo demás lo decides tú y lo dejas escrito como supuesto (en la Nota del caso y en el mensaje final) |
 | Git | Solo lectura, y solo en la etapa 4. Sin commits: los hace la persona que te lanzó |
@@ -281,7 +281,7 @@ Cada guion de las fases 1 a 4 es **una acción concreta y verificable**, que en 
 - **Granularidad:** un guion por paso que tendrá su propia línea (o pocas líneas) de código. Si un guion necesita tres aserciones independientes, son tres guiones. Un guion puede continuar la frase del anterior (`- Existe <label for="username">` / `- con texto "Correo electrónico"`), como en US-01.
 - **Literales:** los textos, códigos HTTP y mensajes esperados se escriben tal cual, entre comillas invertidas o dobles: `"Iniciar sesión"`, `200 OK`.
 - **Lo que todavía no conoces:** en esta etapa no sabes cómo se llaman las rutas, los campos o los modelos en el código. Nómbralos como los nombra la documentación (`/solicitante/entrar/` si la documentación lo dice; «la página de inicio de sesión» si no). En la etapa 4 se ajusta el nombre técnico (8.2).
-- **Semántica HTML:** se localiza primero el `<label>` por su `for`, se verifica su texto y luego se busca el `<input>` cuyo `id` coincide. Nunca al revés (`docs/pruebas.md`, 2.3).
+- **Semántica HTML:** se localiza primero el `<label>` por su `for`, se verifica su texto y luego se busca el `<input>` cuyo `id` coincide. Nunca al revés (`docs/casos-de-prueba.md`, 2.3).
 - **Setup separa lo que se mide de lo que no.** Todo lo que no es la acción bajo prueba (crear usuarios, crear la configuración, iniciar sesión, recorrer pasos previos de un asistente) va en Setup. Si va en Ejecución, sus consultas, tiempo y memoria se cuentan como si fueran de la funcionalidad (en US-01, la primera carga de la configuración dentro de Ejecución sumaba una escritura que no era del ingreso).
 - **Ejecución no verifica y Verificación no ejecuta:** nada de aserciones en Ejecución ni peticiones HTTP en Verificación. Si la verificación necesita consultar la base de datos, la consulta es parte de la verificación, no una nueva acción.
 - **Teardown explícito:** cerrar sesión o limpiar cookies de cada cliente HTTP y eliminar lo creado. No se deja vacío.
@@ -404,7 +404,7 @@ Nunca agregues `@pytest.mark.skip` a mano: solo lo agrega la herramienta, con la
 ### 8.7. Registro de la historia
 
 1. Una línea en `pytest.ini`, sección `markers`: `usXX: Pruebas de la Historia de Usuario US-XX (<Título>)`, en orden de número.
-2. Una fila en `docs/pruebas.md`, tabla «Historias de Usuario y Suites», con el documento, la implementación y el marcador, en orden de número.
+2. Una fila en `docs/casos-de-prueba.md`, tabla «Historias de Usuario y Suites», con el documento, la implementación y el marcador, en orden de número.
 
 Otras sesiones pueden estar editando esos dos archivos: vuelve a leerlos justo antes de editarlos y cambia solo tu línea.
 
@@ -436,7 +436,7 @@ Comprueba cada punto con un comando o un conteo, no de memoria:
 - [ ] El script de qa-2, 5.4 da 0 problemas.
 - [ ] Los literales esperados están escritos en el test; nada se lee del código bajo prueba.
 - [ ] Los ajustes de la etapa 4 al `.md` son solo los de 8.2, y cada uno cambió igual en el guion y en el comentario.
-- [ ] `pytestmark` con `django_db` y `usXX`; marcador en `pytest.ini`; fila en `docs/pruebas.md`.
+- [ ] `pytestmark` con `django_db` y `usXX`; marcador en `pytest.ini`; fila en `docs/casos-de-prueba.md`.
 - [ ] Cada test que no pasa en tu copia tiene su explicación (8.8, punto 3).
 - [ ] La colección en el commit más antiguo funciona (8.8, punto 4).
 - [ ] Integridad verificada; copia del proyecto borrada.

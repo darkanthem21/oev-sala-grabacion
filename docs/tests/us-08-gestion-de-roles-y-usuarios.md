@@ -59,9 +59,11 @@
   - **[004]:** Carga restringida al administrador (impedir que usuarios sin sesión o sin el rol Administrador suban o confirmen una planilla, aun enviando la petición directamente)
   - **[005]:** Rol de administrador y cuenta de otro administrador en la planilla (impedir que la carga sea una vía para que quien no es superusuario dé el rol de administrador o cambie la cuenta de otro administrador)
   - **[006]:** Cambio en el sistema entre la revisión y la confirmación (garantizar que al confirmar se revisa de nuevo y que, si una fila dejó de ser válida, no se guarda ninguna)
+  - **[007]:** Cargas simultáneas de la misma cuenta (verificar que la segunda confirmación avisa, sin error interno y sin duplicar la cuenta)
 - **AC9: Cuentas nuevas y existentes de la planilla:** Cada cuenta nueva de la planilla recibe un correo para crear su contraseña. A una cuenta que ya existe solo se le suman los roles y las unidades de la planilla: nunca se le quita nada ni cambia su nombre (ADR-08-03).
   - **[001]:** Correo para crear la contraseña a cada cuenta nueva (confirmar que cada persona nueva recibe el enlace de su propia cuenta y que las cuentas que ya existían no reciben ninguno)
   - **[002]:** Cuenta existente (verificar que una cuenta que ya existe conserva sus roles, sus unidades y su nombre, y que una sin nada que sumar queda igual)
+  - **[003]:** Planilla de 120 cuentas confirmada de una vez (garantizar que, con la planilla de una unidad completa, cada persona nueva recibe un solo correo con su propio enlace y las cuentas que ya existían solo suman)
 
 ---
 
@@ -93,7 +95,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2aa7fc9` hasta hoy (`ca92549`): el formulario de cuenta no marca como obligatorio el grupo de roles. El nombre y el correo llevan `required`, pero el grupo "Roles" solo dice "Cada rol abre su puerta de ingreso. Se puede tener más de uno.", y el error "Elige al menos un rol." aparece recién al enviar.
+    - Defecto real desde `2aa7fc9` hasta hoy (`485e6c5`): el formulario de cuenta no marca como obligatorio el grupo de roles. El nombre y el correo llevan `required`, pero el grupo "Roles" solo dice "Cada rol abre su puerta de ingreso. Se puede tener más de uno.", y el error "Elige al menos un rol." aparece recién al enviar.
     - Causa: el `fieldset` de roles de `src/personas/templates/personas/usuario.html` no indica que hay que elegir al menos uno, y el campo `roles` de `UsuarioForm` es `required=False` (lo valida `clean_roles`).
     - Corrección: agregar al grupo de roles un texto visible que diga que es obligatorio (`aria-required` no es válido en un `fieldset`). Quien lo implemente escribe ese texto literal en el caso, en el `.md` y en el `.py`.
     - Impacto: solo de usabilidad. Hoy el test no lo detecta, porque no hay un texto acordado que afirmar.
@@ -150,11 +152,15 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar las cuentas y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Abrir la sesión de la cuenta nueva y las dos pantallas va en Ejecución porque el acceso es parte del caso y las reglas del ciclo QA (qa-1, 7.2) no permiten peticiones en Verificación. Su costo, y lo que cambien `/solicitar/` y `/validador/` en otras historias, entra en la salud de este caso.
 >
-> Ajuste de salud: El caso abre pantallas de otras historias, porque el criterio es el acceso a ellas. Desde el objetivo de cada métrica, de los bloques por área de US-05 (`7770bef`), las correcciones de US-02 (`5f55e1f`) y las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +4 de los +4 (`7770bef`, `5f55e1f` y `758fc2d`), `memoria_peak_mb` +170,0 de los +178,9 KB (`7770bef`) y `memoria_final_mb` +24,0 de los +31,1 KB (`7770bef`), que no son de US-08. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso abre pantallas de otras historias, porque el criterio es el acceso a ellas. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +3 de los +3 (`e3aaafc` y `ca92549`) y `memoria_peak_mb` +79,3 de los +80,7 KB (`ca92549`), que no son de US-08 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `ca92549`, el corte de US-06, que lee `Parametros` y las áreas de cada bloque). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_90` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-004]
 > **Firma Implementación:** `test_ac1_004_creacion_con_datos_faltantes`
@@ -207,7 +213,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2aa7fc9` hasta hoy (`ca92549`): con un rol inexistente o reservado, el grupo de roles responde "Escoja una opción válida. Dueño no es una de las opciones disponibles.", el mensaje por defecto de Django. Trata de usted, mientras el resto del formulario tutea ("Elige al menos un rol.").
+    - Defecto real desde `2aa7fc9` hasta hoy (`485e6c5`): con un rol inexistente o reservado, el grupo de roles responde "Escoja una opción válida. Dueño no es una de las opciones disponibles.", el mensaje por defecto de Django. Trata de usted, mientras el resto del formulario tutea ("Elige al menos un rol.").
     - Causa: el campo `roles` de `UsuarioForm` (`src/personas/forms.py`) no define su propio `error_messages["invalid_choice"]`.
     - Corrección: dar al campo un mensaje propio, tuteando, y actualizar el literal de AC1-005 en el `.md` y en el `.py` en el mismo pull request.
     - Impacto: solo de tono; se ve con un envío manipulado.
@@ -365,7 +371,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2aa7fc9` hasta hoy (`ca92549`): cada `POST` de edición de una cuenta hace 30 consultas, 10 de ellas repetidas, porque arma un formulario que no usa y revisa el correo dos veces. Pasan por el mismo `POST` AC3-002 a AC3-005, AC4-001, AC6-003, AC6-005 y AC6-006.
+    - Defecto real desde `2aa7fc9` hasta hoy (`485e6c5`): cada `POST` de edición de una cuenta hace 30 consultas, 10 de ellas repetidas, porque arma un formulario que no usa y revisa el correo dos veces. Pasan por el mismo `POST` AC3-002 a AC3-005, AC4-001, AC6-003, AC6-005 y AC6-006.
     - Causa: la vista `usuario` (`src/personas/views.py`, línea 259) arma `UsuarioForm(instance=cuenta, da_admin=da_admin)` antes de mirar la acción y lo descarta en los `POST`; además, `clean_email` (`src/personas/forms.py`, línea 89, `iexact`) y `validate_unique` del modelo (exacto) revisan los dos el correo.
     - Corrección: armar el formulario de lectura solo cuando el `POST` no lo reemplaza y excluir `email` de `validate_unique`, porque `clean_email` ya lo cubre sin distinguir mayúsculas. Opcional: pasar a `guardar_usuario` el `admin_fijo` del formulario para no volver a leer el rol.
     - Impacto: solo de rendimiento, 4 consultas de más por guardado como administrador (30 a 26) y 3 como superusuario (27 a 24). No cambia ninguna validación.
@@ -431,6 +437,7 @@
     - ===================
     - Administrador con sesión iniciada.
     - Validador `pedro@uach.cl` con sesión iniciada en su propio cliente HTTP.
+    - Parámetros del sistema con valores por defecto.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -449,11 +456,16 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar las cuentas creadas en base de datos.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > Los `GET` a `/validador/` y a `/apoyo/` son la acción que se prueba y no se pueden llevar a Verificación: lo que esas pantallas cambien en otras historias entra en la salud de este caso.
 >
-> Ajuste de salud: El caso abre pantallas de otras historias, porque el criterio es el acceso a ellas. Desde el objetivo de cada métrica, de los bloques por área de US-05 (`7770bef`) vienen `consultas_db` y `consultas_lectura` +1 de los +1 (`7770bef`), `memoria_peak_mb` +97,4 de los +102,6 KB (`7770bef`) y `memoria_final_mb` +22,4 de los +26,4 KB (`7770bef`), que no son de US-08. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso abre pantallas de otras historias, porque el criterio es el acceso a ellas. Desde el objetivo de cada métrica, vienen `consultas_db` +3 de los +3 (`ca92549`), `consultas_lectura` +2 de los +2 (`ca92549`), `memoria_peak_mb` +100,2 KB, más que los +97,0 que subió (`ca92549`) y `memoria_final_mb` +21,8 KB, más que los +16,2 que subió (`ca92549`), que no son de US-08 (`ca92549`, el corte de US-06, que lee `Parametros` y las áreas de cada bloque). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_80` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste. `consultas_escritura` no lleva ajuste: la escritura de más era la creación de la fila de `Parametros`, que ahora va en el Setup.
 
 ### [AC3-005]
 > **Firma Implementación:** `test_ac3_005_guardado_sin_cambios`
@@ -535,7 +547,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2aa7fc9` hasta hoy (`ca92549`): cada ingreso fallido de una cuenta desactivada hace una consulta más, un `SELECT … FOR UPDATE` sobre los administradores activos, aunque la cuenta no sea administradora ni cambie su estado.
+    - Defecto real desde `2aa7fc9` hasta hoy (`485e6c5`): cada ingreso fallido de una cuenta desactivada hace una consulta más, un `SELECT … FOR UPDATE` sobre los administradores activos, aunque la cuenta no sea administradora ni cambie su estado.
     - Causa: `Usuario.save` (`src/personas/models.py`, líneas 157 y 158) llama a `impedir_quedar_sin_administrador` para toda cuenta inactiva, y `_registrar_fallo` guarda el contador de intentos con `save(update_fields=…)`.
     - Corrección: revisar la regla solo cuando puede cambiar el estado, es decir, cuando `update_fields` es `None` o incluye `is_active`.
     - Impacto: solo de rendimiento, una consulta y un bloqueo de filas de más en cada ingreso fallido de una cuenta desactivada (este caso pasa de 12 a 10 consultas). La regla del último administrador no cambia.
@@ -550,6 +562,7 @@
     - ===================
     - Administrador con sesión iniciada y área activa `"Decanatura"`.
     - Solicitante `rosa@uach.cl` con sesión abierta en su propio cliente HTTP.
+    - Parámetros del sistema con valores por defecto.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -566,9 +579,16 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar las cuentas y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > La página Mis solicitudes (US-09) se mide con el caso, porque el criterio es lo que ve la cuenta antes y después de desactivarla: un cambio de esa página cambia también las métricas de este caso. Si baja su salud sin cambios de US-08, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
+>
+> Ajuste de salud: El caso abre Mis solicitudes, porque el criterio es lo que ve la cuenta. Desde el objetivo de cada métrica, vienen `consultas_db` +3 de los +3 (`e3aaafc` y `ca92549`), `consultas_lectura` +2 de los +2 (`e3aaafc` y `ca92549`), `memoria_peak_mb` +36,9 de los +37,8 KB (`e3aaafc` y `ca92549`) y `memoria_final_mb` +37,4 KB, más que los +36,1 que subió (`e3aaafc` y `ca92549`), que no son de US-08 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `ca92549`, el corte de US-06, que lee `Parametros` y las áreas de cada bloque). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste. `ed1621b` (US-18) bajó la memoria, y ya está descontado en esas cifras. `consultas_escritura` no lleva ajuste: la escritura de más era la creación de la fila de `Parametros`, que ahora va en el Setup.
 
 ### [AC4-004]
 > **Firma Implementación:** `test_ac4_004_conservacion_de_reservas_e_historial`
@@ -595,9 +615,14 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, la sanción, las cuentas y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > El historial de validación (US-11) y las sanciones de la cuenta (US-12, que crecieron en `287be7d`) se miden con el caso, porque el criterio es que sigan visibles tras desactivarla: un cambio de esas páginas cambia también las métricas de este caso. Si baja su salud sin cambios de US-08, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
+>
+> Ajuste de salud: El caso abre el historial y las sanciones de la cuenta, porque el criterio es que sigan visibles. Desde el objetivo de cada métrica, vienen `memoria_peak_mb` +12,2 de los +12,7 KB (`8849f74`) y `memoria_final_mb` +11,5 KB, más que los +10,0 que subió (`8849f74`), que no son de US-08 (`8849f74`, el check-out de US-15). Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC4-005]
 > **Firma Implementación:** `test_ac4_005_imposibilidad_de_eliminar_una_cuenta`
@@ -652,8 +677,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2aa7fc9` hasta hoy (`ca92549`): tras 5 intentos de ingreso con la clave correcta mientras la cuenta está desactivada, el panel la reactiva con el aviso "Reactivaste la cuenta de Rosa Prueba. Puede volver a entrar con su contraseña.", pero la puerta responde `200` con el error genérico hasta que vence el bloqueo.
-    - Causa: `cambiar_estado_de_cuenta` (`src/personas/services.py`, líneas 154 a 167) solo cambia `is_active`; los intentos de una cuenta desactivada se cuentan igual (US-01 AC4-007) y fijan `bloqueado_hasta`, que la reactivación no limpia.
+    - Defecto real desde `2aa7fc9` hasta hoy (`485e6c5`): tras 5 intentos de ingreso con la clave correcta mientras la cuenta está desactivada, el panel la reactiva con el aviso "Reactivaste la cuenta de Rosa Prueba. Puede volver a entrar con su contraseña.", pero la puerta responde `200` con el error genérico hasta que vence el bloqueo.
+    - Causa: `cambiar_estado_de_cuenta` (`src/personas/services.py`, líneas 153 a 166) solo cambia `is_active`; los intentos de una cuenta desactivada se cuentan igual (US-01 AC4-007) y fijan `bloqueado_hasta`, que la reactivación no limpia.
     - Corrección: depende de ADR-G-17. O se ponen en 0 `intentos_fallidos` y `bloqueado_hasta` al reactivar (con eso este caso pasa y US-01 no cambia), o la puerta deja de contar los intentos de una cuenta desactivada.
     - Impacto: el bloqueo vence solo a los 15 minutos (ADR-G-16) y no abre ningún acceso, pero el aviso del panel es falso durante ese plazo.
 
@@ -684,11 +709,16 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las cuentas y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Las pantallas son la acción que se prueba y no se pueden llevar a Verificación: lo que cambien en otras historias (`/solicitar/`, `/validador/`, `/configuracion/bloques/`) entra en la salud de este caso.
 >
-> Ajuste de salud: El caso abre pantallas de otras historias, porque el criterio es el acceso a ellas. Desde el objetivo de cada métrica, de los bloques por área de US-05 (`7770bef`), las correcciones de US-02 (`5f55e1f`) y las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +5 de los +5 (`7770bef`, `5f55e1f` y `758fc2d`), `memoria_peak_mb` +252,5 de los +256,9 KB (`7770bef` y `758fc2d`) y `memoria_final_mb` +102,6 de los +106,9 KB (`7770bef` y `758fc2d`), que no son de US-08. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso abre pantallas de otras historias, porque el criterio es el acceso a ellas. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +5 de los +5 (`e3aaafc` y `ca92549`), `memoria_peak_mb` +103,0 de los +110,1 KB (`ca92549`) y `memoria_final_mb` +31,8 de los +33,8 KB (`ca92549`), que no son de US-08 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `ca92549`, el corte de US-06, que lee `Parametros` y las áreas de cada bloque). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC5-002]
 > **Firma Implementación:** `test_ac5_002_bloqueo_de_pantallas_ajenas`
@@ -737,11 +767,16 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la cuenta y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_70
 
 #### Notas:
 > Las pantallas son la acción que se prueba y no se pueden llevar a Verificación: lo que cambien en otras historias entra en la salud de este caso.
 >
-> Ajuste de salud: El caso abre pantallas de otras historias, porque el criterio es el acceso a ellas. Desde el objetivo de cada métrica, de los bloques por área de US-05 (`7770bef`), las correcciones de US-02 (`5f55e1f`) y las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +4 de los +4 (`7770bef`, `5f55e1f` y `758fc2d`), `memoria_peak_mb` +173,0 de los +183,5 KB (`7770bef`) y `memoria_final_mb` +25,2 de los +33,9 KB (`7770bef`), que no son de US-08. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_70` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso abre pantallas de otras historias, porque el criterio es el acceso a ellas. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +5 de los +5 (`e3aaafc` y `ca92549`), `memoria_peak_mb` +106,3 de los +108,6 KB (`ca92549`) y `memoria_final_mb` +25,3 de los +31,7 KB (`ca92549`), que no son de US-08 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `ca92549`, el corte de US-06, que lee `Parametros` y las áreas de cada bloque). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_70` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste. `ed1621b` (US-18) bajó la memoria, y ya está descontado en esas cifras.
 >
 > Costo explicado: `consultas_db` y `consultas_lectura` +2 en `fe9d8f1`, porque `es_administrador` pasó a consultar el rol (regla del primer administrador de esta historia). Es un costo de US-08 y no lleva ajuste. Una de las dos lecturas del historial de validación, que este caso abre, es evitable (Observación QA de US-07 AC3-001).
 
@@ -908,7 +943,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2aa7fc9` hasta hoy (`ca92549`): desde la administración de Django se puede borrar o renombrar el grupo "Administrador", y quedan 0 administradores activos; el panel echa a la ex administradora. Si se borra el grupo de otro rol, el panel crea la cuenta sin ese rol y avisa igual "Creaste la cuenta…".
+    - Defecto real desde `2aa7fc9` hasta hoy (`485e6c5`): desde la administración de Django se puede borrar o renombrar el grupo "Administrador", y quedan 0 administradores activos; el panel echa a la ex administradora. Si se borra el grupo de otro rol, el panel crea la cuenta sin ese rol y avisa igual "Creaste la cuenta…".
     - Causa: la regla del último administrador se sostiene en `Usuario.save` y en una señal `m2m_changed` (`src/personas/models.py`), y `src/personas/admin.py` deja el registro por defecto de `Group`. Borrar el grupo elimina en cascada sus membresías sin `m2m_changed`, y renombrarlo hace que deje de llamarse `Rol.ADMINISTRADOR`.
     - Corrección: un `GroupAdmin` propio que deje el nombre de solo lectura y niegue el borrado de los grupos de `Rol`, también en la acción de borrado en lote. Si se quiere cubrir el shell, señales `pre_delete` y `pre_save` sobre `Group`.
     - Impacto: solo el superusuario tiene ese camino y se repara creando de nuevo el grupo y asignándolo; no expone datos. El formulario de usuario de `/admin/` ya frena el retiro del rol y la desactivación. Si el equipo considera pérdida de datos la pérdida de las membresías, sube a Alta.
@@ -1193,9 +1228,54 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las cuentas y la unidad creadas en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Defecto real desde `2aa7fc9` hasta hoy (`485e6c5`): si dos administradores confirman a la vez planillas con el mismo correo nuevo, la segunda confirmación responde `500` en vez de un aviso. Lo mismo pasa si la cuenta se crea desde el formulario en ese instante. Este caso no lo detecta, porque cubre el cambio que ocurre antes de confirmar: lo prueba AC8-007.
+    - Causa: `aplicar` (`src/personas/carga.py`, línea 187) guarda la cuenta sin capturar el `IntegrityError` del correo único, y la vista `cargar_usuarios` solo captura `ValidationError`. El formulario sí lo captura (`guardar_usuario`, `src/personas/services.py`, línea 141).
+    - Corrección: capturar `IntegrityError` alrededor de la transacción de `aplicar` y lanzar un `ValidationError` que pida subir de nuevo la planilla.
+    - Impacto: no se pierden ni se duplican datos, porque la segunda carga se deshace entera. Requiere dos confirmaciones casi simultáneas; `src/static/js/flotantes.js` ya frena el doble clic.
 
 #### Notas:
 > La vista previa espera en la sesión y puede quedar vieja (docs/diagramas.md, Cargar cuentas desde una planilla). La revisión va en Setup porque lo que se prueba es la confirmación.
+
+### [AC8-007]
+> **Firma Implementación:** `test_ac8_007_cargas_simultaneas_de_la_misma_cuenta`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada; su cliente HTTP entrega un error interno como respuesta `500`.
+    - Planilla con la cuenta nueva `nico@uach.cl`, ya revisada sin errores.
+    - Resultado de la revisión que hace la confirmación, tomado antes de que exista la cuenta.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Registrar la cuenta `nico@uach.cl` como lo haría la otra carga que ganó la carrera.
+    - Enviar `accion=confirmar`, con su revisión hecha antes de ese registro.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La respuesta no es `500`.
+    - Se muestra un aviso, y no es el de cuenta creada.
+    - Queda una sola cuenta con ese correo: la de la otra carga.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar las cuentas creadas en base de datos.
+    - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Defecto real desde `2aa7fc9` hasta hoy (`485e6c5`): la confirmación que pierde la carrera responde `500` en vez de un aviso. Es el mismo defecto de AC8-006.
+    - Causa: la de AC8-006, `aplicar` (`src/personas/carga.py`, línea 187) no captura el `IntegrityError` del correo único.
+    - Corrección: la de AC8-006, convertir ese error en un `ValidationError` que pida subir de nuevo la planilla.
+    - Impacto: la segunda carga se deshace entera, sin pérdida ni duplicación de datos, pero quien la envió ve una página de error y no sabe qué pasó. Se corrige una sola vez con AC8-006.
+
+#### Notas:
+> La carrera se reproduce de forma determinista, sin hilos, como en AC2-004: `carga.revisar` devuelve el resultado que tomó antes de que la otra carga guardara la cuenta. Quien corrija el defecto escribe en el caso el texto literal del aviso.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC9-001]
 > **Firma Implementación:** `test_ac9_001_correo_a_las_cuentas_nuevas`
@@ -1219,6 +1299,13 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las cuentas creadas en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Defecto real desde `2aa7fc9` hasta hoy (`485e6c5`): al crear una cuenta desde la planilla, sus roles se leen al anotar el cambio y otra vez al enviar el correo.
+    - Causa: `foto_de_cuenta` y `enviar_acceso` (`src/personas/services.py`, líneas 88 y 174) hacen la misma consulta.
+    - Corrección: que `enviar_acceso` acepte los roles ya conocidos.
+    - Impacto: solo de rendimiento, una consulta de más por cada cuenta nueva: 100 de las 1118 de AC9-003.
 
 #### Notas:
 >
@@ -1251,3 +1338,43 @@
 
 #### Notas:
 > «Unidad» y «área» son lo mismo (US-05): la pantalla y la planilla dicen «unidad». Que la planilla reconozca las unidades por su nombre lo prueba US-05 AC5-003.
+
+### [AC9-003]
+> **Firma Implementación:** `test_ac9_003_carga_planilla_de_120_cuentas`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Administrador con sesión iniciada en un cliente HTTP del servidor simulado y unidades activas `"Decanatura"` y `"Educación Continua"`.
+    - 20 validadores que ya existen (`antigua01@uach.cl` a `antigua20@uach.cl`), con nombre `"Antigua 01"` a `"Antigua 20"`.
+    - Planilla de 120 filas: 100 solicitantes nuevos (`docente001@uach.cl` a `docente100@uach.cl`), 50 de cada unidad, y otro nombre (`"Otra"`) y el rol Personal de apoyo para las 20 cuentas que ya existen.
+    - Planilla ya revisada, sin errores, y bandeja de correo vacía.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar `accion=confirmar`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La carga termina con `200 OK`, sin fallar ni responder `500`.
+    - Se crean las 100 cuentas nuevas, cada una activa, con su nombre, solo el rol Solicitante y su unidad.
+    - Las 20 cuentas que ya existían conservan su nombre y el rol Validador, y suman Personal de apoyo.
+    - Salen exactamente 100 correos: uno a cada cuenta nueva y ninguno a las que ya existían.
+    - Cada correo trae el enlace para crear la contraseña de su propia cuenta.
+    - La carga termina en menos de `5` segundos.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies del cliente HTTP.
+    - Eliminar las cuentas y las unidades creadas en base de datos.
+    - ===================
+8. **Etiquetas:**
+    - tiempo_db_total_s:sum_90
+
+#### Notas:
+> Une AC9-001 y AC9-002 con una planilla de tamaño real, por ejemplo todos los docentes al empezar el semestre. La revisión previa va en Setup, porque AC9 trata de lo que pasa al confirmar.
+>
+> El máximo de `5` segundos lo fija ADR-G-40; ningún criterio lo pide.
+>
+> Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real. Los correos quedan en memoria: el tiempo no incluye lo que tarda un servidor de correo real en recibir 100 mensajes.
+>
+> Ajuste de salud: `tiempo_db_total_s` sube de 0,124 a 0,236 s con las mismas 1118 consultas y el mismo tiempo de CPU. El salto se ve en `abe5dcb` (+0,139 s), que no toca la carga: los commits desde `01de9cb` se midieron en otra tanda, con la base de datos más lenta (P-13 de los pendientes de la herramienta). La etiqueta `tiempo_db_total_s:sum_90` descuenta esa subida, con tope 90. Quitarla cuando la métrica dé 100 sin ajuste.

@@ -267,7 +267,7 @@ class Sancion(models.Model):
 
     Vive en `personas` porque es un dato de la persona. Solo impide
     pedir: las reservas que ya estaban aprobadas y las solicitudes en revisión
-    siguen su curso (AC6; falta confirmarlo con el cliente, ADR-10-02).
+    siguen su curso (AC6, ADR-10-02).
 
     Las fechas son días completos en la hora de Santiago: rige desde el primer
     minuto de `inicio` hasta las 23:59 de `termino`. Nunca se borra; levantarla

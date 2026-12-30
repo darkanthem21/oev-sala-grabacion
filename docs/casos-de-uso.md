@@ -54,7 +54,7 @@ Sistema de gestión de horarios y uso de la sala de grabación.
 
 **Diagramas de secuencia.** Cada caso de uso cita los diagramas de secuencia de su historia,
 en `docs/diagramas/us-XX/`, junto a los de casos de uso. Los de secuencia se dibujan desde el
-código y dicen lo que hace hoy ([Diagramas](../diagramas.md#comportamiento)). Los de casos de
+código y dicen lo que hace hoy ([Diagramas](diagramas.md#comportamiento)). Los de casos de
 uso dicen lo que piden las historias.
 
 **Ante una diferencia.** Mandan los criterios de la historia y sus ADR aceptados, no el código:
@@ -116,7 +116,7 @@ de prueba o en un ADR.
 | **Descripción** | Persona de la Oficina que revisa las solicitudes pendientes y las aprueba o rechaza. | |
 | **Características** | Entra por `/validacion/entrar/`. | |
 | **Relaciones** | Especialización de ACT-01. El Administrador (ACT-04) también resuelve solicitudes. | |
-| **Referencias** | Inicia US-06a, US-07a y US-11a. Ve el nuevo orden de las disputas cuando cambia la prioridad de un área (US-06c). El aviso cuando se cancela una reserva que aprobó (US-03b) no tiene criterio (ADR-03-03). Ve los bloqueos de US-17 en su panel y no puede aprobar un bloque bloqueado (AC2 y AC3). | |
+| **Referencias** | Inicia US-06a, US-07a y US-11a. Ve el nuevo orden de las disputas cuando cambia la prioridad de un área (US-06c). Recibe el aviso cuando se cancela una reserva que aprobó (US-03b, AC4). Ve los bloqueos de US-17 en su panel y no puede aprobar un bloque bloqueado (AC2 y AC3). | |
 | **Autor** | Equipo del proyecto | **Fecha** 29-12-2026 · **Versión** 0.6 |
 
 | Comentarios |
@@ -131,7 +131,7 @@ de prueba o en un ADR.
 | **Descripción** | Persona de la Oficina que configura el sistema: reglas, jornada, áreas, cuentas, sanciones, fechas bloqueadas y el formulario de check-out. También revisa los reportes de incidentes y consulta y exporta la ocupación de la sala. | |
 | **Características** | Entra por `/configuracion/entrar/`. Siempre debe existir al menos uno activo. | |
 | **Relaciones** | Especialización de ACT-01. Inicia US-06c, US-07b, US-11b y US-15b, partes de historias de otro rol (ADR-G-22): define la prioridad de las áreas; resuelve solicitudes desde su pestaña Validación, porque el panel del validador es solo del rol Validador; consulta el historial y abre cada resolución; ve los bloques sin check-out. Solo el Superusuario (ACT-06) le da o le quita el rol (ADR-08-01). | |
-| **Referencias** | Inicia US-04, US-05, US-08a, US-12, US-13, US-17, US-18, US-19 y US-20, y también US-06c, US-07b, US-11b y US-15b (AC7, ADR-G-20). Recibe el reporte de cada incidente y su aviso (US-16 AC5 y AC7). | |
+| **Referencias** | Inicia US-04, US-05, US-08a, US-12, US-13, US-17, US-18, US-19 y US-20, y también US-06c, US-07b, US-11b y US-15b (AC7, ADR-G-20). Recibe el reporte de cada incidente y su aviso (US-16 AC5 y AC7), y el aviso cuando se cancela una reserva que aprobó (US-03b, AC4). | |
 | **Autor** | Equipo del proyecto | **Fecha** 29-12-2026 · **Versión** 0.6 |
 
 | Comentarios |
@@ -146,8 +146,8 @@ de prueba o en un ADR.
 | **Descripción** | Personal técnico que recibe a los solicitantes en la sala y registra el check-out de cada bloque, con el reporte de cada incidente. | |
 | **Características** | Entra por `/apoyo/entrar/`. Todo el personal de apoyo ve todos los bloques del día (US-14 AC7). | |
 | **Relaciones** | Especialización de ACT-01. | |
-| **Referencias** | Inicia US-14, US-15a y US-16. Si puede abrir también los reportes del administrador está abierto (US-13, ADR-13-03). Si su check-out puede gatillar una sanción sin el administrador está abierto (US-12 AC8, ADR-12-01). Ve los bloqueos de US-17 en los bloques del día (AC2) y recibe en el check-out la versión vigente del formulario de US-20 (AC3). | |
-| **Autor** | Equipo del proyecto | **Fecha** 27-12-2026 · **Versión** 0.5 |
+| **Referencias** | Inicia US-14, US-15a y US-16. Los reportes del administrador los abre solo el administrador (US-13, ADR-13-03). Si su check-out puede gatillar una sanción sin el administrador está abierto (US-12 AC8, ADR-12-01). Ve los bloqueos de US-17 en los bloques del día (AC2) y recibe en el check-out la versión vigente del formulario de US-20 (AC3). | |
+| **Autor** | Equipo del proyecto | **Fecha** 29-12-2026 · **Versión** 0.6 |
 
 | Comentarios |
 |---|
@@ -182,8 +182,8 @@ de prueba o en un ADR.
 | **Actor** | Servidor de correo | **ACT-08** |
 | **Descripción** | Sistema externo que entrega los correos que genera el sistema. | |
 | **Características** | El sistema le entrega el correo al confirmar la transacción que lo origina. | |
-| **Relaciones** | Actor secundario de US-01, US-03a, US-04, US-06a, US-07a, US-07b, US-07c, US-08a, US-12, US-13 (por la sanción de US-12) y US-17. | |
-| **Referencias** | US-01 AC6 (contraseña), US-03 AC2 (recordatorio), US-06 AC7 (rechazo de una disputa), US-07 (rechazo y solicitud vencida), US-08 AC1 y AC9 (bienvenida), US-12 (sanción), US-04 AC3 y US-17 AC4 (aviso de la sala quitada, ADR-G-18). Sin criterio: el aviso de la cancelación a quien aprobó la reserva (ADR-03-03) y el de la aprobación (ADR-07-04). Sin canal definido: el aviso de un incidente al administrador (US-16 AC7, ADR-16-01). | |
+| **Relaciones** | Actor secundario de US-01, US-03a, US-03b, US-04, US-06a, US-07a, US-07b, US-07c, US-08a, US-12, US-13 (por la sanción de US-12) y US-17. | |
+| **Referencias** | US-01 AC6 (contraseña), US-03 AC2 (recordatorio) y AC4 (cancelación, a quien aprobó la reserva), US-06 AC7 (rechazo de una disputa), US-07 (aprobación, rechazo y solicitud vencida), US-08 AC1 y AC9 (bienvenida), US-12 (sanción), US-04 AC3 y US-17 AC4 (aviso de la sala quitada, ADR-G-18). Sin definir: a quién va el aviso de la cancelación si quien aprobó ya no tiene el rol o su cuenta está desactivada (ADR-03-03). Sin canal definido: el aviso de un incidente al administrador (US-16 AC7, ADR-16-01). | |
 | **Autor** | Equipo del proyecto | **Fecha** 29-12-2026 · **Versión** 0.6 |
 
 ## Casos de uso
@@ -193,19 +193,19 @@ de prueba o en un ADR.
 | US-01 Inicio de sesión | Usuario registrado | Servidor de correo | `us-01-inicio-de-sesion.md` | `us-01/`: ingreso, intento fallido y cuenta bloqueada |
 | US-02 Solicitud de reserva | Solicitante | | `us-02-solicitud-de-reserva.md` | `us-02/`: elegir el área, elegir el horario, consultar los bloques, cambiar de mes, completar los datos y enviar la solicitud |
 | US-03a Recordar la confirmación de las reservas | Planificador de tareas | Solicitante (recibe el recordatorio), Servidor de correo | `us-03-notificacion-para-confirmar-la-reserva.md`: AC1, AC2-001, AC3-001, AC3-002 y AC3-005 | `us-03/`: recordatorio |
-| US-03b Confirmar o cancelar una reserva | Solicitante | Ninguno. El aviso de la cancelación a quien aprobó la reserva no tiene criterio (ADR-03-03) | `us-03-notificacion-para-confirmar-la-reserva.md`: AC2-002 a AC2-004 (la alerta), AC3-003, AC3-004, AC3-005 y AC4 | `us-03/`: confirmar la asistencia y cancelar la reserva |
+| US-03b Confirmar o cancelar una reserva | Solicitante | Validador o Administrador (quien aprobó la reserva recibe el aviso de la cancelación, AC4; a quién va si ya no tiene el rol o su cuenta está desactivada está abierto, ADR-03-03), Servidor de correo | `us-03-notificacion-para-confirmar-la-reserva.md`: AC2-002 a AC2-004 (la alerta), AC3-003, AC3-004, AC3-005 y AC4 | `us-03/`: confirmar la asistencia y cancelar la reserva |
 | US-04 Panel de administrador | Administrador | Solicitante (aviso si un cambio de la jornada le quita la sala, AC3), Servidor de correo | `us-04-panel-de-administrador.md`. AC6 está abierto (ADR-G-06) | `us-04/`: ver las reglas, guardar los parámetros, guardar y quitar bloques, y ver el mes |
 | US-05 Definición de áreas académicas | Administrador | | `us-05-definicion-de-areas-academicas.md` | `us-05/`: guardar y desactivar un área |
 | US-06a Resolver las solicitudes en disputa | Validador | Solicitante (recibe el rechazo, con un motivo que explica que el bloque se asignó a otra solicitud, AC7), Servidor de correo | `us-06-prioridad-entre-areas-y-disputa-hasta-el-corte.md`: AC2 a AC7 | `us-06/`: comparar las prioridades. La resolución está en `us-07/`: resolver con tope |
 | US-06b Consultar la disputa de una solicitud | Solicitante | | `us-06-prioridad-entre-areas-y-disputa-hasta-el-corte.md`: AC2, AC3, AC8 y AC9. El detalle de la disputa (AC8) está pendiente de implementación: hoy se avisa que la hay y hasta cuándo se puede pedir el bloque. Si se nombra a los demás lo decide ADR-06-02 | `us-06/`: ver que un horario está en disputa |
 | US-06c Definir la prioridad de las áreas | Administrador | Validador (ve el nuevo orden de las disputas abiertas) | `us-06-prioridad-entre-areas-y-disputa-hasta-el-corte.md`: AC1 | Sin diagrama propio: la prioridad se guarda con el área, en `us-05/`: guardar un área |
-| US-07a Validar las solicitudes en el panel del validador | Validador | Solicitante (recibe el rechazo y su motivo; el aviso de la aprobación no tiene criterio, ADR-07-04), Servidor de correo | `us-07-panel-de-validacion.md`: AC1 a AC6 | `us-07/`: ver el panel y resolver con o sin tope |
-| US-07b Validar las solicitudes desde el panel de administración | Administrador | Solicitante (recibe el rechazo y su motivo; el aviso de la aprobación no tiene criterio, ADR-07-04), Servidor de correo | `us-07-panel-de-validacion.md`: AC1 a AC6, desde la pestaña Validación (AC1-004, AC5-003) | `us-07/`: resolver con o sin tope |
+| US-07a Validar las solicitudes en el panel del validador | Validador | Solicitante (recibe el aviso de la aprobación, AC3, o el rechazo y su motivo, AC4), Servidor de correo | `us-07-panel-de-validacion.md`: AC1 a AC6 | `us-07/`: ver el panel y resolver con o sin tope |
+| US-07b Validar las solicitudes desde el panel de administración | Administrador | Solicitante (recibe el aviso de la aprobación, AC3, o el rechazo y su motivo, AC4), Servidor de correo | `us-07-panel-de-validacion.md`: AC1 a AC6, desde la pestaña Validación (AC1-004, AC5-003) | `us-07/`: resolver con o sin tope |
 | US-07c Vencer las solicitudes sin resolver | Planificador de tareas | Solicitante (recibe el aviso del vencimiento), Servidor de correo | `us-07-panel-de-validacion.md`: AC6-003 y AC6-005 | Sin diagrama de secuencia: no está implementado (ADR-07-03) |
 | US-08a Gestionar las cuentas y sus roles | Administrador | Usuario registrado (recibe la bienvenida y el acceso de sus roles), Servidor de correo | `us-08-gestion-de-roles-y-usuarios.md`: AC1 a AC6, y AC8 y AC9 (la carga desde una planilla) | `us-08/`: crear, desactivar y cargar cuentas, e ir al panel |
 | US-08b Dar o quitar el rol de administrador | Superusuario | Usuario registrado (recibe el acceso del rol) | `us-08-gestion-de-roles-y-usuarios.md`: AC5 y AC6 (AC5-006, AC6-006), también editar la cuenta de otro administrador | Sin diagrama de secuencia: se hace en la administración de Django |
 | US-09 Historial de solicitudes | Solicitante | | `us-09-historial-de-solicitudes-para-el-solicitante.md` | `us-09/`: ver mis solicitudes y retirar una solicitud |
-| US-10 Historial de sanciones (solicitante) | Solicitante | | `us-10-historial-de-sanciones-para-el-solicitante.md`: AC1 a AC5. AC6 está pendiente con el cliente (ADR-10-02) | `us-10/`: pedir la sala con una sanción vigente |
+| US-10 Historial de sanciones (solicitante) | Solicitante | | `us-10-historial-de-sanciones-para-el-solicitante.md`: AC1 a AC6 | `us-10/`: pedir la sala con una sanción vigente |
 | US-11a Historial de resoluciones (validador) | Validador | | `us-11-historial-de-solicitudes-validador.md` | `us-11/`: ver el historial |
 | US-11b Historial de resoluciones (administrador) | Administrador | | `us-11-historial-de-solicitudes-validador.md` | `us-11/`: ver el historial |
 | US-12 Historial de sanciones (administrador) | Administrador | Solicitante (recibe la sanción), Servidor de correo | `us-12-historial-de-sanciones-administrador.md`: AC1 a AC7. AC8 está abierto (ADR-12-01) | `us-12/`: ver el historial, aplicar y levantar una sanción |
@@ -213,9 +213,9 @@ de prueba o en un ADR.
 | US-14 Vista de bloques del personal de apoyo | Personal de apoyo | | `us-14-bloques-del-personal-de-apoyo.md` | `us-14/`: ver los bloques del día y entrar al check-out |
 | US-15a Registrar el check-out de un bloque | Personal de apoyo | | `us-15-checkout-de-constancia.md`: AC1 a AC8 | `us-14/`: entrar al check-out y registrar la asistencia. `us-15/`: completar el checklist de cierre. `us-20/`: corregir un check-out |
 | US-15b Revisar los check-outs pendientes | Administrador | | `us-15-checkout-de-constancia.md`: AC7 (AC7-002 y AC7-003) | Sin diagrama de secuencia |
-| US-16 Generar reporte de incidentes (personal de apoyo) | Personal de apoyo | Administrador (recibe el reporte y el aviso; el canal del aviso está abierto, ADR-16-01) | `us-16-generar-reporte-de-incidentes-pa.md`. El tipo de incidente (AC3), el aviso (AC7) y el respaldo sin conexión (AC8) no están implementados | `us-16/`: ver las incidencias de un check-out. El reporte se envía con el check-out, en `us-15/`: completar el checklist de cierre |
+| US-16 Generar reporte de incidentes (personal de apoyo) | Personal de apoyo | Administrador (recibe el reporte y el aviso; el canal del aviso está abierto, ADR-16-01) | `us-16-generar-reporte-de-incidentes-pa.md`. El tipo de incidente (AC3) y el aviso (AC7) no están implementados, y el respaldo sin conexión (AC8) lo está en parte (ADR-G-31) | `us-16/`: ver las incidencias de un check-out. El reporte se envía con el check-out, en `us-15/`: completar el checklist de cierre |
 | US-17 Bloquear fechas de la sala | Administrador | Solicitante (ve el bloqueo y su motivo, y recibe el aviso si el bloqueo le quita la sala, AC4), Validador y Personal de apoyo (ven el bloqueo, AC2 y AC3), Servidor de correo | `us-17-restringir-bloques.md` | `us-17/`: bloquear, levantar y ver la semana |
-| US-18 Indicador visual de ocupación | Administrador | | `us-18-indicador-visual-de-ocupacion.md`: AC1 a AC7. AC8 está abierto (ADR-G-33) | Sin diagrama de secuencia: no está implementado |
+| US-18 Indicador visual de ocupación | Administrador | | `us-18-indicador-visual-de-ocupacion.md`: AC1 a AC8 | Sin diagrama de secuencia |
 | US-19 Exportar calendario y métricas | Administrador | | `us-19-exportar-calendario-y-metricas.md`: AC1 a AC6. AC7 está abierto (ADR-19-04) | Sin diagrama de secuencia: no está implementado |
 | US-20 Modificar el formulario de check-out | Administrador | Personal de apoyo (recibe la versión vigente en el check-out, AC3) | `us-20-modificar-el-formulario-de-check-out.md` | `us-20/`: editar el listado, corregir un check-out y consultar el historial y su PDF |
 
@@ -276,18 +276,16 @@ incluye.
   posibles) no es un caso de uso ni un actor: va en una nota que apunta al ADR con la
   ambigüedad. Lo mismo con un comportamiento que ningún criterio pide, aunque lo pida un caso
   de prueba o esté en el código. Si el ADR no existe, se crea. Son las notas de US-03b
-  (ADR-03-03), US-04 (ADR-G-06 y ADR-04-01), US-07a y US-07b (ADR-07-04), US-10 (ADR-10-02),
-  US-12 (ADR-12-01 y ADR-G-29), US-13 (ADR-13-02, ADR-13-03, ADR-G-29 y ADR-G-30), US-15a
-  (ADR-G-30 y ADR-G-31), US-15b (ADR-G-20), US-16 (ADR-16-01, ADR-G-29, ADR-G-30 y ADR-G-31),
-  US-18 (ADR-G-33), US-19 (ADR-19-03 y ADR-19-04) y US-20 (ADR-G-35).
+  (ADR-03-03), US-04 (ADR-G-06 y ADR-04-01), US-12 (ADR-12-01 y ADR-G-29), US-13 (ADR-13-02,
+  ADR-G-29 y ADR-G-30), US-15a (ADR-G-30), US-15b (ADR-G-20), US-16 (ADR-16-01, ADR-G-29 y
+  ADR-G-30), US-19 (ADR-19-03 y ADR-19-04) y US-20 (ADR-G-35).
 - **ADR abiertos sin nota.** Los que solo fijan un detalle de un caso de uso ya dibujado (un
   cálculo, un campo, un formato) quedan en el documento de su historia. En las historias nuevas
   son ADR-13-01 (qué filtran la fecha y el área), ADR-13-04 (ver o descargar la evidencia),
-  ADR-G-32 (cálculo de los indicadores), ADR-19-01 (contenido del calendario) y
-  ADR-19-02 (qué es «en pantalla»).
+  ADR-19-01 (contenido del calendario) y ADR-19-02 (qué es «en pantalla»).
 - **Lo que todavía no está implementado.** Se dibuja igual: el diagrama dice lo que piden los
   criterios, no lo que hace hoy el código. La tabla de [Casos de uso](#casos-de-uso-1) dice qué
-  falta en US-06b, US-07c, US-13, US-16, US-18 y US-19.
+  falta en US-06b, US-07c, US-13, US-16 y US-19.
 - **Decisiones posteriores a los criterios.** Un ADR aceptado que agrega o cambia un
   comportamiento antes de que se reescriba el criterio sí respalda un caso de uso, y el caso
   cita en gris el ADR en lugar del criterio. Cuando el criterio se reescribe, el caso vuelve a
@@ -302,8 +300,8 @@ incluye.
 - **Actores apilados.** Dos o más actores secundarios que reciben de los mismos casos de uso
   se dibujan como un solo actor, con el icono de dos personas (`<$varios>`, definido en
   `estilo.iuml`) y un nombre por línea debajo, para que las flechas no se crucen:
-  Solicitante y Servidor de correo en US-03a, US-04, US-06a, US-07a, US-07b, US-07c, US-12 y US-13; Validador y
-  Personal de apoyo en US-17. Si uno recibe de un
+  Solicitante y Servidor de correo en US-03a, US-04, US-06a, US-07a, US-07b, US-07c, US-12 y US-13; Validador,
+  Administrador y Servidor de correo en US-03b; Validador y Personal de apoyo en US-17. Si uno recibe de un
   caso de uso más que el otro, van por separado.
 - **Extensiones.** Un caso de uso que extiende a otro (`<<extend>>`) no tiene actor propio:
   el actor se asocia con el caso base, aunque sea de otra historia (US-06b, US-10, US-15a, US-16 y US-19).
@@ -321,7 +319,7 @@ incluye.
   el criterio abierto, que solo está en su nota.
 
 Cada imagen se compila desde su `.puml`, con el estilo común de `docs/diagramas/estilo.iuml`
-y su procedimiento `$casos_de_uso()` (ver [Diagramas](../diagramas.md#el-estilo-común-estiloiuml)):
+y su procedimiento `$casos_de_uso()` (ver [Diagramas](diagramas.md#el-estilo-común-estiloiuml)):
 
 ```sh
 plantuml -Playout=smetana -tpng docs/diagramas/us-*/casos-de-uso*.puml
@@ -338,115 +336,115 @@ imagen.
 
 ### US-01 Inicio de sesión
 
-![US-01 Inicio de sesión](../diagramas/us-01/casos-de-uso.png)
+![US-01 Inicio de sesión](diagramas/us-01/casos-de-uso.png)
 
 ### US-02 Solicitud de reserva
 
-![US-02 Solicitud de reserva](../diagramas/us-02/casos-de-uso.png)
+![US-02 Solicitud de reserva](diagramas/us-02/casos-de-uso.png)
 
 ### US-03a Recordar la confirmación de las reservas
 
-![US-03a Recordar la confirmación de las reservas](../diagramas/us-03/casos-de-uso-a.png)
+![US-03a Recordar la confirmación de las reservas](diagramas/us-03/casos-de-uso-a.png)
 
 ### US-03b Confirmar o cancelar una reserva
 
-![US-03b Confirmar o cancelar una reserva](../diagramas/us-03/casos-de-uso-b.png)
+![US-03b Confirmar o cancelar una reserva](diagramas/us-03/casos-de-uso-b.png)
 
 ### US-04 Panel de administrador
 
-![US-04 Panel de administrador](../diagramas/us-04/casos-de-uso.png)
+![US-04 Panel de administrador](diagramas/us-04/casos-de-uso.png)
 
 ### US-05 Definición de áreas académicas
 
-![US-05 Definición de áreas académicas](../diagramas/us-05/casos-de-uso.png)
+![US-05 Definición de áreas académicas](diagramas/us-05/casos-de-uso.png)
 
 ### US-06a Resolver las solicitudes en disputa
 
-![US-06a Resolver las solicitudes en disputa](../diagramas/us-06/casos-de-uso-a.png)
+![US-06a Resolver las solicitudes en disputa](diagramas/us-06/casos-de-uso-a.png)
 
 ### US-06b Consultar la disputa de una solicitud
 
-![US-06b Consultar la disputa de una solicitud](../diagramas/us-06/casos-de-uso-b.png)
+![US-06b Consultar la disputa de una solicitud](diagramas/us-06/casos-de-uso-b.png)
 
 ### US-06c Definir la prioridad de las áreas
 
-![US-06c Definir la prioridad de las áreas](../diagramas/us-06/casos-de-uso-c.png)
+![US-06c Definir la prioridad de las áreas](diagramas/us-06/casos-de-uso-c.png)
 
 ### US-07a Validar las solicitudes en el panel del validador
 
-![US-07a Validar las solicitudes en el panel del validador](../diagramas/us-07/casos-de-uso-a.png)
+![US-07a Validar las solicitudes en el panel del validador](diagramas/us-07/casos-de-uso-a.png)
 
 ### US-07b Validar las solicitudes desde el panel de administración
 
-![US-07b Validar las solicitudes desde el panel de administración](../diagramas/us-07/casos-de-uso-b.png)
+![US-07b Validar las solicitudes desde el panel de administración](diagramas/us-07/casos-de-uso-b.png)
 
 ### US-07c Vencer las solicitudes sin resolver
 
-![US-07c Vencer las solicitudes sin resolver](../diagramas/us-07/casos-de-uso-c.png)
+![US-07c Vencer las solicitudes sin resolver](diagramas/us-07/casos-de-uso-c.png)
 
 ### US-08a Gestionar las cuentas y sus roles
 
-![US-08a Gestionar las cuentas y sus roles](../diagramas/us-08/casos-de-uso-a.png)
+![US-08a Gestionar las cuentas y sus roles](diagramas/us-08/casos-de-uso-a.png)
 
 ### US-08b Dar o quitar el rol de administrador
 
-![US-08b Dar o quitar el rol de administrador](../diagramas/us-08/casos-de-uso-b.png)
+![US-08b Dar o quitar el rol de administrador](diagramas/us-08/casos-de-uso-b.png)
 
 ### US-09 Historial de solicitudes
 
-![US-09 Historial de solicitudes](../diagramas/us-09/casos-de-uso.png)
+![US-09 Historial de solicitudes](diagramas/us-09/casos-de-uso.png)
 
 ### US-10 Historial de sanciones (solicitante)
 
-![US-10 Historial de sanciones (solicitante)](../diagramas/us-10/casos-de-uso.png)
+![US-10 Historial de sanciones (solicitante)](diagramas/us-10/casos-de-uso.png)
 
 ### US-11a Historial de resoluciones (validador)
 
-![US-11a Historial de resoluciones (validador)](../diagramas/us-11/casos-de-uso-a.png)
+![US-11a Historial de resoluciones (validador)](diagramas/us-11/casos-de-uso-a.png)
 
 ### US-11b Historial de resoluciones (administrador)
 
-![US-11b Historial de resoluciones (administrador)](../diagramas/us-11/casos-de-uso-b.png)
+![US-11b Historial de resoluciones (administrador)](diagramas/us-11/casos-de-uso-b.png)
 
 ### US-12 Historial de sanciones (administrador)
 
-![US-12 Historial de sanciones (administrador)](../diagramas/us-12/casos-de-uso.png)
+![US-12 Historial de sanciones (administrador)](diagramas/us-12/casos-de-uso.png)
 
 ### US-13 Revisar reportes de incidentes (administrador)
 
-![US-13 Revisar reportes de incidentes (administrador)](../diagramas/us-13/casos-de-uso.png)
+![US-13 Revisar reportes de incidentes (administrador)](diagramas/us-13/casos-de-uso.png)
 
 ### US-14 Vista de bloques del personal de apoyo
 
-![US-14 Vista de bloques del personal de apoyo](../diagramas/us-14/casos-de-uso.png)
+![US-14 Vista de bloques del personal de apoyo](diagramas/us-14/casos-de-uso.png)
 
 ### US-15a Registrar el check-out de un bloque
 
-![US-15a Registrar el check-out de un bloque](../diagramas/us-15/casos-de-uso-a.png)
+![US-15a Registrar el check-out de un bloque](diagramas/us-15/casos-de-uso-a.png)
 
 ### US-15b Revisar los check-outs pendientes
 
-![US-15b Revisar los check-outs pendientes](../diagramas/us-15/casos-de-uso-b.png)
+![US-15b Revisar los check-outs pendientes](diagramas/us-15/casos-de-uso-b.png)
 
 ### US-16 Generar reporte de incidentes (personal de apoyo)
 
-![US-16 Generar reporte de incidentes (personal de apoyo)](../diagramas/us-16/casos-de-uso.png)
+![US-16 Generar reporte de incidentes (personal de apoyo)](diagramas/us-16/casos-de-uso.png)
 
 ### US-17 Bloquear fechas de la sala
 
-![US-17 Bloquear fechas de la sala](../diagramas/us-17/casos-de-uso.png)
+![US-17 Bloquear fechas de la sala](diagramas/us-17/casos-de-uso.png)
 
 ### US-18 Indicador visual de ocupación
 
-![US-18 Indicador visual de ocupación](../diagramas/us-18/casos-de-uso.png)
+![US-18 Indicador visual de ocupación](diagramas/us-18/casos-de-uso.png)
 
 ### US-19 Exportar calendario y métricas
 
-![US-19 Exportar calendario y métricas](../diagramas/us-19/casos-de-uso.png)
+![US-19 Exportar calendario y métricas](diagramas/us-19/casos-de-uso.png)
 
 ### US-20 Modificar el formulario de check-out
 
-![US-20 Modificar el formulario de check-out](../diagramas/us-20/casos-de-uso.png)
+![US-20 Modificar el formulario de check-out](diagramas/us-20/casos-de-uso.png)
 
 ## Historias sin documento de casos
 

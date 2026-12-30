@@ -652,27 +652,39 @@ def test_ac5_001_reserva_cancelada(fases):
 def test_ac5_002_reserva_no_confirmada(fases):
     """[AC5-002] Reserva no confirmada a tiempo."""
     with fases.setup():
+        # Reloj del servidor fijado hoy a las 00:00, antes de que empiece ningún bloque.
+        hoy = timezone.localdate()
+        ayer = hoy - timedelta(days=1)
+        reloj = _reloj_en(hoy, time(0, 0))
+        reloj.start()
         # Cuenta de apoyo con sesión iniciada y solicitante del área `"Decanatura"`.
         area, apoyo, client, (rosa,) = _escenario("rosa@uach.cl")
-        # Una reserva aprobada de ayer que nunca se confirmó.
-        ayer = timezone.localdate() - timedelta(days=1)
-        _reserva(rosa, area, ayer, ("08:10",), confirmacion=EstadoC.PENDIENTE)
+        # Dos reservas aprobadas que nunca se confirmaron, a las 08:10: una de ayer y otra de hoy.
+        for fecha in (ayer, hoy):
+            _reserva(rosa, area, fecha, ("08:10",), confirmacion=EstadoC.PENDIENTE)
 
     try:
         with fases.ejecucion():
             # Realizar `GET` a `/apoyo/?fecha=<ayer>`.
-            filas, _ = _tabla(client, ayer)
+            de_ayer, _ = _tabla(client, ayer)
+            # Realizar `GET` a `/apoyo/?fecha=<hoy>`.
+            de_hoy, _ = _tabla(client, hoy)
 
         with fases.verificacion():
-            # Se muestra como `"No confirmada"`, marcada como cancelada y sin check-out.
-            assert filas[0]["Estado"] == "No confirmada"
-            assert "cancelada" in filas[0]["_tr"].clases and filas[0]["Check-out"] == "—"
+            # La de ayer se muestra como `"No confirmada"`, marcada como cancelada y sin check-out.
+            assert [f["Estado"] for f in de_ayer] == ["No confirmada"]
+            assert "cancelada" in de_ayer[0]["_tr"].clases and de_ayer[0]["Check-out"] == "—"
+            # La de hoy se muestra igual, aunque su bloque todavía no empieza.
+            assert [f["Estado"] for f in de_hoy] == ["No confirmada"], "La reserva sin confirmar no se marca durante su propio día"
+            assert "cancelada" in de_hoy[0]["_tr"].clases and de_hoy[0]["Check-out"] == "—"
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
             cerrar(client)
-            # Eliminar la reserva, los usuarios y el área de prueba.
+            # Eliminar las reservas, los usuarios y el área de prueba.
             eliminar(usuarios=[apoyo, rosa], areas=[area])
+            # Restaurar el reloj.
+            reloj.stop()
 
 
 def test_ac5_003_reserva_cancelada_por_bloqueo(fases):

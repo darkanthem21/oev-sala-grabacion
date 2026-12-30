@@ -9,6 +9,7 @@ rectangle "US-10 Historial de sanciones (solicitante)" {
   usecase "Solicitar una reserva\n<size:10><color:#616E7C>US-02</color></size>" as SOL <<externo>>
   usecase "Ver el aviso de la\nsanción al ingresar\n<size:10><color:#616E7C>AC3 y AC5</color></size>" as AVI
   usecase "Consultar mis sanciones\nvigente y pasadas\n<size:10><color:#616E7C>AC1 y AC4</color></size>" as VER
+  usecase "Confirmar una reserva aprobada\nantes de la sanción\n<size:10><color:#616E7C>AC6</color></size>" as CON
 }
 
 note right of AVI
@@ -17,18 +18,14 @@ note right of AVI
   Chile. Al día siguiente el bloqueo
   y el aviso desaparecen solos.
 end note
-note right of VER
-  ADR-10-02: si las reservas aprobadas
-  antes de la sanción se mantienen o se
-  cancelan (AC6) está pendiente con el
-  cliente.
-end note
 
 S --> SOL
 S --> AVI
 S --> VER
+S --> CON
 SOL <. BLQ : <back:#FFFFFF>«extend»</back>
 ' Orden de la columna, de arriba abajo
 SOL -[hidden]> AVI
 AVI -[hidden]> VER
+VER -[hidden]> CON
 @enduml

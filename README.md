@@ -83,6 +83,6 @@ sin compilar la interfaz. La imagen instala [las dependencias de la aplicación]
 Para ejecutar las pruebas fuera del contenedor, [requirements-dev.txt](requirements-dev.txt)
 incluye esas dependencias y las de `pytest`.
 
-[Cómo contribuir](CONTRIBUTING.md) · [Diagramas](docs/diagramas.md) · [Pruebas](docs/pruebas.md) · [Despliegue](docs/despliegue.md)
+[Cómo contribuir](CONTRIBUTING.md) · [Diagramas](docs/diagramas.md) · [Casos de prueba](docs/casos-de-prueba.md) · [Despliegue](docs/despliegue.md)
 
 Equipo `VirtuNexo` · Taller de Ingeniería de Software (INFO282), 2026-2.

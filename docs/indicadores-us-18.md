@@ -31,15 +31,17 @@ Cada palabra tiene un solo sentido en todo el dashboard.
 | Confirmada | Aprobada con confirmación `CONFIRMADA` | — |
 | Uso | Ticket con check-out `asistio=True` | Una reserva confirmada sin check-out |
 | Usada | Estado de una confirmada con todos sus tickets usados | — |
-| Inasistencia | Check-out con `asistio=False`: la persona confirmó y no llegó (ADR-18-02) | La no confirmada ni la cancelada tarde, que el panel de Sanciones sí llama inasistencia |
+| Inasistencia | Check-out con `asistio=False`: la persona confirmó y no llegó (ADR-18-10) | La no confirmada ni la cancelada tarde, que el panel de Sanciones sí llama inasistencia |
 | No asistió | Estado de una confirmada con algún ticket con `asistio=False` | — |
 | Incidente | Cada pregunta del check-out respondida "No": una fila de `uso.services.incidentes()` | Un check-out con algún "No", que cuenta tantos incidentes como respuestas "No" |
 | Unidad | El área académica por la que se pidió (`solicitud.area`) | — |
 
 **Diferencia con Sanciones.** `Solicitud.objects.inasistencias()` y el panel de
-Sanciones cuentan como inasistencia la no confirmada y la cancelada tarde, y no
-cuentan `asistio=False`. Sus cifras no coinciden con las del dashboard
-(ADR-18-02, ADR-18-10).
+Sanciones cuentan como inasistencia la no confirmada, la cancelada tarde y, desde
+`313e7a0`, la ausencia marcada en todos los bloques de la reserva, cuando ya venció
+el plazo para corregirla (ADR-G-05). El dashboard muestra las tres por separado y
+llama «no asistió» a la que tiene la ausencia en algún bloque, sin esperar ese
+plazo. Sus cifras pueden no coincidir (ADR-18-10).
 
 ## Conceptos base
 
@@ -129,7 +131,7 @@ curso, y lo que avanza entra a la etapa siguiente (ADR-18-10).
 | Indicador | Fórmula | Fecha | Filtro por área | Historia | AC, ADR |
 |---|---|---|---|---|---|
 | Tasa de confirmación | Confirmadas / aprobadas con el plazo de confirmación vencido, sin las canceladas por la administración. Las canceladas a tiempo y tarde cuentan como no confirmadas. En solicitudes, con su n. Se muestra una sola vez, como tasa de paso del compromiso en el flujo | Reserva | Sí | 18b | 18-16 |
-| Tasa de no asistencia | No asistió / (no asistió + usadas), en solicitudes, con su n. Se muestra como su complemento, la asistencia, tasa de paso del uso en el flujo | Reserva | Sí | 18b | 18-02 |
+| Tasa de no asistencia | No asistió / (no asistió + usadas), en solicitudes, con su n. Se muestra como su complemento, la asistencia, tasa de paso del uso en el flujo | Reserva | Sí | 18b | 18-10 |
 | Capacidad desperdiciada | Horas de no confirmadas + canceladas tarde + tickets con `asistio=False`, por causa y sobre las horas aprobadas sin las canceladas por la administración. Las horas de confirmada sin check-out aún no se cuentan y se nombran en el recuadro de la proporción: el desperdicio puede ser mayor | Reserva | Sí | 18b | 18-17 |
 | Anticipación de la cancelación | Mediana del inicio del primer bloque − `cancelada_en`, con su n, en horas o en días desde las 48 h. Con su distribución en cuatro tramos: menos de 1 día, 1 a 3, 3 a 7 y 7 días o más. Sin las canceladas por la administración | Reserva | Sí | 18b | 18-20 |
 | Usos con incidente | Usos con al menos un incidente / usos, por mes, con su n | Reserva | Sí | 18e | 18-18 |

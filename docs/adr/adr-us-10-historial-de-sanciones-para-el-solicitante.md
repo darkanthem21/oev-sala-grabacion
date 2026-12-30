@@ -11,7 +11,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-10
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
 | ADR-10-01 | Tarjeta de la historia: «Necesito» en lugar de «Quiero» | Interpretación | Aceptado |
-| ADR-10-02 | Reservas aprobadas antes de la sanción | Criterio abierto | Propuesto |
+| ADR-10-02 | Reservas aprobadas antes de la sanción | Criterio abierto | Aceptado |
 
 ---
 
@@ -51,7 +51,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-10
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Criterio abierto |
 | Propone | QA |
 | Criterios | US-10 AC6 ("Las reservas ya aprobadas antes de la sanción deben quedar en un estado definido: mantenerse o cancelarse. Pendiente de confirmar con el cliente") |
@@ -68,9 +68,15 @@ El código ya aplica la opción 1 desde `2865189` (PR #42): lo dice el docstring
 
 **Propuesta.** Confirmar con el cliente la lectura del 20/10 (opción 1), que es la que documentan el manual y los diagramas de secuencia. Al reescribir AC6, quitar del criterio el texto duplicado («Pendiente de confirmar con el cliente» dos veces) y los «!!!!!!».
 
-**Decisión.** Pendiente. Mientras tanto, el diagrama de US-10 no dibuja ningún caso de uso para AC6: lo nombra en una nota que apunta a este ADR.
+**Decisión.** Aceptada (registrada el 2026-12-29), a pedido de QA: opción 1. Las reservas aprobadas antes de la sanción se mantienen.
+
+Hasta que se aplique, el diagrama de US-10 no dibuja ningún caso de uso para AC6: lo nombra en una nota que apunta a este ADR.
 
 **Historial.**
 
 - **2026-12-24. Propuesto.**
 - **2026-12-29. Actualización.** El código, `docs/uso.md` y `docs/diagramas.md` daban AC6 por decidido el 20/10. Ahora dicen que esa lectura falta confirmarla con el cliente y citan este ADR (ADR-G-39). El sistema no cambia.
+- **2026-12-29. Aceptado.** La decisión es anterior: unas las tomó el equipo y otras las pidió el cliente, y no quedó anotado cuál fue el caso de esta ni su fecha. Se registra ahora porque el sistema ya funciona así.
+- **2026-12-29. Falta para Aplicado.** Reescribir US-10 AC6 con la regla, quitar `decision_pendiente` de AC6-002 y fijar «mantenida» en AC6-001. El código, `docs/uso.md`, `docs/diagramas.md` y el diagrama de US-10 todavía dicen que está por confirmar.
+- **2026-12-29. Actualización.** US-10 AC6 tiene la regla, AC6-001 exige la reserva mantenida y AC6-002 ya no lleva `decision_pendiente`. Falta para Aplicado: `docs/uso.md`, `docs/diagramas.md` y el diagrama de US-10, que todavía dicen que está por confirmar.
+- **2026-12-29. Actualización.** AC6-001 y AC6-002 pasan en `485e6c5`. Para Aplicado sigue faltando corregir los documentos que dicen que la regla está por confirmar: `docs/diagramas.md` y el diagrama de casos de uso de US-10. `docs/uso.md` ya no lo dice en `main` desde `96ef782`.

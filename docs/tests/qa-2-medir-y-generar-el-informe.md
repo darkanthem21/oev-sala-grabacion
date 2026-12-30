@@ -56,73 +56,36 @@ Una sola vez, y de nuevo cada vez que cambie `aislar.sh`: instalar el aislador c
 
 En `docs/tests/` no quedan informes de la herramienta ni de conclusiones: el pipeline 4 los borra al terminar. Si quedan, el ciclo anterior no terminó: se termina antes de medir.
 
-### 2.2. Quitar las etiquetas y los ajustes del ciclo anterior
+### 2.2. Conservar las etiquetas y quitar los ajustes de gráficos
 
-Cada vuelta del ciclo mide desde cero. Las etiquetas y los ajustes que quedaron en los `.md` se dedujeron de la medición anterior, y la herramienta los aplica al puntuar: si se dejan, el informe nuevo sale ya corregido con conclusiones viejas y el pipeline 3 no puede volver a deducirlas.
+Las etiquetas del campo 8 pasan de un ciclo a otro. El pipeline 3 las recibe como lo heredado y dice, con la medición nueva, si cada una sigue, cambia o se quita: revisarlas cuesta menos que volver a deducirlas todas.
 
-Antes de medir, en el `.md` de cada historia:
-
-| Qué | Se quita | Por qué |
+| Qué | Antes de medir | Quién la revisa |
 | --- | --- | --- |
-| Campo 5, ajustes de gráficos (objetivo, máximo o mínimo manuales) | Entero | Cambia el objetivo con que se puntúa la métrica |
-| `<metrica>:sum_N` y `<metrica>:res_N` | Sí | Ajustes de salud: el pipeline 3 recalcula N con la medición nueva |
-| `sin_implementacion` | Sí | El pipeline 3 vuelve a comprobar qué funcionalidad no existe |
-| `posible_falso_positivo` | Sí | El pipeline 3 vuelve a juzgar el caso |
-| `sin_db` | Sí | La herramienta la vuelve a agregar al cargar, con la medición nueva |
-| Cualquier etiqueta negada (`!etiqueta`) | Sí | Es una conclusión del ciclo anterior |
-| `omitido` | **No** | Es una decisión del QA, no una conclusión de la medición, y se pone y se quita solo desde la herramienta, que agrega y quita el `@pytest.mark.skip` del código. Se revisa entre ciclos (qa-5) |
+| `<metrica>:sum_N` y `<metrica>:res_N` | Se deja, con su Nota | El pipeline 3 comprueba N con la medición nueva |
+| `sin_implementacion` | Se deja | El pipeline 3 comprueba que la funcionalidad sigue sin existir |
+| `posible_falso_positivo` | Se deja, con su Nota | El QA entre ciclos (qa-5, 4.2) y después el pipeline 3 |
+| `sin_db` | Se deja | El pipeline 3 la compara con las consultas del CSV: la herramienta no vuelve a verificar una etiqueta ya escrita |
+| Cualquier etiqueta negada (`!etiqueta`) | Se deja | El pipeline 3 |
+| `omitido` | Se deja | El QA: es una decisión suya, y se pone y se quita solo desde la herramienta, que agrega y quita el `@pytest.mark.skip` del código |
+| Campo 5, ajustes de gráficos (objetivo, máximo o mínimo manuales) | **Se quita entero** | Nadie: cambia el objetivo con que se puntúa la métrica y no lleva una Nota que lo explique |
 
-Lo demás se deja: las Observaciones QA (campos 6 y 7) y las Notas. El pipeline 3 las lee como lo heredado y dice si siguen siendo ciertas.
+La única etiqueta que se quita antes de medir es la que un cambio entre ciclos ya volvió falsa: `sin_implementacion` en un caso que ahora se ejecuta, o `posible_falso_positivo` en uno ya resuelto. Si se deja, saca de la salud un test que ya mide algo.
 
-Si un campo 8 queda vacío, se quita también su encabezado. Este script, desde la raíz del repositorio, lista lo que hay que quitar; con `--aplicar`, además lo quita:
+La herramienta aplica las etiquetas al puntuar, así que la salud de su informe sale con las correcciones heredadas. La salud sin correcciones la calcula el pipeline 3 (qa-3, M1).
+
+Las Observaciones QA (campos 6 y 7) y las Notas también se dejan.
+
+Los campos 5 que haya que quitar se buscan desde la raíz del repositorio. Se borra el encabezado con sus guiones; si no sale nada, no hay nada que hacer:
 
 ```sh
-python3 - <<'EOF'            # agregar --aplicar después de «-» para escribir los cambios
-import re, sys
-from pathlib import Path
-
-aplicar = "--aplicar" in sys.argv
-QUITAR = re.compile(r"^(!.*|sin_db|sin_implementacion|posible_falso_positivo|[a-z_]+:(sum|res)_\d+)$")
-GUION = re.compile(r"^\s+[-*] (.*)$")
-
-total = 0
-for ruta in sorted(Path("docs/tests").glob("us-[0-9][0-9]-*.md")):
-    lineas = ruta.read_text(encoding="utf-8").split("\n")
-    salida, quitadas, quedan_en_8, i = [], 0, [], 0
-    while i < len(lineas):
-        linea = lineas[i]
-        es5 = re.match(r"^5\. \*\*Ajustes de gr", linea)
-        es8 = re.match(r"^8\. \*\*Etiquetas:\*\*", linea)
-        if not (es5 or es8):
-            salida.append(linea)
-            i += 1
-            continue
-        j, conservar = i + 1, []
-        while j < len(lineas) and GUION.match(lineas[j]):
-            etiqueta = GUION.match(lineas[j]).group(1).strip().strip("`")
-            if es8 and not QUITAR.match(etiqueta):
-                conservar.append(lineas[j])
-                quedan_en_8.append(etiqueta)
-            else:
-                quitadas += 1
-            j += 1
-        if conservar:
-            salida += [linea] + conservar
-        i = j
-    total += quitadas
-    resto = f"; quedan: {', '.join(sorted(set(quedan_en_8)))}" if quedan_en_8 else ""
-    print(f"{ruta.name}: {quitadas} etiqueta(s) o ajuste(s) por quitar{resto}")
-    if aplicar and quitadas:
-        ruta.write_text("\n".join(salida), encoding="utf-8")
-print(f"Total: {total}." + ("" if aplicar else " Nada escrito: repetir con --aplicar para quitarlas."))
-EOF
+grep -n -A6 '^5\. \*\*Ajustes de gr' docs/tests/us-*.md
 ```
-
-Para escribir los cambios, la primera línea queda `python3 - --aplicar <<'EOF'`. Después se revisa el resultado con `git diff docs/tests/` y se commitea (`docs(pruebas): quitar las etiquetas del ciclo anterior`).
 
 ### 2.3. La rama está al día
 
 - La rama local está rebasada sobre `main` actualizado (qa-5, 7.2). La herramienta recorre el `main` **local**: si está atrasado, los commits nuevos no se miden y nada lo avisa. Para ponerlo al día sin cambiar de rama: `git fetch origin main:main`.
+- El último commit de ese `main` es el corte de la evaluación, y está declarado en `docs/casos-de-prueba.md` («Corte de la evaluación QA»). Hasta terminar el ciclo, `main` local no se vuelve a actualizar.
 - Todo lo que se quiere medir está commiteado: el hash de la rama documenta qué pruebas se midieron.
 - La interfaz `docker0` está activa: la base de datos del aislador se conecta por ella.
 
@@ -216,7 +179,7 @@ Los grupos dudosos tienen alguna fila de una corrida manual hecha sobre un commi
 
 1. Cargar la historia en la herramienta (ruta del proyecto → historia). La herramienta asocia `.md`, `.csv` y `.py` por el número de historia, las firmas y la ruta de implementación.
 2. Al cargar, la herramienta verifica las etiquetas no escritas y agrega `sin_db` en el campo 8 de los casos que correspondan. Revisar ese cambio en el `.md`.
-3. Comprobar que el campo 8 no trae nada del ciclo anterior (2.2) salvo `omitido`.
+3. Comprobar que el campo 8 conserva las etiquetas del ciclo anterior (2.2).
 
 ### 4.2. Revisar la trazabilidad
 
@@ -282,7 +245,7 @@ Orden fijo: 1, 2, 3, 4, (5), (6), (7), (8), línea en blanco, `#### Notas:`. Los
 - Un test que falla siempre por un defecto real del código no lleva ninguna etiqueta: entra a la salud con 0 y aparece en el informe.
 - `vigilar_en_produccion` no es una etiqueta del campo 8, sino un marcador de pytest (`@pytest.mark.vigilar_en_produccion`) para los defectos conocidos (ADR-G-38). Solo lo salta CI: la medición ejecuta esos tests, que fallan y entran a la salud con 0.
 - La herramienta solo verifica las etiquetas que no están escritas. Una etiqueta escrita a mano, afirmada o negada, se respeta.
-- Todas, salvo `omitido`, se quitan al empezar cada ciclo (2.2).
+- Todas pasan al ciclo siguiente (2.2). El pipeline 3 revisa cada una y el pipeline 4 aplica lo que diga: la deja, la cambia o la quita.
 
 ### 5.4. Correspondencia entre guion y comentario
 
@@ -381,7 +344,7 @@ Resumen; el detalle está en la metodología de `../qa-metricas/config.json` (`M
 - **Salud de la historia** (global): promedio de los tests, sin los `sin_implementacion`, los `posible_falso_positivo` ni los `omitido`. Es la única regla: un defecto real sin PASSED entra con 0.
 - Las consultas duplicadas (contadas por petición) son una métrica absoluta: no entran en la salud, pero salen en el informe.
 
-Como el pipeline 2 quita las etiquetas antes de medir (2.2), la salud del informe de la herramienta es la salud sin correcciones. La prevista tras el consumo la calcula el pipeline 3.
+Como las etiquetas pasan de un ciclo a otro (2.2), la salud del informe de la herramienta trae las correcciones del ciclo anterior. La salud sin correcciones y la prevista tras el consumo las calcula el pipeline 3.
 
 ---
 
@@ -390,7 +353,7 @@ Como el pipeline 2 quita las etiquetas antes de medir (2.2), la salud del inform
 Antes de medir:
 
 - [ ] El ciclo anterior está cerrado: en `docs/tests/` no hay informes de la herramienta ni de conclusiones.
-- [ ] El script de 2.2 da «Total: 0»: no quedan etiquetas ni ajustes del ciclo anterior, salvo `omitido`.
+- [ ] Las etiquetas del campo 8 del ciclo anterior siguen en los `.md`, sin las que un cambio entre ciclos volvió falsas, y no queda ningún campo 5 (2.2).
 - [ ] El `main` local está al día, la rama está rebasada sobre él y todo lo que se quiere medir está commiteado.
 - [ ] El aislador está instalado y `docker0` está activa.
 - [ ] La consola tiene Ejecuciones = 5, todas las historias, Todos los commits, Todos los tests y «Actualizar datos al terminar» marcado.

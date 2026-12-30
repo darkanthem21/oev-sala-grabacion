@@ -489,6 +489,46 @@ def test_ac2_004_alerta_solo_para_su_dueno(fases):
             eliminar(usuarios=[rosa, luis], areas=[area])
 
 
+@pytest.mark.vigilar_en_produccion
+def test_ac2_005_alerta_con_un_fin_de_semana_entre_medio(fases):
+    """[AC2-005] Alerta con un fin de semana entre medio."""
+    with fases.setup():
+        # Reloj fijado en el jueves siguiente a las 10:00.
+        reloj = _con_reloj(_jueves_a_las(time(10, 0)))
+        reloj.start()
+        # Plazo de confirmación previa por defecto (`2` días hábiles).
+        Parametros.cargar()
+        area, (rosa, luis) = _base("rosa@uach.cl", "luis@uach.cl")
+        # Reserva aceptada sin confirmar de `rosa@uach.cl` para el lunes siguiente (a dos días hábiles), con su sesión iniciada.
+        reserva = _reserva(rosa, area, dias=4)
+        client_rosa = cliente(rosa)
+        # Reserva aceptada sin confirmar de `luis@uach.cl` para el martes siguiente (a tres días hábiles), con su sesión iniciada.
+        _reserva(luis, area, dias=5)
+        client_luis = cliente(luis)
+
+    try:
+        with fases.ejecucion():
+            # Leer la franja de reservas por confirmar de `rosa@uach.cl`.
+            franja_rosa = _franja(client_rosa)
+            # Leer la franja de `luis@uach.cl`.
+            franja_luis = _franja(client_luis)
+
+        with fases.verificacion():
+            # A `rosa@uach.cl` le aparece `"Tienes 1 reserva por confirmar, el lunes <dd/mm>."`.
+            assert franja_rosa is not None, "El jueves, la alerta no muestra la reserva del lunes (dos días hábiles)"
+            assert franja_rosa.primero("strong").texto == f"Tienes 1 reserva por confirmar, el lunes {reserva.fecha:%d/%m}."
+            # A `luis@uach.cl`, con su reserva fuera del plazo, no se le muestra ninguna franja.
+            assert franja_luis is None
+    finally:
+        with fases.teardown():
+            # Restaurar el reloj.
+            reloj.stop()
+            # Cerrar sesión y limpiar cookies de ambos clientes HTTP.
+            cerrar(client_rosa, client_luis)
+            # Eliminar las reservas, los usuarios y el área de prueba.
+            eliminar(usuarios=[rosa, luis], areas=[area])
+
+
 # ---------------------------------------------------------------------------
 # AC3 — Contenido y acciones del mensaje
 # ---------------------------------------------------------------------------

@@ -12,7 +12,7 @@
 **Ruta Implementación:** `src/personas/tests/test_inicio_de_sesion.py`
 
 ## Criterios de Aceptación
-- **AC1: Formulario de inicio de sesión:** La página debe mostrar un formulario con los campos "Correo electrónico" y "Contraseña", y un botón "Iniciar sesión".
+- **AC1: Formulario de inicio de sesión:** La página debe mostrar un formulario con los campos "Correo electrónico" y "Contraseña", y un botón "Iniciar sesión". Los enlaces antiguos de ingreso llevan a este formulario y conservan la página que se pedía (ADR-01-03).
   - **[001]:** Visualización, semántica y accesibilidad del formulario (garantizar que la pantalla inicial presenta todos los elementos exigidos por el criterio, correctamente etiquetados y accesibles desde el primer ingreso)
   - **[002]:** Contrato de envío del formulario y protección CSRF activa (asegurar que el formulario puede enviarse de forma estándar y mediante teclado, y que el servidor rechaza envíos falsificados sin protección anti-CSRF)
   - **[003]:** Acceso desde ruta heredada y preservación de destino (garantizar compatibilidad con enlaces antiguos de ingreso sin perder la página a la que el usuario intentaba acceder)
@@ -30,6 +30,7 @@
   - **[005]:** Protección contra redirección abierta (evitar que el parámetro de retorno pueda explotarse para desviar a usuarios autenticados hacia sitios externos maliciosos)
   - **[006]:** Acceso a la puerta de inicio de sesión con una sesión ya activa (verificar un comportamiento seguro y sin elevación de privilegios cuando ya existe una sesión abierta del mismo rol o de otro)
   - **[007]:** Redirección coherente para usuarios con múltiples roles (asegurar que el panel de destino respeta la puerta de entrada utilizada y la jerarquía de roles al entrar por la raíz)
+  - **[008]:** Ingreso de veinte solicitantes a la vez (garantizar que, cuando muchas personas ingresan juntas, cada una entra a su propia cuenta y llega al panel de reservas, sin errores ni esperas largas)
 - **AC4: Mensaje de error genérico:** Si el correo o la contraseña son incorrectos, el sistema debe mostrar un mensaje de error genérico.
   - **[001]:** Contraseña incorrecta con correo registrado (confirmar que ante una clave errónea se rechaza el acceso y se informa el fallo sin revelar cuál campo fue incorrecto)
   - **[002]:** Sensibilidad a mayúsculas y minúsculas en la contraseña (garantizar que la validación de la clave distingue exactamente la capitalización sin filtrar pistas en el error)
@@ -52,6 +53,7 @@
   - **[009]:** Prevención de evasión del bloqueo mediante variaciones del correo (evitar que diferencias de mayúsculas o espacios permitan eludir el conteo de fallos o el bloqueo vigente)
   - **[010]:** No filtración de existencia de cuentas ante múltiples intentos fallidos (mantener la protección contra enumeración incluso bajo intentos repetidos que superan el umbral de bloqueo)
   - **[011]:** Respeto a parámetros configurables de seguridad (comprobar que la política de bloqueo responde dinámicamente a las reglas configuradas por administración y no a valores fijos)
+  - **[012]:** Intentos fallidos de ingreso en el mismo instante (impedir que quien prueba claves desde varios equipos a la vez gane intentos extra porque los fallos simultáneos no se cuentan todos)
 - **AC6: Solicitud de cambio de contraseña:** Se ofrece la posibilidad de solicitar un cambio de contraseña. El cambio se hace con el código de 6 dígitos de AC7, que se envía por correo y reemplaza al enlace de recuperación.
   - **[001]:** Visibilidad de la opción de cambio de contraseña (confirmar que cualquier usuario sin sesión puede encontrar fácilmente el acceso a la recuperación desde el inicio de sesión)
   - **[002]:** Navegación y estructura del formulario de solicitud (verificar que el flujo de recuperación está accesible y ofrece los controles necesarios para solicitar el restablecimiento y volver atrás)
@@ -114,9 +116,12 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
+    - memoria_peak_mb:sum_90
 
 #### Notas:
->
+> Ajuste de salud: `memoria_peak_mb` sube +10,2 KB en `2205b5c` (#74) por el menú «Cambiar de puerta de ingreso» de la página de ingreso, que es de US-08 AC5. La etiqueta `memoria_peak_mb:sum_90` descuenta esa parte. Quitarla cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-002]
 > **Firma Implementación:** `test_ac1_002_contrato_envio_y_proteccion_csrf`
@@ -168,6 +173,8 @@
     - Limpiar cookies del cliente HTTP con validación CSRF estricta (`cliente_csrf.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Eleva el contrato de envío a prueba activa de seguridad, verificando en tiempo de ejecución el rechazo por `CsrfViewMiddleware` ante tokens ausentes o manipulados.
@@ -215,6 +222,8 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Fiscaliza que la redirección heredada desde `/login/` no descarte la query string `?next=` al transferir hacia `/solicitante/entrar/`.
@@ -287,9 +296,14 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Happy Path del criterio AC2: garantiza el enmascaramiento nativo del navegador desde el renderizado inicial del servidor.
+>
+> Ajuste de salud: `memoria_peak_mb` sube +10,3 KB en `2205b5c` (#74) por el menú «Cambiar de puerta de ingreso» de la página de ingreso, que es de US-08 AC5. La etiqueta `memoria_peak_mb:sum_90` descuenta esa parte. Quitarla cuando la métrica dé 100 sin ajuste.
 
 ### [AC2-002]
 > **Firma Implementación:** `test_ac2_002_control_visibilidad_cliente_no_enviado`
@@ -323,9 +337,14 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Verifica que la opción de mostrar contraseña sea estrictamente del lado del cliente (Alpine.js) y no forme parte del payload HTTP.
+>
+> Ajuste de salud: `memoria_peak_mb` sube +10,1 KB en `2205b5c` (#74) por el menú «Cambiar de puerta de ingreso» de la página de ingreso, que es de US-08 AC5. La etiqueta `memoria_peak_mb:sum_90` descuenta esa parte. Quitarla cuando la métrica dé 100 sin ajuste.
 
 ### [AC2-003]
 > **Firma Implementación:** `test_ac2_003_no_exposicion_contrasena_tras_error`
@@ -394,6 +413,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Garantiza que las credenciales no puedan autenticarse ni exponerse a través de parámetros GET en la URL.
@@ -468,11 +489,16 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > En Django 5.2, `LogoutView` exige método `POST` para ejecutar el cierre de sesión.
 >
-> Ajuste de salud: El caso abre `/solicitar/` (US-02) para comprobar que la sesión persiste, así que mide también esa página. De los cambios de otras historias en esa página (`29a9106`, `d7a12ff`, `7770bef`, `5f55e1f` y `758fc2d`, +1 consulta cada uno) vienen `consultas_db` +5 y `consultas_lectura` +5; de `7770bef`, `memoria_peak_mb` +101 KB; y de `dc057b4`, `78208b6`, `2865189`, `da01bef` y `7770bef`, `memoria_final_mb` +84 KB netos, que no son de US-01. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso abre `/solicitar/` (US-02) para comprobar que la sesión persiste, así que mide también esa página. De los cambios de otras historias en esa página (`29a9106`, `d7a12ff`, `7770bef`, `5f55e1f`, `758fc2d` y `e3aaafc`, +1 consulta cada uno) vienen `consultas_db` +6 y `consultas_lectura` +6; de `7770bef`, `memoria_peak_mb` +92 KB; y de `dc057b4`, `78208b6`, `2865189`, `da01bef` y `7770bef`, `memoria_final_mb` +83 KB netos, que no son de US-01. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC3-003]
 > **Firma Implementación:** `test_ac3_003_normalizacion_correo_al_autenticar`
@@ -547,6 +573,8 @@
 
 #### Notas:
 > Valida flujos como enlaces de correo de confirmación o acceso directo a vistas internas del solicitante.
+>
+> Costo explicado: `memoria_final_mb` sube +7,3 KB en `2205b5c` (#74) por el menú de puertas de la página de ingreso (US-08 AC5).
 
 ### [AC3-005]
 > **Firma Implementación:** `test_ac3_005_proteccion_contra_redireccion_abierta`
@@ -617,6 +645,8 @@
 > Considera la arquitectura de puertas separadas por rol definida en `src/oev/urls.py` y `docs/diagramas.md`. La regla de las puertas frente a los roles está escrita en US-08 AC5 (ADR-G-10): la raíz `/` y el panel de cada rol se prueban allí, y aquí solo la puerta del solicitante. La sesión del Usuario A se lee en Ejecución porque el escenario 2 la cierra; suma una lectura constante.
 >
 > Depende de ADR-01-05. Con la decisión tomada, el primer punto del escenario 1 exige un solo literal (`200` o `302` hacia `/solicitar/`).
+>
+> Costo explicado: `memoria_final_mb` sube +5,1 KB en `2205b5c` (#74, menú de puertas) y +2,8 KB en `77d71bb` (#81).
 
 ### [AC3-007]
 > **Firma Implementación:** `test_ac3_007_redireccion_coherente_multiples_roles`
@@ -653,6 +683,40 @@
 #### Notas:
 > Fiscaliza la separación entre destino de puerta al autenticarse y prioridad de redirección desde la raíz `/`. La regla está escrita en US-08 AC5 (ADR-G-10).
 
+### [AC3-008]
+> **Firma Implementación:** `test_ac3_008_carga_veinte_ingresos_a_la_vez`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+    - Área académica activa (`"Informática"`).
+    - 20 usuarios registrados activos (`solicitante01@uach.cl` a `solicitante20@uach.cl`) con rol `Solicitante` asociados al área activa, cada uno con su propia clave (`"ClaveValida01"` a `"ClaveValida20"`).
+    - 20 clientes HTTP del servidor simulado, sin sesión autenticada, uno por persona.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Enviar juntas las 20 peticiones `POST` a `/solicitante/entrar/`, cada una con el correo y la clave de su persona.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Los 20 ingresos retornan código HTTP `204 No Content`; ninguno falla ni responde `500`.
+    - Todos llevan la cabecera `HX-Redirect: /solicitar/`.
+    - Cada cliente HTTP queda con la sesión de su propia persona (`_auth_user_id`).
+    - Cada ingreso termina en menos de `5` segundos, contando la espera.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de los 20 clientes HTTP.
+    - Eliminar los usuarios y el área de prueba creados en base de datos.
+    - ===================
+
+#### Notas:
+> Es el criterio de AC3-001 con muchas personas a la vez, por ejemplo un viernes antes del corte de las 10:00. Cada persona tiene su propia clave para que un cruce entre peticiones no pase inadvertido.
+>
+> El máximo de `5` segundos lo fija ADR-G-40; ningún criterio lo pide.
+>
+> Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real. Las contraseñas usan el cálculo rápido de las pruebas; el ingreso con el cálculo de producción está en US-09 AC1-007.
+
 ### [AC4-001]
 > **Firma Implementación:** `test_ac4_001_contrasena_incorrecta_correo_registrado`
 
@@ -685,7 +749,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `b7b9a84` hasta hoy (`ca92549`): cada intento fallido lee `Parametros` dos veces; un ingreso fallido con una cuenta existente hace 5 consultas en `ca92549`, y dos son el mismo `SELECT`.
+    - Defecto real desde `b7b9a84` hasta hoy (`485e6c5`): cada intento fallido lee `Parametros` dos veces; un ingreso fallido con una cuenta existente hace 5 consultas, y dos son el mismo `SELECT`.
     - Causa: en `src/personas/views.py`, `_con_error` (línea 56) y `_registrar_fallo` (línea 73) llaman cada una a `Parametros.cargar()` en el mismo intento.
     - Corrección: cargar los parámetros una sola vez en `entrar` y pasárselos a las dos funciones; quedan 4 consultas por intento fallido.
     - Impacto: una consulta menos por intento fallido. No cambia el bloqueo, los mensajes ni la respuesta.
@@ -1380,6 +1444,51 @@
 #### Notas:
 > Verifica la integración entre US-01 y US-04 (`configuracion.models.Parametros`) sin valores fijos en el código. El usuario tras el 3.º fallo y la sesión durante el bloqueo se leen en Ejecución porque el paso siguiente los cambia; suman lecturas constantes.
 
+### [AC5-012]
+> **Firma Implementación:** `test_ac5_012_concurrencia_fallos_en_el_mismo_instante`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Parámetros del sistema con valores por defecto (`intentos_maximos=5`, `minutos_bloqueo=15`).
+    - 5 usuarios registrados activos (`cuenta1@uach.cl` a `cuenta5@uach.cl`, clave `"ClaveCorrecta123"`) con rol `Solicitante`, uno por ronda.
+    - 4 clientes HTTP sin sesión, uno por cada equipo que prueba claves.
+    - Otros 5 clientes HTTP sin sesión, uno por cada dueño de cuenta.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - En cada ronda, enviar en el mismo instante 4 peticiones `POST` a `/solicitante/entrar/` con `password="ClaveErronea"` para la cuenta de esa ronda.
+    - Enviar después el 5.º intento con `password="ClaveErronea"`.
+    - Intentar el ingreso del dueño con la contraseña correcta `"ClaveCorrecta123"`.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Los 5 intentos fallidos de cada cuenta retornan código HTTP `200 OK`; ninguno falla ni responde `500`.
+    - Todos muestran el mensaje genérico.
+    - Tras el 5.º fallo ninguna cuenta se abre con la contraseña correcta: la respuesta es `200 OK` sin cabecera `HX-Redirect`
+    - y no se crea ninguna sesión autenticada.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar sesión y limpiar cookies de los clientes HTTP.
+    - Eliminar los usuarios de prueba creados en base de datos.
+    - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `b7b9a84` hasta hoy (`485e6c5`): si varios intentos fallidos llegan a la vez, se cuentan como uno. Tras 4 simultáneos y un 5.º, la cuenta no se bloquea y la contraseña correcta entra.
+    - Causa: en `src/personas/views.py`, `_registrar_fallo` (líneas 68 a 78) suma 1 al valor que leyó al empezar la petición y lo guarda. Las peticiones simultáneas leen el mismo valor y cada una pisa a la anterior.
+    - Corrección: en `_registrar_fallo`, sumar en la base con `Usuario.objects.filter(pk=usuario.pk).update(intentos_fallidos=F("intentos_fallidos") + 1)`, releer el campo con `refresh_from_db` y después comparar con el máximo. Probada en una copia: el contador queda en 4 y el 5.º fallo bloquea. Suma una lectura por intento fallido.
+    - Impacto: quien prueba claves en paralelo gana intentos: en tandas de 4, el bloqueo llega a los 20 en vez de a los 5. El bloqueo se debilita, pero sigue llegando.
+
+#### Notas:
+> AC5-001 prueba los 5 fallos uno tras otro. Aquí los primeros 4 llegan en el mismo instante: si dos se cuentan como uno, el 5.º no bloquea la cuenta y la contraseña correcta entra. Los cinco fallos siguen siendo consecutivos, porque no hay ningún ingreso correcto entre medio.
+>
+> Son 5 rondas con una cuenta distinta en cada una, porque en una sola ronda los 4 fallos podrían no coincidir y el caso pasaría por azar. El choque depende del momento exacto: un resultado que cambia entre repeticiones indica el defecto, no un error de la prueba.
+>
+> Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
+
 ### [AC6-001]
 > **Firma Implementación:** `test_ac6_001_visibilidad_opcion_cambio_contrasena`
 
@@ -1404,9 +1513,14 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Happy Path de descubribilidad del flujo de recuperación desde la pantalla de inicio de sesión.
+>
+> Ajuste de salud: `memoria_peak_mb` sube +10,0 KB en `2205b5c` (#74) por el menú «Cambiar de puerta de ingreso» de la página de ingreso, que es de US-08 AC5. La etiqueta `memoria_peak_mb:sum_90` descuenta esa parte. Quitarla cuando la métrica dé 100 sin ajuste.
 
 ### [AC6-002]
 > **Firma Implementación:** `test_ac6_002_navegacion_formulario_solicitud_clave`
@@ -1444,6 +1558,8 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Comprueba la estructura completa y navegabilidad de `personas/clave_pedir.html`. El botón no declara `type`, así que su valor por defecto es `submit`. Su texto no se fija: el de hoy ("Enviar enlace") corresponde al enlace que ADR-01-01 reemplaza por el código de 6 dígitos.
@@ -1477,6 +1593,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01).
@@ -1538,6 +1656,8 @@
     - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Verifica validación de formulario en el servidor al omitir controles HTML5 del navegador. Entradas: `""`, `"   "`, `"no-es-correo"`, `"usuario@"` y `"@uach.cl"`.
@@ -1576,6 +1696,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). Cierra el ciclo de recuperación: el pedido del código y el cambio con él van en el Setup, porque los miden AC6-003 y AC7-001, y la Ejecución mide solo los dos ingresos.
@@ -1606,6 +1728,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). La vigencia y el uso único que este caso probaba sobre el enlace pasaron a AC7-003 y AC7-004, y el token manipulado a AC7-006 y AC7-007.
@@ -1656,6 +1780,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). Fiscaliza el comportamiento seguro de la recuperación frente a cuentas con bloqueo temporal activo y cuentas dadas de baja lógicamente. Al implementarlo, incluir la cuenta bloqueada pedida con el correo escrito con espacios laterales: es la variante que saltaba el bloqueo en el ingreso hasta `0ee34aa` (AC5-009).
@@ -1687,6 +1813,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El código reemplaza al enlace (ADR-01-01), así que AC6-003, AC6-006, AC6-007 y AC6-008 ya lo usan. Quien implemente el código escribe en los casos de AC7 los textos literales de aceptación y rechazo (ADR-G-14). El pedido del código y su correo los mide AC6-003, y el ingreso con la contraseña nueva, AC6-006: este caso mide solo el cambio con el código.
@@ -1718,6 +1846,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. Con 100 códigos es casi seguro (1 − 0,9¹⁰⁰ ≈ 99,997 %) que alguno empiece con cero, que es el caso que falla si el código se genera como número sin rellenar con ceros; con 20 quedaba sin ejercitar en el 12 % de las ejecuciones.
@@ -1751,6 +1881,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El reloj se adelanta con `mock.patch` sobre `django.utils.timezone.now`, como en AC5-005. A los 10 minutos exactos el código ya no sirve (ADR-01-02). Se usan dos códigos porque cada uno sirve una sola vez (AC7-004) y pedir otro anula el anterior (AC7-005).
@@ -1781,6 +1913,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El primer uso va en el Setup: que un código vigente se acepte lo mide AC7-001.
@@ -1814,6 +1948,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos.
@@ -1845,6 +1981,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. Las variantes se envían eludiendo los controles del navegador.
@@ -1877,6 +2015,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. Si el formulario identifica la cuenta por la sesión del pedido, el caso manipula ese dato en la petición.
@@ -1909,6 +2049,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El umbral es el de AC5 (`intentos_maximos=5`), como fija AC7 (ADR-01-02). Si el formulario del código identifica la cuenta por el correo, la implementación envía parte de los códigos incorrectos con el correo escrito con espacios laterales: el conteo de AC5 no reconocía esa variante hasta `0ee34aa` (AC5-009) y el del código no debe repetirlo. Sin límite, un código de 6 dígitos con 10 minutos de vigencia se puede adivinar probando combinaciones.

@@ -12,7 +12,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-14
 | --- | --- | --- | --- |
 | ADR-14-01 | Asignación de los bloques al personal de apoyo | Conflicto | Aplicado |
 | ADR-14-02 | Días que se pueden consultar y estados que se muestran | Interpretación | Aceptado en parte |
-| ADR-14-04 | Reserva no confirmada durante su propio día | Interpretación | Propuesto |
+| ADR-14-04 | Reserva no confirmada durante su propio día | Interpretación | Aplicado |
 
 ---
 
@@ -108,7 +108,7 @@ Para las fechas, opción 4, que es coherente con "sin límite", y opción 7, por
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aplicado |
 | Tipo | Interpretación |
 | Propone | QA |
 | Criterios | US-14 AC5 (marca de las reservas que no se usan); el plazo de confirmación es de US-03 |
@@ -123,8 +123,11 @@ Para las fechas, opción 4, que es coherente con "sin límite", y opción 7, por
 
 **Propuesta.** Opción 1: ADR-G-05 ya cuenta la reserva no confirmada a tiempo como inasistencia, y el personal de apoyo debe saber desde temprano que no hay que esperarla.
 
-**Decisión.** Pendiente.
+**Decisión.** Aceptada (registrada el 2026-12-29), a pedido de QA: opción 1. La reserva sin confirmar se marca desde las 00:00 de su día.
 
 **Historial.**
 
 - **2026-12-20. Propuesto.**
+- **2026-12-29. Aceptado.** La decisión es anterior: unas las tomó el equipo y otras las pidió el cliente, y no quedó anotado cuál fue el caso de esta ni su fecha. Se registra ahora porque el sistema ya funciona así.
+- **2026-12-29. Falta para Aplicado.** Agregar a US-14 AC5-002 la variante del día en curso, con el reloj fijado.
+- **2026-12-29. Aplicado.** US-14 AC5 tiene la regla y AC5-002 prueba también la reserva de hoy, a las 00:00.

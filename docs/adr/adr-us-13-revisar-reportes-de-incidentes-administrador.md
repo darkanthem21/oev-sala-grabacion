@@ -12,7 +12,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-13
 | --- | --- | --- | --- |
 | ADR-13-01 | Qué filtran la fecha y el área del listado | Interpretación | Propuesto |
 | ADR-13-02 | Sanción aplicada desde el reporte y su vínculo | Interpretación | Propuesto |
-| ADR-13-03 | Acceso del personal de apoyo a los reportes del administrador | Criterio abierto | Propuesto |
+| ADR-13-03 | Acceso del personal de apoyo a los reportes del administrador | Criterio abierto | Aceptado |
 | ADR-13-04 | Ver la evidencia: en la página o por descarga | Interpretación | Propuesto |
 
 ---
@@ -103,7 +103,7 @@ Viene de la auditoría de US-13 en `4792cf3`.
 
 | Campo | Valor |
 | --- | --- |
-| Estado | Propuesto |
+| Estado | Aceptado |
 | Tipo | Criterio abierto |
 | Propone | QA |
 | Criterios | US-13 AC1 y AC2 (el actor es el administrador; no dicen quién no puede entrar) |
@@ -118,11 +118,14 @@ Viene de la auditoría de US-13 en `4792cf3`.
 
 **Propuesta.** Opción 1: el administrador es el actor de la historia, y el personal de apoyo ya tiene sus propias páginas.
 
-**Decisión.** Pendiente.
+**Decisión.** Aceptada (registrada el 2026-12-29), a pedido de QA: opción 1. Solo el administrador abre el listado y el reporte.
 
 **Historial.**
 
 - **2026-12-28. Propuesto.**
+- **2026-12-29. Aceptado.** La decisión es anterior: unas las tomó el equipo y otras las pidió el cliente, y no quedó anotado cuál fue el caso de esta ni su fecha. Se registra ahora porque el sistema ya funciona así.
+- **2026-12-29. Falta para Aplicado.** Sumar una cuenta con el rol de apoyo a US-13 AC1-005 y AC2-005.
+- **2026-12-29. Actualización.** US-13 AC1-005 y AC2-005 incluyen una cuenta con el rol de apoyo. Falta para Aplicado: el diagrama de US-13 y `docs/casos-de-uso.md`, que todavía dan este acceso por abierto.
 
 ---
 

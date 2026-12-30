@@ -3,6 +3,8 @@
 import calendar
 import threading
 from datetime import date, time, timedelta
+from datetime import datetime
+from datetime import timezone as zona
 from http.cookies import SimpleCookie
 from unittest import mock
 
@@ -13,6 +15,7 @@ from django.urls import reverse
 
 from agenda.models import Bloque, primera_fecha_pedible
 from configuracion.models import Parametros
+from oev.tests.servidor_simulado import base_restaurada, servidor  # noqa: F401
 from personas.models import Rol
 from solicitudes.models import Acompanante, Solicitud, SolicitudBloque
 from solicitudes.wizard import obtener_limites_reserva
@@ -22,6 +25,7 @@ from utiles_pruebas import datos_json
 from utiles_pruebas import bloque as _bloque
 from utiles_pruebas import bloques_del_dia as _bloques_del_dia
 from utiles_pruebas import celdas as _celdas
+from utiles_pruebas import cerrar as _cerrar
 from utiles_pruebas import cliente as _cliente
 from utiles_pruebas import control_de as _control_de
 from utiles_pruebas import crear_area as _crear_area
@@ -152,6 +156,8 @@ def test_ac1_002_solicitante_con_multiples_areas(fases):
         # Solicitante (`multiarea@uach.cl`) con sesión iniciada en el cliente HTTP (`client`).
         usuario = _crear_usuario("multiarea@uach.cl", areas=[area_a, area_b, area_inactiva])
         client = _cliente(usuario)
+        # Fila de parámetros del sistema creada con sus valores por defecto (`Parametros.cargar()`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1026,6 +1032,8 @@ def test_ac4_003_envio_del_selector_sin_elegir_area(fases):
         # Solicitante con ambas áreas (`multiarea@uach.cl`), con sesión iniciada.
         usuario = _crear_usuario("multiarea@uach.cl", areas=[area_a, area_b])
         client = _cliente(usuario)
+        # Fila de parámetros del sistema creada con sus valores por defecto (`Parametros.cargar()`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1067,6 +1075,8 @@ def test_ac4_004_seleccion_de_area_ajena_o_desactivada(fases):
         client = _cliente(usuario)
         # Valores manipulados: id del área ajena, id del área desactivada, id inexistente y texto no numérico.
         valores = [ajena.id, inactiva.id, 999999, "abc"]
+        # Fila de parámetros del sistema creada con sus valores por defecto (`Parametros.cargar()`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1512,6 +1522,7 @@ def test_ac5_006_solicitud_pendiente_propia_repetida(fases):
             _eliminar(usuarios=[usuario], areas=[area])
 
 
+@pytest.mark.usefixtures("base_restaurada")
 @pytest.mark.django_db(transaction=True)
 def test_ac5_007_doble_envio_simultaneo(fases):
     """[AC5-007] Doble envío simultáneo."""
@@ -1565,6 +1576,65 @@ def test_ac5_007_doble_envio_simultaneo(fases):
             otro.cookies.clear()
             # Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
             _eliminar(usuarios=[usuario], areas=[area])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_ac5_008_carga_veinte_envios_a_la_vez(fases, servidor):
+    """[AC5-008] Envío de veinte solicitudes a la vez."""
+    with fases.setup():
+        # Área activa `"Comunicación Audiovisual"` y 20 solicitantes (`solicitante01@uach.cl` a `solicitante20@uach.cl`) asociados a ella.
+        area = _crear_area("Comunicación Audiovisual")
+        usuarios = [_crear_usuario(f"solicitante{n:02d}@uach.cl", areas=[area]) for n in range(1, 21)]
+        # Un cliente HTTP del servidor simulado por solicitante, con sesión iniciada.
+        clientes = [servidor.cliente(u) for u in usuarios]
+        # Los 12 horarios de los dos primeros días pedibles, repartidos entre los 20 solicitantes: ocho horarios los piden dos personas.
+        fecha = _fecha_base()
+        horarios = [(dia, b) for dia in (fecha, fecha + timedelta(days=1)) for b in _bloques_del_dia(dia)]
+        assert len(horarios) == 12, f"La jornada inicial tiene {len(horarios)} horarios en dos días, no 12"
+        pedidos = [horarios[i % 12] for i in range(20)]
+        # Cada asistente en el paso 3 con su horario, su propio motivo (`"Grabación de la clase 01"` a `"Grabación de la clase 20"`) y su propio acompañante.
+        motivos = [f"Grabación de la clase {n:02d}" for n in range(1, 21)]
+        acompanantes = [(f"Acompañante {n:02d}", f"acompanante{n:02d}@uach.cl") for n in range(1, 21)]
+        for client, (dia, bloque), motivo, acompanante in zip(clientes, pedidos, motivos, acompanantes):
+            _preparar_confirmacion(client, dia, [bloque], motivo=motivo, personas=2, acompanantes=[acompanante])
+
+    try:
+        with fases.ejecucion():
+            # Enviar juntos los 20 pasos 3 con `acepta_terminos=1`.
+            envios = servidor.atender([lambda c=c: _post_confirmacion(c) for c in clientes])
+
+        with fases.verificacion():
+            # Los 20 envíos redirigen con `302`; ninguno falla ni responde `500`.
+            distintos = [a for a in envios if a.estado != 302]
+            assert len(envios) == 20 and not distintos, f"{len(distintos)} de 20 envíos no respondieron 302: {distintos}"
+            # Cada solicitante tiene exactamente una solicitud registrada.
+            por_usuario = [list(Solicitud.objects.filter(solicitante=u)) for u in usuarios]
+            cantidades = [len(s) for s in por_usuario]
+            assert cantidades == [1] * 20, f"Solicitudes registradas por solicitante: {cantidades}"
+            registradas = [s[0] for s in por_usuario]
+            # Cada envío redirige a la confirmación de su propia solicitud (`/solicitar/enviada/<id>/`).
+            ajenas = [(s.pk, a.respuesta["Location"]) for s, a in zip(registradas, envios)
+                      if a.respuesta["Location"] != f"/solicitar/enviada/{s.pk}/"]
+            assert not ajenas, f"Envíos que llevan a otra dirección (solicitud, destino): {ajenas}"
+            # Todas quedan con estado de validación `PENDIENTE`.
+            estados = {s.estado_validacion for s in registradas}
+            assert estados == {Solicitud.EstadoValidacion.PENDIENTE}, f"Estados registrados: {estados}"
+            # Cada solicitud guarda la fecha, el bloque, el motivo y el acompañante de su dueño.
+            guardado = [(s.fecha, list(s.solicitudes_bloques.values_list("bloque_id", flat=True)), s.motivo,
+                         list(s.acompanantes.values_list("nombre", "correo"))) for s in registradas]
+            enviado = [(dia, [bloque.pk], motivo, [acompanante])
+                       for (dia, bloque), motivo, acompanante in zip(pedidos, motivos, acompanantes)]
+            cambiadas = [(e, g) for e, g in zip(enviado, guardado) if e != g]
+            assert not cambiadas, f"{len(cambiadas)} solicitudes con datos distintos de los enviados (enviado, guardado): {cambiadas[:2]}"
+            # Cada envío termina en menos de `5` segundos, contando la espera.
+            demora = max(a.segundos for a in envios)
+            assert demora < 5, f"El envío más lento tardó {demora:.2f} s"
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies de los 20 clientes HTTP.
+            _cerrar(*clientes)
+            # Eliminar las solicitudes, los usuarios y el área de prueba creados en base de datos.
+            _eliminar(usuarios=usuarios, areas=[area])
 
 
 # ---------------------------------------------------------------------------
@@ -2730,6 +2800,67 @@ def test_ac9_008_rechazo_en_servidor_de_fechas_no_seleccionables(fases):
             _reactivar(desactivados)
             # Eliminar el usuario y el área de prueba creados en base de datos.
             _eliminar(usuarios=[usuario], areas=[area])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_ac9_009_carga_calendario_con_muchas_solicitudes(fases, servidor):
+    """[AC9-009] Calendario consultado por muchas personas a la vez con muchas solicitudes registradas."""
+    with fases.setup():
+        # Reloj fijado en el lunes 2027-03-01 a las 10:00.
+        reloj = mock.patch("django.utils.timezone.now", return_value=datetime(2027, 3, 1, 13, 0, tzinfo=zona.utc))
+        reloj.start()
+        # Área activa `"Comunicación Audiovisual"` y 16 solicitantes (`solicitante01@uach.cl` a `solicitante16@uach.cl`) asociados a ella.
+        area = _crear_area("Comunicación Audiovisual")
+        usuarios = [_crear_usuario(f"solicitante{n:02d}@uach.cl", areas=[area]) for n in range(1, 17)]
+        # Cada solicitante ya tiene pendientes los seis bloques de un día propio, uno por solicitud: 96 solicitudes entre el lunes 2027-04-05 y el lunes 2027-04-26.
+        dias = [d for d in (date(2027, 4, 5) + timedelta(days=n) for n in range(22)) if d.weekday() < 5]
+        for usuario, dia in zip(usuarios, dias, strict=True):
+            for bloque in _bloques_del_dia(dia):
+                _solicitud_directa(usuario, area, dia, [bloque])
+        # Otro solicitante tiene aceptados los seis bloques del martes 2027-04-27, uno por solicitud.
+        otro = _crear_usuario("otro@uach.cl", areas=[area])
+        reservado = date(2027, 4, 27)
+        for bloque in _bloques_del_dia(reservado):
+            _solicitud_directa(otro, area, reservado, [bloque], estado=Solicitud.EstadoValidacion.ACEPTADA)
+        # Un cliente HTTP del servidor simulado por cada uno de los 16 solicitantes, con sesión iniciada.
+        clientes = [servidor.cliente(u) for u in usuarios]
+        # Fila de parámetros del sistema creada con sus valores por defecto (`Parametros.cargar()`).
+        Parametros.cargar()
+
+    try:
+        with fases.ejecucion():
+            # Realizar juntos los 16 `GET` al calendario de abril de 2027 (`/solicitar/?year=2027&month=4`).
+            direccion = _url("solicitar", year=2027, month=4)
+            consultas = servidor.atender([lambda c=c: c.get(direccion) for c in clientes])
+
+        with fases.verificacion():
+            # Los 16 calendarios retornan `200 OK`; ninguno falla ni responde `500`.
+            distintos = [a for a in consultas if a.estado != 200]
+            assert len(consultas) == 16 and not distintos, f"{len(distintos)} de 16 calendarios no respondieron 200: {distintos}"
+            calendarios = [_celdas(_dom(a.respuesta)) for a in consultas]
+            # En el calendario de cada solicitante, el día cuyos bloques ya pidió él no es seleccionable.
+            propios = [celdas.get(dia.isoformat()) for celdas, dia in zip(calendarios, dias)]
+            assert None not in propios, "Algún calendario de abril de 2027 no muestra el día que pidió su solicitante"
+            mal = [u.email for u, celda in zip(usuarios, propios) if _seleccionable(celda)]
+            assert not mal, f"{len(mal)} de 16 solicitantes ven seleccionable el día que ya pidieron completo: {mal}"
+            # Los 15 días pedidos por los demás, con solo solicitudes pendientes, sí son seleccionables.
+            faltan = [(u.email, d.isoformat()) for u, propio, celdas in zip(usuarios, dias, calendarios)
+                      for d in dias if d != propio and not _seleccionable(celdas.get(d.isoformat()))]
+            assert not faltan, f"{len(faltan)} días de otros no son seleccionables (solicitante, día): {faltan[:5]}"
+            # El martes 2027-04-27, con todo reservado, no es seleccionable para nadie.
+            ofrecen = [u.email for u, celdas in zip(usuarios, calendarios) if _seleccionable(celdas.get("2027-04-27"))]
+            assert not ofrecen, f"Solicitantes a quienes se ofrece un día con todo reservado: {ofrecen}"
+            # Cada calendario llega en menos de `5` segundos, contando la espera.
+            demora = max(a.segundos for a in consultas)
+            assert demora < 5, f"El calendario más lento tardó {demora:.2f} s"
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies de los 16 clientes HTTP.
+            _cerrar(*clientes)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar las solicitudes, los usuarios y el área de prueba creados en base de datos.
+            _eliminar(usuarios=[*usuarios, otro], areas=[area])
 
 
 # ---------------------------------------------------------------------------
