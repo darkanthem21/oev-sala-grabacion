@@ -142,7 +142,7 @@ La única salida es el informe, con la estructura de la sección 11.
 ### 5.1. Parámetros
 
 - **US-XX**: la del mensaje. `XX` son dos dígitos y el marcador de pytest es `usXX`.
-- **`<hash7>`**: sale del nombre del informe de la herramienta, `docs/tests/informe_us-XX_<hash7>.md`. Comprueba que coincide con el campo «Último commit» del informe y con el último commit del CSV, y que es el corte declarado en `docs/pruebas.md` («Corte de la evaluación QA»): lo que entró a `main` después no se evalúa. Si hay más de un informe de la herramienta para US-XX, usa el del commit más reciente de `main` y deja el supuesto escrito en el informe.
+- **`<hash7>`**: sale del nombre del informe de la herramienta, `docs/tests/informe_us-XX_<hash7>.md`. Comprueba que coincide con el campo «Último commit» del informe y con el último commit del CSV, y que es el corte declarado en `docs/casos-de-prueba.md` («Corte de la evaluación QA»): lo que entró a `main` después no se evalúa. Si hay más de un informe de la herramienta para US-XX, usa el del commit más reciente de `main` y deja el supuesto escrito en el informe.
 - **Rutas**: el repositorio es el directorio de trabajo. La herramienta está en el repositorio hermano `../qa-metricas`.
 
 ### 5.2. Fuentes

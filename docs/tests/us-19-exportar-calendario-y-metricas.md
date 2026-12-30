@@ -21,6 +21,7 @@
   - **[006]:** Campos para elegir el periodo del calendario a exportar (comprobar que el calendario ofrece el inicio y el término del periodo, cada uno con su etiqueta vinculada)
   - **[007]:** Exportación sin sesión o con una cuenta de otro rol (impedir que un visitante, un solicitante, un validador o el personal de apoyo descarguen el archivo con su dirección directa)
   - **[008]:** Semana con un solo bloque bloqueado (garantizar que el archivo no da por bloqueado el día completo cuando la agenda bloquea un solo bloque)
+  - **[009]:** Bloque bloqueado que después se quitó de la jornada (impedir que el calendario de un periodo pasado se arme con la jornada de hoy y pierda lo que estaba bloqueado)
 - **AC2: Formatos de la exportación:** La exportación debe estar disponible al menos en CSV y Excel para datos, y en PDF para informe.
   - **[001]:** Formatos ofrecidos en el calendario y en los indicadores (confirmar el flujo principal en que el administrador encuentra CSV, Excel y PDF en las dos páginas que se exportan)
   - **[002]:** CSV con un área que tiene comas y tildes en su nombre (garantizar que el archivo es un CSV que se abre con sus columnas y sus letras intactas)
@@ -396,6 +397,48 @@
 >
 > Depende de ADR-19-01. La decisión dice qué filas y columnas lleva el calendario exportado.
 
+### [AC1-009]
+> **Firma Implementación:** `test_ac1_009_bloque_bloqueado_que_despues_se_quito`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Reloj fijado en el lunes 2027-03-01 a las 10:00.
+    - La jornada semanal con dos bloques de lunes a viernes, de 08:10 a 09:40 y de 09:50 a 11:20 (10 bloques por semana).
+    - Un área activa `"Decanatura"` y la solicitante Sofía Solicitante de esa área.
+    - La validadora Valeria Vidal.
+    - ===================
+    - Una reserva confirmada de Sofía para el lunes 2027-04-05, con el bloque de las 08:10.
+    - Un bloqueo vigente del martes 2027-04-06, solo del bloque de las 09:50, con el motivo Mantención.
+    - Con el reloj en el martes 2027-04-20 a las 10:00, el bloque de las 09:50 de los martes quitado de la jornada.
+    - ===================
+    - Reloj fijado en el lunes 2027-05-03 a las 10:00.
+    - La administradora Andrea Muñoz con la sesión iniciada en un cliente HTTP.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Como Andrea, abrir el calendario `/configuracion/bloques/` y exportar a CSV el periodo del 2027-04-05 al 2027-04-09
+    - y leer las filas del archivo.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La exportación retorna código HTTP `200 OK` con un archivo CSV adjunto.
+    - El archivo sigue mostrando bloqueado el martes 2027-04-06 de 09:50 a 11:20.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar la sesión del cliente HTTP.
+    - Restaurar el reloj.
+    - Eliminar el bloqueo, las solicitudes, los usuarios y el área de prueba.
+    - Restaurar la jornada semanal que venía en la base.
+    - ===================
+8. **Etiquetas:**
+    - sin_implementacion
+
+#### Notas:
+> Pendiente de implementación: no existe la exportación. El calendario de un periodo pasado usa la vigencia de los bloques (ADR-G-34): con la jornada de hoy, el bloque que se quitó después dejaría de figurar como bloqueado. La vigencia existe desde `37d0a86`.
+>
+> Depende de ADR-19-01. La decisión dice cómo se muestra un bloqueo.
+
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_formatos_ofrecidos_en_las_dos_paginas`
 
@@ -512,6 +555,8 @@
 > Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). Supuesto: «Excel» es el formato `.xlsx`. El criterio pide Excel «para datos»: un número guardado como texto no se puede sumar ni graficar.
 >
 > Depende de ADR-19-04. La decisión dice si se acepta una dependencia para escribir `.xlsx`.
+>
+> ADR-G-32 ya fijó las reglas de cálculo, en horas y con el flujo por etapas (US-18). Los valores esperados de este caso son anteriores: se ajustan al implementar la exportación.
 
 ### [AC2-004]
 > **Firma Implementación:** `test_ac2_004_pdf_con_los_indicadores`
@@ -584,7 +629,7 @@
     - Las cuatro respuestas retornan código HTTP `200 OK`.
     - Ninguna celda de los dos CSV empieza con `=`, `+` ni `@`.
     - Ninguna celda de los dos Excel es una fórmula.
-    - Los cuatro archivos muestran el nombre del área como texto.
+    - Los cuatro archivos muestran como texto los nombres de las dos áreas.
     - ===================
 4. **Teardown (Postcondiciones/Limpieza):**
     - ===================
@@ -659,7 +704,7 @@
     - sin_implementacion
 
 #### Notas:
-> Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). Los indicadores se exportan por otra dirección que el calendario (AC2-006). Van aparte para que el caso del calendario se pueda activar sin esperar a US-18.
+> Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). Los indicadores se exportan por otra dirección que el calendario (AC2-006).
 
 ### [AC3-001]
 > **Firma Implementación:** `test_ac3_001_indicadores_con_rango_y_area`
@@ -705,6 +750,8 @@
 > Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). La exportación se hace con el control de la página ya filtrada, sin volver a escribir los filtros en la petición: así falla si ese control no los lleva. Si se pierde el rango, el ranking sube a 3 bloques; si se pierde el área, la tasa sube a `30 %`. El único filtro documentado del calendario es su periodo, que prueba AC1-002. Los filtros en Excel y en PDF los prueba AC7-001.
 >
 > ADR-G-32 ya fijó las reglas de cálculo, en horas y con el flujo por etapas (US-18). Los valores esperados de este caso son anteriores: se ajustan al implementar la exportación.
+>
+> Depende de ADR-19-02. La decisión dice si el archivo nombra las demás unidades cuando hay un área elegida.
 
 ### [AC3-002]
 > **Firma Implementación:** `test_ac3_002_filtros_que_cambian_entre_exportaciones`
@@ -749,6 +796,8 @@
 > Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). Es la parte «al momento de exportar» del criterio. Si los filtros se guardan en la sesión o el archivo en una caché, la primera pestaña recibe los datos de la segunda.
 >
 > ADR-G-32 ya fijó las reglas de cálculo, en horas y con el flujo por etapas (US-18). Los valores esperados de este caso son anteriores: se ajustan al implementar la exportación.
+>
+> Depende de ADR-19-02. La decisión dice si el archivo nombra las demás unidades cuando hay un área elegida.
 
 ### [AC3-003]
 > **Firma Implementación:** `test_ac3_003_filtros_sin_coincidencias`
@@ -791,6 +840,8 @@
 > Pendiente de implementación: no existe la exportación. La página de indicadores que exportaría sí existe (US-18). Supuesto: un periodo sin datos se exporta igual, porque «no hubo reservas» también es un dato para un informe.
 >
 > ADR-G-32 ya fijó las reglas de cálculo, en horas y con el flujo por etapas (US-18). Los valores esperados de este caso son anteriores: se ajustan al implementar la exportación.
+>
+> Depende de ADR-19-02. La decisión dice si el archivo nombra las demás unidades cuando hay un área elegida.
 
 ### [AC3-004]
 > **Firma Implementación:** `test_ac3_004_filtros_con_valores_manipulados`
@@ -1291,3 +1342,5 @@
 > Depende de ADR-19-04. La decisión dice si la historia se separa y cómo.
 >
 > ADR-G-32 ya fijó las reglas de cálculo, en horas y con el flujo por etapas (US-18). Los valores esperados de este caso son anteriores: se ajustan al implementar la exportación.
+>
+> Depende de ADR-19-02. La decisión dice si el archivo nombra las demás unidades cuando hay un área elegida.

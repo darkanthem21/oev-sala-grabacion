@@ -2,6 +2,8 @@
 
 El detalle de los casos de prueba, sus precondiciones y su trazabilidad paso a paso se documentan en `docs/tests/`. Los CSV de métricas se generan localmente y Git los ignora.
 
+La herramienta QA que se menciona en este documento, con la que se miden y auditan los casos, está en su propio repositorio: [DEV_QA_Metrics](https://github.com/ShutUp-Pls/DEV_QA_Metrics).
+
 ## Resultados de ejecución
 
 El [resumen de la corrida](tests/ejecucion/resumen.md) enlaza cada ficha con los resultados por caso. Incluye las pruebas que CI omite por el ADR-G-38.
@@ -297,6 +299,10 @@ La evaluación QA de este ciclo y sus conclusiones cubren `main` **hasta el comm
 - **Qué incluye:** el código de `main` hasta ese commit, medido con las pruebas de la rama `fix/casos-prueba`.
 - **Qué no incluye:** lo que entre a `main` después. Un defecto corregido o introducido más tarde no cambia las conclusiones de este ciclo: se evalúa en el siguiente.
 - **Al empezar otro ciclo**, se cambia aquí el commit antes de medir.
+
+## Métricas y análisis cuantitativo
+
+Las métricas de las pruebas y su análisis cuantitativo están en una **hoja de cálculo en el Drive del equipo**, no en este repositorio. Los CSV de los que salen se generan en el equipo de quien mide y Git los ignora ([Almacenamiento de Resultados CSV](#almacenamiento-de-resultados-csv)).
 
 ## Códigos de Estado HTTP
 

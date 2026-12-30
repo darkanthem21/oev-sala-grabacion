@@ -1209,13 +1209,15 @@ def test_ac6_002_asistencia_sin_inasistencia(fases, settings, tmp_path):
         with fases.ejecucion():
             # Enviar el check-out con asistencia y todo en orden.
             client.post(url("checkout_apoyo", codigo), datos)
-            inasistencias = Solicitud.objects.inasistencias().filter(solicitante=rosa)
+            # Con el plazo de 10 minutos para corregirlo ya vencido, contar las inasistencias de Rosa.
+            with _plazo_vencido():
+                inasistencias = Solicitud.objects.inasistencias().filter(solicitante=rosa).count()
 
         with fases.verificacion():
             # El check-out queda con asistencia.
             assert Checkout.objects.get(ticket__solicitud=reserva).asistio is True
             # Rosa no tiene inasistencias.
-            assert not inasistencias.exists()
+            assert inasistencias == 0
     finally:
         with fases.teardown():
             # Cerrar sesión y limpiar cookies del cliente HTTP.
@@ -1566,4 +1568,4 @@ def test_ac8_004_envio_diferido_de_un_bloque_registrado(fases, settings, tmp_pat
             # Cerrar sesión y limpiar cookies de ambos clientes HTTP.
             cerrar(client, cliente_otra)
             # Eliminar el check-out, la reserva, los usuarios, el área de prueba y los archivos temporales.
-            _limpiar([apoyo, rosa], [area])
+            _limpiar([apoyo, otra, rosa], [area])

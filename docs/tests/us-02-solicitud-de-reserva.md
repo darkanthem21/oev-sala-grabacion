@@ -123,16 +123,9 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_20
-    - consultas_lectura:sum_20
-    - memoria_peak_mb:sum_80
-    - memoria_final_mb:sum_50
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +3 de los +13 (`7770bef`), `memoria_peak_mb` +200 de los +243 KB (`7770bef` y `e61af05`) y `memoria_final_mb` +48 de los +88 KB (`7770bef` y `e61af05`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05; `e61af05`, la identidad visual). Las etiquetas `consultas_db:sum_20`, `consultas_lectura:sum_20`, `memoria_peak_mb:sum_80` y `memoria_final_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
-> Costo explicado: `consultas_lectura` +5 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +1 en `5f55e1f` (el calendario descuenta los bloques que el usuario ya pidió, AC9-006). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001.
 
 ### [AC1-002]
 > **Firma Implementación:** `test_ac1_002_solicitante_con_multiples_areas`
@@ -143,6 +136,7 @@
     - Área desactivada `"Programa de Música"` también asociada al solicitante.
     - Área activa `"Ingeniería Civil"` que no pertenece al solicitante.
     - Solicitante (`multiarea@uach.cl`) con sesión iniciada en el cliente HTTP (`client`).
+    - Fila de parámetros del sistema creada con sus valores por defecto (`Parametros.cargar()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -161,12 +155,9 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y las áreas de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - memoria_peak_mb:sum_70
-    - memoria_final_mb:sum_70
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `memoria_peak_mb` +11 de los +16 KB (`e61af05`) y `memoria_final_mb` +12 de los +16 KB (`e61af05`), contados desde el objetivo de cada métrica (`e61af05`, la identidad visual). Las etiquetas `memoria_peak_mb:sum_70` y `memoria_final_mb:sum_70` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+>
 
 ### [AC1-003]
 > **Firma Implementación:** `test_ac1_003_solicitante_sin_areas_activas`
@@ -198,9 +189,11 @@
 8. **Etiquetas:**
     - memoria_peak_mb:sum_90
     - memoria_final_mb:sum_90
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `memoria_peak_mb` +41 de los +44 KB (`e61af05`) y `memoria_final_mb` +42 de los +44 KB (`e61af05`), contados desde el objetivo de cada métrica (`e61af05`, la identidad visual). Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +8 de los +8 (`e3aaafc`), `memoria_peak_mb` +17 de los +20 KB (`e3aaafc`) y `memoria_final_mb` +13 de los +15 KB (`e3aaafc`), contados desde el objetivo de cada métrica (`e3aaafc`, la franja «por confirmar» de US-03, que lee `Parametros`). Las etiquetas `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_90`, `consultas_db:sum_90` y `consultas_lectura:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC1-004]
 > **Firma Implementación:** `test_ac1_004_cambio_en_areas_durante_el_flujo`
@@ -233,15 +226,9 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar los usuarios y las áreas de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_80
-    - consultas_lectura:sum_80
-    - memoria_peak_mb:sum_80
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +9 de los +12 (`2865189`, `8d11c4c`, `da01bef`, `29a9106` y `7770bef`) y `memoria_peak_mb` +74 de los +94 KB (`7770bef`), contados desde el objetivo de cada métrica (`2865189`, los avisos de sanción de US-10; `8d11c4c`, la jornada por semana; `da01bef`, los avisos de US-03; `29a9106`, las áreas de US-05; `7770bef`, los bloques por área de US-05). El objetivo de las consultas es el mínimo que fijó la bajada de `78208b6` (US-09). Las etiquetas `consultas_db:sum_80`, `consultas_lectura:sum_80` y `memoria_peak_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
-> Costo explicado: `consultas_lectura` +1 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +1 en `5f55e1f` (el calendario descuenta los bloques que el usuario ya pidió, AC9-006). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001.
 
 ### [AC1-005]
 > **Firma Implementación:** `test_ac1_005_acceso_restringido_a_solicitantes`
@@ -381,7 +368,7 @@
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +10 de los +38 (`7770bef`), `memoria_peak_mb` +131 de los +181 KB (`7770bef`) y `memoria_final_mb` +33 de los +75 KB (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). `duracion_ejecucion` subió 40 ms, 11 de ellos en `7770bef`; el tiempo queda sin ajuste. Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_70` y `memoria_final_mb:sum_40` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
-> Costo explicado: `consultas_lectura` +18 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +1 en `63c714a` (el bloqueo de la cuenta al enviar, que impide que una sanción y un envío se crucen). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001.
+> Costo explicado: `consultas_lectura` +18 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +1 en `63c714a` (el bloqueo de la cuenta al enviar, que impide que una sanción y un envío se crucen). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001. Además, desde `a97e316` (#84) el paso 2 guarda lo escrito en la sesión antes de validar, para que cambiar de horario no lo borre: `memoria_peak_mb` +24 KB. Es un costo de US-02 y no lleva ajuste.
 
 ### [AC3-004]
 > **Firma Implementación:** `test_ac3_004_envio_sin_bloques_seleccionados`
@@ -446,13 +433,13 @@
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
 8. **Etiquetas:**
-    - memoria_peak_mb:sum_40
-    - memoria_final_mb:sum_20
+    - consultas_db:sum_20
+    - consultas_lectura:sum_30
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `memoria_peak_mb` +32 de los +88 KB (`e61af05` y `7770bef`) y `memoria_final_mb` +15 de los +71 KB (`e61af05`), contados desde el objetivo de cada métrica (`e61af05`, la identidad visual; `7770bef`, los bloques por área de US-05). Las etiquetas `memoria_peak_mb:sum_40` y `memoria_final_mb:sum_20` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` +4 de los +18 (`7770bef`) y `consultas_lectura` +4 de los +15 (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_20` y `consultas_lectura:sum_30` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
-> Costo explicado: `consultas_lectura` +16 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +13 KB de memoria en `5f55e1f` (el campo de requerimientos del paso 2, AC3-001). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001. De la subida de `consultas_lectura` (+28), solo +4 es de otra historia (`7770bef`, los bloques por área de US-05): es menos del 20 % y tampoco lleva ajuste.
+> Costo explicado: `consultas_lectura` +16 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +13 KB de memoria en `5f55e1f` (el campo de requerimientos del paso 2, AC3-001). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001. Además, desde `a97e316` (#84) el paso 2 guarda lo escrito en la sesión antes de validar, para que cambiar de horario no lo borre: `consultas_escritura` +3 y `memoria_peak_mb` +84 KB. Casi toda esa memoria es temporal, la de comprimir la sesión. Es un costo de US-02 y no lleva ajuste.
 
 ### [AC3-006]
 > **Firma Implementación:** `test_ac3_006_validacion_de_los_requerimientos`
@@ -483,7 +470,7 @@
     - ===================
 
 #### Notas:
->
+> Costo explicado: desde `a97e316` (#84) el paso 2 guarda lo escrito en la sesión antes de validar, para que cambiar de horario no lo borre: `consultas_escritura` +1 y `memoria_peak_mb` +59 KB. Casi toda esa memoria es temporal, la de comprimir la sesión. Es un costo de US-02 y no lleva ajuste.
 
 ### [AC3-007]
 > **Firma Implementación:** `test_ac3_007_cantidad_de_personas_fuera_de_rango`
@@ -511,13 +498,13 @@
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
 8. **Etiquetas:**
-    - memoria_peak_mb:sum_40
-    - memoria_final_mb:sum_30
+    - consultas_db:sum_20
+    - consultas_lectura:sum_30
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `memoria_peak_mb` +52 de los +135 KB (`e61af05` y `7770bef`) y `memoria_final_mb` +30 de los +112 KB (`e61af05`), contados desde el objetivo de cada métrica (`e61af05`, la identidad visual; `7770bef`, los bloques por área de US-05). Las etiquetas `memoria_peak_mb:sum_40` y `memoria_final_mb:sum_30` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` +6 de los +30 (`7770bef`) y `consultas_lectura` +6 de los +24 (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_20` y `consultas_lectura:sum_30` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
-> Costo explicado: `consultas_lectura` +24 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +29 KB de memoria en `5f55e1f` (el campo de requerimientos del paso 2, AC3-001). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001. De la subida de `consultas_lectura` (+42), solo +6 es de otra historia (`7770bef`, los bloques por área de US-05): es menos del 20 % y tampoco lleva ajuste.
+> Costo explicado: `consultas_lectura` +24 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +29 KB de memoria en `5f55e1f` (el campo de requerimientos del paso 2, AC3-001). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001. Además, desde `a97e316` (#84) el paso 2 guarda lo escrito en la sesión antes de validar, para que cambiar de horario no lo borre: `consultas_escritura` +6 y `memoria_peak_mb` +384 KB. Casi toda esa memoria es temporal, la de comprimir la sesión. Es un costo de US-02 y no lleva ajuste.
 
 ### [AC3-008]
 > **Firma Implementación:** `test_ac3_008_bloques_invalidos_o_manipulados`
@@ -553,12 +540,12 @@
     - consultas_db:sum_40
     - consultas_lectura:sum_40
     - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_60
+    - memoria_final_mb:sum_20
 
 #### Notas:
 > Con la selección manipulada, el paso 1 responde con un solo mensaje para cualquier bloque que no se puede pedir; el id no numérico tiene su propio mensaje.
 >
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +20 de los +55 (`7770bef`), `memoria_peak_mb` +1467 de los +1517 KB (`7770bef` y `e61af05`) y `memoria_final_mb` +50 de los +90 KB (`e61af05` y `7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05; `e61af05`, la identidad visual). El tiempo que suma `7770bef` (+49 ms en la Ejecución y +25 ms en base de datos) queda sin ajuste. Las etiquetas `consultas_db:sum_40`, `consultas_lectura:sum_40`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +20 de los +55 (`7770bef`), `memoria_peak_mb` +1421 de los +1475 KB (`7770bef` y `ed1621b`) y `memoria_final_mb` +10 de los +63 KB (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05; `ed1621b`, la vigencia de los bloques, de US-18). Las etiquetas `consultas_db:sum_40`, `consultas_lectura:sum_40`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_20` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
 > Costo explicado: `consultas_lectura` +7 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +7 en `5f55e1f` (el calendario descuenta los bloques que el usuario ya pidió, AC9-006). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001.
 
@@ -591,11 +578,12 @@
     - consultas_db:sum_90
     - consultas_lectura:sum_90
     - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > El envío va en el Setup porque el criterio es lo que ve la otra pantalla: la Ejecución mide solo esa consulta, y el registro de la solicitud lo miden AC5-001 y AC10-003.
 >
-> Ajuste de salud: La Ejecución mide el panel del validador (US-07), así que toda su subida es de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +1 de los +1 (`7770bef`) y `memoria_peak_mb` +84 de los +95 KB (`7770bef` y `0190b2b`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05; `0190b2b`, la revisión de la interfaz). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: La Ejecución mide el panel del validador (US-07), así que toda su subida es de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +3 de los +3 (`7770bef` y `ca92549`), `memoria_peak_mb` +166 de los +187 KB (`7770bef`, `ca92549` y `8849f74`) y `memoria_final_mb` +24 de los +24 KB (`ca92549` y `8849f74`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05; `ca92549`, la disputa y el corte de US-06; `8849f74`, el check-out que se lee con cada bloque, de US-15). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
 > La otra pantalla es el panel del validador (US-07): un cambio de ese panel cambia también las métricas de este caso. Si baja su salud sin cambios de US-02, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 
@@ -661,14 +649,12 @@
     - Eliminar el bloqueo, las solicitudes, los usuarios y el área de prueba creados en base de datos.
     - ===================
 8. **Etiquetas:**
-    - consultas_db:sum_40
-    - consultas_lectura:sum_40
-    - memoria_peak_mb:sum_90
+    - memoria_peak_mb:sum_70
 
 #### Notas:
 > El cambio de vigencia (reserva aceptada de otro y bloqueo de la Oficina) se simula en base de datos entre el paso 2 y el envío.
 >
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +6 de los +16 (`7770bef`) y `memoria_peak_mb` +302 de los +317 KB (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_40`, `consultas_lectura:sum_40` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `memoria_peak_mb` +9 de los +13 KB (`ed1621b`), contados desde el objetivo de cada métrica (`ed1621b`, la vigencia de los bloques, de US-18). La etiqueta `memoria_peak_mb:sum_70` descuenta esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
 > Costo explicado: `consultas_lectura` +2 en `5f55e1f` (el calendario descuenta los bloques que el usuario ya pidió, AC9-006). Es un costo de US-02 y no lleva ajuste.
 
@@ -699,15 +685,10 @@
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
 8. **Etiquetas:**
-    - consultas_db:sum_30
-    - consultas_lectura:sum_30
     - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_70
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +4 de los +14 (`7770bef`), `memoria_peak_mb` +335 de los +359 KB (`7770bef` y `e61af05`) y `memoria_final_mb` +42 de los +62 KB (`7770bef` y `e61af05`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05; `e61af05`, la identidad visual). Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_70` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
->
-> Costo explicado: `consultas_lectura` +3 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +3 en `5f55e1f` (el calendario descuenta los bloques que el usuario ya pidió, AC9-006). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001.
+> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `memoria_peak_mb` +316 KB (`7770bef` y `ed1621b`). La subida neta es de +171 KB, porque `a97e316` la bajó 161 (`7770bef`, los bloques por área de US-05; `ed1621b`, la vigencia de los bloques, de US-18). La etiqueta `memoria_peak_mb:sum_90` descuenta esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC4-001]
 > **Firma Implementación:** `test_ac4_001_seleccion_obligatoria_antes_del_calendario`
@@ -734,12 +715,9 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y las áreas de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +4 de los +4 (`2865189`), contados desde el objetivo de cada métrica (`2865189`, los avisos de sanción de US-10). `78208b6` (US-09) bajó las consultas de 20 a 16 y fijó el objetivo; `2865189` las devolvió a 20, y ninguno de los dos es de US-02. Las etiquetas `consultas_db:sum_90` y `consultas_lectura:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+>
 
 ### [AC4-002]
 > **Firma Implementación:** `test_ac4_002_seleccion_valida_y_persistencia_del_area`
@@ -769,16 +747,9 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y las áreas de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_20
-    - consultas_lectura:sum_20
-    - memoria_peak_mb:sum_60
-    - memoria_final_mb:sum_40
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +8 de los +44 (`7770bef`), `memoria_peak_mb` +119 de los +202 KB (`7770bef`) y `memoria_final_mb` +31 de los +86 KB (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_20`, `consultas_lectura:sum_20`, `memoria_peak_mb:sum_60` y `memoria_final_mb:sum_40` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
-> Costo explicado: `consultas_lectura` +20 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +1 en `63c714a` (el bloqueo de la cuenta al enviar, que impide que una sanción y un envío se crucen). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001.
 
 ### [AC4-003]
 > **Firma Implementación:** `test_ac4_003_envio_del_selector_sin_elegir_area`
@@ -787,6 +758,7 @@
     - ===================
     - Áreas activas `"Comunicación Audiovisual"` y `"Magíster en Educación"`.
     - Solicitante con ambas áreas (`multiarea@uach.cl`), con sesión iniciada.
+    - Fila de parámetros del sistema creada con sus valores por defecto (`Parametros.cargar()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -818,6 +790,7 @@
     - Área activa `"Ingeniería Civil"` que no pertenece al solicitante.
     - Solicitante (`multiarea@uach.cl`) con sesión iniciada.
     - Valores manipulados: id del área ajena, id del área desactivada, id inexistente y texto no numérico.
+    - Fila de parámetros del sistema creada con sus valores por defecto (`Parametros.cargar()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -837,11 +810,13 @@
     - Eliminar el usuario y las áreas de prueba creados en base de datos.
     - ===================
 8. **Etiquetas:**
-    - memoria_peak_mb:sum_70
-    - memoria_final_mb:sum_70
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
+    - consultas_db:sum_80
+    - consultas_lectura:sum_90
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `memoria_peak_mb` +19 de los +26 KB (`e61af05`) y `memoria_final_mb` +19 de los +27 KB (`e61af05`), contados desde el objetivo de cada métrica (`e61af05`, la identidad visual). Las etiquetas `memoria_peak_mb:sum_70` y `memoria_final_mb:sum_70` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De la franja «por confirmar» de US-03, que lee `Parametros` (`e3aaafc`), vienen +4 de los +5 de `consultas_db` y toda la subida de `consultas_lectura` (+4); la quinta consulta era la creación de la fila de `Parametros`, que ahora está en el Setup. El mismo commit suma +26 KB de `memoria_peak_mb` y +24 KB de `memoria_final_mb`, y `ed1621b` (la vigencia de los bloques, de US-18) baja 11 y 10 KB: por eso la parte ajena es toda la subida neta (+13 y +11 KB). Las etiquetas `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_90`, `consultas_db:sum_80` y `consultas_lectura:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC4-005]
 > **Firma Implementación:** `test_ac4_005_cambio_de_area_durante_el_flujo`
@@ -870,15 +845,9 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y las áreas de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_30
-    - consultas_lectura:sum_30
-    - memoria_final_mb:sum_50
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +1 de los +4 (`7770bef`) y `memoria_final_mb` +13 de los +26 KB (`e61af05`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05; `e61af05`, la identidad visual). Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30` y `memoria_final_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
-> Costo explicado: `consultas_lectura` +1 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +1 en `5f55e1f` (el calendario descuenta los bloques que el usuario ya pidió, AC9-006). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001.
 
 ### [AC4-006]
 > **Firma Implementación:** `test_ac4_006_sin_selector_para_usuarios_de_una_sola_area`
@@ -909,15 +878,10 @@
     - Eliminar el usuario y las áreas de prueba creados en base de datos.
     - ===================
 8. **Etiquetas:**
-    - consultas_db:sum_60
-    - consultas_lectura:sum_60
     - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_50
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +16 de los +26 (`2865189`, `8d11c4c`, `da01bef`, `29a9106` y `7770bef`), `memoria_peak_mb` +170 de los +197 KB (`7770bef`) y `memoria_final_mb` +37 de los +71 KB (`7770bef` y `e61af05`), contados desde el objetivo de cada métrica (`2865189`, los avisos de sanción de US-10; `8d11c4c`, la jornada por semana; `da01bef`, los avisos de US-03; `29a9106`, las áreas de US-05; `7770bef`, los bloques por área de US-05; `e61af05`, la identidad visual). El objetivo de las consultas es el mínimo que fijó la bajada de `78208b6` (US-09). Las etiquetas `consultas_db:sum_60`, `consultas_lectura:sum_60`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
->
-> Costo explicado: `consultas_lectura` +5 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +1 en `5f55e1f` (el calendario descuenta los bloques que el usuario ya pidió, AC9-006). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001.
+> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `memoria_peak_mb` +13 de los +13 KB (`ed1621b`), contados desde el objetivo de cada métrica (`ed1621b`, la vigencia de los bloques, de US-18). La etiqueta `memoria_peak_mb:sum_90` descuenta esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC4-008]
 > **Firma Implementación:** `test_ac4_008_informacion_de_la_unidad_acotada_al_area`
@@ -949,13 +913,10 @@
     - Eliminar las solicitudes, los usuarios y las áreas de prueba creados en base de datos.
     - ===================
 8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
     - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_70
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +3 de los +6 (`7770bef`), `memoria_peak_mb` +207 de los +211 KB (`7770bef`) y `memoria_final_mb` +10 de los +15 KB (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_70` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `memoria_peak_mb` +11 de los +11 KB (`ed1621b`), contados desde el objetivo de cada métrica (`ed1621b`, la vigencia de los bloques, de US-18). La etiqueta `memoria_peak_mb:sum_90` descuenta esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC5-001]
 > **Firma Implementación:** `test_ac5_001_registro_con_estado_pendiente`
@@ -985,8 +946,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `d7a12ff` hasta hoy (`ca92549`): el envío del paso 3 revisa el mismo horario cuatro veces. Un envío con 1 bloque hace 43 consultas, 18 de ellas duplicadas.
-    - Causa: `solicitar` (`src/solicitudes/views.py`, líneas 427 a 431) llama a `motivo_horario_invalido` en toda petición del paso 2 o 3; `guardar_solicitud_completa` (`src/solicitudes/services.py`, línea 266) la vuelve a llamar, y cada `SolicitudBloque` pasa por `full_clean()` (`services.py`, línea 297) y luego por `save()`, que llama otra vez a `clean()` (`src/solicitudes/models.py`, líneas 417 y 467).
+    - Defecto real desde `d7a12ff` hasta hoy (`485e6c5`): el envío del paso 3 revisa el mismo horario cuatro veces. Un envío con 1 bloque hace 43 consultas, 17 de ellas duplicadas.
+    - Causa: `solicitar` (`src/solicitudes/views.py`, líneas 427 a 431) llama a `motivo_horario_invalido` en toda petición del paso 2 o 3; `guardar_solicitud_completa` (`src/solicitudes/services.py`, línea 266) la vuelve a llamar, y cada `SolicitudBloque` pasa por `full_clean()` (`services.py`, línea 297) y luego por `save()`, que llama otra vez a `clean()` (`src/solicitudes/models.py`, líneas 416 y 467).
     - Corrección: dejar una sola revisión del horario dentro de la transacción del envío (la de `guardar_solicitud_completa`) y no repetir `clean()` en `save()` cuando el objeto ya pasó por `full_clean()`.
     - Impacto: la primera revisión es la que exige AC3-011 y se mantiene; las otras tres son costo de cada envío. No cambia lo que se acepta o se rechaza.
 8. **Etiquetas:**
@@ -1026,12 +987,12 @@
     - Eliminar la solicitud, los usuarios y el área de prueba creados en base de datos.
     - ===================
 8. **Etiquetas:**
-    - consultas_db:sum_20
-    - consultas_lectura:sum_20
+    - consultas_db:sum_50
+    - consultas_lectura:sum_50
     - memoria_peak_mb:sum_30
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +4 de los +19 (`7770bef`) y `memoria_peak_mb` +11 de los +39 KB (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_20`, `consultas_lectura:sum_20` y `memoria_peak_mb:sum_30` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +5 de los +11 (`7770bef` y `e3aaafc`) y `memoria_peak_mb` +11 de los +39 KB (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05; `e3aaafc`, la franja «por confirmar» de US-03, que lee `Parametros`). Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50` y `memoria_peak_mb:sum_30` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
 > Costo explicado: `consultas_lectura` +8 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +1 en `63c714a` (el bloqueo de la cuenta al enviar, que impide que una sanción y un envío se crucen). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001.
 
@@ -1065,11 +1026,12 @@
     - consultas_db:sum_90
     - consultas_lectura:sum_90
     - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > El envío va en el Setup porque el criterio es lo que ve la otra pantalla: la Ejecución mide solo esa consulta, y el registro de la solicitud lo miden AC5-001 y AC10-003.
 >
-> Ajuste de salud: La Ejecución mide Mis solicitudes (US-09) y el panel del validador (US-07), así que toda su subida es de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +1 de los +1 (`7770bef`) y `memoria_peak_mb` +86 de los +96 KB (`7770bef` y `0190b2b`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05; `0190b2b`, la revisión de la interfaz). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: La Ejecución mide Mis solicitudes (US-09) y el panel del validador (US-07), así que toda su subida es de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +6 de los +6 (`ca92549`, `2205b5c` y `e3aaafc`), `memoria_peak_mb` +144 de los +161 KB (`ca92549`, `8849f74` y `2205b5c`) y `memoria_final_mb` +53 de los +57 KB (`ca92549` y `8849f74`), contados desde el objetivo de cada métrica (`ca92549`, la disputa y el corte de US-06; `2205b5c`, la sanción en Mis solicitudes, de US-10; `e3aaafc`, la franja «por confirmar» de US-03, que lee `Parametros`; `8849f74`, el check-out que se lee con cada bloque, de US-15). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
 > Las otras pantallas son Mis solicitudes (US-09) y el panel del validador (US-07): un cambio de esas páginas cambia también las métricas de este caso. Si baja su salud sin cambios de US-02, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 
@@ -1136,15 +1098,9 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_20
-    - consultas_lectura:sum_20
-    - memoria_peak_mb:sum_70
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +6 de los +27 (`7770bef`) y `memoria_peak_mb` +103 de los +147 KB (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_20`, `consultas_lectura:sum_20` y `memoria_peak_mb:sum_70` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
-> Costo explicado: `consultas_lectura` +10 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011), +1 en `63c714a` (el bloqueo de la cuenta al enviar, que impide que una sanción y un envío se crucen) y +2 en `5f55e1f` (el calendario descuenta los bloques que el usuario ya pidió, AC9-006). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001.
 
 ### [AC5-006]
 > **Firma Implementación:** `test_ac5_006_solicitud_pendiente_propia_repetida`
@@ -1173,14 +1129,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_40
-    - consultas_lectura:sum_40
-    - memoria_peak_mb:sum_90
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +6 de los +15 (`7770bef`) y `memoria_peak_mb` +376 de los +386 KB (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_40`, `consultas_lectura:sum_40` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
->
 > Costo explicado: `consultas_lectura` +2 en `5f55e1f` (el calendario descuenta los bloques que el usuario ya pidió, AC9-006). Es un costo de US-02 y no lleva ajuste.
 
 ### [AC5-007]
@@ -1246,6 +1196,10 @@
     - Cerrar sesión y limpiar cookies de los 20 clientes HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_40
+    - consultas_lectura:sum_40
+    - memoria_final_mb:sum_40
 
 #### Notas:
 > Es el criterio de AC5-001 en la hora de mayor uso, antes del corte semanal. Que dos personas pidan el mismo horario es normal: ambas solicitudes quedan pendientes y decide el validador (AC9). AC5-007 prueba otra situación, dos envíos de la misma persona.
@@ -1253,6 +1207,10 @@
 > El máximo de `5` segundos lo fija ADR-G-40; ningún criterio lo pide.
 >
 > Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real.
+>
+> Ajuste de salud: Son 20 envíos del asistente, que carga funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +80 de los +200 (`7770bef`) y `memoria_final_mb` +66 de los +186 KB (`7770bef` y `ed1621b`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05; `ed1621b`, la vigencia de los bloques, de US-18). Las etiquetas `consultas_db:sum_40`, `consultas_lectura:sum_40` y `memoria_final_mb:sum_40` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+>
+> Costo explicado: `memoria_peak_mb` oscila hasta 271 KB entre commits con el mismo código, porque el pico depende de cuántas respuestas coinciden en memoria. La parte de `7770bef` no se puede separar de ese ruido y no lleva ajuste (P-11 de los pendientes de la herramienta).
 
 ### [AC6-001]
 > **Firma Implementación:** `test_ac6_001_identificacion_completa_de_las_personas`
@@ -1286,7 +1244,7 @@
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +5 de los +26 (`7770bef`) y `memoria_peak_mb` +17 de los +60 KB (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_20`, `consultas_lectura:sum_20` y `memoria_peak_mb:sum_30` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
-> Costo explicado: `consultas_lectura` +12 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +1 en `63c714a` (el bloqueo de la cuenta al enviar, que impide que una sanción y un envío se crucen). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001.
+> Costo explicado: `consultas_lectura` +12 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +1 en `63c714a` (el bloqueo de la cuenta al enviar, que impide que una sanción y un envío se crucen). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001. Además, desde `a97e316` (#84) el paso 2 guarda lo escrito en la sesión antes de validar, para que cambiar de horario no lo borre: `memoria_peak_mb` +20 KB. Es un costo de US-02 y no lleva ajuste.
 
 ### [AC6-002]
 > **Firma Implementación:** `test_ac6_002_solicitante_como_unica_persona`
@@ -1320,7 +1278,7 @@
 #### Notas:
 > Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +5 de los +26 (`7770bef`), `memoria_peak_mb` +17 de los +61 KB (`7770bef`) y `memoria_final_mb` +9 de los +46 KB (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_20`, `consultas_lectura:sum_20`, `memoria_peak_mb:sum_30` y `memoria_final_mb:sum_20` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
-> Costo explicado: `consultas_lectura` +12 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +1 en `63c714a` (el bloqueo de la cuenta al enviar, que impide que una sanción y un envío se crucen). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001.
+> Costo explicado: `consultas_lectura` +12 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +1 en `63c714a` (el bloqueo de la cuenta al enviar, que impide que una sanción y un envío se crucen). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001. Además, desde `a97e316` (#84) el paso 2 guarda lo escrito en la sesión antes de validar, para que cambiar de horario no lo borre: `memoria_peak_mb` +18 KB. Es un costo de US-02 y no lleva ajuste.
 
 ### [AC6-003]
 > **Firma Implementación:** `test_ac6_003_discrepancia_entre_cantidad_e_identificados`
@@ -1351,7 +1309,7 @@
     - ===================
 
 #### Notas:
->
+> Costo explicado: desde `a97e316` (#84) el paso 2 guarda lo escrito en la sesión antes de validar, para que cambiar de horario no lo borre: `consultas_escritura` +2 y `memoria_peak_mb` +295 KB. Casi toda esa memoria es temporal, la de comprimir la sesión. Es un costo de US-02 y no lleva ajuste.
 
 ### [AC6-004]
 > **Firma Implementación:** `test_ac6_004_datos_de_acompanante_incompletos_o_invalidos`
@@ -1379,13 +1337,13 @@
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
 8. **Etiquetas:**
-    - memoria_peak_mb:sum_40
-    - memoria_final_mb:sum_20
+    - consultas_db:sum_20
+    - consultas_lectura:sum_30
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `memoria_peak_mb` +27 de los +75 KB (`e61af05` y `7770bef`) y `memoria_final_mb` +15 de los +63 KB (`e61af05`), contados desde el objetivo de cada métrica (`e61af05`, la identidad visual; `7770bef`, los bloques por área de US-05). Las etiquetas `memoria_peak_mb:sum_40` y `memoria_final_mb:sum_20` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` +3 de los +15 (`7770bef`) y `consultas_lectura` +3 de los +12 (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_20` y `consultas_lectura:sum_30` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
-> Costo explicado: `consultas_lectura` +12 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +13 KB de memoria en `5f55e1f` (el campo de requerimientos del paso 2, AC3-001). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001. De la subida de `consultas_lectura` (+21), solo +3 es de otra historia (`7770bef`, los bloques por área de US-05): es menos del 20 % y tampoco lleva ajuste.
+> Costo explicado: `consultas_lectura` +12 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +13 KB de memoria en `5f55e1f` (el campo de requerimientos del paso 2, AC3-001). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001. Además, desde `a97e316` (#84) el paso 2 guarda lo escrito en la sesión antes de validar, para que cambiar de horario no lo borre: `consultas_escritura` +3 y `memoria_peak_mb` +318 KB. Casi toda esa memoria es temporal, la de comprimir la sesión. Es un costo de US-02 y no lleva ajuste.
 
 ### [AC6-005]
 > **Firma Implementación:** `test_ac6_005_acompanantes_duplicados_o_coincidentes`
@@ -1413,13 +1371,13 @@
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
 8. **Etiquetas:**
-    - memoria_peak_mb:sum_40
-    - memoria_final_mb:sum_30
+    - consultas_db:sum_20
+    - consultas_lectura:sum_30
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `memoria_peak_mb` +29 de los +79 KB (`e61af05` y `7770bef`) y `memoria_final_mb` +15 de los +62 KB (`e61af05`), contados desde el objetivo de cada métrica (`e61af05`, la identidad visual; `7770bef`, los bloques por área de US-05). Las etiquetas `memoria_peak_mb:sum_40` y `memoria_final_mb:sum_30` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` +3 de los +15 (`7770bef`) y `consultas_lectura` +3 de los +12 (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_20` y `consultas_lectura:sum_30` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
-> Costo explicado: `consultas_lectura` +12 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +16 KB de pico y +13 KB de final en `5f55e1f` (el campo de requerimientos del paso 2, AC3-001). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001. De la subida de `consultas_lectura` (+21), solo +3 es de otra historia (`7770bef`, los bloques por área de US-05): es menos del 20 % y tampoco lleva ajuste.
+> Costo explicado: `consultas_lectura` +12 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +16 KB de pico y +13 KB de final en `5f55e1f` (el campo de requerimientos del paso 2, AC3-001). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001. Además, desde `a97e316` (#84) el paso 2 guarda lo escrito en la sesión antes de validar, para que cambiar de horario no lo borre: `consultas_escritura` +3 y `memoria_peak_mb` +317 KB. Casi toda esa memoria es temporal, la de comprimir la sesión. Es un costo de US-02 y no lleva ajuste.
 
 ### [AC6-006]
 > **Firma Implementación:** `test_ac6_006_limite_maximo_de_personas_y_acompanantes`
@@ -1452,13 +1410,13 @@
 8. **Etiquetas:**
     - consultas_db:sum_20
     - consultas_lectura:sum_20
-    - memoria_peak_mb:sum_40
+    - memoria_peak_mb:sum_20
     - memoria_final_mb:sum_30
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +7 de los +40 (`7770bef`), `memoria_peak_mb` +36 de los +103 KB (`e61af05` y `7770bef`) y `memoria_final_mb` +22 de los +82 KB (`e61af05` y `7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05; `e61af05`, la identidad visual). Las etiquetas `consultas_db:sum_20`, `consultas_lectura:sum_20`, `memoria_peak_mb:sum_40` y `memoria_final_mb:sum_30` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` +7 de los +24 (`7770bef`), `consultas_lectura` +7 de los +22 (`7770bef`), `memoria_peak_mb` +23 de los +130 KB (`7770bef`) y `memoria_final_mb` +9 de los +56 KB (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_20`, `consultas_lectura:sum_20`, `memoria_peak_mb:sum_20` y `memoria_final_mb:sum_30` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
-> Costo explicado: `consultas_lectura` +20 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +1 en `63c714a` (el bloqueo de la cuenta al enviar, que impide que una sanción y un envío se crucen). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001.
+> Costo explicado: `consultas_lectura` +20 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +1 en `63c714a` (el bloqueo de la cuenta al enviar, que impide que una sanción y un envío se crucen). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001. Además, desde `a97e316` (#84) el paso 2 guarda lo escrito en la sesión antes de validar, para que cambiar de horario no lo borre: `consultas_escritura` +2 y `memoria_peak_mb` +64 KB. Casi toda esa memoria es temporal, la de comprimir la sesión. Es un costo de US-02 y no lleva ajuste.
 
 ### [AC6-007]
 > **Firma Implementación:** `test_ac6_007_identificacion_disponible_para_el_validador`
@@ -1489,11 +1447,12 @@
     - consultas_db:sum_90
     - consultas_lectura:sum_90
     - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > El envío va en el Setup porque el criterio es lo que ve la otra pantalla: la Ejecución mide solo esa consulta, y el registro de la solicitud lo miden AC5-001 y AC10-003.
 >
-> Ajuste de salud: La Ejecución mide el panel del validador (US-07), así que toda su subida es de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +1 de los +1 (`7770bef`) y `memoria_peak_mb` +84 de los +94 KB (`7770bef` y `0190b2b`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05; `0190b2b`, la revisión de la interfaz). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: La Ejecución mide el panel del validador (US-07), así que toda su subida es de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +3 de los +3 (`7770bef` y `ca92549`), `memoria_peak_mb` +176 de los +188 KB (`7770bef`, `ca92549`, `8849f74` y `ed1621b`) y `memoria_final_mb` +16 de los +21 KB (`8849f74`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05; `ca92549`, la disputa y el corte de US-06; `8849f74`, el check-out que se lee con cada bloque, de US-15; `ed1621b`, la vigencia de los bloques, de US-18). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
 > La otra pantalla es el panel del validador (US-07): un cambio de ese panel cambia también las métricas de este caso. Si baja su salud sin cambios de US-02, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
 
@@ -1525,14 +1484,15 @@
     - Eliminar la solicitud, los usuarios y el área de prueba creados en base de datos.
     - ===================
 8. **Etiquetas:**
-    - consultas_db:sum_20
-    - consultas_lectura:sum_20
-    - memoria_peak_mb:sum_60
+    - consultas_db:sum_50
+    - consultas_lectura:sum_50
+    - memoria_peak_mb:sum_80
+    - memoria_final_mb:sum_30
 
 #### Notas:
 > El panel del validador es uno de los tres lugares que nombra el caso, así que su costo se mide con él.
 >
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +6 de los +29 (`7770bef`) y `memoria_peak_mb` +89 de los +144 KB (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_20`, `consultas_lectura:sum_20` y `memoria_peak_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +9 de los +20 (`7770bef`, `ca92549` y 1 de los +2 de `e3aaafc`), `memoria_peak_mb` +188 de los +228 KB (`7770bef`, `ca92549`, `8849f74` y `ed1621b`) y `memoria_final_mb` +14 de los +54 KB (`8849f74`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05; `ca92549`, la disputa y el corte de US-06; `e3aaafc`, la franja «por confirmar» de US-03, que lee `Parametros`; `8849f74`, el check-out que se lee con cada bloque, de US-15; `ed1621b`, la vigencia de los bloques, de US-18). Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_80` y `memoria_final_mb:sum_30` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
 > Costo explicado: `consultas_lectura` +12 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +1 en `63c714a` (el bloqueo de la cuenta al enviar, que impide que una sanción y un envío se crucen). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001.
 
@@ -1598,7 +1558,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): el calendario dibuja 7 columnas, con los encabezados `Sáb` y `Dom`, aunque AC7 pide un calendario de lunes a viernes. Ninguna celda de fin de semana es seleccionable y el modelo rechaza un bloque de sábado.
+    - Defecto real desde `f6ba198` hasta hoy (`485e6c5`): el calendario dibuja 7 columnas, con los encabezados `Sáb` y `Dom`, aunque AC7 pide un calendario de lunes a viernes. Ninguna celda de fin de semana es seleccionable y el modelo rechaza un bloque de sábado.
     - Causa: `AgendaCalendar` (`src/solicitudes/calendar.py`, línea 10) hereda de `calendar.HTMLCalendar` y dibuja la semana completa (`['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']`).
     - Corrección: dibujar solo las columnas de lunes a viernes en `AgendaCalendar` (encabezados y celdas).
     - Impacto: solo de presentación; el fin de semana ya no se puede elegir. Si el equipo decide que lunes a viernes es un requisito visual del cliente (ADR-02-06), sube a Media.
@@ -1639,9 +1599,13 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Los meses se calculan desde los límites de reserva del día en que corre, así que el caso no depende de la fecha. Si varios parámetros inválidos fallan, el mensaje los nombra a todos.
+>
+> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `memoria_peak_mb` +19 de los +22 KB (`ed1621b`), contados desde el objetivo de cada métrica (`ed1621b`, la vigencia de los bloques, de US-18). La etiqueta `memoria_peak_mb:sum_90` descuenta esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC7-005]
 > **Firma Implementación:** `test_ac7_005_bloques_del_dia_y_su_estado`
@@ -1669,13 +1633,9 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el bloqueo, las solicitudes, los usuarios y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_90
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +1 de los +2 (`7770bef`) y `memoria_peak_mb` +78 de los +83 KB (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+>
 
 ### [AC7-006]
 > **Firma Implementación:** `test_ac7_006_semantica_y_accesibilidad_del_calendario`
@@ -1950,15 +1910,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_40
-    - consultas_lectura:sum_40
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_70
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +2 de los +5 (`7770bef`), `memoria_peak_mb` +171 de los +182 KB (`7770bef`) y `memoria_final_mb` +23 de los +33 KB (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_40`, `consultas_lectura:sum_40`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_70` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
->
 > Costo explicado: `consultas_lectura` +1 en `5f55e1f` (el calendario descuenta los bloques que el usuario ya pidió, AC9-006). Es un costo de US-02 y no lleva ajuste.
 
 ### [AC9-002]
@@ -2095,12 +2048,12 @@
     - consultas_db:sum_30
     - consultas_lectura:sum_30
     - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_80
+    - memoria_final_mb:sum_50
 
 #### Notas:
 > El corte semanal se fuerza con `Parametros` (`pedir_dia`/`pedir_hora`): domingo 23:59 nunca está pasado y lunes 00:00 siempre lo está. Los parámetros originales se restauran en el teardown. El corte semanal se cambia en Ejecución porque el caso compara el mismo calendario antes y después del corte; suma una escritura constante. Las fechas salen de `primera_fecha_pedible()`, así que el caso no depende del día en que corre, salvo el domingo entre las 23:59 y las 24:00, cuando el corte "aún no pasado" ya pasó.
 >
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +4 de los +16 (`7770bef`), `memoria_peak_mb` +376 de los +396 KB (`7770bef`, `e61af05` y `0190b2b`) y `memoria_final_mb` +61 de los +73 KB (`7770bef`, `e61af05` y `0190b2b`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05; `e61af05`, la identidad visual; `0190b2b`, la revisión de la interfaz). Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +4 de los +16 (`7770bef`), `memoria_peak_mb` +307 de los +341 KB (`7770bef`) y `memoria_final_mb` +22 de los +44 KB (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
 > Costo explicado: `consultas_lectura` +4 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +4 en `5f55e1f` (el calendario descuenta los bloques que el usuario ya pidió, AC9-006). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001.
 
@@ -2158,13 +2111,10 @@
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
 8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_70
+    - memoria_peak_mb:sum_60
 
 #### Notas:
-> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +6 de los +11 (`7770bef`), `memoria_peak_mb` +211 de los +223 KB (`7770bef`) y `memoria_final_mb` +27 de los +37 KB (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_70` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `memoria_peak_mb` +9 de los +16 KB (`ed1621b`), contados desde el objetivo de cada métrica (`ed1621b`, la vigencia de los bloques, de US-18). La etiqueta `memoria_peak_mb:sum_60` descuenta esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 >
 > Costo explicado: `consultas_lectura` +3 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011) y +2 en `5f55e1f` (el calendario descuenta los bloques que el usuario ya pidió, AC9-006). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001.
 
@@ -2216,6 +2166,7 @@
     - Cada solicitante ya tiene pendientes los seis bloques de un día propio, uno por solicitud: 96 solicitudes entre el lunes 2027-04-05 y el lunes 2027-04-26.
     - Otro solicitante tiene aceptados los seis bloques del martes 2027-04-27, uno por solicitud.
     - Un cliente HTTP del servidor simulado por cada uno de los 16 solicitantes, con sesión iniciada.
+    - Fila de parámetros del sistema creada con sus valores por defecto (`Parametros.cargar()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -2235,6 +2186,9 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_70
 
 #### Notas:
 > Une AC9-003 y AC9-006 bajo carga. Los 16 miran el mismo mes y a cada uno le corresponde un calendario distinto: si el sistema entregara a uno la respuesta de otro, el día no seleccionable sería el equivocado. El reloj está fijo para que todos los días caigan en el mismo mes.
@@ -2242,6 +2196,8 @@
 > El máximo de `5` segundos lo fija ADR-G-40; ningún criterio lo pide.
 >
 > Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real.
+>
+> Ajuste de salud: la memoria de este caso depende de cuántas respuestas coinciden en memoria y cambia sin que cambie el código. `485e6c5` sube `memoria_peak_mb` +585 KB sin tocar `src/`, más que toda la subida (+526 KB). `1c64180` (+114 KB, solo toca `src/uso/forms.py`) y `bf63126` (−51 KB, no toca `src/`) traen 63 de los +93 KB de `memoria_final_mb`. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_70` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste o cuando la herramienta trate aparte las pruebas con hilos (P-11 de sus pendientes).
 
 ### [AC10-001]
 > **Firma Implementación:** `test_ac10_001_visualizacion_de_los_terminos`
@@ -2271,13 +2227,18 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `758fc2d` hasta hoy (`ca92549`): cada petición del asistente lee la fila de `Parametros` de 2 a 8 veces con la misma consulta. El GET del paso 3 hace 18 consultas y 5 son esa lectura; el envío del paso 3 la hace 7 veces de 43. En `5f55e1f` esas peticiones la leían 1 y 2 veces.
-    - Causa: `Parametros.cargar()` (`src/configuracion/models.py`, línea 113) consulta la base en cada llamada. `obtener_limites_reserva` (`src/solicitudes/wizard.py`, línea 9) lee `meses_anticipacion` desde `758fc2d` y ya leía `Parametros` dentro de `primera_fecha_pedible` (`src/agenda/models.py`, línea 413); la llaman `construir_calendario_contexto`, el formulario del paso 1 y `motivo_horario_invalido`. `marcas` (`src/solicitudes/services.py`, línea 217) y los términos (`src/solicitudes/views.py`, línea 573) la leen otra vez. Desde `06f7858` la lee también `por_confirmar` (`src/solicitudes/models.py`, línea 48), por la franja de reservas por confirmar.
+    - Defecto real desde `758fc2d` hasta hoy (`485e6c5`): cada petición del asistente lee la fila de `Parametros` de 2 a 8 veces con la misma consulta. El GET del paso 3 hace 18 consultas y 5 son esa lectura; el envío del paso 3 la hace 7 veces de 43. En `5f55e1f` esas peticiones la leían 1 y 2 veces.
+    - Causa: `Parametros.cargar()` (`src/configuracion/models.py`, línea 116) consulta la base en cada llamada. `obtener_limites_reserva` (`src/solicitudes/wizard.py`, línea 25) lee `meses_anticipacion` desde `758fc2d` y ya leía `Parametros` dentro de `primera_fecha_pedible` (`src/agenda/models.py`, línea 436); la llaman `construir_calendario_contexto`, el formulario del paso 1 y `motivo_horario_invalido`. `marcas` (`src/solicitudes/services.py`, línea 221) y los términos (`src/solicitudes/views.py`, línea 573) la leen otra vez. Desde `06f7858` la lee también `por_confirmar` (`src/solicitudes/models.py`, línea 47), por la franja de reservas por confirmar.
     - Corrección: leer `Parametros` una vez por petición y pasarlo: que `obtener_limites_reserva` y `primera_fecha_pedible` acepten los parámetros ya leídos, y que la vista los entregue a `motivo_horario_invalido`, a `marcas` y a la plantilla. Ahorra de 1 a 7 consultas por petición.
     - Impacto: solo de rendimiento; sube las consultas de 46 tests de US-02 (hasta +21 en AC3-008) y no cambia lo que se acepta o se rechaza. La parte necesaria de `758fc2d` (leer `meses_anticipacion` y contar los bloques del mes en `marcas`) se mantiene.
+8. **Etiquetas:**
+    - consultas_db:sum_20
+    - consultas_lectura:sum_20
 
 #### Notas:
-> Costo explicado: `consultas_lectura` +4 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001. De la subida de `consultas_lectura` (+9), solo +1 es de otra historia (`7770bef`, los bloques por área de US-05): es menos del 20 % y tampoco lleva ajuste. Otras +4 vienen de `758fc2d`: son las lecturas repetidas de `Parametros` que describe la Observación QA de AC10-001.
+> Costo explicado: `consultas_lectura` +4 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001. Otras +4 vienen de `758fc2d`: son las lecturas repetidas de `Parametros` que describe la Observación QA de AC10-001.
+>
+> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +1 de los +6 (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_20` y `consultas_lectura:sum_20` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC10-002]
 > **Firma Implementación:** `test_ac10_002_envio_sin_aceptar_los_terminos`
@@ -2302,9 +2263,14 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_20
+    - consultas_lectura:sum_20
 
 #### Notas:
-> Costo explicado: `consultas_lectura` +4 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001. De la subida de `consultas_lectura` (+9), solo +1 es de otra historia (`7770bef`, los bloques por área de US-05): es menos del 20 % y tampoco lleva ajuste. Otras +4 vienen de `758fc2d`: son las lecturas repetidas de `Parametros` que describe la Observación QA de AC10-001.
+> Costo explicado: `consultas_lectura` +4 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001. Otras +4 vienen de `758fc2d`: son las lecturas repetidas de `Parametros` que describe la Observación QA de AC10-001.
+>
+> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +1 de los +6 (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_20` y `consultas_lectura:sum_20` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC10-003]
 > **Firma Implementación:** `test_ac10_003_envio_con_los_terminos_aceptados`
@@ -2391,11 +2357,16 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_20
+    - consultas_lectura:sum_20
 
 #### Notas:
 > El cambio de los términos se guarda directo en `Parametros`, no por la pantalla de US-04 AC5, y va en el Setup para que la Ejecución mida solo el paso 3.
 >
-> Costo explicado: `consultas_lectura` +4 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001. De la subida de `consultas_lectura` (+9), solo +1 es de otra historia (`7770bef`, los bloques por área de US-05): es menos del 20 % y tampoco lleva ajuste. Otras +4 vienen de `758fc2d`: son las lecturas repetidas de `Parametros` que describe la Observación QA de AC10-001.
+> Costo explicado: `consultas_lectura` +4 en `d7a12ff` (la revisión del horario en cada paso del asistente, que exige AC3-011). Son costos de US-02 y no llevan ajuste: la salud tiene que mostrarlos. Parte de la revisión del horario es la repetición evitable que describe la Observación QA de AC5-001. Otras +4 vienen de `758fc2d`: son las lecturas repetidas de `Parametros` que describe la Observación QA de AC10-001.
+>
+> Ajuste de salud: Las páginas del asistente cargan funciones de otras historias. De otras historias vienen `consultas_db` y `consultas_lectura` +1 de los +6 (`7770bef`), contados desde el objetivo de cada métrica (`7770bef`, los bloques por área de US-05). Las etiquetas `consultas_db:sum_20` y `consultas_lectura:sum_20` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC10-007]
 > **Firma Implementación:** `test_ac10_007_evidencia_de_la_aceptacion`

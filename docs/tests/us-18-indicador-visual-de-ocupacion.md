@@ -40,6 +40,8 @@
   - **[004]:** Rango de fechas y área a la vez (garantizar que los indicadores cumplen los dos filtros y ninguno anula al otro)
   - **[005]:** Filtros con valores manipulados en la petición (prevenir errores del servidor ante fechas mal formadas, un rango invertido o un área que no existe)
   - **[006]:** Campos de filtro de la página (comprobar que la página ofrece el inicio, el término y el área académica, cada uno con su etiqueta vinculada)
+  - **[007]:** Rango de fechas en el límite y fuera de él (verificar que se acepta un periodo de 366 días y que uno más largo, o con fechas fuera de 2000 a 2100, se rechaza con su aviso)
+  - **[008]:** Otros indicadores con un rango y un área (asegurar que los dos filtros alcanzan también a la tasa de conflicto, a la capacidad desperdiciada y a los incidentes)
 - **AC6: Periodo y actualización de cada gráfico:** Cada gráfico debe indicar el periodo que representa y la fecha de actualización de los datos. Los dos van una sola vez, en la cabecera, y valen para todos los gráficos: el periodo, la hora del cálculo y el último check-out (ADR-18-13).
   - **[001]:** Gráficos con un periodo elegido (confirmar el flujo principal en que la cabecera indica el inicio y el término del periodo, la hora del cálculo y el último check-out)
   - **[002]:** Gráficos sin elegir un periodo (asegurar que al entrar se muestra el mes en curso, que la cabecera lo dice y que los datos son de ese mes)
@@ -89,6 +91,13 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - Restaurar la jornada semanal que venía en la base.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Defecto real desde `ed1621b` hasta hoy (`485e6c5`): al abrir los indicadores de un periodo ya terminado se repiten 3 consultas idénticas, las de tickets, bloques y bloqueos. Son 2 si no hay solicitudes en el periodo o si se filtra por área. Este caso pasa.
+    - Causa: `comparacion` (`src/uso/indicadores/resumen.py`) vuelve a pedir las solicitudes y la oferta del periodo, que `calcular` (`src/uso/indicadores/pantalla.py`) ya había leído.
+    - Corrección: pasar a `comparacion` las solicitudes ya filtradas y la oferta de `calcular`, y reutilizarlas cuando el corte es el último día del periodo. Con el periodo en curso se siguen leyendo como hoy.
+    - Impacto: solo de rendimiento, unas 4 consultas de más por página, que no crecen con la cantidad de solicitudes. Ninguna cifra sale mal.
 
 #### Notas:
 > La cifra principal es la ocupación usada: horas con check-out de asistencia sobre horas ofrecidas (ADR-G-32, ADR-18-08). Contar solicitudes en vez de horas daría `20 %`. Las otras dos tasas, la asignada y la confirmada, las distingue AC1-003.
@@ -994,6 +1003,81 @@
 
 #### Notas:
 > Los textos de las etiquetas son los de la página: el área se llama «Unidad», como en Sanciones. El filtro ofrece también las áreas desactivadas, porque su historial sigue siendo un dato (ADR-G-32, punto 8).
+
+### [AC5-007]
+> **Firma Implementación:** `test_ac5_007_rango_en_el_limite_y_fuera_de_el`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Reloj fijado en el lunes 2027-05-03 a las 10:00.
+    - La administradora Andrea Muñoz con la sesión iniciada en un cliente HTTP.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Como Andrea, abrir la página de indicadores con el periodo del 2027-01-01 al 2028-01-01, de 366 días,
+    - con el periodo del 2027-01-01 al 2028-01-02, de 367 días,
+    - y con el periodo del 1999-12-31 al 2000-01-31.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - Las tres respuestas retornan código HTTP `200 OK`.
+    - La primera no muestra ningún error y su cabecera indica `"Del 1 de enero de 2027 al 1 de enero de 2028"`.
+    - La segunda muestra el error `"El período puede tener como máximo 366 días."`
+    - y la tercera, `"Elige fechas entre 2000 y 2100."`.
+    - La cabecera de las dos indica el mes en curso, `"Del 1 de mayo de 2027 al 31 de mayo de 2027"`.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar la sesión del cliente HTTP.
+    - Restaurar el reloj.
+    - Eliminar la administradora de prueba.
+    - ===================
+
+#### Notas:
+> El límite es de `1c64180` y está en ADR-18-12. Un periodo rechazado cae al mes en curso y el campo muestra su error, como en AC5-005. En los commits anteriores a `1c64180` el caso falla, porque la página acepta cualquier rango.
+
+### [AC5-008]
+> **Firma Implementación:** `test_ac5_008_otros_indicadores_con_rango_y_area`
+
+1. **Setup (Precondiciones):**
+    - ===================
+    - Reloj fijado en el lunes 2027-03-01 a las 10:00.
+    - La jornada semanal con dos bloques, solo los lunes: de 08:10 a 09:40 y de 09:50 a 11:20.
+    - Dos áreas activas, `"Decanatura"` y `"Educación Continua Online"`; Bruno Díaz, solicitante de la primera, y Sofía Solicitante, de la segunda.
+    - La validadora Valeria Vidal.
+    - ===================
+    - Una solicitud rechazada de Sofía para el lunes 2027-04-05, con el bloque de las 08:10.
+    - Reservas usadas de Bruno (confirmadas y con el check-out de que asistió) con el bloque de las 08:10 para los lunes 2027-04-05 y 2027-04-19.
+    - Una reserva aceptada de Bruno para el lunes 2027-04-12, con el bloque de las 08:10, que no confirma.
+    - Una reserva usada de Sofía (confirmada y con el check-out de que asistió) para el lunes 2027-04-12, con el bloque de las 09:50.
+    - ===================
+    - Reloj fijado en el lunes 2027-05-03 a las 10:00.
+    - La administradora Andrea Muñoz con la sesión iniciada en un cliente HTTP.
+    - ===================
+2. **Ejecución (Pasos a seguir):**
+    - ===================
+    - Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-16 y el área `"Decanatura"`
+    - y leer la cifra de los gráficos Tasa de conflicto, Capacidad desperdiciada e Incidentes.
+    - ===================
+3. **Verificación (Resultado Esperado / Oráculo):**
+    - ===================
+    - La respuesta retorna código HTTP `200 OK`.
+    - La tasa de conflicto es `50 %`, 1 de 2 bloques pedidos por el área.
+    - La capacidad desperdiciada es `50 %`, 1,5 h de 3 h aprobadas.
+    - Los incidentes son `0 %`, de 1 uso.
+    - ===================
+4. **Teardown (Postcondiciones/Limpieza):**
+    - ===================
+    - Cerrar la sesión del cliente HTTP.
+    - Restaurar el reloj.
+    - Eliminar las solicitudes, los usuarios y las áreas de prueba.
+    - Restaurar la jornada semanal que venía en la base.
+    - ===================
+
+#### Notas:
+> Cada cifra cambia si se pierde un filtro. Sin el área, la tasa de conflicto y la capacidad desperdiciada serían `33 %`, y los usos, 2. Sin el rango, la reserva del 2027-04-19 daría también `33 %`, `33 %` y 2 usos.
+>
+> AC5-001 a AC5-004 prueban los filtros en la ocupación, el flujo, la presión de demanda y la tabla de unidades. La demanda y uso por semana, la anticipación del envío, el tiempo de respuesta y la anticipación de la cancelación se comprueban solo por su título (AC8-001). El tiempo de respuesta se filtra por la fecha de envío y la anticipación de la cancelación necesita cancelaciones: piden otros datos.
 
 ### [AC6-001]
 > **Firma Implementación:** `test_ac6_001_periodo_y_actualizacion_de_cada_grafico`

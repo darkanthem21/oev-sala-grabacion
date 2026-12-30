@@ -31,7 +31,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-06
 El sistema ya sabe qué solicitud ganó, porque la guarda en `asignada_a`, pero lo dice solo en un lugar:
 
 - El correo del rechazo agrega "Uno o más de esos bloques se asignaron a otra solicitud.".
-- Mis solicitudes muestra solo lo que escribió el validador (`_tabla_historial.html`). Es así desde `9cf198f` (PR #86).
+- Mis solicitudes muestra solo lo que escribió el validador (`_tabla_historial.html`). Es así desde `124ae67` (PR #28), el primer commit con rechazo en el que se puede medir el caso.
 
 AC7-002 supone que la explicación no depende del validador, y por eso falla (su Observación QA, Media). Viene de escribir los casos de US-06.
 
@@ -48,6 +48,7 @@ AC7-002 supone que la explicación no depende del validador, y por eso falla (su
 **Historial.**
 
 - **2026-12-29. Propuesto.**
+- **2026-12-29. Actualización.** El contexto decía «desde `9cf198f` (PR #86)». El caso falla con la misma aserción en los 70 commits medidos desde `124ae67` (auditoría de US-06 en `485e6c5`).
 
 ---
 
@@ -61,7 +62,7 @@ AC7-002 supone que la explicación no depende del validador, y por eso falla (su
 | Criterios | US-06 AC8 ("cada bloque en disputa muestra quién más lo pidió (nombre y área), en qué orden quedan según la prioridad y desde cuándo se puede resolver") |
 | Casos afectados | US-06 AC8-001, AC8-002, AC8-003 y AC8-005 (pendientes de implementación) |
 
-**Contexto.** El criterio pide nombrar a las otras personas, y la historia lo justifica: saber «con quién» es la disputa para «coordinarme con un colega». El sistema hace lo contrario a propósito desde `9cf198f` (PR #86). La fila avisa que hay más de una solicitud y muestra el plazo, pero no dice quién más pide el bloque. Lo dicen un comentario de `_tabla_historial.html`, el manual (`docs/uso.md`, «sin nombrarla») y `docs/diagramas.md`, que lo atribuye a AC9. AC9 pide que el orden se presente como una referencia; no pide ocultar los nombres.
+**Contexto.** El criterio pide nombrar a las otras personas, y la historia lo justifica: saber «con quién» es la disputa para «coordinarme con un colega». El sistema hace lo contrario a propósito desde `9cf198f` (PR #86). La fila avisa que hay más de una solicitud y muestra el plazo, pero no dice quién más pide el bloque. Lo dicen un comentario de `_tabla_historial.html` y `docs/diagramas.md`, que lo atribuye a AC9. También lo decía el manual (`docs/uso.md`, «sin nombrarla») hasta que `96ef782` lo redujo a un índice de los manuales por rol, que no lo mencionan. AC9 pide que el orden se presente como una referencia; no pide ocultar los nombres.
 
 No hay registro de por qué se eligió no nombrarlas. Con el sistema actual, el solicitante sabe que compite, pero no con quién ni en qué lugar está.
 
@@ -80,3 +81,4 @@ El criterio tampoco dice cómo se ordenan dos áreas con la misma prioridad en e
 **Historial.**
 
 - **2026-12-29. Propuesto.**
+- **2026-12-29. Actualización.** Se corrige la cita a `docs/uso.md` (auditoría de US-06 en `485e6c5`).

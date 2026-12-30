@@ -15,9 +15,9 @@
 - [Diagramas](diagramas.md). Arquitectura, modelo de datos y secuencias por historia.
 - [Estilo visual](estilo.md). Colores, tipografías y componentes de la interfaz.
 - [Casos de uso](casos-de-uso.md). Actores, casos de uso por historia y sus diagramas.
-- [Pruebas](pruebas.md). Comandos de ejecución y formato de los casos documentados.
+- [Casos de prueba](casos-de-prueba.md). Comandos de ejecución y formato de los casos documentados.
 - [Decisiones](adr/adr-general.md). Registro de decisiones (ADR) y su estado. Las que tocan una sola historia están en [`adr/`](adr/), en `adr-us-XX-<slug>.md`, y las que ajustan casos porque cambió el sistema, en [`adr-pruebas.md`](adr/adr-pruebas.md).
-- [Medición por commit](pruebas.md#medición-por-commit-medicion). Scripts de [`medicion/`](../medicion/) para repetir las métricas de cada historia.
+- [Medición por commit](casos-de-prueba.md#medición-por-commit-medicion). Scripts de [`medicion/`](../medicion/) para repetir las métricas de cada historia.
 - [Check-out](../src/uso/checkout/README.md). Estructura del módulo y registro del cierre.
 - [Fuentes del PDF](../src/uso/checkout/fonts/README.md). Procedencia y licencias de las tipografías.
 - [Licencia de Alpine.js](../src/static/js/vendor/alpine-LICENSE.md). Condiciones de distribución.

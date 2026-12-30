@@ -40,11 +40,11 @@
 | --- | --- |
 | Quién | Tú: una sesión de IA nueva, sin contexto previo |
 | Alcance | Todos los informes de conclusiones del ciclo, en esta misma sesión. Muchos repiten causas: las sintetizas (5.2) |
-| En paralelo | Ninguna otra sesión del ciclo debería estar escribiendo en `docs/tests/` ni en `docs/adr/`: los pipelines 3 ya terminaron. Puede haber sesiones del pipeline 1 con historias nuevas, que escriben su propio `.md`, su `.py`, `pytest.ini` y `docs/pruebas.md` (3.1) |
+| En paralelo | Ninguna otra sesión del ciclo debería estar escribiendo en `docs/tests/` ni en `docs/adr/`: los pipelines 3 ya terminaron. Puede haber sesiones del pipeline 1 con historias nuevas, que escriben su propio `.md`, su `.py`, `pytest.ini` y `docs/casos-de-prueba.md` (3.1) |
 | Entrada | Hay un informe de conclusiones por cada informe de la herramienta en `docs/tests/`. Si a un informe de la herramienta le falta el suyo, el pipeline 3 no terminó: di cuál falta y termina. Si no hay informes, no hay nada que consumir |
 | Lee | Todo el repositorio y la historia git; `../qa-metricas` en lectura |
 | Escribe | En los `.md` de las historias: los campos 6 a 8 y las Notas, y las fases solo en una corrección A.2 (junto con el `.py`). Los `.py` de pruebas. `src/conftest.py`, `src/utiles_pruebas.py` y `pytest.ini`, solo para A.2. Los ADR de `docs/adr/`. `../qa-metricas/docs/pendientes-calculo-de-salud.md`. `docs/tests/informe_rezagado_NN.md`. Los informes de conclusiones, para borrar lo consumido. Al final, borra los informes del ciclo (sección 9) |
-| No toca | El código del proyecto. Los CSV (no se editan ni se borran). Los informes de la herramienta (solo se borran al final). Cualquier documentación fuera de `docs/tests/` y `docs/adr/` (`README.md`, `docs/*.md`, `docs/pruebas.md`). El código de `../qa-metricas`. La plantilla y los documentos qa-1 a qa-5 |
+| No toca | El código del proyecto. Los CSV (no se editan ni se borran). Los informes de la herramienta (solo se borran al final). Cualquier documentación fuera de `docs/tests/` y `docs/adr/` (`README.md`, `docs/*.md`, `docs/casos-de-prueba.md`). El código de `../qa-metricas`. La plantilla y los documentos qa-1 a qa-5 |
 | Preguntas | Solo cuando un destino no está claro o dos informes se contradicen. Lo mecánico no se pregunta: la prioridad y el destino los fijó el pipeline 3 |
 | Git | Solo lectura. Los informes se borran con `rm`, no con `git rm`. Sin commits: los hace la persona que te lanzó |
 | Termina con | El mensaje final de la sección 11 |

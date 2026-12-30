@@ -226,6 +226,19 @@ def _tasas(respuesta):
     return {etapa: celdas[1] for etapa, celdas in _filas(_grafico(respuesta, "Ocupación")).items() if etapa != "Ofrecida"}
 
 
+def _cifra(respuesta, titulo):
+    """La cifra principal del gráfico con ese título y la línea que la explica:
+    `("50 %", "1 de 2 bloques pedidos …")`."""
+    grafico = _grafico(respuesta, titulo)
+    partes = [grafico.primero("p", clase=c) if grafico is not None else None for c in ("cifra-principal", "bajo-cifra")]
+    return tuple(p.texto if p is not None else "" for p in partes)
+
+
+def _errores(respuesta):
+    """Los errores que muestra el formulario de filtros."""
+    return [p.texto for p in dom(respuesta).buscar("p", clase="error")]
+
+
 def _horas_ofrecidas(respuesta):
     """Las horas ofrecidas que acompañan a la cifra principal, como `"15 h"`."""
     grafico = _grafico(respuesta, "Ocupación")
@@ -1577,6 +1590,103 @@ def test_ac5_006_campos_de_filtro(fases):
             _limpiar([andrea], [decanatura, educacion, postgrado])
 
 
+def test_ac5_007_rango_en_el_limite_y_fuera_de_el(fases):
+    """[AC5-007] Rango de fechas en el límite y fuera de él."""
+    with fases.setup():
+        # Reloj fijado en el lunes 2027-05-03 a las 10:00.
+        reloj = _Reloj(date(2027, 5, 3))
+        # La administradora Andrea Muñoz con la sesión iniciada en un cliente HTTP.
+        andrea = _persona("andrea@uach.cl", "Andrea", "Muñoz", rol="ADMINISTRADOR")
+        client = cliente(andrea)
+
+    try:
+        with fases.ejecucion():
+            # Como Andrea, abrir la página de indicadores con el periodo del 2027-01-01 al 2028-01-01, de 366 días,
+            en_el_limite = _pagina(client, "2027-01-01", "2028-01-01")
+            # con el periodo del 2027-01-01 al 2028-01-02, de 367 días,
+            largo = _pagina(client, "2027-01-01", "2028-01-02")
+            # y con el periodo del 1999-12-31 al 2000-01-31.
+            antiguo = _pagina(client, "1999-12-31", "2000-01-31")
+
+        with fases.verificacion():
+            # Las tres respuestas retornan código HTTP `200 OK`.
+            assert [r.status_code for r in (en_el_limite, largo, antiguo)] == [200] * 3
+            # La primera no muestra ningún error y su cabecera indica `"Del 1 de enero de 2027 al 1 de enero de 2028"`.
+            assert _errores(en_el_limite) == []
+            assert "Del 1 de enero de 2027 al 1 de enero de 2028" in _cabecera(en_el_limite)
+            # La segunda muestra el error `"El período puede tener como máximo 366 días."`
+            assert _errores(largo) == ["El período puede tener como máximo 366 días."]
+            # y la tercera, `"Elige fechas entre 2000 y 2100."`.
+            assert _errores(antiguo) == ["Elige fechas entre 2000 y 2100."]
+            # La cabecera de las dos indica el mes en curso, `"Del 1 de mayo de 2027 al 31 de mayo de 2027"`.
+            assert all("Del 1 de mayo de 2027 al 31 de mayo de 2027" in _cabecera(r) for r in (largo, antiguo))
+    finally:
+        with fases.teardown():
+            # Cerrar la sesión del cliente HTTP.
+            cerrar(client)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar la administradora de prueba.
+            _limpiar([andrea], [])
+
+
+def test_ac5_008_otros_indicadores_con_rango_y_area(fases):
+    """[AC5-008] Otros indicadores con un rango y un área."""
+    with fases.setup():
+        # Reloj fijado en el lunes 2027-03-01 a las 10:00.
+        reloj = _Reloj(date(2027, 3, 1))
+        # La jornada semanal con dos bloques, solo los lunes: de 08:10 a 09:40 y de 09:50 a 11:20.
+        jornada = _jornada(dias=[0], horas=("08:10", "09:50"))
+        # Dos áreas activas, `"Decanatura"` y `"Educación Continua Online"`; Bruno Díaz, solicitante de la primera, y Sofía Solicitante, de la segunda.
+        decanatura, educacion = crear_area("Decanatura"), crear_area("Educación Continua Online")
+        bruno = _persona("bruno@uach.cl", "Bruno", "Díaz", areas=[decanatura])
+        sofia = _persona("sofia@uach.cl", "Sofía", "Solicitante", areas=[educacion])
+        # La validadora Valeria Vidal.
+        valeria = _persona("valeria@uach.cl", "Valeria", "Vidal", rol="VALIDADOR")
+        # Una solicitud rechazada de Sofía para el lunes 2027-04-05, con el bloque de las 08:10.
+        _rechazada(valeria, sofia, educacion, date(2027, 4, 5), "08:10")
+        # Reservas usadas de Bruno (confirmadas y con el check-out de que asistió) con el bloque de las 08:10 para los lunes 2027-04-05 y 2027-04-19.
+        for dia in (5, 19):
+            _usada(valeria, bruno, decanatura, date(2027, 4, dia), "08:10")
+        # Una reserva aceptada de Bruno para el lunes 2027-04-12, con el bloque de las 08:10, que no confirma.
+        _aceptada(valeria, bruno, decanatura, date(2027, 4, 12), "08:10")
+        # Una reserva usada de Sofía (confirmada y con el check-out de que asistió) para el lunes 2027-04-12, con el bloque de las 09:50.
+        _usada(valeria, sofia, educacion, date(2027, 4, 12), "09:50")
+        # Reloj fijado en el lunes 2027-05-03 a las 10:00.
+        reloj.mover(date(2027, 5, 3))
+        # La administradora Andrea Muñoz con la sesión iniciada en un cliente HTTP.
+        andrea = _persona("andrea@uach.cl", "Andrea", "Muñoz", rol="ADMINISTRADOR")
+        client = cliente(andrea)
+
+    try:
+        with fases.ejecucion():
+            # Como Andrea, abrir la página de indicadores con el periodo del 2027-04-05 al 2027-04-16 y el área `"Decanatura"`
+            respuesta = _pagina(client, "2027-04-05", "2027-04-16", decanatura.pk)
+            # y leer la cifra de los gráficos Tasa de conflicto, Capacidad desperdiciada e Incidentes.
+            conflicto, desperdicio, incidentes = (
+                _cifra(respuesta, t) for t in ("Tasa de conflicto", "Capacidad desperdiciada", "Incidentes"))
+
+        with fases.verificacion():
+            # La respuesta retorna código HTTP `200 OK`.
+            assert respuesta.status_code == 200
+            # La tasa de conflicto es `50 %`, 1 de 2 bloques pedidos por el área.
+            assert conflicto[0] == "50 %" and conflicto[1].startswith("1 de 2 bloques pedidos")
+            # La capacidad desperdiciada es `50 %`, 1,5 h de 3 h aprobadas.
+            assert desperdicio[0] == "50 %" and desperdicio[1].startswith("1,5 h de 3 h aprobadas")
+            # Los incidentes son `0 %`, de 1 uso.
+            assert incidentes[0] == "0 %" and incidentes[1].startswith("de 1 uso ")
+    finally:
+        with fases.teardown():
+            # Cerrar la sesión del cliente HTTP.
+            cerrar(client)
+            # Restaurar el reloj.
+            reloj.stop()
+            # Eliminar las solicitudes, los usuarios y las áreas de prueba.
+            _limpiar([bruno, sofia, valeria, andrea], [decanatura, educacion])
+            # Restaurar la jornada semanal que venía en la base.
+            _restaurar_jornada(jornada)
+
+
 # ---------------------------------------------------------------------------
 # AC6 — Periodo y actualización de cada gráfico
 # ---------------------------------------------------------------------------
@@ -1623,6 +1733,8 @@ def test_ac6_001_periodo_y_actualizacion_de_cada_grafico(fases):
             assert "Último check-out el 05/04 a las 09:45" in cabecera
             # Es una sola línea, encima de todos los gráficos.
             assert graficos and len(dom(respuesta).buscar("p", clase="meta")) == 1
+            html = respuesta.content.decode("utf-8")
+            assert html.index('class="meta"') < html.index(f">{graficos[0]}<")
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.

@@ -156,6 +156,8 @@ def test_ac1_002_solicitante_con_multiples_areas(fases):
         # Solicitante (`multiarea@uach.cl`) con sesión iniciada en el cliente HTTP (`client`).
         usuario = _crear_usuario("multiarea@uach.cl", areas=[area_a, area_b, area_inactiva])
         client = _cliente(usuario)
+        # Fila de parámetros del sistema creada con sus valores por defecto (`Parametros.cargar()`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1030,6 +1032,8 @@ def test_ac4_003_envio_del_selector_sin_elegir_area(fases):
         # Solicitante con ambas áreas (`multiarea@uach.cl`), con sesión iniciada.
         usuario = _crear_usuario("multiarea@uach.cl", areas=[area_a, area_b])
         client = _cliente(usuario)
+        # Fila de parámetros del sistema creada con sus valores por defecto (`Parametros.cargar()`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1071,6 +1075,8 @@ def test_ac4_004_seleccion_de_area_ajena_o_desactivada(fases):
         client = _cliente(usuario)
         # Valores manipulados: id del área ajena, id del área desactivada, id inexistente y texto no numérico.
         valores = [ajena.id, inactiva.id, 999999, "abc"]
+        # Fila de parámetros del sistema creada con sus valores por defecto (`Parametros.cargar()`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -2818,6 +2824,8 @@ def test_ac9_009_carga_calendario_con_muchas_solicitudes(fases, servidor):
             _solicitud_directa(otro, area, reservado, [bloque], estado=Solicitud.EstadoValidacion.ACEPTADA)
         # Un cliente HTTP del servidor simulado por cada uno de los 16 solicitantes, con sesión iniciada.
         clientes = [servidor.cliente(u) for u in usuarios]
+        # Fila de parámetros del sistema creada con sus valores por defecto (`Parametros.cargar()`).
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():

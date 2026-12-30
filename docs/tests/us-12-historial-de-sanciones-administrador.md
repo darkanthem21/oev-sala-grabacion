@@ -98,9 +98,14 @@
     - Restaurar el reloj.
     - Eliminar la sanción, el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Flujo principal del criterio. El criterio no define qué es un incidente: docs/diagramas.md (Ver el historial de sanciones e incidentes) dice que es cada pregunta del check-out respondida «No», y se toma esa definición. El formato de la fecha no lo fija el criterio. El reloj se fija para que el caso no dependa del día de ejecución.
+>
+> Ajuste de salud: `8849f74` (US-15) amplía la regla de inasistencias, que esta página también muestra, y agranda su consulta: `memoria_peak_mb` sube de 0,493 a 0,552 MB y `memoria_final_mb` sube de 0,409 a 0,468 MB, el único salto sobre la tolerancia. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N tiene tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-002]
 > **Firma Implementación:** `test_ac1_002_sancion_levantada_no_se_muestra_vigente`
@@ -130,9 +135,14 @@
     - Restaurar el reloj.
     - Eliminar la sanción, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > El término (2027-03-31) todavía no llega: el caso falla si la vigencia se calcula solo con las fechas y no con el levantamiento.
+>
+> Ajuste de salud: `8849f74` (US-15) amplía la regla de inasistencias, que esta página también muestra, y agranda su consulta: `memoria_peak_mb` sube de 0,495 a 0,554 MB y `memoria_final_mb` sube de 0,417 a 0,476 MB, el único salto sobre la tolerancia. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N tiene tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-003]
 > **Firma Implementación:** `test_ac1_003_sancion_vigente_hasta_su_dia_de_termino`
@@ -163,9 +173,14 @@
     - Restaurar el reloj.
     - Eliminar las sanciones, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Límite de la vigencia: docs/uso.md (Sanciones) dice que la sanción rige hasta las 23:59 de su fecha de término. A las 23:30 de Chile ya es el día siguiente en UTC, así que el caso también falla si el día se calcula en UTC.
+>
+> Ajuste de salud: `8849f74` (US-15) amplía la regla de inasistencias, que esta página también muestra, y agranda su consulta: `memoria_peak_mb` sube de 0,512 a 0,571 MB y `memoria_final_mb` sube de 0,419 a 0,478 MB, el único salto sobre la tolerancia. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N tiene tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-004]
 > **Firma Implementación:** `test_ac1_004_conteo_de_incidentes_por_solicitante`
@@ -198,9 +213,14 @@
     - Restaurar el reloj.
     - Eliminar los check-outs, las reservas, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Ana está en dos áreas y tiene tres check-outs, uno sin incidentes: el caso falla si un JOIN con las áreas o con los check-outs multiplica el conteo, o si se cuentan los incidentes de otro solicitante.
+>
+> Ajuste de salud: `8849f74` (US-15) amplía la regla de inasistencias, que esta página también muestra, y agranda su consulta: `memoria_peak_mb` sube de 0,505 a 0,563 MB y `memoria_final_mb` sube de 0,420 a 0,478 MB, el único salto sobre la tolerancia. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N tiene tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-005]
 > **Firma Implementación:** `test_ac1_005_listado_sin_cuentas_ajenas_a_solicitantes`
@@ -233,9 +253,14 @@
     - Restaurar el reloj.
     - Eliminar el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > La historia habla de «usuarios solicitantes». docs/uso.md (Sanciones) amplía el detalle a quien tuvo solicitudes o sanciones; por eso las cuentas del caso no tienen ninguna de las dos.
+>
+> Ajuste de salud: `8849f74` (US-15) amplía la regla de inasistencias, que esta página también muestra, y agranda su consulta: `memoria_peak_mb` sube de 0,492 a 0,551 MB y `memoria_final_mb` sube de 0,414 a 0,473 MB, el único salto sobre la tolerancia. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N tiene tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-006]
 > **Firma Implementación:** `test_ac1_006_listado_sin_rol_de_administrador`
@@ -296,9 +321,14 @@
     - Restaurar el reloj.
     - Eliminar los check-outs, las reservas, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Flujo principal del filtro por área.
+>
+> Ajuste de salud: `8849f74` (US-15) amplía la regla de inasistencias, que esta página también muestra, y agranda su consulta: `memoria_peak_mb` sube de 0,492 a 0,565 MB y `memoria_final_mb` sube de 0,413 a 0,485 MB, el único salto sobre la tolerancia. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N tiene tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC2-002]
 > **Firma Implementación:** `test_ac2_002_filtro_por_estado_de_sancion`
@@ -336,9 +366,15 @@
     - Restaurar el reloj.
     - Eliminar las sanciones, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
+    - duracion_ejecucion:sum_90
 
 #### Notas:
 > El criterio no nombra los estados de sanción: se toman los cuatro de docs/uso.md (Sanciones), donde levantada y terminada son las dos formas de una sanción pasada. Un caso verifica los cuatro porque todos salen de la misma regla de estado.
+>
+> Ajuste de salud: `8849f74` (US-15) amplía la regla de inasistencias, que esta página también muestra, y agranda su consulta: `memoria_peak_mb` sube de 1,518 a 1,793 MB, `memoria_final_mb` sube de 1,262 a 1,537 MB y `duracion_ejecucion` sube de 0,1221 a 0,1433 s, el único salto sobre la tolerancia. Las etiquetas `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_90` y `duracion_ejecucion:sum_90` descuentan esa parte. N tiene tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC2-003]
 > **Firma Implementación:** `test_ac2_003_orden_por_cantidad_de_incidentes`
@@ -366,9 +402,14 @@
     - Restaurar el reloj.
     - Eliminar los check-outs, las reservas, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Supuesto: «ordenarse por cantidad de incidentes» se lee como que el listado sale ordenado de más a menos incidentes, como dice docs/uso.md (Sanciones). El criterio también admite que el administrador elija el orden; esa lectura es material para un ADR. El orden esperado no coincide con el alfabético ni con el de creación.
+>
+> Ajuste de salud: `8849f74` (US-15) amplía la regla de inasistencias, que esta página también muestra, y agranda su consulta: `memoria_peak_mb` sube de 0,520 a 0,579 MB y `memoria_final_mb` sube de 0,419 a 0,479 MB, el único salto sobre la tolerancia. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N tiene tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC2-004]
 > **Firma Implementación:** `test_ac2_004_solicitante_de_dos_areas_al_filtrar`
@@ -397,9 +438,14 @@
     - Restaurar el reloj.
     - Eliminar los check-outs, las reservas, el usuario y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > El filtro por área agrega un cruce con las áreas de la persona que el listado sin filtrar no tiene (AC1-004).
+>
+> Ajuste de salud: `8849f74` (US-15) amplía la regla de inasistencias, que esta página también muestra, y agranda su consulta: `memoria_peak_mb` sube de 0,492 a 0,567 MB y `memoria_final_mb` sube de 0,413 a 0,487 MB, el único salto sobre la tolerancia. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N tiene tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC2-005]
 > **Firma Implementación:** `test_ac2_005_filtros_manipulados`
@@ -428,9 +474,15 @@
     - Restaurar el reloj.
     - Eliminar los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
+    - duracion_ejecucion:sum_90
 
 #### Notas:
 > Entradas que eluden las opciones del formulario. El criterio no dice qué hacer con un valor desconocido: docs/diagramas.md (Ver el historial de sanciones e incidentes) dice que el filtro se ignora, y el caso espera eso.
+>
+> Ajuste de salud: `8849f74` (US-15) amplía la regla de inasistencias, que esta página también muestra, y agranda su consulta: `memoria_peak_mb` sube de 1,241 a 1,433 MB, `memoria_final_mb` sube de 1,024 a 1,216 MB y `duracion_ejecucion` sube de 0,0896 a 0,1061 s, el único salto sobre la tolerancia. Las etiquetas `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_90` y `duracion_ejecucion:sum_90` descuentan esa parte. N tiene tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC2-006]
 > **Firma Implementación:** `test_ac2_006_filtros_combinados`
@@ -460,9 +512,14 @@
     - Restaurar el reloj.
     - Eliminar las sanciones, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Bruno falla solo el estado y Carla solo el área: si uno de los filtros se ignorara al combinarlos, aparecería uno de los dos.
+>
+> Ajuste de salud: `8849f74` (US-15) amplía la regla de inasistencias, que esta página también muestra, y agranda su consulta: `memoria_peak_mb` sube de 0,514 a 0,589 MB y `memoria_final_mb` sube de 0,428 a 0,503 MB, el único salto sobre la tolerancia. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N tiene tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC3-001]
 > **Firma Implementación:** `test_ac3_001_aplicar_sancion_desde_el_detalle`
@@ -560,11 +617,13 @@
     - Restaurar el reloj.
     - Eliminar los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > El criterio pide indicar el motivo; docs/uso.md (Aplicar una sanción) dice que es obligatorio. El texto del error no lo fija el criterio.
 >
-> Costo explicado: las consultas suben de 17 a 19 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (2 peticiones). Quitar esta Nota cuando la métrica vuelva a 100.
+> Ajuste de salud: `8849f74` (US-15) amplía la regla de inasistencias, que esta página también muestra, y agranda su consulta: `memoria_peak_mb` sube de 0,367 a 0,377 MB, el único salto sobre la tolerancia. La etiqueta `memoria_peak_mb:sum_90` descuenta esa parte. N tiene tope 90 para que una regresión propia siga restando. Quitarla cuando la métrica dé 100 sin ajuste.
 
 ### [AC3-004]
 > **Firma Implementación:** `test_ac3_004_fechas_invalidas_no_aplican`
@@ -596,15 +655,17 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `561bba1` hasta hoy (`ca92549`): una sanción con término `9999-12-31` responde `500` al aplicarla, pero queda guardada y sin aviso; desde entonces, `/solicitar/` y Mis sanciones de esa persona también responden `500`. Este caso pasa, porque prueba otras fechas; lo detecta AC3-008.
+    - Defecto real desde `561bba1` hasta hoy (`485e6c5`): una sanción con término `9999-12-31` responde `500` al aplicarla, pero queda guardada y sin aviso; desde entonces, `/solicitar/` y Mis sanciones de esa persona también responden `500`. Este caso pasa, porque prueba otras fechas; lo detecta AC3-008.
     - Causa: `Sancion.rehabilita` (`src/personas/models.py`, línea 340) suma un día al término, y `9999-12-31` es la última fecha que Python admite (`OverflowError`). `Sancion.clean` no pone un máximo.
     - Corrección: rechazar en `Sancion.clean` un término sin día siguiente, con un error en el campo. Un máximo más corto, por ejemplo en años, lo decide el equipo.
     - Impacto: necesita esa fecha exacta, por ejemplo para una sanción «indefinida», pero la persona no ve por qué está bloqueada. El administrador lo arregla levantando la sanción desde el detalle, que sí abre.
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Se envían por `POST` directo, eludiendo el selector de fechas del navegador. Que el término no pueda ser anterior al inicio está en docs/uso.md (Aplicar una sanción). Las fechas vacías no se prueban: docs/diagramas.md (Aplicar una sanción) dice que sin fechas se usan las propuestas.
 >
-> Costo explicado: las consultas suben de 20 a 22 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (2 peticiones). Quitar esta Nota cuando la métrica vuelva a 100.
+> Ajuste de salud: `8849f74` (US-15) amplía la regla de inasistencias, que esta página también muestra, y agranda su consulta: `memoria_peak_mb` sube de 0,371 a 0,384 MB, el único salto sobre la tolerancia. La etiqueta `memoria_peak_mb:sum_90` descuenta esa parte. N tiene tope 90 para que una regresión propia siga restando. Quitarla cuando la métrica dé 100 sin ajuste.
 
 ### [AC3-005]
 > **Firma Implementación:** `test_ac3_005_envio_repetido_guarda_una_sancion`
@@ -723,7 +784,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `561bba1` hasta hoy (`ca92549`): una sanción con término `9999-12-31` responde `500` al aplicarla, aunque queda guardada, y desde entonces también responden `500` `/solicitar/` y Mis sanciones de esa persona.
+    - Defecto real desde `561bba1` hasta hoy (`485e6c5`): una sanción con término `9999-12-31` responde `500` al aplicarla, aunque queda guardada, y desde entonces también responden `500` `/solicitar/` y Mis sanciones de esa persona.
     - Causa: la de AC3-004: `Sancion.rehabilita` (`src/personas/models.py`, línea 340) suma un día al término, y esa es la última fecha que Python admite (`OverflowError`).
     - Corrección: la de AC3-004: rechazar en `Sancion.clean` un término sin día siguiente, con un error en el campo.
     - Impacto: el de AC3-004: la persona queda bloqueada y sin ver por qué. Solo ocurre con esa fecha exacta.
@@ -810,7 +871,7 @@
 #### Notas:
 > El criterio dice «del usuario». La primera aserción asegura que el historial se cargó, para que la ausencia de lo de Bruno no pase por una página vacía.
 >
-> Costo explicado: las consultas suben de 9 a 10 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (1 petición). Quitar esta Nota cuando la métrica vuelva a 100.
+> Costo explicado: la memoria del detalle sube unos 10 KB entre `8849f74` (US-15) y `ed1621b` (US-18), en dos saltos menores que la tolerancia. Quitar esta Nota cuando las métricas vuelvan a 100.
 
 ### [AC4-003]
 > **Firma Implementación:** `test_ac4_003_historial_largo_y_antiguo_completo`
@@ -880,7 +941,7 @@
 #### Notas:
 > Riesgo de seguridad del mismo flujo: el motivo lo escribe un administrador y la observación el personal de apoyo, y los dos se muestran en el historial. Que la observación se muestre en el detalle sale de docs/uso.md (El detalle de una persona).
 >
-> Costo explicado: las consultas suben de 9 a 10 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (1 petición). Quitar esta Nota cuando la métrica vuelva a 100.
+> Costo explicado: la memoria del detalle sube unos 10 KB entre `8849f74` (US-15) y `ed1621b` (US-18), en dos saltos menores que la tolerancia. Quitar esta Nota cuando las métricas vuelvan a 100.
 
 ### [AC4-005]
 > **Firma Implementación:** `test_ac4_005_detalle_sin_rol_de_administrador`
@@ -943,15 +1004,13 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `561bba1` hasta hoy (`ca92549`): cada levantamiento lee dos veces la cuenta de la persona (`personas_usuario`): 10 consultas, 1 repetida. Se ve también en AC5-002, AC6-002 y AC6-003.
+    - Defecto real desde `561bba1` hasta hoy (`485e6c5`): cada levantamiento lee dos veces la cuenta de la persona (`personas_usuario`): 10 consultas, 1 repetida. Se ve también en AC5-002, AC6-002 y AC6-003.
     - Causa: `_levantar` (`src/uso/views.py`) carga la sanción con su persona; `levantar` (`src/personas/services.py`) llama a `refresh_from_db()`, que descarta esa persona, y `_levantar` la vuelve a leer con `sancion.usuario`.
     - Corrección: en `_levantar`, guardar `persona = sancion.usuario` antes de llamar a `levantar` y usar esa variable después.
     - Impacto: solo de rendimiento, una consulta de más por levantamiento (10 a 9). No cambia lo que se muestra.
 
 #### Notas:
 > Flujo principal. El término (2027-03-31) todavía no llega: es un levantamiento antes de tiempo. Que la sanción siga guardada lo pide «dejando registrado».
->
-> Costo explicado: las consultas suben de 9 a 10 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (1 petición). Quitar esta Nota cuando la métrica vuelva a 100.
 
 ### [AC5-002]
 > **Firma Implementación:** `test_ac5_002_solicitante_vuelve_a_pedir_tras_el_levantamiento`
@@ -983,13 +1042,11 @@
 8. **Etiquetas:**
     - consultas_db:sum_80
     - consultas_lectura:sum_80
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Levantar es dejar sin efecto la sanción: el caso falla si queda marcada como levantada pero el bloqueo de US-10 sigue mirando solo las fechas. docs/uso.md (Levantar una sanción) dice que la persona puede pedir de inmediato.
 >
-> Ajuste de salud: El caso abre `/solicitar/`, el formulario de US-02, para comprobar que la persona puede volver a pedir. Desde el objetivo de cada métrica, de US-02 (`d7a12ff` y `5f55e1f`), de los bloques por área de US-05 (`7770bef`) y de las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +4 de las +5, y de `7770bef`, `memoria_peak_mb` +98,8 KB y `memoria_final_mb` +23,7 KB, sus únicos saltos persistentes sobre la tolerancia. La otra consulta, de `287be7d`, es de US-12 y sigue restando. Las etiquetas `consultas_db:sum_80`, `consultas_lectura:sum_80`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso abre `/solicitar/`, el formulario de US-02. Desde `e3aaafc` (US-03), su franja de reservas por confirmar lee los parámetros: `consultas_db` sube de 31 a 32 y `consultas_lectura` de 28 a 29, la única subida sobre el objetivo. Las etiquetas `consultas_db:sum_80` y `consultas_lectura:sum_80` descuentan esa parte. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC5-003]
 > **Firma Implementación:** `test_ac5_003_levantar_sin_motivo`
@@ -1020,15 +1077,13 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2865189` hasta hoy (`ca92549`): levantar con un identificador de sanción que no es un número (`sancion=abc` o vacío) responde `500` en vez de `404`, en el detalle y en el listado. Este caso pasa, porque solo manipula el motivo; lo detecta AC5-008.
-    - Causa: `_levantar` (`src/uso/views.py`, línea 64) pasa `request.POST.get("sancion")` sin convertir a `get_object_or_404`, y Django lanza `ValueError`.
+    - Defecto real desde `2865189` hasta hoy (`485e6c5`): levantar con un identificador de sanción que no es un número (`sancion=abc` o vacío) responde `500` en vez de `404`, en el detalle y en el listado. Este caso pasa, porque solo manipula el motivo; lo detecta AC5-008.
+    - Causa: `_levantar` (`src/uso/views.py`, línea 65) pasa `request.POST.get("sancion")` sin convertir a `get_object_or_404`, y Django lanza `ValueError`.
     - Corrección: convertir el valor a entero antes de buscar y responder `404` si no se puede.
     - Impacto: exige manipular el formulario con una cuenta de administrador y no cambia ni expone datos, pero queda como error del servidor.
 
 #### Notas:
 > «Dejando registrado el motivo»: sin motivo no hay registro. El texto del aviso no lo fija el criterio.
->
-> Costo explicado: las consultas suben de 27 a 31 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (4 peticiones). Quitar esta Nota cuando la métrica vuelva a 100.
 
 ### [AC5-004]
 > **Firma Implementación:** `test_ac5_004_segundo_levantamiento_no_sobrescribe`
@@ -1182,8 +1237,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2865189` hasta hoy (`ca92549`): levantar con un identificador de sanción que no es un número responde `500` en vez de `404`.
-    - Causa: la de AC5-003: `_levantar` (`src/uso/views.py`, línea 64) pasa el valor recibido sin convertir a `get_object_or_404`, y Django lanza `ValueError`.
+    - Defecto real desde `2865189` hasta hoy (`485e6c5`): levantar con un identificador de sanción que no es un número responde `500` en vez de `404`.
+    - Causa: la de AC5-003: `_levantar` (`src/uso/views.py`, línea 65) pasa el valor recibido sin convertir a `get_object_or_404`, y Django lanza `ValueError`.
     - Corrección: la de AC5-003: convertir el valor a entero antes de buscar y responder `404` si no se puede.
     - Impacto: el de AC5-003: exige manipular el formulario con una cuenta de administrador, y no cambia ni expone datos.
 
@@ -1347,14 +1402,9 @@
     - Restaurar el reloj.
     - Eliminar la sanción, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_80
-    - consultas_lectura:sum_80
 
 #### Notas:
 > «Toda aplicación»: docs/uso.md (Superusuario y panel de Django) dice que el superusuario también crea sanciones en `/admin/`.
->
-> Ajuste de salud: La auditoría de US-10 (`63c714a`) agrega `consultas_db` y `consultas_lectura` +5 de las +6, para bloquear la cuenta y volver a validar al guardar en `/admin/`. La otra, de `561bba1`, es de US-12 y sigue restando. Las etiquetas `consultas_db:sum_80` y `consultas_lectura:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC7-001]
 > **Firma Implementación:** `test_ac7_001_aviso_con_motivo_y_periodo`
@@ -1386,19 +1436,15 @@
     - Eliminar la sanción, los usuarios y el área de prueba.
     - ===================
 6. **Etiqueta QA (Prioridad):**
-    - Media
+    - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `561bba1` hasta `de79529`, corregido en `1792977`: si el servidor de correo falla, aplicar una sanción responde `500` aunque la sanción queda guardada, y la persona queda bloqueada sin aviso. Este caso pasa, porque prueba el envío con el correo funcionando; lo detecta AC7-004.
-    - Causa: `aplicar` (`src/personas/services.py`, línea 259 en `de79529`) registra `partial(_avisar_sancion, sancion)` con `robust=True`. Cuando el aviso falla, Django lee `__qualname__` para anotar el error y un `partial` no lo tiene (`AttributeError`).
-    - Corrección: registrar una función en vez de un `partial`: `transaction.on_commit(lambda: _avisar_sancion(sancion), robust=True)`. Conviene además que el mensaje de `sanciones_de` no afirme «se le avisó por correo» cuando el envío falló.
-    - Impacto: solo ocurre con el correo caído, pero entonces falla cada sanción, y el error hace creer que no se aplicó: al reintentar, el formulario dice que se cruza con otra.
+    - Defecto real desde `f3c09ac` hasta hoy (`485e6c5`): si el correo falla al aplicar una sanción, el administrador lee «se le avisó por correo», aunque no salió ningún correo. Antes de ese commit, el mismo caso terminaba en un `500`. Este caso pasa, porque prueba el envío con el correo funcionando.
+    - Causa: `sanciones_de` (`src/uso/views.py`, línea 162) escribe el mensaje siempre, y `avisar_al_confirmar` (`src/notificaciones/services.py`) deja el fallo solo en el log.
+    - Corrección: cambiar el texto por uno que no afirme el envío, por ejemplo «se le avisa por correo».
+    - Impacto: solo con el correo caído. Nadie sabe que la persona no fue avisada, salvo quien revise el log.
 
 #### Notas:
 > Flujo principal. El criterio no dice por qué medio se notifica: docs/uso.md (Aplicar una sanción) dice que la persona recibe un correo. El formato de las fechas no lo fija el criterio.
->
-> Costo explicado: las consultas suben de 10 a 11 en `287be7d` porque el detalle comprueba que la persona es solicitante (AC3-007), una lectura por petición (1 petición). Quitar esta Nota cuando la métrica vuelva a 100.
->
-> `1792977` registra cada aviso con una `lambda`, en `avisar_al_confirmar` (`src/notificaciones/services.py`): un correo que falla ya no produce un `500`. Los campos 6 y 7 describen el defecto anterior a ese commit: los quita el ciclo siguiente.
 
 ### [AC7-002]
 > **Firma Implementación:** `test_ac7_002_aplicacion_rechazada_sin_aviso`
@@ -1465,9 +1511,9 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `2865189` hasta hoy (`ca92549`): una sanción creada en `/admin/` queda guardada y vigente, pero la persona no recibe ningún correo. La misma sanción aplicada desde el detalle sí envía uno.
+    - Defecto real desde `2865189` hasta hoy (`485e6c5`): una sanción creada en `/admin/` queda guardada y vigente, pero la persona no recibe ningún correo. La misma sanción aplicada desde el detalle sí envía uno.
     - Causa: `SancionAdmin.save_model` (`src/personas/admin.py`) llama a `guardar_sancion`, que valida y guarda; el aviso lo registra `aplicar` (`src/personas/services.py`), que `/admin/` no usa.
-    - Corrección: en `save_model`, después de `guardar_sancion(obj)` y solo si `not change`, registrar `_avisar_sancion(obj)` con `transaction.on_commit`, con una función con nombre y no con `partial` (Observación QA de AC7-001).
+    - Corrección: en `save_model`, después de `guardar_sancion(obj)` y solo si `not change`, llamar a `_avisar_sancion(obj)`, que desde `1792977` ya espera a que se confirme la transacción.
     - Impacto: la persona se entera de que está sancionada recién cuando intenta pedir la sala. Solo afecta a las sanciones que crea el superusuario.
 
 #### Notas:

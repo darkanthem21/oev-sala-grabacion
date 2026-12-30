@@ -186,6 +186,9 @@ def test_ac1_004_acceso_restringido(fases):
         apoyo = crear_usuario("apoyo@uach.cl", roles=[Rol.APOYO])
         clientes = {"validador": cliente(validador), "admin": cliente(admin), "solicitante": cliente(solicitante),
                     "apoyo": cliente(apoyo), "anónimo": cliente()}
+        # Configuración de la sala ya creada, como queda en producción desde la primera vez que se lee.
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():

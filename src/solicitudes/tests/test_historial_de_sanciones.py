@@ -175,6 +175,9 @@ def test_ac1_001_sancion_vigente_con_motivo_inicio_y_termino(fases):
         client = cliente(solicitante)
         # La Oficina aplica al solicitante una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"Tres inasistencias en febrero"`.
         _sancionar(solicitante, date(2027, 3, 1), date(2027, 3, 31))
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -215,6 +218,9 @@ def test_ac1_002_sancion_que_empieza_hoy_es_vigente(fases):
         client = cliente(solicitante)
         # La Oficina aplica al solicitante una sanción desde el 2027-03-10 hasta el 2027-04-08, con motivo `"Inasistencia del 2027-03-09"`.
         _sancionar(solicitante, date(2027, 3, 10), date(2027, 4, 8), "Inasistencia del 2027-03-09")
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -258,6 +264,9 @@ def test_ac1_003_sancion_levantada_no_se_muestra_vigente(fases):
         reloj = _reloj()
         # Sesión del solicitante iniciada en un cliente HTTP.
         client = cliente(solicitante)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -292,6 +301,9 @@ def test_ac1_004_motivo_con_html_se_muestra_como_texto(fases):
         client = cliente(solicitante)
         # La Oficina aplica al solicitante una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"<script>alert('sancion')</script> Inasistencias"`.
         _sancionar(solicitante, date(2027, 3, 1), date(2027, 3, 31), "<script>alert('sancion')</script> Inasistencias")
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -335,6 +347,9 @@ def test_ac2_001_formulario_bloqueado_con_mensaje_y_fecha(fases):
         bloques = [_bloque(LUNES, "08:10"), _bloque(LUNES, "09:40")]
         # La Oficina aplica al solicitante una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"Tres inasistencias en febrero"`.
         _sancionar(solicitante, date(2027, 3, 1), date(2027, 3, 31))
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -417,6 +432,9 @@ def test_ac2_003_entrada_por_area_bloqueada(fases):
         bloques = [_bloque(LUNES, "08:10"), _bloque(LUNES, "09:40")]
         # La Oficina aplica al solicitante una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"Tres inasistencias en febrero"`.
         _sancionar(solicitante, date(2027, 3, 1), date(2027, 3, 31))
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -511,6 +529,9 @@ def test_ac3_001_aviso_visible_al_iniciar_sesion(fases):
         client = cliente()
         # La Oficina aplica al solicitante una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"Tres inasistencias en febrero"`.
         _sancionar(solicitante, date(2027, 3, 1), date(2027, 3, 31))
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -549,6 +570,9 @@ def test_ac3_002_aviso_visible_fuera_del_formulario(fases):
         client = cliente(solicitante)
         # La Oficina aplica al solicitante una sanción desde el 2027-03-01 hasta el 2027-03-31, con motivo `"Tres inasistencias en febrero"`.
         _sancionar(solicitante, date(2027, 3, 1), date(2027, 3, 31))
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -644,6 +668,9 @@ def test_ac4_001_sanciones_pasadas_con_motivo_y_periodo(fases):
         reloj = _reloj()
         # Sesión del solicitante iniciada en un cliente HTTP.
         client = cliente(solicitante)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -692,6 +719,9 @@ def test_ac4_002_sancion_levantada_entre_las_pasadas(fases):
         reloj = _reloj()
         # Sesión del solicitante iniciada en un cliente HTTP.
         client = cliente(solicitante)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -736,6 +766,9 @@ def test_ac4_003_vigente_y_pasadas_en_su_seccion(fases):
         _sancionar(solicitante, date(2027, 3, 1), date(2027, 3, 31))
         # Sesión del solicitante iniciada en un cliente HTTP.
         client = cliente(solicitante)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -787,6 +820,9 @@ def test_ac4_004_sanciones_de_otro_solicitante(fases):
         _sancionar(b, date(2027, 3, 1), date(2027, 3, 31), "Sanción vigente de otra cuenta")
         # Sesión de A iniciada en un cliente HTTP.
         client = cliente(a)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -918,6 +954,9 @@ def test_ac5_002_ultimo_minuto_del_termino_sigue_bloqueado(fases):
         reloj = _reloj(time(23, 59), date(2027, 3, 31))
         # Sesión del solicitante iniciada en un cliente HTTP.
         client = cliente(solicitante)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():

@@ -528,6 +528,9 @@ def test_ac3_001_area_desactivada_fuera_del_formulario(fases):
         docente = crear_usuario("docente@uach.cl", areas=[decanatura, rectoria, continua])
         solo_inactiva = crear_usuario("inactiva@uach.cl", areas=[continua])
         cliente_docente, cliente_inactiva = cliente(docente), cliente(solo_inactiva)
+        # Parámetros del sistema ya creados, con sus valores por defecto.
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():

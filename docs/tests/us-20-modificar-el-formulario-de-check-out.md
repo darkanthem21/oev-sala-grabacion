@@ -367,7 +367,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta hoy (`ca92549`): un envío completo hace una consulta más por cada ítem: 14 con 1 ítem, 16 con 3, 22 con 9 y 33 con 20. Este caso pasó de 19 a 23 consultas.
+    - Defecto real desde `72ac1e6` hasta hoy (`485e6c5`): un envío completo hace una consulta más por cada ítem: 14 con 1 ítem, 16 con 3, 22 con 9 y 33 con 20. Este caso pasó de 19 a 23 consultas.
     - Causa: `guardar_reporte` (`src/uso/checkout/services.py`, línea 57) hace un `RespuestaCheckout.objects.create` por pregunta.
     - Corrección: la de la Observación QA de US-15 AC2-001, `bulk_create`. Se corrige una sola vez.
     - Impacto: solo de rendimiento, y bajo: el listado tiene pocas preguntas y cada bloque se envía una vez.
@@ -471,10 +471,10 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real hasta hoy (`de79529`): después del aviso de cambio de listado, la página ya muestra el ítem nuevo como si se pudiera completar ahí, pero cada reenvío, aunque esté completo, recibe el mismo rechazo. El rechazo de la versión anterior, que es lo que prueba este caso, es correcto y existe desde `0036d3b`; el reenvío se probó en `de79529`.
+    - Defecto real hasta hoy (`485e6c5`): después del aviso de cambio de listado, la página ya muestra el ítem nuevo como si se pudiera completar ahí, pero cada reenvío, aunque esté completo, recibe el mismo rechazo. El rechazo de la versión anterior, que es lo que prueba este caso, es correcto y existe desde `0036d3b`; el reenvío se probó en `de79529`.
     - Causa: `checkout` (`src/uso/checkout/views.py`) arma la página del error con los ítems de la versión vigente, pero el campo oculto `revision` conserva el valor enviado, y `CheckoutForm.clean` (`src/uso/checkout/forms.py`, línea 109) lo vuelve a comparar con la vigente.
     - Corrección: junto al aviso, agregar en `reporte.html` un enlace que abra de nuevo el check-out con la versión vigente, y en este caso, una comprobación de que se puede continuar. No conviene actualizar la revisión en silencio: el personal de apoyo podría enviar sin notar qué cambió.
-    - Impacto: no se pierde ni se registra nada incorrecto, pero quien no sigue el texto del aviso puede completar el listado y volver a subir las fotos varias veces sin resultado. Solo ocurre si el listado cambia con un check-out abierto.
+    - Impacto: no se pierde ni se registra nada incorrecto, pero quien no sigue el texto del aviso puede reenviar varias veces sin resultado y tiene que volver a subir las fotos. Desde `4712898`, lo escrito después del aviso se recupera al abrir de nuevo el check-out. Solo ocurre si el listado cambia con un check-out abierto.
 
 #### Notas:
 > US-15 AC2-004 prueba respuestas manipuladas. Aquí el envío es legítimo, pero el formulario cambió entre abrirlo y enviarlo: registrarlo dejaría sin responder el ítem que el administrador acaba de añadir.
@@ -602,7 +602,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta hoy (`ca92549`): si el listado publicado tiene un ítem con el identificador `final`, el check-out se registra sin la imagen de la sala, que AC4 define como no modificable por el administrador. La página muestra dos campos de foto con el mismo nombre y ninguno es obligatorio. Este caso pasa, porque usa otro identificador; lo detecta AC4-004.
+    - Defecto real desde `72ac1e6` hasta hoy (`485e6c5`): si el listado publicado tiene un ítem con el identificador `final`, el check-out se registra sin la imagen de la sala, que AC4 define como no modificable por el administrador. La página muestra dos campos de foto con el mismo nombre y ninguno es obligatorio. Este caso pasa, porque usa otro identificador; lo detecta AC4-004.
     - Causa: en `src/uso/checkout/forms.py`, `CheckoutForm` define `foto_final` como obligatorio (línea 76) y después crea un campo `foto_<id>` por ítem (línea 92). Con el identificador `final`, el segundo reemplaza al primero, e `identificador` (líneas 32 a 36) lo acepta.
     - Corrección: rechazar `final` en `identificador`, con el mismo error de los identificadores no válidos. Como alternativa, dar a las fotos de los ítems un prefijo que no pueda coincidir con un campo fijo. Si ya hubiera un listado publicado con ese identificador, habría que cambiarlo.
     - Impacto: el editor visual genera identificadores `id_…`, así que no ocurre en el uso normal: hace falta escribirlo a mano en el editor JSON o en un envío manipulado por un administrador. Cuando ocurre, todos los check-outs de ese listado se pueden registrar sin la imagen y nadie recibe un aviso.
@@ -642,7 +642,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta hoy (`ca92549`): con un ítem de identificador `final` en el listado publicado, el check-out se registra sin la imagen de la sala.
+    - Defecto real desde `72ac1e6` hasta hoy (`485e6c5`): con un ítem de identificador `final` en el listado publicado, el check-out se registra sin la imagen de la sala.
     - Causa: la de AC4-003: en `src/uso/checkout/forms.py`, el campo del ítem `final` (línea 92) reemplaza al campo obligatorio `foto_final` (línea 76).
     - Corrección: la de AC4-003: rechazar `final` como identificador de un ítem, o dar a sus fotos un prefijo que no coincida con un campo fijo.
     - Impacto: el de AC4-003: hace falta escribir el identificador a mano en el editor JSON, pero después todos los check-outs de ese listado se pueden registrar sin la imagen.

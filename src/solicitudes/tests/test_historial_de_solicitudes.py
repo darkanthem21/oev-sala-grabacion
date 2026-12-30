@@ -143,6 +143,9 @@ def test_ac1_001_listado_con_fecha_bloques_y_estado(fases):
         a = _solicitud(solicitante, area, date(2027, 4, 5), horas=horas)
         # La solicitud B, en revisión, para el martes 2027-04-06 con el bloque de 08:10 a 09:40.
         b = _solicitud(solicitante, area, date(2027, 4, 6), horas=horas[:1])
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -196,6 +199,9 @@ def test_ac1_002_solicitudes_de_otros_solicitantes(fases):
         c = _solicitud(beto, area, date(2027, 4, 6), horas=(hora,))
         # La solicitud D de Beto, aceptada y confirmada, del lunes 2027-03-01.
         d = _solicitud(beto, area, date(2027, 3, 1), EstadoV.ACEPTADA, EstadoC.CONFIRMADA, horas=(hora,))
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -243,6 +249,9 @@ def test_ac1_003_solicitudes_de_todas_las_areas(fases):
         b = _solicitud(solicitante, area_y, date(2027, 4, 6), horas=(hora,))
         # El solicitante elige el área X al empezar una solicitud nueva.
         elegir_area(client, area_x)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -295,6 +304,9 @@ def test_ac1_004_estado_actual_de_cada_solicitud(fases):
         f = nueva(date(2027, 4, 9), EstadoV.ACEPTADA, EstadoC.CANCELADA, cancelada_en=timezone.now())
         # `G` retirada por el solicitante, para el lunes 2027-04-12.
         g = nueva(date(2027, 4, 12), EstadoV.RETIRADA)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -345,6 +357,9 @@ def test_ac1_005_historial_de_varias_paginas(fases):
         dias = [date(2027, 4, 5) + timedelta(days=n) for n in range(40)]
         dias = [d for d in dias if d.weekday() < 5][:21]
         solicitudes = [_solicitud(solicitante, area, d, horas=(hora,)) for d in dias]
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -388,6 +403,9 @@ def test_ac1_006_pestana_o_pagina_manipuladas(fases):
         hora = "08:10"
         # La solicitud A, en revisión, para el lunes 2027-04-05.
         a = _solicitud(solicitante, area, date(2027, 4, 5), horas=(hora,))
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -516,6 +534,9 @@ def test_ac2_001_motivo_de_la_solicitud_rechazada(fases):
         a = _solicitud(solicitante, area, date(2027, 4, 5), horas=(hora,))
         # El validador rechaza la solicitud A desde su panel con el motivo `"La sala estará en mantención ese día."`
         _resolver(client_v, a, "rechazar", "La sala estará en mantención ese día.")
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -563,6 +584,9 @@ def test_ac2_002_motivo_solo_en_su_solicitud(fases):
         c = _solicitud(solicitante, area, date(2027, 4, 7), EstadoV.ACEPTADA, horas=(hora,))
         # La solicitud D, en revisión, para el jueves 2027-04-08.
         d = _solicitud(solicitante, area, date(2027, 4, 8), horas=(hora,))
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -613,6 +637,9 @@ def test_ac2_003_motivo_con_html_o_javascript(fases):
         # La solicitud A, rechazada con el motivo `<script>alert("x")</script> <b>Sala ocupada</b> & cerrada`, para el lunes 2027-04-05.
         a = _solicitud(solicitante, area, date(2027, 4, 5), EstadoV.RECHAZADA, horas=(hora,),
                        motivo_resolucion=motivo, resuelta_en=timezone.now())
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -836,6 +863,9 @@ def test_ac3_004_solicitud_ajena_inexistente_o_sin_sesion(fases):
         a = _solicitud(ana, area, date(2027, 4, 5), horas=(hora,))
         # Un número de solicitud que no existe.
         inexistente = a.pk + 1000
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1024,6 +1054,9 @@ def test_ac5_001_solicitudes_pasadas_en_anteriores(fases):
                        motivo_resolucion="La sala está ocupada.", resuelta_en=timezone.now())
         # La solicitud C, en revisión, para el lunes 2027-04-05.
         c = _solicitud(solicitante, area, date(2027, 4, 5), horas=horas[:1])
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1086,6 +1119,9 @@ def test_ac5_002_limite_entre_pasadas_y_proximas(fases):
         b = confirmada(date(2027, 3, 10))
         # La solicitud C, aceptada y confirmada, del jueves 2027-03-11 (mañana).
         c = confirmada(date(2027, 3, 11))
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1148,6 +1184,9 @@ def test_ac5_003_solicitudes_pasadas_en_cualquier_estado(fases):
         e = pasada(date(2027, 3, 2), EstadoV.ACEPTADA)
         # `F` aceptada y confirmada, del miércoles 2027-03-03.
         f = pasada(date(2027, 3, 3), EstadoV.ACEPTADA, EstadoC.CONFIRMADA)
+        # Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
+        from configuracion.models import Parametros
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():

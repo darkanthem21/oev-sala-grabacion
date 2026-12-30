@@ -85,7 +85,7 @@ grep -n -A6 '^5\. \*\*Ajustes de gr' docs/tests/us-*.md
 ### 2.3. La rama está al día
 
 - La rama local está rebasada sobre `main` actualizado (qa-5, 7.2). La herramienta recorre el `main` **local**: si está atrasado, los commits nuevos no se miden y nada lo avisa. Para ponerlo al día sin cambiar de rama: `git fetch origin main:main`.
-- El último commit de ese `main` es el corte de la evaluación, y está declarado en `docs/pruebas.md` («Corte de la evaluación QA»). Hasta terminar el ciclo, `main` local no se vuelve a actualizar.
+- El último commit de ese `main` es el corte de la evaluación, y está declarado en `docs/casos-de-prueba.md` («Corte de la evaluación QA»). Hasta terminar el ciclo, `main` local no se vuelve a actualizar.
 - Todo lo que se quiere medir está commiteado: el hash de la rama documenta qué pruebas se midieron.
 - La interfaz `docker0` está activa: la base de datos del aislador se conecta por ella.
 

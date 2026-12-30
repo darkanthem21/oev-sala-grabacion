@@ -93,20 +93,13 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): bloquear lee dos veces la jornada y valida dos veces el bloqueo: 4 de las 19 consultas de este caso repiten otra (la jornada, sus áreas y las dos restricciones de la tabla). Desde `7770bef` cuesta el doble, porque cada lectura de la jornada trae también las áreas. Se ve también en AC1-003, AC1-004, AC1-007, AC4-001 a AC4-004, AC6-001 y AC6-004.
+    - Defecto real desde `dc057b4` hasta hoy (`485e6c5`): bloquear lee dos veces la jornada y valida dos veces el bloqueo: 5 de las 19 consultas de este caso repiten otra (entre ellas, la jornada, sus áreas y las dos restricciones de la tabla). Desde `7770bef` cuesta el doble, porque cada lectura de la jornada trae también las áreas. Se ve también en AC1-003, AC1-004, AC1-007, AC4-001 a AC4-004, AC6-001 y AC6-004.
     - Causa: `BloqueoForm.clean` (`src/agenda/forms.py`) lee la jornada para saber si queda algo que bloquear, y `_contexto` (`src/agenda/views.py`) la vuelve a leer para dibujar la respuesta. `full_clean` corre en el formulario y otra vez en `services.bloquear`.
     - Corrección: que `BloqueoForm.clean` consulte solo si existe un bloque libre en el rango, sin traer las áreas. La segunda validación protege a los otros llamadores de `bloquear` y puede quedarse.
     - Impacto: solo de rendimiento, 1 o 2 consultas de más por bloqueo. Lo nota solo el administrador al bloquear.
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_60
-    - memoria_final_mb:sum_90
 
 #### Notas:
-> Flujo principal del criterio. El día tiene dos bloques para detectar un bloqueo de «todo el día» que cubra solo el primero. El reloj se fija para que la fecha sea siempre futura. El texto del aviso no lo fija el criterio: es el de docs/uso.md (Bloquear fechas de la sala).
->
-> Ajuste de salud: El caso bloquea una vez, y la respuesta dibuja la vista mensual. De las áreas de US-05 que se leen con la jornada (`7770bef`) vienen `consultas_db` y `consultas_lectura` +1 de las +2 de ese commit, `memoria_peak_mb` cerca de +109 de los +171 KB y `memoria_final_mb` +97 KB. La otra consulta y unos 62 KB del pico son de la lectura repetida de la jornada, que es de US-17 (Observación QA de AC1-001), y no se descuentan. Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_60` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Flujo principal del criterio. El día tiene dos bloques para detectar un bloqueo de «todo el día» que cubra solo el primero. El reloj se fija para que la fecha sea siempre futura. El texto del aviso no lo fija el criterio: es el que traía `docs/uso.md` hasta `c6f6058` (Bloquear fechas de la sala). Los manuales por rol no lo citan.
 
 ### [AC1-002]
 > **Firma Implementación:** `test_ac1_002_recuadro_con_opciones_y_motivos`
@@ -139,16 +132,9 @@
     - Restaurar el reloj.
     - Eliminar cualquier bloqueo registrado y el usuario de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
-> Los motivos los fija el criterio, en minúsculas: se comparan sin distinguir mayúsculas. Los nombres de las tres opciones de «Qué bloquear» son los de docs/uso.md, porque el criterio dice qué se puede bloquear pero no cómo se rotula. Las opciones son grupos de botones de radio: el grupo se rotula con su `<legend>` y cada opción con un `<label>` asociado a su `<input>`, por `for` o envolviéndolo, que en HTML son equivalentes. Por eso no se exige `<label for>` como en un campo suelto (docs/pruebas.md, 2.3).
->
-> Ajuste de salud: El caso abre la vista mensual, sin bloqueos. De las áreas de US-05 que se leen con la jornada (`7770bef`) viene toda la subida: `consultas_db` y `consultas_lectura` +1, `memoria_peak_mb` +97 KB y `memoria_final_mb` +96 KB, sin contar pasos menores que la tolerancia. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Los motivos los fija el criterio, en minúsculas: se comparan sin distinguir mayúsculas. Los nombres de las tres opciones de «Qué bloquear» son los que traía `docs/uso.md` hasta `c6f6058`, porque el criterio dice qué se puede bloquear pero no cómo se rotula. Las opciones son grupos de botones de radio: el grupo se rotula con su `<legend>` y cada opción con un `<label>` asociado a su `<input>`, por `for` o envolviéndolo, que en HTML son equivalentes. Por eso no se exige `<label for>` como en un campo suelto (docs/casos-de-prueba.md, 2.3).
 
 ### [AC1-003]
 > **Firma Implementación:** `test_ac1_003_bloqueo_de_un_solo_bloque`
@@ -177,16 +163,9 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo y el usuario de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_60
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > El segundo bloque del día es el control: un bloqueo de un bloque que deje fuera el día entero haría fallar el último guion.
->
-> Ajuste de salud: El caso bloquea una vez, y la respuesta dibuja la vista mensual. De las áreas de US-05 que se leen con la jornada (`7770bef`) vienen `consultas_db` y `consultas_lectura` +1 de las +2 de ese commit, `memoria_peak_mb` cerca de +99 de los +170 KB y `memoria_final_mb` +95 KB. La otra consulta y unos 71 KB del pico son de la lectura repetida de la jornada, que es de US-17 (Observación QA de AC1-001), y no se descuentan. Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_60` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC1-004]
 > **Firma Implementación:** `test_ac1_004_bloqueo_de_un_rango_de_fechas`
@@ -221,20 +200,13 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): un rango de más de un año se describe sin el año: un bloqueo del 5 de abril de 2027 al 5 de abril de 2037 se anuncia como "del 5 al 5 de abril". Lo leen así el administrador, el registro y el solicitante.
-    - Causa: `Bloqueo.periodo` (`src/agenda/models.py`, línea 245) compara el mes de los extremos y no el año.
+    - Defecto real desde `dc057b4` hasta hoy (`485e6c5`): un rango de más de un año se describe sin el año: un bloqueo del 5 de abril de 2027 al 5 de abril de 2037 se anuncia como "del 5 al 5 de abril". Lo leen así el administrador, el registro y el solicitante.
+    - Causa: `Bloqueo.periodo` (`src/agenda/models.py`, línea 264) compara el mes de los extremos y no el año.
     - Corrección: escribir el año cuando los extremos son de años distintos. Con el límite de un año de AC1-006, el caso queda casi eliminado.
     - Impacto: confunde, pero no cambia qué fechas se bloquean.
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_60
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Valores límite del rango: el primer y el último día dentro, y los días hábiles justo antes y justo después fuera. El rango empieza un martes para que el día anterior también tenga jornada.
->
-> Ajuste de salud: El caso bloquea una vez, y la respuesta dibuja la vista mensual. De las áreas de US-05 que se leen con la jornada (`7770bef`) vienen `consultas_db` y `consultas_lectura` +1 de las +2 de ese commit, `memoria_peak_mb` cerca de +97 de los +171 KB y `memoria_final_mb` +96 KB. La otra consulta y unos 74 KB del pico son de la lectura repetida de la jornada, que es de US-17 (Observación QA de AC1-001), y no se descuentan. Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_60` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC1-005]
 > **Firma Implementación:** `test_ac1_005_motivo_vacio_o_fuera_de_la_lista`
@@ -267,7 +239,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `8d11c4c` hasta hoy (`ca92549`): un `POST` con el motivo `jornada` registra el bloqueo, y AC1 admite tres motivos. El solicitante lee "Fuera de jornada" como razón de un día completo. Este caso pasa, porque prueba otros valores; lo detecta AC1-011.
+    - Defecto real desde `8d11c4c` hasta hoy (`485e6c5`): un `POST` con el motivo `jornada` registra el bloqueo, y AC1 admite tres motivos. El solicitante lee "Fuera de jornada" como razón de un día completo. Este caso pasa, porque prueba otros valores; lo detecta AC1-011.
     - Causa: `8d11c4c` agregó `FUERA_DE_JORNADA` a `Motivo` para sacar un bloque de una semana. La vista lo quita de las opciones que dibuja, pero `BloqueoForm` (`src/agenda/forms.py`) valida contra la lista completa.
     - Corrección: limitar las opciones del campo en `BloqueoForm.__init__` a los tres motivos. En el mismo cambio, darle un mensaje propio a la opción inválida: hoy sale el de Django, "Escoja una opción válida", que trata de usted.
     - Impacto: solo ocurre con una petición manipulada de un administrador. Ensucia el registro de AC6 con un motivo que no existe para el panel.
@@ -304,13 +276,13 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): bloquear hasta `9999-12-31`, o solo ese día, responde `500`. Con `9999-12-30` se guarda, pero la petición tarda 15 segundos. Este caso pasa, porque prueba el otro borde del rango; lo detecta AC1-012.
+    - Defecto real desde `dc057b4` hasta hoy (`485e6c5`): bloquear hasta `9999-12-31`, o solo ese día, responde `500`. Con `9999-12-30` se guarda, pero la petición tarda 15 segundos. Este caso pasa, porque prueba el otro borde del rango; lo detecta AC1-012.
     - Causa: `BloqueoForm.clean` (`src/agenda/forms.py`, línea 91) calcula `disponibilidad(desde, hasta)` para todo el rango. `jornada` lo recorre día por día y, en el último día posible, la suma de un día produce `OverflowError`. Nada limita el rango: el campo "Hasta" no tiene `max`.
     - Corrección: rechazar en `BloqueoForm.clean`, antes de calcular la disponibilidad, un término a más de un año, y poner `max` en el campo. El plazo de un año es una propuesta de QA.
     - Impacto: un año mal escrito ocupa un proceso del servidor varios segundos. No se guarda nada cuando responde `500`.
 
 #### Notas:
-> Supuesto: un rango invertido se rechaza; el sistema no lo da vuelta por su cuenta. Ni el criterio ni docs/uso.md lo dicen.
+> Supuesto: un rango invertido se rechaza; el sistema no lo da vuelta por su cuenta. Ni el criterio ni el manual del administrador (`docs/manuales/`) lo dicen.
 
 ### [AC1-007]
 > **Firma Implementación:** `test_ac1_007_doble_envio_del_mismo_bloqueo`
@@ -337,16 +309,9 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo y el usuario de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_50
-    - memoria_final_mb:sum_90
 
 #### Notas:
-> El doble clic se reproduce con dos peticiones en secuencia: la segunda usa la pantalla de antes del primer envío. docs/uso.md dice que no se puede bloquear algo que ya está bloqueado entero.
->
-> Ajuste de salud: El caso hace dos peticiones de bloqueo, y cada respuesta dibuja la vista mensual. De las áreas de US-05 que se leen con la jornada (`7770bef`) vienen `consultas_db` y `consultas_lectura` +2 de las +4 de ese commit, `memoria_peak_mb` cerca de +171 de los +312 KB y `memoria_final_mb` +162 KB. Las otras 2 consultas y unos 141 KB del pico son de la lectura repetida de la jornada, que es de US-17 (Observación QA de AC1-001), y no se descuentan. Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_50` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> El doble clic se reproduce con dos peticiones en secuencia: la segunda usa la pantalla de antes del primer envío. La regla de no bloquear algo que ya está bloqueado entero estaba en `docs/uso.md` hasta `c6f6058`.
 
 ### [AC1-008]
 > **Firma Implementación:** `test_ac1_008_bloqueo_sin_rol_de_administrador`
@@ -374,14 +339,9 @@
     - Restaurar el reloj.
     - Eliminar cualquier bloqueo registrado y los usuarios de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
 
 #### Notas:
 > El validador también aprueba y rechaza, pero bloquear es del administrador según el criterio.
->
-> Ajuste de salud: Las tres peticiones se rechazan antes de llegar a la vista de US-17. De la lectura del rol de US-08 (`2aa7fc9`) vienen `consultas_db` y `consultas_lectura` +2, toda la subida: una por el solicitante y otra por el validador. Las etiquetas `consultas_db:sum_90` y `consultas_lectura:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC1-009]
 > **Firma Implementación:** `test_ac1_009_bloqueo_sin_token_csrf`
@@ -468,7 +428,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `8d11c4c` hasta hoy (`ca92549`): un `POST` con el motivo `jornada` registra el bloqueo, y AC1 admite tres motivos.
+    - Defecto real desde `8d11c4c` hasta hoy (`485e6c5`): un `POST` con el motivo `jornada` registra el bloqueo, y AC1 admite tres motivos.
     - Causa: la de AC1-005: `BloqueoForm` (`src/agenda/forms.py`) valida contra la lista completa de `Motivo`, que incluye el valor interno `FUERA_DE_JORNADA`.
     - Corrección: la de AC1-005: limitar las opciones del campo en `BloqueoForm.__init__` a los tres motivos.
     - Impacto: el de AC1-005: solo ocurre con una petición manipulada de un administrador, y ensucia el registro de AC6.
@@ -505,7 +465,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): un bloqueo con término `9999-12-31` responde `500` y no se guarda.
+    - Defecto real desde `dc057b4` hasta hoy (`485e6c5`): un bloqueo con término `9999-12-31` responde `500` y no se guarda.
     - Causa: la de AC1-006: `BloqueoForm.clean` (`src/agenda/forms.py`, línea 91) recorre el rango día por día y, en el último día posible, la suma de un día produce `OverflowError`.
     - Corrección: la de AC1-006: rechazar en `BloqueoForm.clean`, antes de calcular la disponibilidad, un término demasiado lejano.
     - Impacto: el de AC1-006: un año mal escrito termina en un error del servidor en vez de un aviso en el formulario.
@@ -542,16 +502,9 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo y el usuario de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Flujo principal del criterio. «Distinguido visualmente» se lee como una marca en el HTML que solo tiene el bloque bloqueado; el bloque libre del mismo día es el control.
->
-> Ajuste de salud: El caso abre la vista semanal. De las áreas de US-05 que se leen con la jornada (`7770bef`) viene toda la subida: `consultas_db` y `consultas_lectura` +3, `memoria_peak_mb` +170 KB y `memoria_final_mb` +166 KB, sin contar pasos menores que la tolerancia. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC2-002]
 > **Firma Implementación:** `test_ac2_002_panel_del_validador`
@@ -585,13 +538,13 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `8d11c4c` hasta hoy (`ca92549`): un bloque bloqueado desaparece del panel del validador, igual que si no existiera en la jornada. Entre `9e699cd` y ese commit el panel lo nombraba con su razón. Un día bloqueado completo sí muestra la razón en su cabecera.
+    - Defecto real desde `8d11c4c` hasta hoy (`485e6c5`): un bloque bloqueado desaparece del panel del validador, igual que si no existiera en la jornada. Entre `9e699cd` y ese commit el panel lo nombraba con su razón. Un día bloqueado completo sí muestra la razón en su cabecera.
     - Causa: `cargar` (`src/solicitudes/validacion.py`) arma `dias` con `disponibilidad`, que quita lo bloqueado, y `_dias_bloqueados` (línea 27) solo informa los bloqueos sin bloque.
     - Corrección: armar `dias` con `jornada`, dejando fuera los días completos y lo que está «fuera de jornada», y agregar `bloqueados`, con la razón por fecha y bloque (`{fecha: {id del bloque: razón}}`), que es el formato que lee `_en_panel` en esta prueba. En `_validacion.html`, una clase para el bloque, su entrada en la leyenda y la razón en `describir`.
     - Impacto: el validador no distingue un horario bloqueado de uno que no existe. No puede aprobar en él: AC3-003 lo impide.
 
 #### Notas:
-> docs/uso.md (Leer el panel) dice que un bloque bloqueado se ve rayado en el panel del validador. El panel abre en la semana actual y llega hasta la última con pendientes: la solicitud del otro bloque es la que trae la semana del 5 de abril. El panel se dibuja en el navegador con los datos que entrega la página (`datos-panel`): el caso lee esos datos.
+> Que un bloque bloqueado se ve rayado en el panel del validador lo decía `docs/uso.md` hasta `c6f6058` (Leer el panel); los manuales por rol no lo mencionan. El panel abre en la semana actual y llega hasta la última con pendientes: la solicitud del otro bloque es la que trae la semana del 5 de abril. El panel se dibuja en el navegador con los datos que entrega la página (`datos-panel`): el caso lee esos datos.
 >
 > Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
@@ -626,13 +579,13 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): los bloques del día del solicitante omiten el bloqueado, y AC2 pide que aparezca distinguido en el calendario de todos los roles. El motivo se lee aparte, en la lista «La sala no estará disponible» del paso 1.
-    - Causa: `obtener_bloques_dia_para_usuario` (`src/solicitudes/services.py`) parte de `disponibilidad`, que excluye lo bloqueado. Es a propósito: lo dicen el comentario de `BLOQUEOS_VISIBLES` y `docs/uso.md` (línea 142).
+    - Defecto real desde `dc057b4` hasta hoy (`485e6c5`): los bloques del día del solicitante omiten el bloqueado, y AC2 pide que aparezca distinguido en el calendario de todos los roles. El motivo se lee aparte, en la lista «La sala no estará disponible» del paso 1.
+    - Causa: `obtener_bloques_dia_para_usuario` (`src/solicitudes/services.py`) parte de `disponibilidad`, que excluye lo bloqueado. Es a propósito: lo dice el comentario de `BLOQUEOS_VISIBLES`.
     - Corrección: depende de ADR-17-01. Si se mantiene la letra de AC2, agregar la tarjeta deshabilitada con la razón, como la de un bloque que la persona ya pidió. Si se acepta ocultarlo, reescribir AC2 y el caso.
     - Impacto: quien abre el día no sabe por qué falta el horario si no lee la lista lateral, que tampoco lo muestra siempre (Observación QA de AC7-001).
 
 #### Notas:
-> Supuesto: «aparecer distinguidos» se lee de forma literal, así que el bloque bloqueado tiene que aparecer, marcado. docs/uso.md (Solicitar una reserva) dice hoy que los bloques bloqueados no aparecen en el paso 1. Si el equipo decide que basta con ocultarlos, el caso cambia. Que no se pueda elegir lo prueba AC3.
+> Supuesto: «aparecer distinguidos» se lee de forma literal, así que el bloque bloqueado tiene que aparecer, marcado. Que los bloques bloqueados no aparecen en el paso 1 lo decía `docs/uso.md` hasta `c6f6058` (Solicitar una reserva); los manuales por rol no lo mencionan. Si el equipo decide que basta con ocultarlos, el caso cambia. Que no se pueda elegir lo prueba AC3.
 >
 > Depende de ADR-17-01.
 >
@@ -666,14 +619,9 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo y el usuario de prueba.
     - ===================
-8. **Etiquetas:**
-    - memoria_peak_mb:sum_80
-    - memoria_final_mb:sum_70
 
 #### Notas:
 > El calendario del personal de apoyo es la vista de bloques del día de US-14. Sin reservas ese día, el bloqueo es lo único que la página tiene que distinguir: así se prueba que no depende de que haya una reserva cancelada por él.
->
-> Ajuste de salud: El caso abre la vista de bloques del día de US-14, que hereda la página base. De la identidad visual (`e61af05`) vienen `memoria_peak_mb` +10,5 de los +12,6 KB y `memoria_final_mb` +11,1 de los +15,9 KB sobre el objetivo, un mínimo que dejó `8d11c4c`. Las etiquetas `memoria_peak_mb:sum_80` y `memoria_final_mb:sum_70` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC2-005]
 > **Firma Implementación:** `test_ac2_005_mismo_bloque_en_la_semana_siguiente`
@@ -701,16 +649,9 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo y el usuario de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > El bloque de la jornada se repite todas las semanas y el bloqueo vale para una fecha. Un bloqueo aplicado al día de la semana en vez de a la fecha marcaría también este lunes.
->
-> Ajuste de salud: El caso abre la vista semanal. De las áreas de US-05 que se leen con la jornada (`7770bef`) viene toda la subida: `consultas_db` y `consultas_lectura` +3, `memoria_peak_mb` +168 KB y `memoria_final_mb` +164 KB, sin contar pasos menores que la tolerancia. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC2-006]
 > **Firma Implementación:** `test_ac2_006_vista_mensual_del_administrador`
@@ -777,11 +718,12 @@
     - consultas_lectura:sum_90
     - memoria_peak_mb:sum_90
     - memoria_final_mb:sum_60
+    - duracion_ejecucion:sum_90
 
 #### Notas:
 > Flujo principal del criterio. La petición elude el calendario, que no ofrece el bloque para elegirlo: así se prueba la regla del servidor y no solo la pantalla.
 >
-> Ajuste de salud: El caso envía el paso 1 de US-02. De US-02 (`d7a12ff` y `5f55e1f`), de las áreas de US-05 (`7770bef`) y de los límites y marcas de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +8, toda la subida (+1, +1, +3 y +3), `memoria_peak_mb` +247 KB por `7770bef` y `memoria_final_mb` +26 KB por `7770bef` y +7 KB por `758fc2d`. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso envía el paso 1 de US-02. De US-02 (`5f55e1f`), de las áreas de US-05 (`7770bef`), de los límites y marcas de US-04 (`758fc2d`) y de la franja «por confirmar» de US-03, que lee `Parametros` (`e3aaafc`), vienen `consultas_db` y `consultas_lectura` +8, toda la subida (+1, +3, +3 y +1). De `7770bef` vienen `memoria_peak_mb` +235,1 KB, `memoria_final_mb` +20,3 KB y `duracion_ejecucion` +10,9 ms de los +12,3. De `ed1621b` (US-18), `memoria_peak_mb` +12,4 KB. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_60` y `duracion_ejecucion:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC3-002]
 > **Firma Implementación:** `test_ac3_002_bloqueo_creado_antes_del_envio`
@@ -811,14 +753,9 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo, el usuario y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
 
 #### Notas:
 > El bloqueo llega después de elegir el bloque y antes del envío: el envío final tiene que volver a revisar. Es un bloqueo de varios días que empieza en la fecha pedida, para cubrir también ese modo.
->
-> Ajuste de salud: El caso mide el envío final de US-02, cuyo objetivo es el mínimo que dejó `d7a12ff` (de 18 a 8 consultas). De las áreas de US-05 (`7770bef`) y de los límites y marcas de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +3, toda la subida (+1 y +2). Las etiquetas `consultas_db:sum_90` y `consultas_lectura:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC3-003]
 > **Firma Implementación:** `test_ac3_003_aprobacion_de_una_solicitud_en_un_bloque_bloqueado`
@@ -851,14 +788,9 @@
     - Vaciar la bandeja de correo de prueba.
     - Eliminar la solicitud, el bloqueo, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
 
 #### Notas:
 > La solicitud se envió antes del bloqueo, que es como llega al validador una solicitud en un bloque bloqueado. La petición va directo al servidor: la pantalla del validador también avisa, pero el criterio pide que no se pueda aprobar.
->
-> Ajuste de salud: El caso resuelve una solicitud en el panel de US-07. De la lectura del rol del validador de US-08 (`fe9d8f1`) vienen `consultas_db` y `consultas_lectura` +1, toda la subida. Las etiquetas `consultas_db:sum_90` y `consultas_lectura:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC4-001]
 > **Firma Implementación:** `test_ac4_001_advertencia_de_una_reserva_afectada`
@@ -892,16 +824,9 @@
     - Vaciar la bandeja de correo de prueba.
     - Eliminar cualquier bloqueo registrado, la reserva, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_50
-    - memoria_final_mb:sum_90
 
 #### Notas:
-> Flujo principal del criterio: advertir antes de confirmar. El botón «Bloquear y avisar» es el de docs/uso.md.
->
-> Ajuste de salud: El caso bloquea una vez, y la respuesta dibuja la vista mensual. De las áreas de US-05 que se leen con la jornada (`7770bef`) vienen `consultas_db` y `consultas_lectura` +1 de las +2 de ese commit, `memoria_peak_mb` cerca de +86 de los +156 KB y `memoria_final_mb` +79 KB. La otra consulta y unos 70 KB del pico son de la lectura repetida de la jornada, que es de US-17 (Observación QA de AC1-001), y no se descuentan. Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_50` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Flujo principal del criterio: advertir antes de confirmar. El botón «Bloquear y avisar» es el que traía `docs/uso.md` hasta `c6f6058`.
 
 ### [AC4-002]
 > **Firma Implementación:** `test_ac4_002_confirmacion_con_aviso_al_afectado`
@@ -938,16 +863,9 @@
     - Vaciar la bandeja de correo de prueba.
     - Eliminar el bloqueo, la reserva, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_50
-    - memoria_final_mb:sum_90
 
 #### Notas:
-> La advertencia es del Setup: aquí se mide la confirmación. El criterio pide notificar sin decir por qué medio; docs/uso.md dice que el aviso es por correo. El correo debe decir qué reserva pierde Ana para que la notificación sirva.
->
-> Ajuste de salud: El caso bloquea una vez, y la respuesta dibuja la vista mensual. De las áreas de US-05 que se leen con la jornada (`7770bef`) vienen `consultas_db` y `consultas_lectura` +1 de las +2 de ese commit, `memoria_peak_mb` cerca de +69 de los +139 KB y `memoria_final_mb` +66 KB. La otra consulta y unos 70 KB del pico son de la lectura repetida de la jornada, que es de US-17 (Observación QA de AC1-001), y no se descuentan. Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_50` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> La advertencia es del Setup: aquí se mide la confirmación. El criterio pide notificar sin decir por qué medio; que el aviso es por correo lo decía `docs/uso.md` hasta `c6f6058`. El correo debe decir qué reserva pierde Ana para que la notificación sirva.
 
 ### [AC4-003]
 > **Firma Implementación:** `test_ac4_003_aviso_solo_a_cada_afectado`
@@ -986,25 +904,9 @@
     - Vaciar la bandeja de correo de prueba.
     - Eliminar el bloqueo, las solicitudes, los usuarios y el área de prueba.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Media
-7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta `de79529`, corregido en `1792977`: al confirmar un bloqueo con reservas afectadas, si el envío de un correo falla, el administrador recibe un `500`, y los avisos que venían después no salen. El bloqueo ya quedó guardado y las reservas, canceladas. Este caso pasa, porque prueba el envío con el correo funcionando; lo detecta AC4-005.
-    - Causa: `liberar` (`src/solicitudes/services.py`, línea 394 en `de79529`) registra cada aviso con `transaction.on_commit(partial(...), robust=True)`. Al fallar, Django busca el nombre de la función para anotarlo; un `partial` no lo tiene y ese segundo error corta los avisos restantes.
-    - Corrección: registrar una función con nombre o una `lambda` que fije `persona` y `solicitudes`. Conviene corregir juntos los cuatro avisos que se registran así (`_avisar_resolucion`, `_avisar_cancelacion`, `liberar` y `aplicar`, Observación QA de US-12 AC7-001).
-    - Impacto: solo ocurre con el correo caído, pero deja personas con la reserva cancelada que no se enteran, y un administrador que cree que el bloqueo no se guardó.
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_50
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Dani (cancelada) y Eva (otra fecha) son los controles de «reservas ya aprobadas» y de «afectados». Una solicitud en revisión no es control: el criterio no dice si se advierte a quien todavía no tiene la reserva aprobada, y el sistema la advierte y la rechaza (docs/diagramas.md). Ana tiene dos reservas para detectar dos correos a la misma persona. Las dos peticiones van en Ejecución porque el caso mide que la advertencia y el aviso coincidan. Que las reservas afectadas quedan canceladas (ADR-G-18) lo prueba AC4-002.
->
-> Ajuste de salud: El caso hace dos peticiones de bloqueo, y cada respuesta dibuja la vista mensual. De las áreas de US-05 que se leen con la jornada (`7770bef`) vienen `consultas_db` y `consultas_lectura` +2 de las +4 de ese commit, `memoria_peak_mb` cerca de +152 de los +292 KB y `memoria_final_mb` +143 KB. Las otras 2 consultas y unos 140 KB del pico son de la lectura repetida de la jornada, que es de US-17 (Observación QA de AC1-001), y no se descuentan. Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_50` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
->
-> `1792977` registra cada aviso con una `lambda`, en `avisar_al_confirmar` (`src/notificaciones/services.py`): un correo que falla ya no produce un `500` ni corta los siguientes. Los campos 6 y 7 describen el defecto anterior a ese commit: los quita el ciclo siguiente.
 
 ### [AC4-004]
 > **Firma Implementación:** `test_ac4_004_reserva_nueva_antes_de_confirmar`
@@ -1039,16 +941,9 @@
     - Vaciar la bandeja de correo de prueba.
     - Eliminar cualquier bloqueo registrado, las reservas, los usuarios y el área de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_50
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > «Advertirlo antes de confirmar» se lee como advertir todo lo que el bloqueo afecta en el momento de confirmar. docs/diagramas.md dice que si las reservas cambiaron entre medio se vuelven a mostrar.
->
-> Ajuste de salud: El caso bloquea una vez, y la respuesta dibuja la vista mensual. De las áreas de US-05 que se leen con la jornada (`7770bef`) vienen `consultas_db` y `consultas_lectura` +1 de las +2 de ese commit, `memoria_peak_mb` cerca de +72 de los +145 KB y `memoria_final_mb` +70 KB. La otra consulta y unos 73 KB del pico son de la lectura repetida de la jornada, que es de US-17 (Observación QA de AC1-001), y no se descuentan. Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_50` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC4-005]
 > **Firma Implementación:** `test_ac4_005_fallo_del_correo_al_confirmar`
@@ -1082,7 +977,7 @@
     - ===================
 
 #### Notas:
-> Falla hasta que se corrija el defecto de la Observación QA de AC4-003. El criterio no dice qué pasa si un correo falla; el comentario de `liberar` promete que «los demás igual salen». Los avisos se ejecutan con la captura de Django, que ante un aviso fallido hace lo mismo que un commit real: por eso el caso no necesita `transaction=True`.
+> El criterio no dice qué pasa si un correo falla: el caso exige que los demás salgan igual. Falló hasta que `1792977` corrigió el registro de los avisos. Los avisos se ejecutan con la captura de Django, que ante un aviso fallido hace lo mismo que un commit real: por eso el caso no necesita `transaction=True`.
 
 ### [AC5-001]
 > **Firma Implementación:** `test_ac5_001_levantamiento_de_un_bloqueo_vigente`
@@ -1118,20 +1013,13 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): con un bloqueo de 08:10 a 09:40 y otro de todo el mismo día, al levantar el del día el aviso dice "La sala vuelve a estar disponible el lunes 5 de abril, todo el día", aunque el bloque de las 08:10 sigue bloqueado, como corresponde.
-    - Causa: `editar_bloqueo` (`src/agenda/views.py`, línea 622) arma el aviso solo con el bloqueo levantado.
+    - Defecto real desde `dc057b4` hasta hoy (`485e6c5`): con un bloqueo de 08:10 a 09:40 y otro de todo el mismo día, al levantar el del día el aviso dice "La sala vuelve a estar disponible el lunes 5 de abril, todo el día", aunque el bloque de las 08:10 sigue bloqueado, como corresponde.
+    - Causa: `editar_bloqueo` (`src/agenda/views.py`, línea 627) arma el aviso solo con el bloqueo levantado.
     - Corrección: si otro bloqueo vigente alcanza las mismas fechas, agregarlo al aviso.
     - Impacto: el administrador puede creer que liberó un horario que sigue bloqueado. El solicitante ve los horarios correctos.
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Flujo principal del criterio. «Estado disponible» se comprueba donde importa: el solicitante puede volver a elegir el bloque en esa fecha.
->
-> Ajuste de salud: El caso levanta un bloqueo y abre el paso 1 de US-02. De las áreas de US-05 que se leen con la jornada (`7770bef`) vienen `consultas_db` y `consultas_lectura` +2 de las +3, `memoria_peak_mb` +168 KB y `memoria_final_mb` +96 KB, y de los límites y marcas de US-04 (`758fc2d`), la otra consulta. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC5-002]
 > **Firma Implementación:** `test_ac5_002_levantamiento_de_un_bloqueo_ya_levantado`
@@ -1194,12 +1082,9 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo y los usuarios de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
 
 #### Notas:
-> Ajuste de salud: Las tres peticiones se rechazan antes de llegar a la vista de US-17. De la lectura del rol de US-08 (`2aa7fc9`) vienen `consultas_db` y `consultas_lectura` +2, toda la subida: una por el solicitante y otra por el validador. Las etiquetas `consultas_db:sum_90` y `consultas_lectura:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+>
 
 ### [AC5-004]
 > **Firma Implementación:** `test_ac5_004_identificador_de_bloqueo_manipulado`
@@ -1226,8 +1111,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): levantar con un identificador de bloqueo que no es un número responde `500` en vez de `404`.
-    - Causa: la de AC6-003: `editar_bloqueo` (`src/agenda/views.py`, línea 613) pasa el valor sin revisar a `get_object_or_404`, que lanza `ValueError`.
+    - Defecto real desde `dc057b4` hasta hoy (`485e6c5`): levantar con un identificador de bloqueo que no es un número responde `500` en vez de `404`.
+    - Causa: la de AC6-003: `editar_bloqueo` (`src/agenda/views.py`, línea 618) pasa el valor sin revisar a `get_object_or_404`, que lanza `ValueError`.
     - Corrección: la de AC6-003: responder `404` si el valor no es un número.
     - Impacto: el de AC6-003: solo ocurre con una petición manipulada de un administrador y no cambia ningún dato.
 
@@ -1270,20 +1155,13 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): la vista mensual hace una consulta más por cada bloqueo del mes: 7, 8, 10 y 12 con 0, 1, 3 y 5 bloqueos. La respuesta de cada `POST` de bloqueo dibuja la misma vista.
+    - Defecto real desde `dc057b4` hasta hoy (`485e6c5`): la vista mensual hace una consulta más por cada bloqueo del mes: 7, 8, 10 y 12 con 0, 1, 3 y 5 bloqueos. La respuesta de cada `POST` de bloqueo dibuja la misma vista.
     - Causa: `_calendario.html` escribe "Lo bloqueó …" con `b.bloqueado_por.email` (línea 274), y `bloqueos_por_fecha` (`src/agenda/models.py`) solo trae el bloque.
     - Corrección: `select_related("bloque", "bloqueado_por")` en `bloqueos_por_fecha`. La vista queda en 7 consultas con cualquier cantidad, y este caso baja de 27 a 25.
     - Impacto: solo de rendimiento, y crece con los bloqueos del mes. Es la vista por defecto del administrador.
-8. **Etiquetas:**
-    - consultas_db:sum_70
-    - consultas_lectura:sum_70
-    - memoria_peak_mb:sum_70
-    - memoria_final_mb:sum_90
 
 #### Notas:
-> Flujo principal del criterio. «La fecha» es la del registro (cuándo se bloqueó), no la fecha bloqueada, que ya está en el bloqueo (ADR-17-02). El registro visible es el de «Registro (…)» de la vista mensual, según docs/uso.md. El administrador se identifica en el registro por su correo, como lo muestra el proyecto.
->
-> Ajuste de salud: El caso bloquea una vez y abre la vista mensual. De las áreas de US-05 que se leen con la jornada (`7770bef`) vienen `consultas_db` y `consultas_lectura` +2 de las +3 de ese commit, `memoria_peak_mb` cerca de +170 de los +242 KB y `memoria_final_mb` +98 KB. La otra consulta y unos 72 KB del pico son de la lectura repetida de la jornada, que es de US-17 (Observación QA de AC1-001), y no se descuentan. Las etiquetas `consultas_db:sum_70`, `consultas_lectura:sum_70`, `memoria_peak_mb:sum_70` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Flujo principal del criterio. «La fecha» es la del registro (cuándo se bloqueó), no la fecha bloqueada, que ya está en el bloqueo (ADR-17-02). El registro visible es el de «Registro» de la vista mensual, según el manual del administrador (`docs/manuales/Manual-Administrador.md`, sección 3). El administrador se identifica en el registro por su correo, como lo muestra el proyecto.
 
 ### [AC6-002]
 > **Firma Implementación:** `test_ac6_002_registro_del_levantamiento_por_otro_administrador`
@@ -1317,16 +1195,9 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo y los usuarios de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_90
-    - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Dos administradores y dos fechas distintas para detectar un levantamiento que sobrescriba los datos del bloqueo o que borre la fila.
->
-> Ajuste de salud: El caso dibuja dos veces la vista mensual y no usa el formulario de bloqueo. De las áreas de US-05 que se leen con la jornada (`7770bef`) viene toda la subida: `consultas_db` y `consultas_lectura` +2, `memoria_peak_mb` +163 KB y `memoria_final_mb` +94 KB, sin contar pasos menores que la tolerancia. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC6-003]
 > **Firma Implementación:** `test_ac6_003_levantamiento_sin_motivo`
@@ -1360,8 +1231,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): levantar con un identificador de bloqueo que no es un número (`bloqueo=abc` o vacío) responde `500`; un número que no existe responde `404`. Este caso pasa, porque solo manipula el motivo; lo detecta AC5-004.
-    - Causa: `editar_bloqueo` (`src/agenda/views.py`, línea 613) pasa el valor sin revisar a `get_object_or_404`, que lanza `ValueError`.
+    - Defecto real desde `dc057b4` hasta hoy (`485e6c5`): levantar con un identificador de bloqueo que no es un número (`bloqueo=abc` o vacío) responde `500`; un número que no existe responde `404`. Este caso pasa, porque solo manipula el motivo; lo detecta AC5-004.
+    - Causa: `editar_bloqueo` (`src/agenda/views.py`, línea 618) pasa el valor sin revisar a `get_object_or_404`, que lanza `ValueError`.
     - Corrección: responder `404` si el valor no es un número, igual que cuando no existe.
     - Impacto: solo ocurre con una petición manipulada de un administrador y no cambia ningún dato. Es el mismo defecto de US-12 AC5-003.
 
@@ -1392,16 +1263,9 @@
     - Restaurar el reloj.
     - Eliminar el bloqueo y los usuarios de prueba.
     - ===================
-8. **Etiquetas:**
-    - consultas_db:sum_50
-    - consultas_lectura:sum_50
-    - memoria_peak_mb:sum_60
-    - memoria_final_mb:sum_90
 
 #### Notas:
 > Identificador manipulado: el formulario no ofrece elegir el responsable, pero la petición lo agrega. El registro solo vale si el responsable es quien tiene la sesión.
->
-> Ajuste de salud: El caso bloquea una vez, y la respuesta dibuja la vista mensual. De las áreas de US-05 que se leen con la jornada (`7770bef`) vienen `consultas_db` y `consultas_lectura` +1 de las +2 de ese commit, `memoria_peak_mb` cerca de +100 de los +171 KB y `memoria_final_mb` +31 KB. La otra consulta y unos 71 KB del pico son de la lectura repetida de la jornada, que es de US-17 (Observación QA de AC1-001), y no se descuentan. Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_60` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC7-001]
 > **Firma Implementación:** `test_ac7_001_motivo_de_un_bloque_en_el_paso_1`
@@ -1435,7 +1299,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): el paso 1 muestra los 8 primeros bloqueos por fecha, sin mirar el mes abierto. Del noveno en adelante el día no se puede elegir y la página no dice por qué. Este caso pasa, porque tiene un solo bloqueo; lo detecta AC7-004.
+    - Defecto real desde `dc057b4` hasta hoy (`485e6c5`): el paso 1 muestra los 8 primeros bloqueos por fecha, sin mirar el mes abierto. Del noveno en adelante el día no se puede elegir y la página no dice por qué. Este caso pasa, porque tiene un solo bloqueo; lo detecta AC7-004.
     - Causa: `BLOQUEOS_VISIBLES = 8` corta la consulta del paso 1 (`src/solicitudes/views.py`, línea 493). Los bloques sacados de una semana («fuera de jornada») también ocupan lugar en esa lista.
     - Corrección: filtrar por el mes que se mira con `.entre(primer día, último día)` y quitar el corte.
     - Impacto: ocho bloqueos se alcanzan con unos feriados y una mantención semanal. El calendario sigue impidiendo pedir esos días.
@@ -1443,12 +1307,12 @@
     - consultas_db:sum_90
     - consultas_lectura:sum_90
     - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_80
+    - memoria_final_mb:sum_50
 
 #### Notas:
-> Flujo principal del criterio. docs/uso.md dice que el detalle del bloqueo lo ve el solicitante, y el motivo es una de las tres razones de AC1. El criterio no dice dónde se ve: el caso lo busca en la página del paso 1, donde el solicitante elige el día y el bloque, sin exigir un elemento en particular.
+> Flujo principal del criterio. Que el solicitante ve el detalle del bloqueo lo decía `docs/uso.md` hasta `c6f6058`, y el motivo es una de las tres razones de AC1. El criterio no dice dónde se ve: el caso lo busca en la página del paso 1, donde el solicitante elige el día y el bloque, sin exigir un elemento en particular.
 >
-> Ajuste de salud: El caso abre el paso 1 de US-02. De US-02 (`d7a12ff` y `5f55e1f`), de las áreas de US-05 (`7770bef`) y de los límites y marcas de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +4, toda la subida (una cada uno), y de `7770bef`, `memoria_peak_mb` +100 KB y `memoria_final_mb` +25 KB. La memoria final suma +11 KB de la identidad visual (`e61af05`). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso abre el paso 1 de US-02. De US-02 (`5f55e1f`), de las áreas de US-05 (`7770bef`), de los límites y marcas de US-04 (`758fc2d`) y de la franja «por confirmar» de US-03, que lee `Parametros` (`e3aaafc`), vienen `consultas_db` y `consultas_lectura` +4, toda la subida (una cada uno). De `7770bef` vienen `memoria_peak_mb` +92,2 KB y `memoria_final_mb` +19,4 KB. De `ed1621b` (US-18), `memoria_peak_mb` +8,7 KB. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC7-002]
 > **Firma Implementación:** `test_ac7_002_motivo_de_un_dia_completo_en_el_paso_1`
@@ -1483,12 +1347,12 @@
     - consultas_db:sum_90
     - consultas_lectura:sum_90
     - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_80
+    - memoria_final_mb:sum_50
 
 #### Notas:
 > Un día bloqueado entero no se puede seleccionar, así que sus bloques no se abren: el motivo tiene que verse en la página del paso 1. Dónde debe verse no lo dice el criterio, como en AC7-001.
 >
-> Ajuste de salud: El caso abre el paso 1 de US-02. De US-02 (`d7a12ff` y `5f55e1f`), de las áreas de US-05 (`7770bef`) y de los límites y marcas de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +4, toda la subida (una cada uno), y de `7770bef`, `memoria_peak_mb` +101 KB y `memoria_final_mb` +26 KB. La memoria final suma +11 KB de la identidad visual (`e61af05`). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso abre el paso 1 de US-02. De US-02 (`5f55e1f`), de las áreas de US-05 (`7770bef`), de los límites y marcas de US-04 (`758fc2d`) y de la franja «por confirmar» de US-03, que lee `Parametros` (`e3aaafc`), vienen `consultas_db` y `consultas_lectura` +4, toda la subida (una cada uno). De `7770bef` vienen `memoria_peak_mb` +92,2 KB y `memoria_final_mb` +19,5 KB. De `ed1621b` (US-18), `memoria_peak_mb` +9,7 KB. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_50` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC7-003]
 > **Firma Implementación:** `test_ac7_003_detalle_con_codigo_html`
@@ -1527,7 +1391,7 @@
 #### Notas:
 > El detalle lo escribe el administrador, pero lo leen todos los solicitantes: un detalle con código no debe ejecutarse en sus navegadores. El guion que verifica el texto escapado es el control: sin él, el caso pasaría también si el detalle no se mostrara.
 >
-> Ajuste de salud: El caso abre el paso 1 de US-02. De US-02 (`d7a12ff` y `5f55e1f`), de las áreas de US-05 (`7770bef`) y de los límites y marcas de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +4, toda la subida (una cada uno), y de `7770bef`, `memoria_peak_mb` +99 KB y `memoria_final_mb` +25 KB. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso abre el paso 1 de US-02. De US-02 (`5f55e1f`), de las áreas de US-05 (`7770bef`), de los límites y marcas de US-04 (`758fc2d`) y de la franja «por confirmar» de US-03, que lee `Parametros` (`e3aaafc`), vienen `consultas_db` y `consultas_lectura` +4, toda la subida (una cada uno). De `7770bef` vienen `memoria_peak_mb` +92,8 KB y `memoria_final_mb` +20,1 KB. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_60` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 ### [AC7-004]
 > **Firma Implementación:** `test_ac7_004_motivo_con_mas_de_ocho_bloqueos`
 
@@ -1557,7 +1421,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `dc057b4` hasta hoy (`ca92549`): con más de ocho bloqueos vigentes, el solicitante no puede elegir el día del noveno y la página no dice por qué.
+    - Defecto real desde `dc057b4` hasta hoy (`485e6c5`): con más de ocho bloqueos vigentes, el solicitante no puede elegir el día del noveno y la página no dice por qué.
     - Causa: la de AC7-001: `BLOQUEOS_VISIBLES = 8` corta la consulta del paso 1 (`src/solicitudes/views.py`, línea 493), sin mirar el mes abierto.
     - Corrección: la de AC7-001: filtrar por el mes que se mira y quitar el corte.
     - Impacto: el de AC7-001: ocho bloqueos se alcanzan con unos feriados y una mantención semanal.

@@ -27,7 +27,7 @@ La exportación no existe todavía: todos los casos de US-19 están pendientes d
 | Tipo | Criterio abierto |
 | Propone | QA |
 | Criterios | US-19 AC1 ("exportar el calendario de un periodo seleccionado"), AC5 (datos personales) |
-| Casos afectados | US-19 AC1-001, AC1-003, AC1-004, AC1-008, AC2-005 y AC5-001 |
+| Casos afectados | US-19 AC1-001, AC1-003, AC1-004, AC1-008, AC1-009, AC2-005 y AC5-001 |
 
 **Contexto.** El criterio no dice qué estados cuentan como reserva, qué columnas lleva el archivo ni qué periodo se usa si no se elige uno. La página del calendario del administrador (`/configuracion/bloques/`) muestra la jornada y los bloqueos, pero no las reservas ni sus áreas, así que no sirve de modelo. Los casos suponen una fila por bloque reservado o bloqueado, con su fecha, sus horas, su área y su estado.
 
@@ -55,9 +55,11 @@ La exportación no existe todavía: todos los casos de US-19 están pendientes d
 | Tipo | Interpretación |
 | Propone | QA |
 | Criterios | US-19 AC3 ("respetar los filtros aplicados en pantalla"), AC5 ("datos personales que el rol exportador no pueda ver en pantalla") |
-| Casos afectados | US-19 AC3-004, AC3-005, AC5-001, AC5-002 |
+| Casos afectados | US-19 AC3-001 a AC3-005, AC5-001, AC5-002, AC7-001 |
 
 **Contexto.** «En pantalla» puede ser la página desde la que se exporta o cualquiera que el rol pueda abrir. Con la segunda lectura casi nada quedaría prohibido, porque el administrador ve los correos en Usuarios. Tampoco está dicho qué pasa con una fecha mal formada, un periodo invertido o un área que no existe: AC3-004 y AC3-005 solo exigen que no haya un error del servidor ni más datos que los pedidos.
+
+Con un área elegida, la página de indicadores filtra las tasas, pero la tabla de Unidades sigue mostrando las demás áreas y destaca la elegida (ADR-18-12). AC3-001, AC3-002, AC3-003 y AC7-001 exigen que el archivo no nombre las otras áreas, aunque la pantalla sí las nombra (auditoría de US-19 en `485e6c5`).
 
 **Opciones.**
 
@@ -71,13 +73,19 @@ La exportación no existe todavía: todos los casos de US-19 están pendientes d
 3. **Se rechaza** con un aviso y sin archivo.
 4. **Se entrega un archivo vacío.**
 
-**Propuesta.** Opciones 1 y 3: un archivo vacío se lee como «no hubo reservas». Si se acepta el rechazo, AC3-004 y AC3-005 cambian su última verificación por «Ninguna entrega un archivo adjunto.»
+*Para las demás unidades cuando hay un área elegida:*
+
+5. **El archivo las lista**, como la página. AC3-001, AC3-002, AC3-003 y AC7-001 comprueban el filtro en las tasas y no en la ausencia del nombre.
+6. **El archivo solo nombra el área elegida.** Los cuatro casos quedan como están, y el archivo muestra menos que la página.
+
+**Propuesta.** Opciones 1 y 3: un archivo vacío se lee como «no hubo reservas». Si se acepta el rechazo, AC3-004 y AC3-005 cambian su última verificación por «Ninguna entrega un archivo adjunto.» Y opción 5: el criterio pide exportar lo que se ve.
 
 **Decisión.** Pendiente.
 
 **Historial.**
 
 - **2026-12-28. Propuesto.**
+- **2026-12-29. Actualización.** Se agrega la pregunta sobre las demás unidades (opciones 5 y 6) y sus cuatro casos.
 
 ---
 
@@ -122,7 +130,7 @@ La exportación no existe todavía: todos los casos de US-19 están pendientes d
 
 | Necesita | Casos |
 | --- | --- |
-| Solo el calendario, que ya existe (12) | AC1-001 a AC1-004, AC1-006, AC1-008, AC2-002, AC2-006, AC3-005, AC4-002, AC5-001, AC6-001 |
+| Solo el calendario, que ya existe (13) | AC1-001 a AC1-004, AC1-006, AC1-008, AC1-009, AC2-002, AC2-006, AC3-005, AC4-002, AC5-001, AC6-001 |
 | También los indicadores de US-18 (18) | AC1-005, AC1-007, AC2-001, AC2-003 a AC2-005, AC2-007, AC3-001 a AC3-004, AC4-001, AC4-003, AC4-004, AC5-002, AC6-002, AC6-003, AC7-001 |
 
 Escribir un `.xlsx` pide además una dependencia nueva. `src/personas/carga.py` la evitó, pero allí el CSV bastaba y aquí el criterio pide Excel.

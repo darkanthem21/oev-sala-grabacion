@@ -118,9 +118,10 @@
     - ===================
 8. **Etiquetas:**
     - sin_db
+    - memoria_peak_mb:sum_90
 
 #### Notas:
->
+> Ajuste de salud: `memoria_peak_mb` sube +10,2 KB en `2205b5c` (#74) por el menú «Cambiar de puerta de ingreso» de la página de ingreso, que es de US-08 AC5. La etiqueta `memoria_peak_mb:sum_90` descuenta esa parte. Quitarla cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-002]
 > **Firma Implementación:** `test_ac1_002_contrato_envio_y_proteccion_csrf`
@@ -297,9 +298,12 @@
     - ===================
 8. **Etiquetas:**
     - sin_db
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Happy Path del criterio AC2: garantiza el enmascaramiento nativo del navegador desde el renderizado inicial del servidor.
+>
+> Ajuste de salud: `memoria_peak_mb` sube +10,3 KB en `2205b5c` (#74) por el menú «Cambiar de puerta de ingreso» de la página de ingreso, que es de US-08 AC5. La etiqueta `memoria_peak_mb:sum_90` descuenta esa parte. Quitarla cuando la métrica dé 100 sin ajuste.
 
 ### [AC2-002]
 > **Firma Implementación:** `test_ac2_002_control_visibilidad_cliente_no_enviado`
@@ -335,9 +339,12 @@
     - ===================
 8. **Etiquetas:**
     - sin_db
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Verifica que la opción de mostrar contraseña sea estrictamente del lado del cliente (Alpine.js) y no forme parte del payload HTTP.
+>
+> Ajuste de salud: `memoria_peak_mb` sube +10,1 KB en `2205b5c` (#74) por el menú «Cambiar de puerta de ingreso» de la página de ingreso, que es de US-08 AC5. La etiqueta `memoria_peak_mb:sum_90` descuenta esa parte. Quitarla cuando la métrica dé 100 sin ajuste.
 
 ### [AC2-003]
 > **Firma Implementación:** `test_ac2_003_no_exposicion_contrasena_tras_error`
@@ -491,7 +498,7 @@
 #### Notas:
 > En Django 5.2, `LogoutView` exige método `POST` para ejecutar el cierre de sesión.
 >
-> Ajuste de salud: El caso abre `/solicitar/` (US-02) para comprobar que la sesión persiste, así que mide también esa página. De los cambios de otras historias en esa página (`29a9106`, `d7a12ff`, `7770bef`, `5f55e1f` y `758fc2d`, +1 consulta cada uno) vienen `consultas_db` +5 y `consultas_lectura` +5; de `7770bef`, `memoria_peak_mb` +101 KB; y de `dc057b4`, `78208b6`, `2865189`, `da01bef` y `7770bef`, `memoria_final_mb` +84 KB netos, que no son de US-01. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso abre `/solicitar/` (US-02) para comprobar que la sesión persiste, así que mide también esa página. De los cambios de otras historias en esa página (`29a9106`, `d7a12ff`, `7770bef`, `5f55e1f`, `758fc2d` y `e3aaafc`, +1 consulta cada uno) vienen `consultas_db` +6 y `consultas_lectura` +6; de `7770bef`, `memoria_peak_mb` +92 KB; y de `dc057b4`, `78208b6`, `2865189`, `da01bef` y `7770bef`, `memoria_final_mb` +83 KB netos, que no son de US-01. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC3-003]
 > **Firma Implementación:** `test_ac3_003_normalizacion_correo_al_autenticar`
@@ -566,6 +573,8 @@
 
 #### Notas:
 > Valida flujos como enlaces de correo de confirmación o acceso directo a vistas internas del solicitante.
+>
+> Costo explicado: `memoria_final_mb` sube +7,3 KB en `2205b5c` (#74) por el menú de puertas de la página de ingreso (US-08 AC5).
 
 ### [AC3-005]
 > **Firma Implementación:** `test_ac3_005_proteccion_contra_redireccion_abierta`
@@ -636,6 +645,8 @@
 > Considera la arquitectura de puertas separadas por rol definida en `src/oev/urls.py` y `docs/diagramas.md`. La regla de las puertas frente a los roles está escrita en US-08 AC5 (ADR-G-10): la raíz `/` y el panel de cada rol se prueban allí, y aquí solo la puerta del solicitante. La sesión del Usuario A se lee en Ejecución porque el escenario 2 la cierra; suma una lectura constante.
 >
 > Depende de ADR-01-05. Con la decisión tomada, el primer punto del escenario 1 exige un solo literal (`200` o `302` hacia `/solicitar/`).
+>
+> Costo explicado: `memoria_final_mb` sube +5,1 KB en `2205b5c` (#74, menú de puertas) y +2,8 KB en `77d71bb` (#81).
 
 ### [AC3-007]
 > **Firma Implementación:** `test_ac3_007_redireccion_coherente_multiples_roles`
@@ -738,7 +749,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `b7b9a84` hasta hoy (`ca92549`): cada intento fallido lee `Parametros` dos veces; un ingreso fallido con una cuenta existente hace 5 consultas en `ca92549`, y dos son el mismo `SELECT`.
+    - Defecto real desde `b7b9a84` hasta hoy (`485e6c5`): cada intento fallido lee `Parametros` dos veces; un ingreso fallido con una cuenta existente hace 5 consultas, y dos son el mismo `SELECT`.
     - Causa: en `src/personas/views.py`, `_con_error` (línea 56) y `_registrar_fallo` (línea 73) llaman cada una a `Parametros.cargar()` en el mismo intento.
     - Corrección: cargar los parámetros una sola vez en `entrar` y pasárselos a las dos funciones; quedan 4 consultas por intento fallido.
     - Impacto: una consulta menos por intento fallido. No cambia el bloqueo, los mensajes ni la respuesta.
@@ -1461,6 +1472,13 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `b7b9a84` hasta hoy (`485e6c5`): si varios intentos fallidos llegan a la vez, se cuentan como uno. Tras 4 simultáneos y un 5.º, la cuenta no se bloquea y la contraseña correcta entra.
+    - Causa: en `src/personas/views.py`, `_registrar_fallo` (líneas 68 a 78) suma 1 al valor que leyó al empezar la petición y lo guarda. Las peticiones simultáneas leen el mismo valor y cada una pisa a la anterior.
+    - Corrección: en `_registrar_fallo`, sumar en la base con `Usuario.objects.filter(pk=usuario.pk).update(intentos_fallidos=F("intentos_fallidos") + 1)`, releer el campo con `refresh_from_db` y después comparar con el máximo. Probada en una copia: el contador queda en 4 y el 5.º fallo bloquea. Suma una lectura por intento fallido.
+    - Impacto: quien prueba claves en paralelo gana intentos: en tandas de 4, el bloqueo llega a los 20 en vez de a los 5. El bloqueo se debilita, pero sigue llegando.
 
 #### Notas:
 > AC5-001 prueba los 5 fallos uno tras otro. Aquí los primeros 4 llegan en el mismo instante: si dos se cuentan como uno, el 5.º no bloquea la cuenta y la contraseña correcta entra. Los cinco fallos siguen siendo consecutivos, porque no hay ningún ingreso correcto entre medio.
@@ -1495,9 +1513,12 @@
     - ===================
 8. **Etiquetas:**
     - sin_db
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Happy Path de descubribilidad del flujo de recuperación desde la pantalla de inicio de sesión.
+>
+> Ajuste de salud: `memoria_peak_mb` sube +10,0 KB en `2205b5c` (#74) por el menú «Cambiar de puerta de ingreso» de la página de ingreso, que es de US-08 AC5. La etiqueta `memoria_peak_mb:sum_90` descuenta esa parte. Quitarla cuando la métrica dé 100 sin ajuste.
 
 ### [AC6-002]
 > **Firma Implementación:** `test_ac6_002_navegacion_formulario_solicitud_clave`

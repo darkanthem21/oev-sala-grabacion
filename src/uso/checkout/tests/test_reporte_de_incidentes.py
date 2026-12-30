@@ -215,6 +215,11 @@ def _llenar_sin_conexion(navegador, respuesta):
         ("escribir", "observaciones", "La sala quedó cerrada y con las luces apagadas."))
 
 
+def _reporte_a_la_vista(navegador, clave):
+    """Si se ven la descripción y la evidencia del reporte de una pregunta."""
+    return navegador.se_ve(f"observacion_{clave}"), navegador.se_ve(f"foto_{clave}")
+
+
 def _sin(reporte, campo):
     """El mismo reporte sin uno de sus campos (`observacion`, `foto` o `tipo`)."""
     return {k: v for k, v in reporte.items() if not k.startswith(f"{campo}_")}
@@ -333,6 +338,13 @@ def test_ac1_001_problema_abre_el_reporte(fases, settings, tmp_path):
             respuesta = _abrir_listado(client, ticket)
             # y leer el recuadro de `"¿Los micrófonos quedaron guardados?"`.
             recuadro = _recuadro(respuesta, "microfonos")
+            # Abrir la página en el navegador de Pablo, responder `"No"` en `"¿Los micrófonos quedaron guardados?"` y después `"Sí"`.
+            navegador = Navegador(client)
+            navegador.abrir(respuesta)
+            a_la_vista = [_reporte_a_la_vista(navegador, "microfonos")]
+            for valor in ("no", "si"):
+                navegador.hacer(("escribir", "respuesta_microfonos", valor))
+                a_la_vista.append(_reporte_a_la_vista(navegador, "microfonos"))
 
         with fases.verificacion():
             # La respuesta retorna código HTTP `200 OK`.
@@ -345,8 +357,9 @@ def test_ac1_001_problema_abre_el_reporte(fases, settings, tmp_path):
             assert recuadro.primero("input", name="foto_microfonos") is not None, "La pregunta no trae la evidencia del reporte"
             # sin un botón ni un enlace que haya que pulsar para abrirlo.
             assert recuadro.buscar("button") + recuadro.buscar("a") == []
-            # La página carga `reporte.js`, el script que muestra el reporte al marcar `"No"` y lo oculta con `"Sí"`.
-            assert any("uso/checkout/reporte" in s.attrs.get("src", "") for s in dom(respuesta).buscar("script"))
+            # La descripción y la evidencia no se ven sin responder, se ven con `"No"` y se vuelven a ocultar con `"Sí"`.
+            assert a_la_vista == [(False, False), (True, True), (False, False)], (
+                f"Descripción y evidencia a la vista sin responder, con «No» y con «Sí»: {a_la_vista}")
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.
@@ -422,6 +435,7 @@ def test_ac1_003_dos_preguntas_con_problema(fases, settings, tmp_path):
         reporte = _reporte(client, ticket, "microfonos", "Falta un micrófono de solapa", "microfono.png")
         # Un reporte de incidente completo de `"¿La sala está sin basura ni objetos personales?"`: el primer tipo de la lista, la descripción `"Quedó basura en el piso"` y la fotografía `piso.png`.
         reporte_basura = _reporte(client, ticket, "basura", "Quedó basura en el piso", "piso.png")
+        reporte_basura["foto_basura"] = _imagen("piso.png", color=(160, 60, 20))
 
     try:
         with fases.ejecucion():
@@ -432,10 +446,14 @@ def test_ac1_003_dos_preguntas_con_problema(fases, settings, tmp_path):
             # El bloque tiene exactamente dos reportes de incidente.
             incidentes = _incidentes(ticket)
             assert len(incidentes) == 2
-            # El de `"¿La sala está sin basura ni objetos personales?"` tiene la descripción `"Quedó basura en el piso"`.
+            # El de `"¿La sala está sin basura ni objetos personales?"` tiene la descripción `"Quedó basura en el piso"`
             assert ("basura", "Quedó basura en el piso") in incidentes
-            # El de `"¿Los micrófonos quedaron guardados?"` tiene la descripción `"Falta un micrófono de solapa"`.
+            # y una fotografía de contenido idéntico al de `piso.png`.
+            assert _evidencia(ticket, "basura") == _bytes(reporte_basura["foto_basura"])
+            # El de `"¿Los micrófonos quedaron guardados?"` tiene la descripción `"Falta un micrófono de solapa"`
             assert ("microfonos", "Falta un micrófono de solapa") in incidentes
+            # y una fotografía de contenido idéntico al de `microfono.png`.
+            assert _evidencia(ticket, "microfonos") == _bytes(reporte["foto_microfonos"])
     finally:
         with fases.teardown():
             # Cerrar la sesión del cliente HTTP.

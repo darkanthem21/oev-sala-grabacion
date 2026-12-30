@@ -219,7 +219,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta hoy (`ca92549`): cada envío completo del check-out hace un `INSERT` por pregunta, y este caso pasa de 19 a 29 consultas. El envío solo hace 22 con las 9 preguntas del listado inicial y 33 con 20.
+    - Defecto real desde `72ac1e6` hasta hoy (`485e6c5`): cada envío completo del check-out hace un `INSERT` por pregunta, y este caso pasa de 19 a 29 consultas. El envío solo hace 22 con las 9 preguntas del listado inicial y 33 con 20.
     - Causa: `guardar_reporte` (`src/uso/checkout/services.py`) llama a `RespuestaCheckout.objects.create` por pregunta (línea 57) y está decorada con `@transaction.atomic` (línea 11) dentro de la transacción de la vista. Además, `src/uso/checkout/views.py` llama dos veces a `buscar` (líneas 28 y 47).
     - Corrección: crear las respuestas con `bulk_create`, que deja el envío en 14 consultas con cualquier cantidad de preguntas y este caso en 21, y quitar el `@transaction.atomic` interno. La comprobación dentro del bloqueo (línea 45) protege de los envíos simultáneos y se queda.
     - Impacto: solo de rendimiento, y crece con el listado que arme el administrador. Guardar una respuesta por pregunta es lo que pide AC4-004; lo evitable es la forma.
@@ -376,7 +376,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta hoy (`ca92549`): dos errores del check-out muestran el mensaje por defecto de Django, que trata de usted mientras el resto tutea. Con observaciones finales de menos de 10 caracteres responde "Asegúrese de que este valor tenga al menos 10 carácter(es) (tiene2).", sin el espacio en "(tiene2)", y con un archivo que no es una imagen, "Envíe una imagen válida. El fichero que ha enviado no era una imagen o se trataba de una imagen corrupta.".
+    - Defecto real desde `72ac1e6` hasta hoy (`485e6c5`): dos errores del check-out muestran el mensaje por defecto de Django, que trata de usted mientras el resto tutea. Con observaciones finales de menos de 10 caracteres responde "Asegúrese de que este valor tenga al menos 10 carácter(es) (tiene2).", sin el espacio en "(tiene2)", y con un archivo que no es una imagen, "Envíe una imagen válida. El fichero que ha enviado no era una imagen o se trataba de una imagen corrupta.".
     - Causa: en `src/uso/checkout/forms.py`, `observaciones` (líneas 71 y 72) no define su mensaje `min_length` y `campo_foto` (línea 14) no define `invalid_image`.
     - Corrección: dar a los dos campos un mensaje propio, tuteando, y actualizar el literal de AC3-001 en el `.md` y en el `.py` en el mismo pull request (ADR-G-14). Para la foto sirve el que ya recibe un GIF: "Usa una imagen JPEG, PNG o WebP de hasta 5 MB.".
     - Impacto: solo de redacción, la validación es correcta.
@@ -527,6 +527,13 @@
     - Cerrar sesión y limpiar cookies de los 12 clientes HTTP.
     - Eliminar los check-outs, las reservas, los usuarios, el área de prueba y los archivos temporales.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Defecto real desde `f323eaa` hasta hoy (`485e6c5`): los envíos simultáneos esperan mientras otro reduce su foto, aunque sean de bloques distintos. Con 12 envíos juntos, la consulta más lenta pasa de 0,11 a 0,64 s y la Ejecución, de 0,41 a 2,63 s de CPU.
+    - Causa: `checkout` (`src/uso/checkout/views.py`, línea 44) bloquea la única fila de `FormularioCheckout` y no la suelta hasta terminar. Dentro de ese bloqueo, `guardar_reporte` llama a `optimizar_foto_general` (`src/uso/checkout/services.py`, línea 50).
+    - Corrección: leer el listado sin `select_for_update` en la línea 44. El bloqueo del bloque (línea 43) ya impide el doble registro, y el check-out guarda su propia copia del listado y su revisión. Reducir la foto sigue costando lo mismo.
+    - Impacto: solo con varios envíos a la vez. Los 12 terminan en menos de los 5 segundos de ADR-G-40, pero en un equipo que puede ser más rápido que el servidor real.
 
 #### Notas:
 > Cada envío lleva dos fotos del tamaño de las de una cámara. Cada foto se reconoce por el color de su centro, que se conserva aunque el sistema la guarde con otro tamaño u otra calidad. El tiempo no incluye la subida por internet, que en la sala puede ser la parte más lenta.
@@ -781,18 +788,9 @@
     - Cerrar sesión y limpiar cookies de los dos clientes HTTP.
     - Eliminar el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Alta
-7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta `de79529`, corregido en `313e7a0`: la ausencia marcada en el check-out no cuenta como inasistencia. La vista guarda `Checkout.asistio=False` y muestra "Inasistencia registrada. No se requiere revisión de la sala.", pero la reserva no aparece en `Solicitud.objects.inasistencias()` y el historial del solicitante sigue diciendo "Confirmada".
-    - Causa: `inasistencias()` (`src/solicitudes/models.py`, línea 62 en `de79529`) solo cuenta las reservas aceptadas que quedaron sin confirmar y las canceladas en la misma semana (su docstring dice "el check-out no anota ausencias"), y `estado_clave` (línea 218) no mira el check-out.
-    - Corrección: que `inasistencias()` incluya las reservas con algún check-out `asistio=False`, con `Exists` y no con un `JOIN`, que contaría una vez por bloque (AC6-004). Actualizar su docstring y `docs/uso.md` (líneas 794, 816 y 1009), y reflejar la ausencia en `estado_clave` con el texto que fije ADR-G-21.
-    - Impacto: una ausencia comprobada en la sala no llega a las sanciones de US-10 y US-12 (ADR-G-05). El dato no se pierde: `Checkout.asistio` queda guardado y se cuenta cuando se corrija. La misma corrección resuelve AC6-003 y AC6-004.
 
 #### Notas:
 > El envío sigue la redirección a la lista del día (US-14) para leer el aviso, que se muestra en la página siguiente. El texto del historial es el de ADR-G-21, que da uno a cada causa; los otros dos los prueba US-09 AC5-003.
->
-> `313e7a0` cuenta la ausencia cuando vence el plazo para corregir el check-out (ADR-G-05). Los campos 6 y 7 describen el defecto anterior a ese commit: los quita el ciclo siguiente.
 
 ### [AC6-002]
 > **Firma Implementación:** `test_ac6_002_asistencia_sin_inasistencia`
@@ -805,6 +803,7 @@
 2. **Ejecución (Pasos a seguir):**
     - ===================
     - Enviar el check-out con asistencia y todo en orden.
+    - Con el plazo de 10 minutos para corregirlo ya vencido, contar las inasistencias de Rosa.
     - ===================
 3. **Verificación (Resultado Esperado / Oráculo):**
     - ===================
@@ -818,7 +817,7 @@
     - ===================
 
 #### Notas:
->
+> Las inasistencias se cuentan con el plazo de corrección vencido (ADR-G-05): apenas enviado el check-out, ninguna ausencia cuenta todavía y el caso no podría fallar.
 
 ### [AC6-003]
 > **Firma Implementación:** `test_ac6_003_inasistencia_considerada_para_sancionar`
@@ -841,20 +840,11 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Alta
-7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta `de79529`, corregido en `313e7a0`: la inasistencia registrada por el check-out no aparece en la columna "Inasistencias" de la pestaña Sanciones del administrador.
-    - Causa: la pestaña Sanciones (`historial_personas`) y el detalle de la persona (`detalle_de`) usan el mismo criterio de `inasistencias()` (`src/solicitudes/models.py`, línea 62 en `de79529`), que no cuenta los check-outs con `asistio=False`.
-    - Corrección: la de AC6-001, contar en `inasistencias()` las reservas con check-out de ausencia.
-    - Impacto: el administrador sanciona sin ver las ausencias comprobadas. El caso solo corre en PostgreSQL, porque la vista usa `ArraySubquery`.
 
 #### Notas:
 > La pestaña Sanciones cuenta las inasistencias con `ArraySubquery`, que solo existe en PostgreSQL: con SQLite el test se detiene en el motor antes de su aserción.
 >
 > La pestaña Sanciones es de US-12 y se mide con el caso, porque el criterio es que la inasistencia cuente ahí: un cambio de esa pestaña cambia también las métricas de este caso. Si baja su salud sin cambios de US-15, corresponde un ajuste `sum` sobre la métrica afectada, con su motivo aquí.
->
-> `313e7a0` cuenta la ausencia cuando vence el plazo para corregir el check-out (ADR-G-05). Los campos 6 y 7 describen el defecto anterior a ese commit: los quita el ciclo siguiente.
 
 ### [AC6-004]
 > **Firma Implementación:** `test_ac6_004_reserva_de_varios_bloques_con_ausencia`
@@ -878,18 +868,9 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar los check-outs, la reserva, los usuarios y el área de prueba.
     - ===================
-6. **Etiqueta QA (Prioridad):**
-    - Alta
-7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta `de79529`, corregido en `313e7a0`: una reserva de dos bloques con la ausencia marcada en los dos registra los dos check-outs con `asistio=False`, pero cuenta 0 inasistencias en vez de 1.
-    - Causa: la de AC6-001, `inasistencias()` (`src/solicitudes/models.py`, línea 62 en `de79529`) no lee los check-outs.
-    - Corrección: la de AC6-001, con `Exists`: un `JOIN` con los check-outs contaría dos inasistencias en este caso.
-    - Impacto: el mismo de AC6-001; al corregirlo hay que cuidar que una reserva de varios bloques no cuente varias inasistencias.
 
 #### Notas:
 > La inasistencia se cuenta por reserva y no por bloque (ADR-G-05).
->
-> `313e7a0` cuenta la ausencia cuando vence el plazo para corregir el check-out (ADR-G-05). Los campos 6 y 7 describen el defecto anterior a ese commit: los quita el ciclo siguiente.
 
 ### [AC7-001]
 > **Firma Implementación:** `test_ac7_001_pendiente_para_el_personal_de_apoyo`
@@ -938,8 +919,8 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `72ac1e6` hasta hoy (`ca92549`): un bloque terminado sin check-out no queda señalado como pendiente para el administrador en ninguna de las 20 rutas probadas con una cuenta que solo tiene ese rol. `/apoyo/` lo lleva a `/apoyo/entrar/` y el historial de check-out solo lista los registrados.
-    - Causa: `bloques` (`src/uso/views.py`, líneas 30 y 31) exige el rol de apoyo con `es_apoyo`, e `historial_checkout` (`src/uso/checkout/views.py`, línea 131) parte de los `Checkout` existentes.
+    - Defecto real desde `72ac1e6` hasta hoy (`485e6c5`): un bloque terminado sin check-out no queda señalado como pendiente para el administrador en ninguna de las 20 rutas probadas con una cuenta que solo tiene ese rol. `/apoyo/` lo lleva a `/apoyo/entrar/` y el historial de check-out solo lista los registrados. Desde `ed1621b`, Indicadores muestra la cobertura del check-out y las horas sin registro, pero no qué bloques son.
+    - Causa: `bloques` (`src/uso/views.py`, línea 31) exige el rol de apoyo con `es_apoyo`, e `historial_checkout` (`src/uso/checkout/views.py`, línea 131) parte de los `Checkout` existentes.
     - Corrección: la que decida ADR-G-20: dar al administrador acceso a la vista de bloques de US-14, que ya muestra el pendiente (propuesta de QA), o mostrar los bloques terminados sin registro en una vista propia, por ejemplo el historial.
     - Impacto: quien administra no puede saber qué bloques quedaron sin constancia, salvo que tenga además el rol de apoyo.
 
@@ -1026,6 +1007,13 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la reserva, los usuarios y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `4712898` hasta hoy (`485e6c5`): lo escrito en el check-out se recupera al recargar la página, pero se pierde al cerrar la pestaña o el navegador. AC8 pide conservarlo hasta el fin del día.
+    - Causa: `src/uso/static/uso/checkout/reporte.js` guarda la copia en `sessionStorage`, que dura lo mismo que la pestaña. La página lo anuncia así: «tus respuestas se conservan en esta pestaña» (`reporte.html`).
+    - Corrección: guardar la copia en `localStorage` junto con el día, y descartar al abrir la página las de otro día. Cambiar también el texto de `reporte.html`. Hay que hacerlo junto con la corrección de AC8-003: en `localStorage`, una copia que no se borra queda en el equipo y no solo en la pestaña.
+    - Impacto: si el celular cierra el navegador durante un corte, hay que llenar el checklist de nuevo. Es Media y no Alta porque el caso más común, recargar, funciona, y se puede enviar al volver la conexión (AC8-002).
 
 #### Notas:
 > La copia dura hasta el fin del día y no incluye las fotos (ADR-G-31): por eso el caso también cierra la pestaña. La prueba ejecuta el script de la página en un navegador mínimo (`navegador.py`, ADR-G-13), que distingue lo que se pierde al cerrar la pestaña de lo que queda en el equipo.
@@ -1084,6 +1072,13 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar el check-out, la reserva, los usuarios, el área de prueba y los archivos temporales.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Media
+7. **Observación QA (Comentario):**
+    - Defecto real desde `4712898` hasta hoy (`485e6c5`): lo escrito queda guardado en la pestaña después de registrar el check-out, hasta que se cierra. AC8 pide borrarlo al registrarse.
+    - Causa: `reporte.js` no borra la copia al enviar, a propósito, porque sin señal el envío falla. Nada la borra después, cuando el servidor ya confirmó el registro.
+    - Corrección: borrarla cuando una página muestre que el bloque ya tiene check-out. 1) Poner `data-checkout-hecho="<código>"` en la marca «Completado» de `uso/bloques.html` y en «Check-out completado» de `uso/checkout/reporte.html`. 2) Cargar `reporte.js` también en `uso/bloques.html`. 3) En `reporte.js`, quitar las claves `checkout:` de esos códigos. Es la misma corrección de US-16 AC8-004.
+    - Impacto: en un equipo compartido, otra persona puede leer las observaciones con las herramientas del navegador si usa la misma pestaña. Es acotado: la página no las muestra y la copia no incluye fotos.
 
 #### Notas:
 > El navegador llega a la lista del día después de registrar el check-out. La prueba busca lo escrito en todo lo que quedó guardado, sin suponer dónde.

@@ -414,7 +414,7 @@ Las demás salidas no caben en las categorías de AC3 y se muestran con su nombr
 | Tipo | Interpretación |
 | Propone | Desarrollo |
 | Criterios | US-18 AC5 |
-| Casos afectados | US-18 AC5-001 a AC5-004 y AC6-002; `uso/tests/test_vista_indicadores.py`: `test_con_area_el_numerador_es_del_area_y_la_oferta_es_toda`, `test_unidades_por_horas_aprobadas_ignora_el_filtro`; `uso/tests/test_indicadores.py`: `test_la_tasa_de_conflicto_cuenta_pares_bloque_fecha`, `test_el_tiempo_de_respuesta_va_por_fecha_de_envio_y_sin_los_rechazos_por_conflicto` |
+| Casos afectados | US-18 AC5-001 a AC5-004, AC5-007, AC5-008 y AC6-002; `uso/tests/test_vista_indicadores.py`: `test_con_area_el_numerador_es_del_area_y_la_oferta_es_toda`, `test_unidades_por_horas_aprobadas_ignora_el_filtro`; `uso/tests/test_indicadores.py`: `test_la_tasa_de_conflicto_cuenta_pares_bloque_fecha`, `test_el_tiempo_de_respuesta_va_por_fecha_de_envio_y_sin_los_rechazos_por_conflicto` |
 
 **Contexto.** AC5 pide que todos los indicadores se filtren por rango de fechas y por área académica.
 
@@ -447,6 +447,7 @@ Las demás salidas no caben en las categorías de AC3 y se muestran con su nombr
 - **2026-12-28. Propuesto.**
 - **2026-12-29. Implementado.** La propuesta de desarrollo está en la pantalla. Falta la decisión del equipo.
 - **2026-12-29. Aplicado.** Se decide lo que está implementado. Los casos de US-18 que dependían de esta regla se ajustaron a ella y se ejecutan.
+- **2026-12-29. Actualización.** Desde `1c64180` (PR #90, commit `ec04c77`), el filtro rechaza los periodos de más de 366 días y las fechas fuera de 2000 a 2100: muestra un aviso y vuelve al mes en curso. La regla solo estaba en `docs/indicadores-us-18.md`; AC5-007 la comprueba. Falta que el equipo confirme que 366 días es el máximo que quiere (auditoría de US-18 en `485e6c5`).
 
 ---
 

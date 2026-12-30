@@ -2,6 +2,7 @@
 
 import re
 from datetime import timedelta
+from unittest.mock import patch
 
 import pytest
 from django.contrib.auth.models import Group
@@ -544,6 +545,8 @@ def test_ac3_004_cambio_de_roles_y_acceso(fases):
         # Validador `pedro@uach.cl` con sesión iniciada en su propio cliente HTTP.
         cuenta = crear_usuario("pedro@uach.cl", roles=[Rol.VALIDADOR], nombre="Pedro", apellido="Prueba")
         cliente_cuenta = cliente(cuenta)
+        # Parámetros del sistema con valores por defecto.
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -696,6 +699,8 @@ def test_ac4_003_perdida_del_acceso_con_sesion_abierta(fases):
         # Solicitante `rosa@uach.cl` con sesión abierta en su propio cliente HTTP.
         cuenta = crear_usuario("rosa@uach.cl", areas=[area], nombre="Rosa")
         client = cliente(cuenta)
+        # Parámetros del sistema con valores por defecto.
+        Parametros.cargar()
 
     try:
         with fases.ejecucion():
@@ -1544,6 +1549,48 @@ def test_ac8_006_cambio_entre_la_revision_y_la_confirmacion(fases):
             cerrar(client)
             # Eliminar las cuentas y la unidad creadas en base de datos.
             eliminar(usuarios=[admin, *_cuentas("nico@uach.cl", "rosa@uach.cl")], areas=[area])
+
+
+@pytest.mark.vigilar_en_produccion
+def test_ac8_007_cargas_simultaneas_de_la_misma_cuenta(fases):
+    """[AC8-007] Cargas simultáneas de la misma cuenta."""
+    from personas import carga
+    from personas.views import SESION_CARGA
+
+    with fases.setup():
+        # Administrador con sesión iniciada; su cliente HTTP entrega un error interno como respuesta `500`.
+        admin = _admin()
+        client = cliente(admin)
+        client.raise_request_exception = False
+        # Planilla con la cuenta nueva `nico@uach.cl`, ya revisada sin errores.
+        revision = _revisar(client, _planilla(("nico@uach.cl", "Nico", "Prueba", "Validador", "")))
+        assert dom(revision).buscar("button", value="confirmar"), "La preparación no llegó a la confirmación"
+        # Resultado de la revisión que hace la confirmación, tomado antes de que exista la cuenta.
+        filas = carga.revisar(client.session[SESION_CARGA], admin)
+
+    primera = None
+    try:
+        with fases.ejecucion():
+            # Registrar la cuenta `nico@uach.cl` como lo haría la otra carga que ganó la carrera.
+            primera = crear_usuario("nico@uach.cl", roles=[Rol.VALIDADOR], nombre="Primera")
+            # Enviar `accion=confirmar`, con su revisión hecha antes de ese registro.
+            with patch("personas.carga.revisar", return_value=filas):
+                confirmacion = _confirmar(client)
+
+        with fases.verificacion():
+            # La respuesta no es `500`.
+            assert confirmacion.status_code != 500, "La segunda carga de la misma cuenta responde 500"
+            # Se muestra un aviso, y no es el de cuenta creada.
+            textos = avisos(dom(confirmacion))
+            assert textos and not any("Creaste" in texto for texto in textos)
+            # Queda una sola cuenta con ese correo: la de la otra carga.
+            assert _cuentas("nico@uach.cl") == [primera]
+    finally:
+        with fases.teardown():
+            # Cerrar sesión y limpiar cookies del cliente HTTP.
+            cerrar(client)
+            # Eliminar las cuentas creadas en base de datos.
+            eliminar(usuarios=[admin, *_cuentas("nico@uach.cl")])
 
 
 # ---------------------------------------------------------------------------

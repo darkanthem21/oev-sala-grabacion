@@ -86,7 +86,7 @@
     - ===================
 
 #### Notas:
-> Flujo principal. Supuesto: un reporte de incidente es el de un check-out con al menos una pregunta respondida «No», que docs/uso.md llama reporte de faltas de integridad. El listado es Configuración → Check-out → Incidencias, y cada reporte es su detalle. docs/uso.md todavía no los describe: solo menciona el Historial, que lista todos los check-outs de los últimos dos meses.
+> Flujo principal. Supuesto: un reporte de incidente es el de un check-out con al menos una pregunta respondida «No», que docs/uso.md llama reporte de faltas de integridad. El listado es Configuración → Check-out → Incidencias, y cada reporte es su detalle. El manual del administrador los describe en «Consultar incidencias» (docs/manuales/Manual-Administrador.md); el Historial es otra página, con todos los check-outs.
 
 ### [AC1-002]
 > **Firma Implementación:** `test_ac1_002_checkouts_sin_incidentes_no_son_reportes`
@@ -499,7 +499,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Media
 7. **Observación QA (Comentario):**
-    - Defecto real desde `f323eaa` hasta hoy (`ca92549`): el reporte no muestra ninguna foto, solo los botones «Descargar foto de integridad» y «Descargar fotografía final». AC3 pide «ver la evidencia fotográfica adjunta en tamaño legible».
+    - Defecto real desde `f323eaa` hasta hoy (`485e6c5`): el reporte no muestra ninguna foto, solo los botones «Descargar foto de integridad» y «Descargar fotografía final». AC3 pide «ver la evidencia fotográfica adjunta en tamaño legible».
     - Causa: `src/uso/templates/uso/checkout/detalle_incidencias_admin.html` solo pone enlaces, y las vistas `foto_integridad` y `foto_cierre` (`src/uso/checkout/views.py`, líneas 219 y 227) responden con `as_attachment=True`, que obliga al navegador a descargar.
     - Corrección: en la plantilla, poner sobre cada enlace un `<img>` con la misma dirección (`foto_integridad` con `caso.foto.pk` y `foto_cierre` con `registro.pk`), un `alt` que diga qué muestra y `loading="lazy"`. Para el tamaño sirve de modelo `.checkout-preview img` de `checkout.css`. Las vistas no cambian: también las usan las páginas del personal de apoyo. Si se corrigen solo las fotos de los incidentes y no la final, el caso sigue fallando.
     - Impacto: para evaluar la gravedad hay que bajar cada foto y abrirla con otro programa. La evidencia no se pierde: se baja en su tamaño original y, pasados los 10 minutos de corrección, el PDF la muestra.
@@ -1065,9 +1065,16 @@
     - Restaurar el reloj.
     - Eliminar el check-out, la reserva, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > `/admin/` no lista los check-outs, pero sí las solicitudes (docs/uso.md, Superusuario y panel de Django), y el reporte depende de la reserva. docs/uso.md dice que una solicitud resuelta no se borra. La eliminación individual y la acción del listado son dos caminos distintos de `/admin/`.
+>
+> Ajuste de salud: Desde `8849f74` (US-15), el panel de solicitudes de `/admin/` lee también el check-out de cada bloque, y eso no es de US-13. Trae toda la subida de cada métrica: `consultas_db` y `consultas_lectura` +3 (`consultas_db` pasa de 16 a 19), `memoria_peak_mb` de 0,996 a 1,046 MB y `memoria_final_mb` de 0,812 a 0,843 MB. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N tiene tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC7-001]
 > **Firma Implementación:** `test_ac7_001_reporte_con_su_sancion_derivada`

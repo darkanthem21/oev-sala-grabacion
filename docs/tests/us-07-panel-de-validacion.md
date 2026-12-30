@@ -85,19 +85,20 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `8d11c4c` hasta hoy (`ca92549`): cada apertura del panel lee dos veces los bloqueos del mismo rango (`agenda_bloqueo`): 17 consultas, 16 si se leen una sola vez.
-    - Causa: `cargar` (`src/solicitudes/validacion.py`) llama a `disponibilidad` (línea 79) y a `_dias_bloqueados` (línea 87) con el mismo rango, y las dos llaman a `bloqueos_por_fecha` (`src/agenda/models.py`, línea 328).
+    - Defecto real desde `8d11c4c` hasta hoy (`485e6c5`): cada apertura del panel lee dos veces los bloqueos del mismo rango (`agenda_bloqueo`): 17 consultas, 16 si se leen una sola vez.
+    - Causa: `cargar` (`src/solicitudes/validacion.py`) llama a `disponibilidad` (línea 79) y a `_dias_bloqueados` (línea 87) con el mismo rango, y las dos llaman a `bloqueos_por_fecha` (`src/agenda/models.py`, línea 340).
     - Corrección: leer los bloqueos una vez en `cargar` y pasárselos a las dos.
     - Impacto: solo de rendimiento, una consulta de más por apertura del panel. No cambia lo que se muestra.
 8. **Etiquetas:**
     - consultas_db:sum_90
     - consultas_lectura:sum_90
     - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_50
 
 #### Notas:
 > El panel del validador se dibuja en el navegador (Alpine) con los datos que el servidor entrega en `<script id="datos-panel">`. La prueba verifica ese contrato de datos; la presentación visual no la cubre pytest.
 >
-> Ajuste de salud: El panel del validador carga en cada apertura datos y plantillas de otras historias. Desde el objetivo de cada métrica, de la puesta en producción (`9d2b77c`), los bloques por área de US-05 (`7770bef`) y las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +1 de los +1 (`7770bef`) y `memoria_peak_mb` +99,3 de los +100,4 KB (`9d2b77c`, `7770bef` y `758fc2d`), que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El panel del validador carga en cada apertura datos de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +2 de los +2 (`ca92549`), `memoria_peak_mb` +120 de los +127,3 KB (`758fc2d`, `8849f74`, `ca92549` y `ed1621b`) y `memoria_final_mb` +15,2 de los +28,1 KB (`8849f74`), que no son de US-07 (`758fc2d`, las marcas de tope de US-04; `8849f74`, el check-out de US-15; `ca92549`, el plazo y las áreas de US-06; `ed1621b`, la vigencia de los bloques de US-18). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_50` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-002]
 > **Firma Implementación:** `test_ac1_002_solo_solicitudes_pendientes`
@@ -125,9 +126,10 @@
     - consultas_db:sum_90
     - consultas_lectura:sum_90
     - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
-> Ajuste de salud: El panel del validador carga en cada apertura datos y plantillas de otras historias. Desde el objetivo de cada métrica, de la puesta en producción (`9d2b77c`) y los bloques por área de US-05 (`7770bef`) vienen `consultas_db` y `consultas_lectura` +1 de los +1 (`7770bef`) y `memoria_peak_mb` +92,3 de los +97,6 KB (`9d2b77c` y `7770bef`), que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El panel del validador carga en cada apertura datos de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +2 de los +2 (`ca92549`), `memoria_peak_mb` +112 de los +129,5 KB (`758fc2d`, `8849f74` y `ca92549`) y `memoria_final_mb` +24 de los +28 KB (`758fc2d` y `8849f74`), que no son de US-07 (`758fc2d`, las marcas de tope de US-04; `8849f74`, el check-out de US-15; `ca92549`, el plazo y las áreas de US-06). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-003]
 > **Firma Implementación:** `test_ac1_003_ninguna_pendiente_fuera_de_alcance`
@@ -157,11 +159,12 @@
     - consultas_db:sum_90
     - consultas_lectura:sum_90
     - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > La pendiente con su bloque desactivado se arma con `marcar_bloques()`, que lo deja como cuando el administrador quita un bloque de la jornada: inactivo y con su fin de vigencia (ADR-P-04).
 >
-> Ajuste de salud: El panel del validador carga en cada apertura datos y plantillas de otras historias. Desde el objetivo de cada métrica, de los bloques por área de US-05 (`7770bef`) y las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +1 de los +1 (`7770bef`) y `memoria_peak_mb` +84,3 de los +84,6 KB (`7770bef` y `758fc2d`), que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El panel del validador carga en cada apertura datos de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +2 de los +2 (`ca92549`), `memoria_peak_mb` +111,6 de los +134,4 KB (`8849f74` y `ca92549`) y `memoria_final_mb` +29,1 de los +34,7 KB (`8849f74` y `ca92549`), que no son de US-07 (`8849f74`, el check-out de US-15; `ca92549`, el plazo y las áreas de US-06). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_80` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-004]
 > **Firma Implementación:** `test_ac1_004_acceso_restringido`
@@ -169,6 +172,7 @@
 1. **Setup (Precondiciones):**
     - ===================
     - Área activa `"Decanatura"` y cuentas de validador, administrador, solicitante y personal de apoyo con sesión iniciada.
+    - Configuración de la sala ya creada, como queda en producción desde la primera vez que se lee.
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -184,9 +188,16 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_80
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > El administrador entra a la validación por su propia pestaña (ADR-G-10).
+>
+> Ajuste de salud: El panel del validador carga en cada apertura datos de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` +4 de los +5 (`ca92549`), `consultas_lectura` +4 de los +4 (`ca92549`), `memoria_peak_mb` +184 de los +185,3 KB (`ca92549` y `ed1621b`) y `memoria_final_mb` +27,7 KB, más que los +24,1 que subió (`ca92549`), que no son de US-07 (`ca92549`, el plazo y las áreas de US-06; `ed1621b`, la vigencia de los bloques de US-18). Las etiquetas `consultas_db:sum_80`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste. La quinta consulta era la creación de la fila de `Parametros`, que ahora va en el Setup.
 
 ### [AC1-005]
 > **Firma Implementación:** `test_ac1_005_robustez_ante_caracteres_maliciosos`
@@ -214,11 +225,12 @@
     - consultas_db:sum_90
     - consultas_lectura:sum_90
     - memoria_peak_mb:sum_80
+    - memoria_final_mb:sum_60
 
 #### Notas:
 > La segunda mitad (que el texto se muestre como texto) la hace la plantilla del componente en el navegador (ADR-G-13): el test comprueba que el HTML no trae las etiquetas sin escapar y que los datos conservan el texto original.
 >
-> Ajuste de salud: El panel del validador carga en cada apertura datos y plantillas de otras historias. Desde el objetivo de cada métrica, de la identidad visual (`e61af05`), la puesta en producción (`9d2b77c`) y los bloques por área de US-05 (`7770bef`) vienen `consultas_db` y `consultas_lectura` +1 de los +1 (`7770bef`) y `memoria_peak_mb` +102,8 de los +121,7 KB (`e61af05`, `9d2b77c` y `7770bef`), que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_80` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El panel del validador carga en cada apertura datos de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +3 de los +3 (`7770bef` y `ca92549`), `memoria_peak_mb` +199,8 de los +209,1 KB (`7770bef`, `758fc2d`, `8849f74`, `ca92549` y `ed1621b`) y `memoria_final_mb` +26,2 de los +40,7 KB (`8849f74` y `ca92549`), que no son de US-07 (`7770bef`, los bloques por área de US-05; `758fc2d`, las marcas de tope de US-04; `8849f74`, el check-out de US-15; `ca92549`, el plazo y las áreas de US-06; `ed1621b`, la vigencia de los bloques de US-18). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_80` y `memoria_final_mb:sum_60` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-006]
 > **Firma Implementación:** `test_ac1_006_panel_en_fin_de_semana`
@@ -244,12 +256,12 @@
     - Eliminar la solicitud, los usuarios y el área de prueba.
     - ===================
 6. **Etiqueta QA (Prioridad):**
-    - Media
+    - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `124ae67` hasta hoy (`ca92549`): si hoy es sábado o domingo y todas las pendientes desde hoy son de ese fin de semana, `GET /validador/` responde `500` (`IndexError`). Con otra pendiente de una semana posterior, el panel abre.
-    - Causa: `cargar` (`src/solicitudes/validacion.py`) hace partir las semanas en el lunes siguiente cuando hoy es fin de semana (línea 49), pero toma las pendientes con `fecha__gte=hoy` (línea 52); la lista de semanas queda vacía y `semanas[-1]` falla (línea 62). Se llega a ese estado porque `Solicitud.clean` valida la fecha solo al crear (`src/solicitudes/models.py`, línea 331) y la administración de Django permite cambiarla.
-    - Corrección: validar la fecha también al editar una solicitud, y que `cargar` tolere una lista de semanas vacía o tome las pendientes desde `primera`.
-    - Impacto: solo se alcanza desde la administración, pero deja al validador sin panel mientras dure ese estado, como mucho un fin de semana. No hay pérdida de datos.
+    - Defecto real desde `f01cb60` hasta hoy (`485e6c5`): si hoy es sábado o domingo, el panel abre, pero una pendiente fechada en ese fin de semana no aparece y el validador no puede rechazarla desde ahí. Hasta ese commit, el panel respondía `500`.
+    - Causa: `cargar` (`src/solicitudes/validacion.py`, línea 52) toma las pendientes desde el lunes siguiente. Se llega a ese estado porque `Solicitud.clean` (`src/solicitudes/models.py`, línea 330) valida la fecha solo al crear, y la administración de Django permite cambiarla.
+    - Corrección: validar la fecha también al editar una solicitud pendiente.
+    - Impacto: mínimo. Solo se llega desde la administración, y esa solicitud tampoco se puede aprobar, porque su bloque no es de ese día.
 
 #### Notas:
 > El asistente no deja pedir sábados ni domingos y `Solicitud.clean` valida la fecha solo al crear, pero la administración de Django permite cambiar la fecha de una pendiente sin validarla. El caso arma ese estado con `update()`.
@@ -279,6 +291,11 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_80
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Es el criterio de AC1-001 con mucho volumen, como un lunes después del corte. 120 solicitudes son dos por cada horario de dos semanas completas. Si el panel hiciera una consulta por cada solicitud, el tiempo crecería con ellas.
@@ -286,6 +303,10 @@
 > El máximo de `5` segundos lo fija ADR-G-40; ningún criterio lo pide.
 >
 > Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real.
+>
+> Ajuste de salud: El panel del validador carga en cada apertura datos de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +12 de los +12 (`ca92549`), `memoria_peak_mb` +677,5 de los +825,2 KB (`758fc2d` y `ca92549`) y `memoria_final_mb` +250,8 de los +277,5 KB (`7770bef`, `758fc2d` y `ca92549`), que no son de US-07 (`7770bef`, los bloques por área de US-05; `758fc2d`, las marcas de tope de US-04; `ca92549`, el plazo y las áreas de US-06). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_80` y `memoria_final_mb:sum_90` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
+>
+> Costo explicado: `tiempo_db_total_s` (0,513 a 0,595 s) y `duracion_ejecucion` (0,2618 a 0,2825 s) suben en `ca92549` (US-06). No llevan ajuste, porque antes de ese commit ya variaban hasta 0,05 s y 0,01 s sin cambios en el panel.
 
 ### [AC1-008]
 > **Firma Implementación:** `test_ac1_008_marcas_de_las_que_superan_un_limite`
@@ -313,9 +334,15 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Lo pide ADR-G-04: los dos límites marcan la solicitud y no la rechazan. Las solicitudes se envían por el asistente porque es el envío el que calcula las marcas. US-04 AC7-001 y AC7-003 prueban que cada límite configurado marca la solicitud; este caso, que el validador las distingue.
+>
+> Ajuste de salud: El panel del validador carga en cada apertura datos de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +2 de los +2 (`ca92549`) y `memoria_peak_mb` +87,8 de los +93,5 KB (`ca92549`), que no son de US-07 (`ca92549`, el plazo y las áreas de US-06). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_90` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_competencia_por_el_mismo_bloque`
@@ -343,11 +370,12 @@
     - consultas_db:sum_90
     - consultas_lectura:sum_90
     - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_70
 
 #### Notas:
 > Los topes los arma el navegador agrupando por fecha y bloque (por id, no por hora). La prueba arma los grupos con la misma regla sobre los datos del servidor; no verifica el dibujo.
 >
-> Ajuste de salud: El panel del validador carga en cada apertura datos y plantillas de otras historias. Desde el objetivo de cada métrica, de la puesta en producción (`9d2b77c`), los bloques por área de US-05 (`7770bef`) y las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +1 de los +1 (`7770bef`) y `memoria_peak_mb` +96,9 de los +98,4 KB (`9d2b77c`, `7770bef` y `758fc2d`), que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El panel del validador carga en cada apertura datos de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +2 de los +2 (`ca92549`), `memoria_peak_mb` +121,4 de los +129,9 KB (`758fc2d`, `8849f74`, `ca92549` y `ed1621b`) y `memoria_final_mb` +21,3 de los +30,2 KB (`8849f74` y `ca92549`), que no son de US-07 (`758fc2d`, las marcas de tope de US-04; `8849f74`, el check-out de US-15; `ca92549`, el plazo y las áreas de US-06; `ed1621b`, la vigencia de los bloques de US-18). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_70` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC2-002]
 > **Firma Implementación:** `test_ac2_002_mismo_bloque_en_fechas_distintas`
@@ -374,11 +402,12 @@
     - consultas_db:sum_90
     - consultas_lectura:sum_90
     - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_50
 
 #### Notas:
 > El agrupamiento lo hace el componente en el navegador (ADR-G-13): el test comprueba los datos con que agrupa, no el dibujo.
 >
-> Ajuste de salud: El panel del validador carga en cada apertura datos y plantillas de otras historias. Desde el objetivo de cada métrica, de la puesta en producción (`9d2b77c`), los bloques por área de US-05 (`7770bef`) y las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +1 de los +1 (`7770bef`) y `memoria_peak_mb` +96,4 KB, más que los +95,6 que subió (`9d2b77c`, `7770bef` y `758fc2d`), que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El panel del validador carga en cada apertura datos de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +2 de los +2 (`ca92549`), `memoria_peak_mb` +114,4 de los +127 KB (`8849f74`, `ca92549` y `ed1621b`) y `memoria_final_mb` +15 de los +27,4 KB (`8849f74`), que no son de US-07 (`8849f74`, el check-out de US-15; `ca92549`, el plazo y las áreas de US-06; `ed1621b`, la vigencia de los bloques de US-18). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_50` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC2-003]
 > **Firma Implementación:** `test_ac2_003_coincidencia_en_uno_de_varios_bloques`
@@ -406,9 +435,10 @@
     - consultas_db:sum_90
     - consultas_lectura:sum_90
     - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_40
 
 #### Notas:
-> Ajuste de salud: El panel del validador carga en cada apertura datos y plantillas de otras historias. Desde el objetivo de cada métrica, de la puesta en producción (`9d2b77c`), los bloques por área de US-05 (`7770bef`) y las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +1 de los +1 (`7770bef`) y `memoria_peak_mb` +99,2 KB, más que los +97,1 que subió (`9d2b77c`, `7770bef` y `758fc2d`), que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El panel del validador carga en cada apertura datos de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +2 de los +2 (`ca92549`), `memoria_peak_mb` +120,8 de los +129,3 KB (`758fc2d`, `8849f74`, `ca92549` y `ed1621b`) y `memoria_final_mb` +11,8 de los +28,7 KB (`8849f74`), que no son de US-07 (`758fc2d`, las marcas de tope de US-04; `8849f74`, el check-out de US-15; `ca92549`, el plazo y las áreas de US-06; `ed1621b`, la vigencia de los bloques de US-18). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_40` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC2-004]
 > **Firma Implementación:** `test_ac2_004_orden_por_prioridad_del_area`
@@ -436,11 +466,12 @@
     - consultas_db:sum_90
     - consultas_lectura:sum_90
     - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_70
 
 #### Notas:
 > El orden y la sugerencia los calcula el navegador con la prioridad de cada área, que el servidor entrega en `areas`. La prueba verifica que los datos permiten ese orden; no verifica la sugerencia dibujada. El orden y la sugerencia de cuál aprobar los hace el componente en el navegador (ADR-G-13): el test ordena con los datos que entrega el servidor.
 >
-> Ajuste de salud: El panel del validador carga en cada apertura datos y plantillas de otras historias. Desde el objetivo de cada métrica, de la puesta en producción (`9d2b77c`), los bloques por área de US-05 (`7770bef`) y las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +1 de los +1 (`7770bef`) y `memoria_peak_mb` +101,5 KB, más que los +99,9 que subió (`9d2b77c`, `7770bef` y `758fc2d`), que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El panel del validador carga en cada apertura datos de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +3 de los +3 (`7770bef` y `ca92549`), `memoria_peak_mb` +189,2 de los +202 KB (`7770bef`, `8849f74`, `ca92549` y `ed1621b`) y `memoria_final_mb` +21 de los +29,7 KB (`8849f74` y `ca92549`), que no son de US-07 (`7770bef`, los bloques por área de US-05; `8849f74`, el check-out de US-15; `ca92549`, el plazo y las áreas de US-06; `ed1621b`, la vigencia de los bloques de US-18). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_70` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC2-005]
 > **Firma Implementación:** `test_ac2_005_solicitud_sin_competencia`
@@ -467,9 +498,10 @@
     - consultas_db:sum_90
     - consultas_lectura:sum_90
     - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_50
 
 #### Notas:
-> Ajuste de salud: El panel del validador carga en cada apertura datos y plantillas de otras historias. Desde el objetivo de cada métrica, de la puesta en producción (`9d2b77c`) y los bloques por área de US-05 (`7770bef`) vienen `consultas_db` y `consultas_lectura` +1 de los +1 (`7770bef`) y `memoria_peak_mb` +90,0 de los +97,9 KB (`9d2b77c` y `7770bef`), que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El panel del validador carga en cada apertura datos de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +2 de los +2 (`ca92549`), `memoria_peak_mb` +112,5 de los +132,8 KB (`8849f74`, `ca92549` y `ed1621b`) y `memoria_final_mb` +15,1 de los +32 KB (`8849f74`), que no son de US-07 (`8849f74`, el check-out de US-15; `ca92549`, el plazo y las áreas de US-06; `ed1621b`, la vigencia de los bloques de US-18). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_50` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC3-001]
 > **Firma Implementación:** `test_ac3_001_aprobacion_en_competencia`
@@ -498,7 +530,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `fe9d8f1` hasta hoy (`ca92549`): cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces (10 consultas, 9 si se leen una sola vez), y el historial de validación (US-11) lo hace tres veces. La pagan 16 tests de AC3 a AC6; baja la salud de 14.
+    - Defecto real desde `fe9d8f1` hasta hoy (`485e6c5`): cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces (10 consultas, 9 si se leen una sola vez), y el historial de validación (US-11) lo hace tres veces. La pagan 16 tests de AC3 a AC6; ya no baja la salud, porque la mediana lo absorbió.
     - Causa: `puede_validar` (`src/solicitudes/views.py`, línea 62) evalúa `es_administrador` y después `tiene_rol(Rol.VALIDADOR)`, cada uno con su consulta; `_envoltorio_validacion` (línea 108) vuelve a llamar a `es_administrador`, y `tiene_rol` no guarda el resultado.
     - Corrección: `tiene_rol(Rol.ADMINISTRADOR, Rol.VALIDADOR)` resuelve los dos roles en una sola consulta (sin olvidar `is_active`), o guardar los roles de la cuenta durante la petición.
     - Impacto: solo de rendimiento, una consulta de más por resolución y otra en el historial de validación. No cambia quién puede validar.
@@ -645,6 +677,8 @@
 > Son cinco rondas con solicitudes distintas, porque en una sola las aprobaciones podrían no coincidir y el caso pasaría por azar. Un resultado que cambia entre repeticiones indica el defecto, no un error de la prueba.
 >
 > Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real.
+>
+> Costo explicado: `tiempo_db_total_s` de las cuatro aprobaciones simultáneas varía entre 0,778 y 0,853 s desde `7770bef` con las mismas 215 consultas. No lleva ajuste, porque no hay certeza para fijar la parte ajena.
 
 ### [AC3-007]
 > **Firma Implementación:** `test_ac3_007_aviso_de_la_solicitud_aprobada`
@@ -751,11 +785,18 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar la solicitud, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > Los correos salen al confirmar la transacción (`transaction.on_commit`); la prueba los ejecuta con `django_capture_on_commit_callbacks`. El historial es la página de Mis solicitudes (US-09) y va en Ejecución porque el criterio es lo que ve el solicitante.
 >
 > Costo explicado: `consultas_db` y `consultas_lectura` +1 en `fe9d8f1` (US-08), porque cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces. No lleva ajuste: es la lectura que elimina la corrección de la Observación QA de AC3-001, y descontarla ocultaría ese costo evitable.
+>
+> Ajuste de salud: El caso abre Mis solicitudes, que carga datos de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +4 de los +4 (`2205b5c`, `e3aaafc` y `ca92549`), `memoria_peak_mb` +51,7 de los +60,6 KB (`8849f74` y `ca92549`) y `memoria_final_mb` +27,7 de los +35,2 KB (`8849f74` y `ca92549`), que no son de US-07 (`8849f74`, el check-out de US-15; `ca92549`, el plazo y las áreas de US-06; `2205b5c`, la sanción vigente de US-10; `e3aaafc`, el aviso por confirmar de US-03). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_80` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC4-004]
 > **Firma Implementación:** `test_ac4_004_motivo_solo_al_solicitante_correspondiente`
@@ -780,11 +821,18 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_80
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > Igual que AC4-003: los correos se ejecutan con `django_capture_on_commit_callbacks`. El historial es la página de Mis solicitudes (US-09) y va en Ejecución porque el criterio es lo que ve el solicitante.
 >
 > Costo explicado: `consultas_db` y `consultas_lectura` +1 en `fe9d8f1` (US-08), porque cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces. No lleva ajuste: es la lectura que elimina la corrección de la Observación QA de AC3-001, y descontarla ocultaría ese costo evitable.
+>
+> Ajuste de salud: El caso abre Mis solicitudes, que carga datos de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +4 de los +4 (`2205b5c`, `e3aaafc` y `ca92549`), `memoria_peak_mb` +51,3 de los +60,9 KB (`8849f74` y `ca92549`) y `memoria_final_mb` +27,7 de los +33,2 KB (`8849f74` y `ca92549`), que no son de US-07 (`8849f74`, el check-out de US-15; `ca92549`, el plazo y las áreas de US-06; `2205b5c`, la sanción vigente de US-10; `e3aaafc`, el aviso por confirmar de US-03). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_80` y `memoria_final_mb:sum_80` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC4-005]
 > **Firma Implementación:** `test_ac4_005_motivo_al_aprobar_otra`
@@ -914,11 +962,18 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar la solicitud, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Hasta `b906a21` un superusuario podía borrar una solicitud resuelta desde la administración: ese tramo FAILED del historial fue un defecto real, corregido en `b706282` (US-11). Los dos envíos a la administración de Django van en Ejecución porque el criterio es que la resolución no se pueda cambiar por ningún camino.
 >
 > Costo explicado: `consultas_db` y `consultas_lectura` +1 en `fe9d8f1` (US-08), porque cada `POST` a `resolver_solicitud` consulta los grupos de la cuenta dos veces. No lleva ajuste: es la lectura que elimina la corrección de la Observación QA de AC3-001, y descontarla ocultaría ese costo evitable. La mediana ya lo absorbió.
+>
+> Ajuste de salud: La administración de Django trae el check-out de cada bloque de la solicitud. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +2 de los +2 (`8849f74`), `memoria_peak_mb` +30 de los +30,7 KB (`8849f74` y `ed1621b`) y `memoria_final_mb` +19,5 de los +20 KB (`8849f74` y `ed1621b`), que no son de US-07 (`8849f74`, el check-out de US-15; `ed1621b`, la vigencia de los bloques de US-18). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste. `ed1621b` (US-18) bajó la memoria, y ya está descontado en esas cifras.
 
 ### [AC5-005]
 > **Firma Implementación:** `test_ac5_005_datos_de_resolucion_no_falsificables`
@@ -967,6 +1022,9 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_80
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > El historial de validación es la vista de US-11.
@@ -974,6 +1032,8 @@
 > Costo explicado: `consultas_db` y `consultas_lectura` +3 en `fe9d8f1` (US-08): +1 del `POST` a `resolver_solicitud` y +2 del historial de validación, que vuelven a consultar los grupos de la cuenta. No lleva ajuste: la corrección de la Observación QA de AC3-001 quita 2 de las 3, y descontarlas ocultaría ese costo evitable. La mediana ya lo absorbió.
 >
 > Depende de ADR-G-19. Si se elige el panel de US-07, el caso verifica las resueltas del panel y deja el historial a US-11.
+>
+> Ajuste de salud: El historial de validación trae el check-out de cada bloque. Desde el objetivo de cada métrica, vienen `memoria_peak_mb` +9 de los +11,1 KB (`8849f74`) y `memoria_final_mb` +12,9 de los +14,1 KB (`8849f74`), que no son de US-07 (`8849f74`, el check-out de US-15). Las etiquetas `memoria_peak_mb:sum_80` y `memoria_final_mb:sum_90` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC6-001]
 > **Firma Implementación:** `test_ac6_001_solicitud_nueva_sin_aprobacion_automatica`
@@ -1001,12 +1061,12 @@
     - consultas_db:sum_90
     - consultas_lectura:sum_90
     - memoria_peak_mb:sum_80
-    - memoria_final_mb:sum_40
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > El envío del paso 3 es del asistente de US-02 y va en Ejecución porque es el comportamiento bajo prueba.
 >
-> Ajuste de salud: El caso envía el paso 3 del asistente de US-02, porque el criterio es lo que pasa al enviar. Desde el objetivo de cada métrica, de la revisión del horario de US-02 (`d7a12ff`), la auditoría de US-10 (`63c714a`), los bloques por área de US-05 (`7770bef`) y las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +19 de los +19 (`d7a12ff`, `63c714a`, `7770bef` y `758fc2d`), `memoria_peak_mb` +32,8 de los +38,7 KB (`d7a12ff`, `7770bef` y `758fc2d`) y `memoria_final_mb` +10,9 de los +28,0 KB (`758fc2d`), que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_80` y `memoria_final_mb:sum_40` descuentan esa parte. El tiempo de Ejecución sube 19 ms por los mismos commits, sin ajuste, y las 17 consultas duplicadas son las de las Observaciones QA de rendimiento de US-02; los ajustes se revisan cuando US-02 las corrija. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso envía el paso 3 del asistente de US-02, porque el criterio es lo que pasa al enviar. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +10 de los +10 (`7770bef` y `758fc2d`), `memoria_peak_mb` +23,9 KB, más que los +20,3 que subió (`7770bef` y `758fc2d`) y `memoria_final_mb` +9,8 de los +12,4 KB (`758fc2d`), que no son de US-07 (`7770bef`, los bloques por área de US-05; `758fc2d`, las marcas de tope de US-04). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_80` y `memoria_final_mb:sum_80` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC6-002]
 > **Firma Implementación:** `test_ac6_002_aprobacion_forzada_desde_el_envio`
@@ -1033,10 +1093,10 @@
     - consultas_db:sum_90
     - consultas_lectura:sum_90
     - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_40
+    - memoria_final_mb:sum_90
 
 #### Notas:
-> Ajuste de salud: El caso envía el paso 3 del asistente de US-02, porque el criterio es lo que pasa al enviar. Desde el objetivo de cada métrica, de la revisión del horario de US-02 (`d7a12ff`), la auditoría de US-10 (`63c714a`), los bloques por área de US-05 (`7770bef`) y las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +19 de los +19 (`d7a12ff`, `63c714a`, `7770bef` y `758fc2d`), `memoria_peak_mb` +33,4 de los +37,1 KB (`d7a12ff`, `7770bef` y `758fc2d`) y `memoria_final_mb` +11,8 de los +26,3 KB (`758fc2d`), que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_40` descuentan esa parte. El tiempo de Ejecución sube 19 ms por los mismos commits, sin ajuste, y las 17 consultas duplicadas son las de las Observaciones QA de rendimiento de US-02; los ajustes se revisan cuando US-02 las corrija. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso envía el paso 3 del asistente de US-02, porque el criterio es lo que pasa al enviar. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +10 de los +10 (`7770bef` y `758fc2d`), `memoria_peak_mb` +21,8 KB, más que los +20,1 que subió (`7770bef` y `758fc2d`) y `memoria_final_mb` +10,9 de los +12,3 KB (`758fc2d`), que no son de US-07 (`7770bef`, los bloques por área de US-05; `758fc2d`, las marcas de tope de US-04). Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC6-003]
 > **Firma Implementación:** `test_ac6_003_solicitud_sin_resolver_al_llegar_su_fecha`
@@ -1064,7 +1124,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `da01bef` hasta hoy (`ca92549`): las solicitudes pendientes no vencen. Con el reloj fijado, las pendientes de ayer y de hoy siguen pendientes, sin motivo ni resolución; la de hoy sigue en la bandeja del validador y la de ayer desaparece de ella sin resolverse.
+    - Defecto real desde `da01bef` hasta hoy (`485e6c5`): las solicitudes pendientes no vencen. Con el reloj fijado, las pendientes de ayer y de hoy siguen pendientes, sin motivo ni resolución; la de hoy sigue en la bandeja del validador y la de ayer desaparece de ella sin resolverse.
     - Causa: ningún archivo de `src/` implementa el vencimiento. `recordar_confirmaciones` (`src/solicitudes/services.py`, línea 603) solo trabaja con las aceptadas, y `resolver` impide aprobar una solicitud con fecha de hoy o pasada (línea 466), pero no la rechaza.
     - Corrección: que la tarea programada rechace las pendientes cuya fecha llegó, con un motivo automático y sin validador, y las saque de la bandeja (ADR-07-03). Quien lo implemente escribe en el caso el texto literal del motivo; si va en otra tarea que `recordar_confirmaciones`, cambia el paso de Ejecución.
     - Impacto: AC6 no se cumple y la solicitud queda pendiente para siempre. Lo que sí se cumple es que ninguna solicitud se aprueba sola (aprobar una vencida responde `400`).
@@ -1127,7 +1187,7 @@
 6. **Etiqueta QA (Prioridad):**
     - Alta
 7. **Observación QA (Comentario):**
-    - Defecto real desde `da01bef` hasta hoy (`ca92549`): cuando una solicitud llega a su fecha sin resolverse, el solicitante no recibe ningún correo, ni ese día ni el siguiente.
+    - Defecto real desde `da01bef` hasta hoy (`485e6c5`): cuando una solicitud llega a su fecha sin resolverse, el solicitante no recibe ningún correo, ni ese día ni el siguiente.
     - Causa: la de AC6-003, ningún archivo de `src/` implementa el vencimiento.
     - Corrección: al vencer cada solicitud, enviar al solicitante un correo con el motivo automático guardado, con la misma tarea de AC6-003.
     - Impacto: el solicitante no se entera de que su solicitud no se atendió.

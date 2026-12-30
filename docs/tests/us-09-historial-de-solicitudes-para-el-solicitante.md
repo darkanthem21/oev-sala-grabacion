@@ -51,6 +51,7 @@
     - Los bloques de la jornada de 08:10 a 09:40 y de 09:40 a 11:10.
     - La solicitud A, en revisión, para el lunes 2027-04-05 con los dos bloques.
     - La solicitud B, en revisión, para el martes 2027-04-06 con el bloque de 08:10 a 09:40.
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -73,9 +74,23 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, el usuario y el área de prueba.
     - ===================
+6. **Etiqueta QA (Prioridad):**
+    - Baja
+7. **Observación QA (Comentario):**
+    - Defecto real desde `da01bef` hasta hoy (`485e6c5`): una carga de Próximas hace 15 consultas y repite cuatro, además del `COUNT` de AC1-005: la sanción vigente, las reservas por confirmar y dos veces `Parametros`. En Anteriores solo se repite la sanción. La primera repetición es de `da01bef`; las otras llegaron con `2205b5c`, `e3aaafc` y `ca92549`.
+    - Causa: cada parte de la página consulta por su cuenta. `user.sancion_vigente` se lee en `_aviso_sancion.html` (línea 6) y en `mis_solicitudes.html` (línea 13); `user.solicitudes.por_confirmar`, en `_aviso_confirmar.html` (línea 6) y en `_tabla_historial.html` (línea 31), y cada llamada lee `Parametros` (`src/solicitudes/models.py`); y `_contexto_historial` (`src/solicitudes/views.py`, línea 193) vuelve a llamar a `Parametros.cargar()`.
+    - Corrección: leer la sanción, las reservas por confirmar y `Parametros` una vez por petición y pasarlos a las plantillas. No hace falta guardarlos entre peticiones: `sancion_vigente` evita la caché a propósito, para que una sanción levantada deje de contar en la página siguiente.
+    - Impacto: solo de rendimiento. Próximas baja de 15 a 11 consultas, y a 10 con la corrección de AC1-005. Lo que se muestra no cambia.
+8. **Etiquetas:**
+    - consultas_db:sum_20
+    - consultas_lectura:sum_30
+    - memoria_peak_mb:sum_80
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > Flujo principal del criterio. La solicitud A tiene dos bloques para detectar una fila que muestre solo el primero. El reloj se fija para que las fechas sean siempre futuras y de lunes a viernes. Los nombres de los estados son los de docs/uso.md (Mis solicitudes): el criterio pide el estado, no su texto.
+>
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` +1 de los +5 (`e3aaafc`), `consultas_lectura` +1 de los +4 (`e3aaafc`), `memoria_peak_mb` +55,6 de los +71,3 KB (`e3aaafc`, `8849f74` y `ca92549`) y `memoria_final_mb` +54,3 de los +68,6 KB (`e3aaafc`, `8849f74` y `ca92549`), que no son de US-09 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `8849f74`, el check-out de US-15; `ca92549`, la disputa y el corte de US-06). Las lecturas repetidas no se descuentan, porque son evitables (Observación QA de AC1-001). Tampoco los 13 KB y la escritura que costaba crear la fila de `Parametros`, que ahora va en el Setup. Las etiquetas `consultas_db:sum_20`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_80` y `memoria_final_mb:sum_80` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-002]
 > **Firma Implementación:** `test_ac1_002_solicitudes_de_otros_solicitantes`
@@ -89,6 +104,7 @@
     - La solicitud E de Ana, aceptada y confirmada, del martes 2027-03-02.
     - La solicitud C de Beto, en revisión, para el martes 2027-04-06.
     - La solicitud D de Beto, aceptada y confirmada, del lunes 2027-03-01.
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -110,13 +126,15 @@
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
 8. **Etiquetas:**
-    - memoria_peak_mb:sum_90
-    - memoria_final_mb:sum_90
+    - memoria_peak_mb:sum_70
+    - memoria_final_mb:sum_70
+    - consultas_db:sum_30
+    - consultas_lectura:sum_30
 
 #### Notas:
 > «Mis solicitudes» se lee como «solo las mías». Las filas de Ana en cada pestaña son el control: sin ellas, el caso pasaría también con un historial vacío.
 >
-> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias: los avisos flotantes (`09db5d1`), el aviso de sanción de US-10 (`2865189`), la franja de reservas por confirmar de US-03 (`da01bef`) y la identidad visual (`e61af05`). `memoria_peak_mb` queda 19,2 KB sobre su objetivo y `memoria_final_mb`, 17,8 KB. Todos los saltos positivos mayores que la tolerancia son de esos commits, en KB: +10,3 (`09db5d1`), +22,5 (`2865189`), +28,1 (`da01bef`) y +21,9 (`e61af05`) en el pico y +9,6 (`09db5d1`), +22,2 (`2865189`), +27,3 (`da01bef`) y +21,2 (`e61af05`) en la final; suman más que la subida porque el objetivo es una mediana. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` +2 de los +7 (`e3aaafc`), `consultas_lectura` +2 de los +6 (`e3aaafc`), `memoria_peak_mb` +57,8 de los +81,5 KB (`e3aaafc`, `8849f74` y `ca92549`) y `memoria_final_mb` +55,6 de los +78 KB (`e3aaafc`, `8849f74` y `ca92549`), que no son de US-09 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `8849f74`, el check-out de US-15; `ca92549`, la disputa y el corte de US-06). Las lecturas repetidas no se descuentan, porque son evitables (Observación QA de AC1-001). Tampoco los 13 KB y la escritura que costaba crear la fila de `Parametros`, que ahora va en el Setup. Las etiquetas `memoria_peak_mb:sum_70`, `memoria_final_mb:sum_70`, `consultas_db:sum_30` y `consultas_lectura:sum_30` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-003]
 > **Firma Implementación:** `test_ac1_003_solicitudes_de_todas_las_areas`
@@ -129,6 +147,7 @@
     - La solicitud A, en revisión, del área X para el lunes 2027-04-05.
     - La solicitud B, en revisión, del área Y para el martes 2027-04-06.
     - El solicitante elige el área X al empezar una solicitud nueva.
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -150,11 +169,13 @@
 8. **Etiquetas:**
     - memoria_peak_mb:sum_90
     - memoria_final_mb:sum_90
+    - consultas_db:sum_20
+    - consultas_lectura:sum_30
 
 #### Notas:
 > El criterio dice «mis solicitudes», sin restringirlas a un área. Elegir el área X antes de abrir el historial deja en la sesión un área elegida: si el historial filtrara por ella, se perdería la fila `#B`.
 >
-> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias: la franja de reservas por confirmar de US-03 (`da01bef`) y la identidad visual (`e61af05`). `memoria_peak_mb` queda 10,9 KB sobre su objetivo y `memoria_final_mb`, 11,9 KB. Todos los saltos positivos mayores que la tolerancia son de esos commits, en KB: +27,4 (`da01bef`) en el pico y +21,4 (`da01bef`) y +11,1 (`e61af05`) en la final; suman más que la subida porque el objetivo es una mediana. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` +1 de los +5 (`e3aaafc`), `consultas_lectura` +1 de los +4 (`e3aaafc`), `memoria_peak_mb` +57,8 de los +74,1 KB (`e3aaafc`, `8849f74` y `ca92549`) y `memoria_final_mb` +55,8 de los +70,8 KB (`e3aaafc`, `8849f74` y `ca92549`), que no son de US-09 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `8849f74`, el check-out de US-15; `ca92549`, la disputa y el corte de US-06). Las lecturas repetidas no se descuentan, porque son evitables (Observación QA de AC1-001). Tampoco los 13 KB y la escritura que costaba crear la fila de `Parametros`, que ahora va en el Setup. Las etiquetas `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_90`, `consultas_db:sum_20` y `consultas_lectura:sum_30` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-004]
 > **Firma Implementación:** `test_ac1_004_estado_actual_de_cada_solicitud`
@@ -172,6 +193,7 @@
     - `E` rechazada, para el jueves 2027-04-08;
     - `F` aceptada y cancelada por el solicitante el 2027-03-10, para el viernes 2027-04-09;
     - `G` retirada por el solicitante, para el lunes 2027-04-12.
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -195,9 +217,16 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, el usuario y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_20
+    - consultas_lectura:sum_30
+    - memoria_peak_mb:sum_80
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > «Estado actual» se lee como el estado vigente de cada solicitud, con el nombre de docs/uso.md (Mis solicitudes). `C` está dentro del plazo de confirmación (dos días hábiles), porque el recordatorio solo se envía en ese plazo. `F` se cancela antes de la semana de la reserva, para que no cuente como inasistencia; las pasadas y la inasistencia se prueban en AC5-003.
+>
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` +1 de los +5 (`e3aaafc`), `consultas_lectura` +1 de los +4 (`e3aaafc`), `memoria_peak_mb` +66,2 de los +83,9 KB (`e3aaafc`, `8849f74` y `ca92549`) y `memoria_final_mb` +65,1 de los +82,1 KB (`e3aaafc`, `8849f74` y `ca92549`), que no son de US-09 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `8849f74`, el check-out de US-15; `ca92549`, la disputa y el corte de US-06). Las lecturas repetidas no se descuentan, porque son evitables (Observación QA de AC1-001). Tampoco los 13 KB y la escritura que costaba crear la fila de `Parametros`, que ahora va en el Setup. Las etiquetas `consultas_db:sum_20`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_80` y `memoria_final_mb:sum_80` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-005]
 > **Firma Implementación:** `test_ac1_005_historial_de_varias_paginas`
@@ -208,6 +237,7 @@
     - Un área activa y un solicitante de esa área, con la sesión iniciada en un cliente HTTP.
     - El bloque de la jornada de 08:10 a 09:40.
     - 21 solicitudes en revisión del solicitante, una por día hábil desde el lunes 2027-04-05.
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -231,18 +261,20 @@
 6. **Etiqueta QA (Prioridad):**
     - Baja
 7. **Observación QA (Comentario):**
-    - Defecto real desde `78208b6` hasta hoy (`ca92549`): cada carga de Mis solicitudes, con htmx o sin él, ejecuta dos veces el mismo `SELECT COUNT(*)` de la pestaña abierta. Este caso, que carga dos páginas, hace 31 consultas, y 2 de las repetidas son ese `COUNT`.
+    - Defecto real desde `78208b6` hasta hoy (`485e6c5`): cada carga de Mis solicitudes, con htmx o sin él, ejecuta dos veces el mismo `SELECT COUNT(*)` de la pestaña abierta. Este caso, que carga dos páginas, hace 31 consultas, y 2 de las repetidas son ese `COUNT`.
     - Causa: `_contexto_historial` (`src/solicitudes/views.py`) arma un `Paginator` que cuenta la pestaña abierta para validar la página, y `proximas.count()` y `anteriores.count()` la vuelven a contar con el mismo filtro para el número de cada pestaña.
-    - Corrección: tomar el total de la pestaña abierta de `pagina.paginator.count` y contar solo la otra. Próximas baja de 15 a 14 consultas, Anteriores de 10 a 9 y este caso de 31 a 29.
+    - Corrección: tomar el total de la pestaña abierta de `pagina.paginator.count` y contar solo la otra. Próximas baja de 15 a 14 consultas, Anteriores de 12 a 11 (de 10 a 9 con la pestaña vacía) y este caso de 31 a 29.
     - Impacto: solo de rendimiento, una consulta de más en cada carga del historial, incluidas la que sigue a un retiro y las de htmx. Lo que se muestra no cambia.
 8. **Etiquetas:**
     - memoria_peak_mb:sum_90
     - memoria_final_mb:sum_90
+    - consultas_db:sum_20
+    - consultas_lectura:sum_30
 
 #### Notas:
 > docs/uso.md dice que el historial muestra 20 solicitudes por página. El oráculo no depende de ese número: pide que entre las páginas estén todas, una vez cada una. 21 es el menor número que obliga a una segunda página.
 >
-> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias: los avisos flotantes (`09db5d1`), el aviso de sanción de US-10 (`2865189`), la franja de reservas por confirmar de US-03 (`da01bef`) y la identidad visual (`e61af05`). `memoria_peak_mb` queda 18,3 KB sobre su objetivo y `memoria_final_mb`, 8,8 KB. Todos los saltos positivos mayores que la tolerancia son de esos commits, en KB: +11,2 (`09db5d1`), +23,5 (`2865189`), +28,2 (`da01bef`) y +19,5 (`e61af05`) en el pico y +22,1 (`2865189`), +30,0 (`da01bef`) y +11,1 (`e61af05`) en la final; suman más que la subida porque el objetivo es una mediana. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` +2 de los +9 (`e3aaafc`), `consultas_lectura` +2 de los +8 (`e3aaafc`), `memoria_peak_mb` +103 de los +121,1 KB (`e3aaafc`, `8849f74` y `ca92549`) y `memoria_final_mb` +100,6 de los +115,7 KB (`e3aaafc`, `8849f74` y `ca92549`), que no son de US-09 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `8849f74`, el check-out de US-15; `ca92549`, la disputa y el corte de US-06). Las lecturas repetidas no se descuentan, porque son evitables (Observación QA de AC1-001). Tampoco los 13 KB y la escritura que costaba crear la fila de `Parametros`, que ahora va en el Setup. Las etiquetas `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_90`, `consultas_db:sum_20` y `consultas_lectura:sum_30` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-006]
 > **Firma Implementación:** `test_ac1_006_pestana_o_pagina_manipuladas`
@@ -253,6 +285,7 @@
     - Un área activa y un solicitante de esa área, con la sesión iniciada en un cliente HTTP.
     - El bloque de la jornada de 08:10 a 09:40.
     - La solicitud A, en revisión, para el lunes 2027-04-05.
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -276,11 +309,13 @@
 8. **Etiquetas:**
     - memoria_peak_mb:sum_90
     - memoria_final_mb:sum_90
+    - consultas_db:sum_20
+    - consultas_lectura:sum_30
 
 #### Notas:
 > La pestaña y la página van en la dirección y se pueden editar a mano. docs/diagramas.md dice que una pestaña desconocida cae en Próximas y una página inválida o fuera de rango, en la primera o la última: con una sola solicitud, todas muestran `#A`.
 >
-> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias: los avisos flotantes (`09db5d1`), el aviso de sanción de US-10 (`2865189`), la franja de reservas por confirmar de US-03 (`da01bef`), la identidad visual (`e61af05`) y la puesta en producción (`9d2b77c`). `memoria_peak_mb` queda 34,8 KB sobre su objetivo y `memoria_final_mb`, 33,5 KB. Todos los saltos positivos mayores que la tolerancia son de esos commits, en KB: +17,9 (`09db5d1`), +31,9 (`2865189`), +44,7 (`da01bef`), +38,2 (`e61af05`) y +10,2 (`9d2b77c`) en el pico y +17,3 (`09db5d1`), +31,4 (`2865189`), +43,3 (`da01bef`), +37,8 (`e61af05`) y +9,6 (`9d2b77c`) en la final; suman más que la subida porque el objetivo es una mediana. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` +4 de los +17 (`e3aaafc`), `consultas_lectura` +4 de los +16 (`e3aaafc`), `memoria_peak_mb` +142,8 de los +165,1 KB (`e3aaafc`, `8849f74` y `ca92549`) y `memoria_final_mb` +137,9 de los +159,2 KB (`e3aaafc`, `8849f74` y `ca92549`), que no son de US-09 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `8849f74`, el check-out de US-15; `ca92549`, la disputa y el corte de US-06). Las lecturas repetidas no se descuentan, porque son evitables (Observación QA de AC1-001). Tampoco los 13 KB y la escritura que costaba crear la fila de `Parametros`, que ahora va en el Setup. Las etiquetas `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_90`, `consultas_db:sum_20` y `consultas_lectura:sum_30` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC1-007]
 > **Firma Implementación:** `test_ac1_007_carga_historiales_mientras_otros_ingresan`
@@ -312,6 +347,11 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_30
+    - consultas_lectura:sum_30
+    - memoria_peak_mb:sum_80
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > Es el caso de carga mixta: personas que hacen cosas distintas a la vez. En producción cada ingreso ocupa el procesador cerca de medio segundo por el cálculo de la contraseña. Cuatro ingresos ocupan los cuatro hilos del servidor, y quienes consultan su historial esperan detrás. Son solo 4 porque ese cálculo también alarga la prueba.
@@ -319,6 +359,8 @@
 > El máximo de `5` segundos lo fija ADR-G-40; ningún criterio lo pide.
 >
 > Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real.
+>
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +12 de los +44 (`e3aaafc`), `memoria_peak_mb` +488,6 de los +597,6 KB (`ca92549`) y `memoria_final_mb` +471,9 de los +531,3 KB (`ca92549`), que no son de US-09 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `ca92549`, la disputa y el corte de US-06). Las lecturas repetidas no se descuentan, porque son evitables (Observación QA de AC1-001). Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_80` y `memoria_final_mb:sum_90` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC2-001]
 > **Firma Implementación:** `test_ac2_001_motivo_de_la_solicitud_rechazada`
@@ -330,6 +372,7 @@
     - El bloque de la jornada de 08:10 a 09:40.
     - La solicitud A del solicitante, en revisión, para el lunes 2027-04-05.
     - El validador rechaza la solicitud A desde su panel con el motivo `"La sala estará en mantención ese día."`
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -348,9 +391,16 @@
     - Restaurar el reloj.
     - Eliminar la solicitud, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_20
+    - consultas_lectura:sum_30
+    - memoria_peak_mb:sum_70
+    - memoria_final_mb:sum_70
 
 #### Notas:
 > El rechazo se hace por el panel del validador, la vía del sistema, para que el motivo sea «el que dejó el validador» y no uno escrito directo en la base. Que el rechazo exija el motivo es de US-07 AC4; aquí se prueba solo que el historial lo muestra.
+>
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` +1 de los +5 (`e3aaafc`), `consultas_lectura` +1 de los +4 (`e3aaafc`), `memoria_peak_mb` +59,1 de los +80 KB (`e3aaafc`, `8849f74` y `ca92549`) y `memoria_final_mb` +57,6 de los +77,3 KB (`e3aaafc`, `8849f74` y `ca92549`), que no son de US-09 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `8849f74`, el check-out de US-15; `ca92549`, la disputa y el corte de US-06). Las lecturas repetidas no se descuentan, porque son evitables (Observación QA de AC1-001). Tampoco los 13 KB y la escritura que costaba crear la fila de `Parametros`, que ahora va en el Setup. Las etiquetas `consultas_db:sum_20`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_70` y `memoria_final_mb:sum_70` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC2-002]
 > **Firma Implementación:** `test_ac2_002_motivo_solo_en_su_solicitud`
@@ -364,6 +414,7 @@
     - La solicitud B, rechazada con el motivo `"Motivo de B: falta equipamiento."`, para el martes 2027-04-06.
     - La solicitud C, aceptada, para el miércoles 2027-04-07.
     - La solicitud D, en revisión, para el jueves 2027-04-08.
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -385,9 +436,16 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, el usuario y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_20
+    - consultas_lectura:sum_30
+    - memoria_peak_mb:sum_80
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > Dos rechazadas con motivos distintos detectan un motivo repetido en todas las filas o tomado de otra solicitud.
+>
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` +1 de los +5 (`e3aaafc`), `consultas_lectura` +1 de los +4 (`e3aaafc`), `memoria_peak_mb` +61,1 de los +76,9 KB (`e3aaafc`, `8849f74` y `ca92549`) y `memoria_final_mb` +59,8 de los +74,6 KB (`e3aaafc`, `8849f74` y `ca92549`), que no son de US-09 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `8849f74`, el check-out de US-15; `ca92549`, la disputa y el corte de US-06). Las lecturas repetidas no se descuentan, porque son evitables (Observación QA de AC1-001). Tampoco los 13 KB y la escritura que costaba crear la fila de `Parametros`, que ahora va en el Setup. Las etiquetas `consultas_db:sum_20`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_80` y `memoria_final_mb:sum_80` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC2-003]
 > **Firma Implementación:** `test_ac2_003_motivo_con_html_o_javascript`
@@ -398,6 +456,7 @@
     - Un área activa y un solicitante de esa área, con la sesión iniciada en un cliente HTTP.
     - El bloque de la jornada de 08:10 a 09:40.
     - La solicitud A, rechazada con el motivo `<script>alert("x")</script> <b>Sala ocupada</b> & cerrada`, para el lunes 2027-04-05.
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -417,9 +476,16 @@
     - Restaurar el reloj.
     - Eliminar la solicitud, el usuario y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_20
+    - consultas_lectura:sum_30
+    - memoria_peak_mb:sum_80
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > El motivo lo escribe otra persona y se muestra en la página del solicitante: es texto libre de un tercero. La última aserción confirma que el motivo se muestra; sin ella, el caso pasaría también si el motivo no apareciera.
+>
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` +1 de los +5 (`e3aaafc`), `consultas_lectura` +1 de los +4 (`e3aaafc`), `memoria_peak_mb` +59,9 de los +73,3 KB (`e3aaafc`, `8849f74` y `ca92549`) y `memoria_final_mb` +58,4 de los +69,8 KB (`e3aaafc`, `8849f74` y `ca92549`), que no son de US-09 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `8849f74`, el check-out de US-15; `ca92549`, la disputa y el corte de US-06). Las lecturas repetidas no se descuentan, porque son evitables (Observación QA de AC1-001). Tampoco los 13 KB y la escritura que costaba crear la fila de `Parametros`, que ahora va en el Setup. Las etiquetas `consultas_db:sum_20`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_80` y `memoria_final_mb:sum_80` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC3-001]
 > **Firma Implementación:** `test_ac3_001_retiro_de_solicitud_en_revision`
@@ -454,9 +520,15 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, el usuario y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_30
+    - consultas_lectura:sum_30
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > «Cancelar» una solicitud en revisión es, en el sistema, **Retirar** (docs/uso.md); «Cancelar reserva» es otra acción, la de US-03, para las ya aceptadas. El recuadro de confirmación lo dibuja el navegador (ADR-G-13): el caso envía la petición que sale al confirmarlo. La solicitud B detecta un retiro que alcance a otras solicitudes del usuario.
+>
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +1 de los +4 (`e3aaafc`) y `memoria_final_mb` +26 de los +32,3 KB (`ca92549`), que no son de US-09 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `ca92549`, la disputa y el corte de US-06). Las lecturas repetidas no se descuentan, porque son evitables (Observación QA de AC1-001). Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30` y `memoria_final_mb:sum_80` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC3-002]
 > **Firma Implementación:** `test_ac3_002_solicitud_ya_aceptada`
@@ -493,9 +565,16 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_30
+    - consultas_lectura:sum_30
+    - memoria_peak_mb:sum_70
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > Supuesto: «hasta que esté aceptada» se lee como el límite del retiro. Una aceptada, confirmada o no, ya no se retira; se cancela con «Cancelar reserva» (US-03), que tiene sus propias reglas. Las direcciones se toman con las solicitudes en revisión y se usan después de la aceptación: así se reproduce, en secuencia, el historial abierto antes de que decida el validador (ADR-G-12).
+>
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +2 de los +8 (`e3aaafc`), `memoria_peak_mb` +27,3 de los +36,7 KB (`ca92549`) y `memoria_final_mb` +48,5 de los +59,6 KB (`ca92549`), que no son de US-09 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `ca92549`, la disputa y el corte de US-06). Las lecturas repetidas no se descuentan, porque son evitables (Observación QA de AC1-001). Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_70` y `memoria_final_mb:sum_80` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC3-003]
 > **Firma Implementación:** `test_ac3_003_solicitud_ya_rechazada_o_retirada`
@@ -532,9 +611,16 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_30
+    - consultas_lectura:sum_30
+    - memoria_peak_mb:sum_70
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > Supuesto: el criterio no dice qué pasa con una rechazada, que nunca llega a estar aceptada. Leído al pie de la letra, se podría retirar, pero entonces dejaría de decir «Rechazada» y de mostrar su motivo, contra AC2. Se elige la lectura que no contradice AC2: el retiro vale solo mientras la solicitud está en revisión, como dice docs/uso.md.
+>
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +2 de los +8 (`e3aaafc`), `memoria_peak_mb` +29,6 de los +40,9 KB (`ca92549`) y `memoria_final_mb` +50,4 de los +61,6 KB (`ca92549`), que no son de US-09 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `ca92549`, la disputa y el corte de US-06). Las lecturas repetidas no se descuentan, porque son evitables (Observación QA de AC1-001). Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_70` y `memoria_final_mb:sum_80` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC3-004]
 > **Firma Implementación:** `test_ac3_004_solicitud_ajena_inexistente_o_sin_sesion`
@@ -547,6 +633,7 @@
     - El bloque de la jornada de 08:10 a 09:40.
     - La solicitud A de Ana, en revisión, para el lunes 2027-04-05.
     - Un número de solicitud que no existe.
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -568,9 +655,16 @@
     - Restaurar el reloj.
     - Eliminar la solicitud, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_40
+    - consultas_lectura:sum_50
+    - memoria_peak_mb:sum_70
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > «Propia» es la condición del criterio. El número de una solicitud se puede adivinar: si la respuesta a una ajena fuera distinta de la de una inexistente, se sabría qué números existen.
+>
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` +2 de los +5 (`e3aaafc`), `consultas_lectura` +2 de los +4 (`e3aaafc`), `memoria_peak_mb` +34,6 de los +47,1 KB (`e3aaafc` y `ca92549`) y `memoria_final_mb` +58,5 de los +70,6 KB (`e3aaafc` y `ca92549`), que no son de US-09 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `ca92549`, la disputa y el corte de US-06). Las lecturas repetidas no se descuentan, porque son evitables (Observación QA de AC1-001). Tampoco los 13 KB y la escritura que costaba crear la fila de `Parametros`, que ahora va en el Setup. Las etiquetas `consultas_db:sum_40`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_70` y `memoria_final_mb:sum_80` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC3-005]
 > **Firma Implementación:** `test_ac3_005_retiro_por_get_o_sin_csrf`
@@ -635,12 +729,11 @@
 8. **Etiquetas:**
     - consultas_db:sum_90
     - consultas_lectura:sum_90
-    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Cancelar una solicitud es dejar de pedir su horario: docs/uso.md dice que al retirarla «su horario queda libre». La primera lectura del paso 1 es el control: prueba que el bloque estaba retenido por la solicitud. El segundo bloque de la jornada mantiene el día seleccionable aunque el de 08:10 esté pedido.
 >
-> Ajuste de salud: El caso abre los bloques del día de US-02 para comprobar que el bloque quedó libre. Desde el objetivo de cada métrica, de los bloques por área de US-05 (`7770bef`) y de las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +2 de los +2 (`7770bef` y `758fc2d`) y `memoria_peak_mb` +62,6 de los +67,1 KB (`7770bef`), que no son de US-09. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: El caso abre los bloques del día de US-02 para comprobar que el bloque quedó libre. Desde el objetivo de cada métrica, de los bloques por área de US-05 (`7770bef`) y de las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +2 de los +2 (`7770bef` y `758fc2d`), que no son de US-09. Las etiquetas `consultas_db:sum_90` y `consultas_lectura:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
 
 ### [AC3-007]
 > **Firma Implementación:** `test_ac3_007_retiro_desde_la_tabla_con_htmx`
@@ -673,9 +766,16 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, el usuario y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_50
+    - consultas_lectura:sum_50
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_90
 
 #### Notas:
 > AC3-001 prueba el mismo retiro sin htmx, que redirige al historial. El botón de la interfaz lo envía con htmx, que recibe la tabla con el aviso y la reemplaza en la página.
+>
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` y `consultas_lectura` +1 de los +2 (`e3aaafc`), `memoria_peak_mb` +28,5 de los +32,4 KB (`ca92549`) y `memoria_final_mb` +26,4 de los +27,1 KB (`ca92549`), que no son de US-09 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `ca92549`, la disputa y el corte de US-06). Las lecturas repetidas no se descuentan, porque son evitables (Observación QA de AC1-001). Las etiquetas `consultas_db:sum_50`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC5-001]
 > **Firma Implementación:** `test_ac5_001_solicitudes_pasadas_en_anteriores`
@@ -688,6 +788,7 @@
     - La solicitud A, aceptada y confirmada, del lunes 2027-03-01 con los dos bloques.
     - La solicitud B, rechazada, del lunes 2027-02-15 con el bloque de 08:10 a 09:40.
     - La solicitud C, en revisión, para el lunes 2027-04-05.
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -715,9 +816,16 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, el usuario y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_30
+    - consultas_lectura:sum_30
+    - memoria_peak_mb:sum_80
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > «Poder consultar» se prueba llegando desde el historial, por el enlace de la pestaña, y no escribiendo la dirección. Una reserva confirmada sin check-out se muestra como «Confirmada»: cómo se muestra la inasistencia es ADR-G-21 y se prueba en AC5-003.
+>
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` +2 de los +7 (`e3aaafc`), `consultas_lectura` +2 de los +6 (`e3aaafc`), `memoria_peak_mb` +62,8 de los +82,9 KB (`e3aaafc`, `8849f74` y `ca92549`) y `memoria_final_mb` +60,6 de los +79,8 KB (`e3aaafc`, `8849f74` y `ca92549`), que no son de US-09 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `8849f74`, el check-out de US-15; `ca92549`, la disputa y el corte de US-06). Las lecturas repetidas no se descuentan, porque son evitables (Observación QA de AC1-001). Tampoco los 13 KB y la escritura que costaba crear la fila de `Parametros`, que ahora va en el Setup. Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_30`, `memoria_peak_mb:sum_80` y `memoria_final_mb:sum_80` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC5-002]
 > **Firma Implementación:** `test_ac5_002_limite_entre_pasadas_y_proximas`
@@ -730,6 +838,7 @@
     - La solicitud A, aceptada y confirmada, del martes 2027-03-09 (ayer).
     - La solicitud B, aceptada y confirmada, del miércoles 2027-03-10 (hoy), cuyo bloque ya terminó.
     - La solicitud C, aceptada y confirmada, del jueves 2027-03-11 (mañana).
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -755,11 +864,13 @@
 8. **Etiquetas:**
     - memoria_peak_mb:sum_90
     - memoria_final_mb:sum_90
+    - consultas_db:sum_30
+    - consultas_lectura:sum_30
 
 #### Notas:
 > Supuesto: «pasada» es la de un día anterior a hoy en la hora de Chile; una de hoy sigue en Próximas aunque su bloque ya terminó (docs/uso.md, Mis solicitudes). El criterio no lo define. A las 22:30 de Chile ya es el día siguiente en UTC: si el historial tomara la fecha en UTC, `#B` pasaría a Anteriores y `#C` dejaría de ser próxima.
 >
-> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias: los avisos flotantes (`09db5d1`), el aviso de sanción de US-10 (`2865189`), la franja de reservas por confirmar de US-03 (`da01bef`) y la identidad visual (`e61af05`). `memoria_peak_mb` queda 18,9 KB sobre su objetivo y `memoria_final_mb`, 17,4 KB. Todos los saltos positivos mayores que la tolerancia son de esos commits, en KB: +9,7 (`09db5d1`), +22,0 (`2865189`), +30,9 (`da01bef`) y +21,4 (`e61af05`) en el pico y +9,1 (`09db5d1`), +21,8 (`2865189`), +30,3 (`da01bef`) y +20,8 (`e61af05`) en la final; suman más que la subida porque el objetivo es una mediana. Las etiquetas `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` +2 de los +7 (`e3aaafc`), `consultas_lectura` +2 de los +6 (`e3aaafc`), `memoria_peak_mb` +62,2 de los +82 KB (`e3aaafc`, `8849f74` y `ca92549`) y `memoria_final_mb` +60,1 de los +78,9 KB (`e3aaafc`, `8849f74` y `ca92549`), que no son de US-09 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `8849f74`, el check-out de US-15; `ca92549`, la disputa y el corte de US-06). Las lecturas repetidas no se descuentan, porque son evitables (Observación QA de AC1-001). Tampoco los 13 KB y la escritura que costaba crear la fila de `Parametros`, que ahora va en el Setup. Las etiquetas `memoria_peak_mb:sum_90`, `memoria_final_mb:sum_90`, `consultas_db:sum_30` y `consultas_lectura:sum_30` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
 
 ### [AC5-003]
 > **Firma Implementación:** `test_ac5_003_solicitudes_pasadas_en_cualquier_estado`
@@ -776,6 +887,7 @@
     - `D` aceptada y cancelada por el solicitante el lunes 2027-03-01, en su semana, del viernes 2027-03-05;
     - `E` aceptada sin confirmar, del martes 2027-03-02;
     - `F` aceptada y confirmada, del miércoles 2027-03-03.
+    - Parámetros del sistema con valores por defecto (`Parametros.cargar()`).
     - ===================
 2. **Ejecución (Pasos a seguir):**
     - ===================
@@ -800,6 +912,13 @@
     - Restaurar el reloj.
     - Eliminar las solicitudes, el usuario y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_30
+    - consultas_lectura:sum_50
+    - memoria_peak_mb:sum_50
+    - memoria_final_mb:sum_50
 
 #### Notas:
 > Las pasadas se conservan en cualquier estado, no solo las reservas usadas. Qué cuenta como inasistencia es ADR-G-05 (no confirmar a tiempo y cancelar en la semana de la reserva) y cómo se muestra es ADR-G-21: cada causa tiene su texto, `#D` el de la cancelada en su semana y `#E` el de la no confirmada. La ausencia marcada en el check-out es de US-15 AC6.
+>
+> Ajuste de salud: La acción bajo prueba es cargar Mis solicitudes, una página que incluye código de otras historias. Desde el objetivo de cada métrica, vienen `consultas_db` +1 de los +3 (`e3aaafc`), `consultas_lectura` +1 de los +2 (`e3aaafc`), `memoria_peak_mb` +23,8 de los +44,8 KB (`e3aaafc` y `8849f74`) y `memoria_final_mb` +21,9 de los +41,9 KB (`e3aaafc` y `8849f74`), que no son de US-09 (`e3aaafc`, el aviso por confirmar de US-03, que lee `Parametros`; `8849f74`, el check-out de US-15). Las lecturas repetidas no se descuentan, porque son evitables (Observación QA de AC1-001). Tampoco los 13 KB y la escritura que costaba crear la fila de `Parametros`, que ahora va en el Setup. Las etiquetas `consultas_db:sum_30`, `consultas_lectura:sum_50`, `memoria_peak_mb:sum_50` y `memoria_final_mb:sum_50` descuentan esa parte, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste.
