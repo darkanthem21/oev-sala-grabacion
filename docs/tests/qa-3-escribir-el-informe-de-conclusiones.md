@@ -131,8 +131,8 @@ Eres QA del proyecto. Tu trabajo es auditar la medición de US-XX: cruzar los cu
 La única salida es el informe, con la estructura de la sección 11.
 
 - La plantilla `docs/tests/plantilla_informe_conclusiones.md` es el informe de conclusiones de US-01 en `d9c19fc` en su forma original: úsala como ejemplo del nivel de detalle y del método. No copies su nota inicial, sus cifras ni sus conclusiones: son de otro momento, con versiones anteriores de la herramienta y de estas instrucciones (sus referencias a secciones son de un protocolo que ya no existe). Donde la plantilla y este prompt difieren, manda el prompt.
-- El `.md` de la historia llega sin las etiquetas del ciclo anterior: el pipeline 2 quita los ajustes `sum`/`res`, `sin_implementacion` y `posible_falso_positivo` antes de medir (qa-2, 2.2). Solo trae `sin_db` (de la herramienta) y, quizá, `omitido`. Por eso la salud del informe de la herramienta es la salud sin correcciones, y todas las etiquetas las vuelves a deducir tú.
-- Lo heredado del ciclo anterior son las Observaciones QA (campos 6 y 7) y las Notas del QA (qa-5, 5.4). Cada una recibe un veredicto en tu informe: sigue, cambia o ya no corresponde.
+- El `.md` de la historia llega **con** las etiquetas del ciclo anterior (qa-2, 2.2): `sin_implementacion`, `posible_falso_positivo`, los ajustes `sum`/`res`, `sin_db` y, quizá, `omitido`. No las vuelves a deducir desde cero: compruebas si cada una sigue siendo válida con la medición nueva (10.4). La salud del informe de la herramienta ya las trae aplicadas; la salud sin correcciones la calculas tú (M1).
+- Lo heredado del ciclo anterior son las etiquetas (campo 8), las Observaciones QA (campos 6 y 7) y las Notas del QA (qa-5, 5.4). Cada una recibe un veredicto en tu informe: sigue, cambia o ya no corresponde.
 - Muchas observaciones ya estarán en una Nota o una Observación QA, en un ADR, en un informe rezagado o en los pendientes de la herramienta. Aun así, todas van en tu informe, con la referencia, para que el consumo decida si ya están cubiertas.
 
 ---
@@ -142,7 +142,7 @@ La única salida es el informe, con la estructura de la sección 11.
 ### 5.1. Parámetros
 
 - **US-XX**: la del mensaje. `XX` son dos dígitos y el marcador de pytest es `usXX`.
-- **`<hash7>`**: sale del nombre del informe de la herramienta, `docs/tests/informe_us-XX_<hash7>.md`. Comprueba que coincide con el campo «Último commit» del informe y con el último commit del CSV. Si hay más de un informe de la herramienta para US-XX, usa el del commit más reciente de `main` y deja el supuesto escrito en el informe.
+- **`<hash7>`**: sale del nombre del informe de la herramienta, `docs/tests/informe_us-XX_<hash7>.md`. Comprueba que coincide con el campo «Último commit» del informe y con el último commit del CSV, y que es el corte declarado en `docs/pruebas.md` («Corte de la evaluación QA»): lo que entró a `main` después no se evalúa. Si hay más de un informe de la herramienta para US-XX, usa el del commit más reciente de `main` y deja el supuesto escrito en el informe.
 - **Rutas**: el repositorio es el directorio de trabajo. La herramienta está en el repositorio hermano `../qa-metricas`.
 
 ### 5.2. Fuentes
@@ -164,7 +164,7 @@ La única salida es el informe, con la estructura de la sección 11.
 
 Cada prueba tiene un código y su resultado va en la sección 3 del informe.
 
-- **M1. Reimplementar el cálculo de salud de la herramienta** a partir de `domain.js` y `config.json` (5.2), en tu scratchpad, y comprobar que reproduces la salud de cada test y la global del informe, con las exclusiones del campo 8 del `.md`. Explica cualquier diferencia. Con esa reimplementación se calculan los escenarios de la sección 7 del informe y los N de los ajustes (sección 10).
+- **M1. Reimplementar el cálculo de salud de la herramienta** a partir de `domain.js` y `config.json` (5.2), en tu scratchpad, y comprobar que reproduces la salud de cada test y la global del informe, con las exclusiones del campo 8 del `.md`. Explica cualquier diferencia. Calcúlala también sin las etiquetas del campo 8: es la salud sin correcciones. Con esa reimplementación se calculan los escenarios de la sección 7 del informe y los N de los ajustes (sección 10).
 - **M2. Serie por commit de cada métrica** y commit de cada salto (scripts 12.1 y 12.3). Mira qué toca cada commit (`git show --stat`) y clasifica cada salto:
 
   | Tipo | Causa |
@@ -259,10 +259,28 @@ Cada test recibe **un** veredicto y uno o más destinos. Cada hallazgo de las se
 - **Un caso con A.3 no lleva ajustes.** `posible_falso_positivo` no es una métrica corregida: se ajusta cuando el falso positivo se confirma.
 - **A.4 con ajuste exige certeza** sobre la parte que no es de la historia. N se calcula así: la parte de la subida de la métrica que traen los commits ajenos, contando solo los saltos mayores que la tolerancia, redondeada a decenas y con tope 90 (para que una regresión propia siga restando). Si N < 20, no se ajusta: queda la Nota como costo explicado. `res` se usa en el caso inverso, cuando un commit ajeno baja la métrica y tapa una subida propia; su N se calcula igual sobre la bajada. Escribe en el informe las cifras con que calculaste N.
 - **No se ajusta** un costo de la propia historia (V) ni uno evitable (R-n).
-- **Notas heredadas:** para cada Nota `Ajuste de salud:` heredada, recalcula N con la medición nueva y di si el ajuste se vuelve a proponer (con su N nuevo) o la Nota se quita. Para cada `Posible falso positivo:` heredada, di si ya se puede resolver (A.1, A.2, A.4 o nada) o sigue como A.3. Para cada `Costo explicado:`, di si sigue siendo cierto.
+- **Notas heredadas:** para cada Nota `Ajuste de salud:` heredada, sigue 10.4 y di si el ajuste y la Nota siguen, cambian (con su N nuevo) o se quitan. Para cada `Posible falso positivo:` heredada, di si ya se puede resolver (A.1, A.2, A.4 o nada) o sigue como A.3. Para cada `Costo explicado:`, di si sigue siendo cierto.
 - **Observaciones QA heredadas:** di si el defecto sigue, cambió o ya no está (el test pasa en el último commit y el código lo corrigió).
 - **A.2 no se descuenta:** si un falso positivo se corrige por código, no lleva además un ajuste; su salud de este ciclo queda como está y la corrección se ve en el siguiente.
 - **La herramienta no se corrige en este ciclo:** toda mejora de la herramienta es B, aunque sea pequeña.
+
+### 10.4. Etiquetas heredadas
+
+Parte de lo que ya concluyó el ciclo anterior y busca qué cambió desde entonces: los commits nuevos de `main`, los cambios del caso en el `.md` y en el `.py`, y los saltos nuevos en su serie. El commit del ciclo anterior sale de `git log --grep='cerrar el ciclo QA'`.
+
+| Etiqueta | Sigue si | Cambia o se quita si |
+| --- | --- | --- |
+| `<metrica>:sum_N`, `<metrica>:res_N` | La serie conserva los saltos que cita su Nota, no hay saltos nuevos mayores que la tolerancia y la métrica no da 100 sin el ajuste | Se quita si la métrica da 100 sin el ajuste o si el salto ajeno ya no está. Cambia N (10.3) si hay un salto nuevo, si cambió el objetivo de la métrica o si las cifras de la Nota no coinciden con el CSV |
+| `sin_implementacion` | El test se salta en el último commit y la funcionalidad sigue sin existir en `main`. Los `ERROR` y `FAILED` del tramo anacrónico no cuentan (sección 8) | Se quita si el test se ejecuta en el último commit. Si la funcionalidad ya existe y el test se sigue saltando, dilo: el caso está desactualizado (A.2 o A.5) |
+| `posible_falso_positivo` | La comprobación que pide su Nota sigue sin hacerse y no la puedes hacer tú | Se quita si se resuelve: pasa a A.1, A.2, A.4 o nada |
+| `sin_db` | Todas las filas PASSED tienen `consultas_db` y `tiempo_db_total_s` en 0 | Se quita si alguna no los tiene en 0 |
+| `!etiqueta` | La razón de su Nota sigue siendo cierta | Se quita si ya no lo es |
+| `omitido` | Siempre: es una decisión del QA. Si te parece que ya no corresponde, dilo sin proponer quitarla | — |
+
+- **Que una etiqueta esté escrita no la prueba.** Se comprueba con el CSV y con el código, aunque su Nota parezca razonable. No se da por válida copiando la Nota.
+- **Si sigue, basta con decirlo** en una línea, con la cifra o el commit que lo confirma. No se repite la deducción completa.
+- **Desde cero se analizan** los tests nuevos, los que cambiaron de guion desde el ciclo anterior y los que quedan bajo 100 en una métrica sin ajuste.
+- **Un ajuste puede tapar una regresión propia.** Mira la salud sin correcciones (M1): si bajó respecto del ciclo anterior, busca la causa antes de decir que el ajuste sigue.
 
 ---
 
@@ -285,7 +303,7 @@ El informe tiene siempre este esqueleto, en este orden, con estos títulos:
 | Implementación de las pruebas | `src/<modulo>/tests/test_<tema>.py` |
 | Código revisado (solo lectura) | <archivos de `main`, con sus funciones> |
 | Motor de salud revisado | `../qa-metricas`: `src/domain.js` y `config.json` |
-| Heredado del ciclo anterior | N Observaciones QA; N Notas `Ajuste de salud:`, N `Posible falso positivo:`, N `Costo explicado:`, N `Depende de ADR` |
+| Heredado del ciclo anterior | N etiquetas (N ajustes, N `sin_implementacion`, N `posible_falso_positivo`, N `sin_db`); N Observaciones QA; N Notas `Ajuste de salud:`, N `Posible falso positivo:`, N `Costo explicado:`, N `Depende de ADR` |
 | Supuestos | <los de 5.1 y los que hayas decidido, o «Ninguno»> |
 
 Este documento es la única salida del pipeline 3. No modifica el `.md` de la historia, el `.py`, el CSV ni el informe de la herramienta: cada hallazgo lleva su destino y lo aplica el pipeline 4 (`docs/tests/qa-4-consumir-los-informes-de-conclusiones.md`).
@@ -322,18 +340,19 @@ Este documento es la única salida del pipeline 3. No modifica el `.md` de la hi
    1. Cuántos tests hay en cada veredicto.
    2. Los defectos reales, con su prioridad y la reproducción que los confirma.
    3. La mayor causa de la salud baja y si alguna baja es una regresión de US-XX.
-   4. La salud global: la de la herramienta, la reproducida (M1), la prevista tras el consumo y la que queda sin artefactos demostrables.
+   4. La salud global: la de la herramienta, la reproducida (M1), la que queda sin correcciones, la prevista tras el consumo y la que queda sin artefactos demostrables.
    5. Los posibles falsos positivos del resultado.
-   6. Lo heredado: Notas de ajuste que se vuelven a proponer o se quitan; posibles falsos positivos resueltos o no; Observaciones QA cuyo defecto ya no está.
+   6. Lo heredado: cuántas etiquetas siguen, cambian o se quitan, y cuáles son las dos últimas; posibles falsos positivos resueltos o no; Observaciones QA cuyo defecto ya no está.
    7. Los riesgos operativos (filas ajenas en el CSV, integridad).
 3. **Método y pruebas realizadas**: tabla `N.º | Prueba | Resultado` con M1 a M5, E1 a En y P1, y después «Límites del método».
 4. **Causas transversales**: un `### C-n. <Título> (<tipo>)` por causa que afecta a varios tests, con tipo FP, X, V, documental u operativo. Apartados, en este orden y en negrita: **Qué pasa.**, **Tests afectados.**, **Evidencia.** (commits, cifras, E-n), **Cómo comprobarlo.**, **Destino.** (uno o más, con la acción concreta; si es A.2 sobre una prueba, el texto nuevo del guion, que se cambia igual en el `.md` y en el `.py`).
 5. **Defectos reales y observaciones reales menores**: un `### D-n. <Título> (<Prioridad>). Caso ACn-NNN` por defecto y un `### R-n. <Título> (Baja). Caso ACn-NNN` por costo evitable. Apartados, en este orden y en negrita: **Qué pasa.** (observable, desde qué commit), **Causa.** (archivo y función en `main`), **Reproducción.** (E-n), **Corrección.** (cambio concreto y mínimo), **Impacto.**, **Destino.** (A.1, más A.5 si depende de una decisión). Qué pasa, Causa, Corrección e Impacto son los cuatro guiones de la Observación QA (qa-5, 5.3).
 6. **Análisis test por test**: todos los tests, agrupados por criterio con `### ACn: <Nombre del criterio>` y un `#### Caso ACn-NNN · <Título corto>` por test, con los campos de 11.3.
 7. **Salud global recalculada**: con la reimplementación M1, una tabla `Escenario | Tests | Salud global` con estas filas:
-   - el informe de la herramienta (sin correcciones, qa-2, 2.2);
+   - el informe de la herramienta (con las etiquetas heredadas, qa-2, 2.2);
    - la reproducción M1 (si difiere, por qué);
-   - la previsión tras el consumo: con las etiquetas que propone este informe (`sin_implementacion`, `posible_falso_positivo` y ajustes);
+   - sin correcciones: M1 sin las etiquetas del campo 8;
+   - la previsión tras el consumo: con las etiquetas heredadas que siguen y las que propone este informe (`sin_implementacion`, `posible_falso_positivo` y ajustes);
    - sin los artefactos demostrables, una fila por cada C-n que se pueda quitar, acumulando.
 
    Después, la tabla `Test | Salud | Causa restante` de los tests que siguen bajo 100 en el último escenario, y el apartado **Lo que esto dice de la herramienta.**: una lista de puntos con destino B, o «Nada para la herramienta».
@@ -349,7 +368,7 @@ Cada test lleva estos siete campos, en este orden:
 - **Veredicto:** uno de los seis de 10.1.
 - **Por qué:** con commits y cifras propias de ese test, no solo «ver C-n». No se copia el mismo «Por qué» en dos tests.
 - **Observaciones de la prueba:** oráculo débil o que no puede fallar, oráculo que repite la implementación en vez del criterio, alcance fuera del criterio, fases mal ubicadas, dependencia de otras historias o de la fecha, escenarios del criterio que ningún caso cubre (falsos negativos). «Ninguna» si no hay.
-- **Qué hacer:** una lista en la que cada punto empieza con su destino: `A.1 (D-2): …`, `A.2: …`, `A.3: …`, `A.4: consultas_db:sum_60, porque …`, `A.5: …`, `A.6: …`, `B: …` o `sin_implementacion`. «Nada» si es Sano.
+- **Qué hacer:** una lista en la que cada punto empieza con su destino: `A.1 (D-2): …`, `A.2: …`, `A.3: …`, `A.4: consultas_db:sum_60, porque …`, `A.5: …`, `A.6: …`, `B: …` o `sin_implementacion`. Si el caso trae etiquetas heredadas, un punto por cada una: `Sigue: consultas_db:sum_60, porque …`, `Cambia: consultas_db:sum_60 a sum_40, porque …` o `Se quita: consultas_db:sum_60, porque …`. «Nada» si es Sano y no trae etiquetas.
 - **¿Se descarta con certeza?:** sí o no, y por qué.
 
 ### 11.4. Texto fijo de la sección 1 del informe
@@ -459,8 +478,8 @@ Comprueba cada punto con un comando o un conteo, no de memoria:
 - [ ] Cada commit citado existe (`git cat-file -e`) y su descripción coincide con `git log`.
 - [ ] Cada afirmación sobre tramos («falla desde X», «pasa desde Y») se volvió a comprobar en el CSV antes de cerrar. En US-01 dos afirmaciones de este tipo estaban mal y solo se detectaron al revisar.
 - [ ] La salud global reproducida (M1) coincide con la del informe, o la diferencia está explicada.
-- [ ] Cada Observación QA y cada Nota heredada del QA tiene un veredicto.
-- [ ] Cada test en `skip` sin ningún FAILED tiene `sin_implementacion` en «Qué hacer».
+- [ ] Cada etiqueta, cada Observación QA y cada Nota heredada del QA tiene un veredicto, y cada etiqueta que sigue tiene la cifra o el commit que lo confirma.
+- [ ] Cada test en `skip` sin ningún FAILED tiene `sin_implementacion` en «Qué hacer», nueva o heredada.
 - [ ] Las búsquedas de qa-2, 5.5 sobre tu informe dan 0.
 - [ ] Integridad verificada con `sha256sum -c`; copia del proyecto borrada.
 
@@ -473,7 +492,8 @@ Sé breve:
 - ruta del informe;
 - cuántos tests hay en cada veredicto;
 - defectos reales con su prioridad;
-- salud global: la de la herramienta, la reproducida y la prevista tras el consumo;
+- salud global: la de la herramienta, la reproducida, la que queda sin correcciones y la prevista tras el consumo;
+- cuántas etiquetas heredadas siguen, cambian o se quitan;
 - cuántos hallazgos van a cada destino;
 - resultado de la comprobación de integridad;
 - el commit sugerido: `docs(pruebas): agregar las conclusiones de us-XX en <hash7>`.

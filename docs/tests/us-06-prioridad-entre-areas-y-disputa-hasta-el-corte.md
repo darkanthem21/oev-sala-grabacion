@@ -786,6 +786,8 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: Mis solicitudes avisa que hay disputa, pero no nombra a los rivales. El código y el manual lo hacen a propósito («sin nombrarla», docs/uso.md), y el criterio pide lo contrario. Supuesto: la solicitante aparece en la lista con su nombre.
@@ -819,6 +821,8 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: Mis solicitudes avisa que hay disputa, pero no nombra a los rivales. El test busca a los rivales dentro del elemento `<li>` de cada bloque; si la interfaz los pone en otro lugar, se ajusta la lectura.
@@ -850,6 +854,8 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: Mis solicitudes avisa que hay disputa, pero no nombra a los rivales. El criterio dice «según la prioridad» y no nombra el empate. Supuesto: se desempata como en AC4, por hora de envío.
@@ -922,6 +928,8 @@
     - Cerrar sesión y limpiar cookies de los clientes HTTP.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: Mis solicitudes avisa que hay disputa, pero no nombra a los rivales. El criterio limita lo que se muestra a nombre y área.

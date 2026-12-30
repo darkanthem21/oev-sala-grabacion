@@ -116,6 +116,8 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 >
@@ -170,6 +172,8 @@
     - Limpiar cookies del cliente HTTP con validación CSRF estricta (`cliente_csrf.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Eleva el contrato de envío a prueba activa de seguridad, verificando en tiempo de ejecución el rechazo por `CsrfViewMiddleware` ante tokens ausentes o manipulados.
@@ -217,6 +221,8 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Fiscaliza que la redirección heredada desde `/login/` no descarte la query string `?next=` al transferir hacia `/solicitante/entrar/`.
@@ -289,6 +295,8 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Happy Path del criterio AC2: garantiza el enmascaramiento nativo del navegador desde el renderizado inicial del servidor.
@@ -325,6 +333,8 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Verifica que la opción de mostrar contraseña sea estrictamente del lado del cliente (Alpine.js) y no forme parte del payload HTTP.
@@ -396,6 +406,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Garantiza que las credenciales no puedan autenticarse ni exponerse a través de parámetros GET en la URL.
@@ -470,6 +482,11 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario y el área de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_80
 
 #### Notas:
 > En Django 5.2, `LogoutView` exige método `POST` para ejecutar el cierre de sesión.
@@ -1476,6 +1493,8 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Happy Path de descubribilidad del flujo de recuperación desde la pantalla de inicio de sesión.
@@ -1516,6 +1535,8 @@
     - ===================
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Comprueba la estructura completa y navegabilidad de `personas/clave_pedir.html`. El botón no declara `type`, así que su valor por defecto es `submit`. Su texto no se fija: el de hoy ("Enviar enlace") corresponde al enlace que ADR-01-01 reemplaza por el código de 6 dígitos.
@@ -1549,6 +1570,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01).
@@ -1610,6 +1633,8 @@
     - Vaciar la bandeja de salida de correos de prueba (`mail.outbox.clear()`).
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - ===================
+8. **Etiquetas:**
+    - sin_db
 
 #### Notas:
 > Verifica validación de formulario en el servidor al omitir controles HTML5 del navegador. Entradas: `""`, `"   "`, `"no-es-correo"`, `"usuario@"` y `"@uach.cl"`.
@@ -1648,6 +1673,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). Cierra el ciclo de recuperación: el pedido del código y el cambio con él van en el Setup, porque los miden AC6-003 y AC7-001, y la Ejecución mide solo los dos ingresos.
@@ -1678,6 +1705,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). La vigencia y el uso único que este caso probaba sobre el enlace pasaron a AC7-003 y AC7-004, y el token manipulado a AC7-006 y AC7-007.
@@ -1728,6 +1757,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token y el código de 6 dígitos de AC7 lo reemplaza (ADR-01-01). Fiscaliza el comportamiento seguro de la recuperación frente a cuentas con bloqueo temporal activo y cuentas dadas de baja lógicamente. Al implementarlo, incluir la cuenta bloqueada pedida con el correo escrito con espacios laterales: es la variante que saltaba el bloqueo en el ingreso hasta `0ee34aa` (AC5-009).
@@ -1759,6 +1790,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El código reemplaza al enlace (ADR-01-01), así que AC6-003, AC6-006, AC6-007 y AC6-008 ya lo usan. Quien implemente el código escribe en los casos de AC7 los textos literales de aceptación y rechazo (ADR-G-14). El pedido del código y su correo los mide AC6-003, y el ingreso con la contraseña nueva, AC6-006: este caso mide solo el cambio con el código.
@@ -1790,6 +1823,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. Con 100 códigos es casi seguro (1 − 0,9¹⁰⁰ ≈ 99,997 %) que alguno empiece con cero, que es el caso que falla si el código se genera como número sin rellenar con ceros; con 20 quedaba sin ejercitar en el 12 % de las ejecuciones.
@@ -1823,6 +1858,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El reloj se adelanta con `mock.patch` sobre `django.utils.timezone.now`, como en AC5-005. A los 10 minutos exactos el código ya no sirve (ADR-01-02). Se usan dos códigos porque cada uno sirve una sola vez (AC7-004) y pedir otro anula el anterior (AC7-005).
@@ -1853,6 +1890,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El primer uso va en el Setup: que un código vigente se acepte lo mide AC7-001.
@@ -1886,6 +1925,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos.
@@ -1917,6 +1958,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. Las variantes se envían eludiendo los controles del navegador.
@@ -1949,6 +1992,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar los usuarios de prueba creados en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. Si el formulario identifica la cuenta por la sesión del pedido, el caso manipula ese dato en la petición.
@@ -1981,6 +2026,8 @@
     - Limpiar cookies del cliente HTTP (`client.cookies.clear()`).
     - Eliminar el usuario de prueba creado en base de datos.
     - ===================
+8. **Etiquetas:**
+    - sin_implementacion
 
 #### Notas:
 > Pendiente de implementación: la recuperación usa hoy un enlace con token (AC6), no un código de 6 dígitos. El umbral es el de AC5 (`intentos_maximos=5`), como fija AC7 (ADR-01-02). Si el formulario del código identifica la cuenta por el correo, la implementación envía parte de los códigos incorrectos con el correo escrito con espacios laterales: el conteo de AC5 no reconocía esa variante hasta `0ee34aa` (AC5-009) y el del código no debe repetirlo. Sin límite, un código de 6 dígitos con 10 minutos de vigencia se puede adivinar probando combinaciones.

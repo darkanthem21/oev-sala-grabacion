@@ -290,6 +290,14 @@ bash medicion/pytest_history_oev.sh --repo . --reemplazar \
 - **Filas copiadas:** si un commit no cambia nada que afecte a una prueba, el script la repite menos veces y agrega una fila del commit anterior, marcada en `mensaje_error` como `Muestra copiada de <commit>`.
 - **Comparaciones:** los tiempos dependen del equipo. Compara solo resultados medidos en el mismo.
 
+## Corte de la evaluación QA
+
+La evaluación QA de este ciclo y sus conclusiones cubren `main` **hasta el commit `485e6c5`** (`485e6c52f395c689b73628afad5bbd788138626d`, PR #95, versión `v1.0.0`, 2026-12-29): 93 commits de la primera línea.
+
+- **Qué incluye:** el código de `main` hasta ese commit, medido con las pruebas de la rama `fix/casos-prueba`.
+- **Qué no incluye:** lo que entre a `main` después. Un defecto corregido o introducido más tarde no cambia las conclusiones de este ciclo: se evalúa en el siguiente.
+- **Al empezar otro ciclo**, se cambia aquí el commit antes de medir.
+
 ## Códigos de Estado HTTP
 
 El servidor utiliza los siguientes códigos de estado HTTP como parte del contrato verificado por las pruebas:

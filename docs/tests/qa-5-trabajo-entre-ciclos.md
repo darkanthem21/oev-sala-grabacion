@@ -51,7 +51,7 @@ El pipeline 1 se hace una vez por historia: cuando la historia es nueva. Despué
 
 - El pipeline 5 termina en trabajo para todos: los desarrolladores corrigen defectos, el QA resuelve falsos positivos y el equipo decide los ADR.
 - Ese trabajo cambia lo que mide el pipeline 2 en la vuelta siguiente: otro CSV, otro informe, otras conclusiones y otro trabajo.
-- Cada vuelta parte de cero: el pipeline 2 quita del `.md` de cada historia las etiquetas y los ajustes de la vuelta anterior (qa-2, 2.2), y el pipeline 3 los vuelve a deducir con la medición nueva.
+- Cada vuelta parte de lo que concluyó la anterior: las etiquetas y los ajustes se quedan en el `.md` de cada historia (qa-2, 2.2), y el pipeline 3 comprueba con la medición nueva si siguen, cambian o se quitan (qa-3, 10.4).
 
 ### 1.3. Prompts y documentos
 
@@ -91,7 +91,7 @@ Todo lo de QA vive en `docs/tests/` o en `docs/adr/`.
 
 | Archivo | Ruta y nombre | Lo escribe | Se versiona | Vida |
 | --- | --- | --- | --- | --- |
-| Documento de la historia | `docs/tests/us-XX-<slug>.md` (ej. `us-02-solicitud-de-reserva.md`) | Pipeline 1; la herramienta agrega `sin_db`; el pipeline 4 escribe los campos 6 a 8 y las Notas; el pipeline 2 quita las etiquetas | Sí | Persiste |
+| Documento de la historia | `docs/tests/us-XX-<slug>.md` (ej. `us-02-solicitud-de-reserva.md`) | Pipeline 1; la herramienta agrega `sin_db`; el pipeline 4 escribe los campos 6 a 8 y las Notas, y quita las etiquetas que ya no corresponden | Sí | Persiste |
 | Pruebas | `src/<modulo>/tests/test_<tema>.py` (ej. `src/solicitudes/tests/test_solicitud_reserva.py`) | Pipeline 1; el pipeline 4 las corrige (A.2) | Sí | Persiste |
 | Ayudas compartidas | `src/utiles_pruebas.py` (no es un archivo de pruebas; el runner lo copia en cada commit, qa-2, 1.2) | Pipeline 4 (A.2) o el QA entre ciclos | Sí | Persiste |
 | Instrumentación y métricas | `src/conftest.py` (fixture `fases`, exportación CSV) | Pipeline 4 (A.2) o el QA entre ciclos. Cambia lo que se mide en todas las historias | Sí | Persiste |
@@ -133,8 +133,9 @@ Reglas de nombre:
   - es un falso positivo de salud confirmado: reescribe la Nota como `Ajuste de salud:` o `Costo explicado:` (5.4), con el N calculado;
   - no era nada: borra la Nota.
 
-  La etiqueta `posible_falso_positivo` no hace falta tocarla: el pipeline 2 la quita al empezar la vuelta siguiente.
-- **Ajustes de salud y costos explicados.** Revisa que cada Nota siga siendo cierta con el código actual. Las etiquetas `sum`/`res` las quita el pipeline 2 y las vuelve a proponer el pipeline 3 con la medición nueva.
+  Al resolverlo, quita también la etiqueta `posible_falso_positivo`: pasa al ciclo siguiente y, si se deja, saca el test de la salud.
+- **Ajustes de salud y costos explicados.** Revisa que cada Nota siga siendo cierta con el código actual. Las etiquetas `sum`/`res` se dejan: el pipeline 3 comprueba su N con la medición nueva. Si una Nota ya no es cierta, quítala con su etiqueta.
+- **Casos que se implementan.** Quien quita el `pytest.skip("Pendiente de implementación")` de un caso quita también su etiqueta `sin_implementacion`.
 - **Casos que dependen de un ADR.** Cuando el ADR se aplica (4.3), ajusta el caso y borra la Nota `Depende de ADR-XX-NN.`
 - **Documentación.** Resuelve los conflictos entre criterios, casos y Notas que surgieron en el ciclo.
 
@@ -270,7 +271,7 @@ Todos trabajan en una rama local, con commits locales **sin hacer push** hasta e
   | Pipeline | Commit |
   | --- | --- |
   | 1 | `test(<modulo>): implementar y documentar casos de us-XX` |
-  | 2 | `docs(pruebas): quitar las etiquetas del ciclo anterior` (antes de medir) y `docs(pruebas): agregar informes de la herramienta en <hash7>` (después) |
+  | 2 | `docs(pruebas): agregar informes de la herramienta en <hash7>` |
   | 3 | `docs(pruebas): agregar las conclusiones de us-XX en <hash7>` |
   | 4 | `test(<modulo>): corregir <caso> de us-XX` (cada corrección A.2 de pruebas), `test(pruebas): corregir <ayuda o métrica>` (A.2 en `conftest.py`, `utiles_pruebas.py` o `pytest.ini`), `docs(pruebas): consumir las conclusiones de us-XX` (Observaciones QA, Notas, etiquetas y ADR) y `docs(pruebas): cerrar el ciclo QA en <hash7>` (borrado de informes y rezagado) |
   | 5 | Los commits propios de cada corrección (`fix(<modulo>): …`, `docs(adr): …`) |

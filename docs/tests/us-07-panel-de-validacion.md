@@ -89,6 +89,10 @@
     - Causa: `cargar` (`src/solicitudes/validacion.py`) llama a `disponibilidad` (línea 79) y a `_dias_bloqueados` (línea 87) con el mismo rango, y las dos llaman a `bloqueos_por_fecha` (`src/agenda/models.py`, línea 328).
     - Corrección: leer los bloqueos una vez en `cargar` y pasárselos a las dos.
     - Impacto: solo de rendimiento, una consulta de más por apertura del panel. No cambia lo que se muestra.
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > El panel del validador se dibuja en el navegador (Alpine) con los datos que el servidor entrega en `<script id="datos-panel">`. La prueba verifica ese contrato de datos; la presentación visual no la cubre pytest.
@@ -117,6 +121,10 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Ajuste de salud: El panel del validador carga en cada apertura datos y plantillas de otras historias. Desde el objetivo de cada métrica, de la puesta en producción (`9d2b77c`) y los bloques por área de US-05 (`7770bef`) vienen `consultas_db` y `consultas_lectura` +1 de los +1 (`7770bef`) y `memoria_peak_mb` +92,3 de los +97,6 KB (`9d2b77c` y `7770bef`), que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -145,6 +153,10 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Reactivar el bloque y eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > La pendiente con su bloque desactivado se arma con `marcar_bloques()`, que lo deja como cuando el administrador quita un bloque de la jornada: inactivo y con su fin de vigencia (ADR-P-04).
@@ -198,6 +210,10 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_80
 
 #### Notas:
 > La segunda mitad (que el texto se muestre como texto) la hace la plantilla del componente en el navegador (ADR-G-13): el test comprueba que el HTML no trae las etiquetas sin escapar y que los datos conservan el texto original.
@@ -323,6 +339,10 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Los topes los arma el navegador agrupando por fecha y bloque (por id, no por hora). La prueba arma los grupos con la misma regla sobre los datos del servidor; no verifica el dibujo.
@@ -350,6 +370,10 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > El agrupamiento lo hace el componente en el navegador (ADR-G-13): el test comprueba los datos con que agrupa, no el dibujo.
@@ -378,6 +402,10 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Ajuste de salud: El panel del validador carga en cada apertura datos y plantillas de otras historias. Desde el objetivo de cada métrica, de la puesta en producción (`9d2b77c`), los bloques por área de US-05 (`7770bef`) y las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +1 de los +1 (`7770bef`) y `memoria_peak_mb` +99,2 KB, más que los +97,1 que subió (`9d2b77c`, `7770bef` y `758fc2d`), que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -404,6 +432,10 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, los usuarios y las áreas de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > El orden y la sugerencia los calcula el navegador con la prioridad de cada área, que el servidor entrega en `areas`. La prueba verifica que los datos permiten ese orden; no verifica la sugerencia dibujada. El orden y la sugerencia de cuál aprobar los hace el componente en el navegador (ADR-G-13): el test ordena con los datos que entrega el servidor.
@@ -431,6 +463,10 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar las solicitudes, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
 
 #### Notas:
 > Ajuste de salud: El panel del validador carga en cada apertura datos y plantillas de otras historias. Desde el objetivo de cada métrica, de la puesta en producción (`9d2b77c`) y los bloques por área de US-05 (`7770bef`) vienen `consultas_db` y `consultas_lectura` +1 de los +1 (`7770bef`) y `memoria_peak_mb` +90,0 de los +97,9 KB (`9d2b77c` y `7770bef`), que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90` y `memoria_peak_mb:sum_90` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -961,6 +997,11 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_80
+    - memoria_final_mb:sum_40
 
 #### Notas:
 > El envío del paso 3 es del asistente de US-02 y va en Ejecución porque es el comportamiento bajo prueba.
@@ -988,6 +1029,11 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la solicitud, el usuario y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - consultas_db:sum_90
+    - consultas_lectura:sum_90
+    - memoria_peak_mb:sum_90
+    - memoria_final_mb:sum_40
 
 #### Notas:
 > Ajuste de salud: El caso envía el paso 3 del asistente de US-02, porque el criterio es lo que pasa al enviar. Desde el objetivo de cada métrica, de la revisión del horario de US-02 (`d7a12ff`), la auditoría de US-10 (`63c714a`), los bloques por área de US-05 (`7770bef`) y las marcas de tope de US-04 (`758fc2d`) vienen `consultas_db` y `consultas_lectura` +19 de los +19 (`d7a12ff`, `63c714a`, `7770bef` y `758fc2d`), `memoria_peak_mb` +33,4 de los +37,1 KB (`d7a12ff`, `7770bef` y `758fc2d`) y `memoria_final_mb` +11,8 de los +26,3 KB (`758fc2d`), que no son de US-07. Las etiquetas `consultas_db:sum_90`, `consultas_lectura:sum_90`, `memoria_peak_mb:sum_90` y `memoria_final_mb:sum_40` descuentan esa parte. El tiempo de Ejecución sube 19 ms por los mismos commits, sin ajuste, y las 17 consultas duplicadas son las de las Observaciones QA de rendimiento de US-02; los ajustes se revisan cuando US-02 las corrija. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.

@@ -246,6 +246,8 @@ El campo 8 va después de los campos 6 y 7, si existen, y antes de la línea en 
 
 Una etiqueta por guion, con cuatro espacios de sangría. Si ya existe (con `sin_db` u `omitido`), se agregan líneas debajo; no se crea otro.
 
+Las etiquetas heredadas del ciclo anterior ya están escritas. Con cada una se hace lo que dice «Qué hacer» del caso: **Sigue**, no se toca; **Cambia**, se reemplaza la línea y se actualizan las cifras de su Nota; **Se quita**, se borra la línea y su Nota. Si el campo 8 queda vacío, se borra también su encabezado. Una etiqueta heredada sin veredicto en el informe se deja y se dice en el mensaje final.
+
 ### 6.7. A.5: decisión del equipo
 
 - Dónde: un ADR nuevo en `docs/adr/adr-us-XX-<slug>.md` si toca una historia, o en `docs/adr/adr-general.md` si toca dos o más. Si se trata de ajustar casos porque cambió el sistema y no su criterio, va en `docs/adr/adr-pruebas.md`, toque las historias que toque. Si ya hay un ADR sobre lo mismo, no se abre otro: se le agregan la evidencia, los casos afectados y las opciones nuevas, y una entrada en su Historial. Vale también si ya está decidido y el hallazgo obliga a discutirlo otra vez (`adr-general.md`, «Cuándo se abre un ADR y cuándo se continúa»).
@@ -318,6 +320,7 @@ Comprueba cada punto con un comando o un conteo, no de memoria:
 - [ ] Todos los informes de conclusiones estaban consumidos antes de borrarlos: sus secciones 4 a 8 solo tenían el título o puntos A.6.
 - [ ] Cada A.1 tiene Etiqueta QA y Observación QA con sus cuatro guiones; ningún caso sin hallazgo real tiene los campos 6 y 7.
 - [ ] Cada `posible_falso_positivo`, ajuste o costo explicado tiene su Nota con el prefijo de qa-5, 5.4, y cada Nota `Ajuste de salud:` tiene su etiqueta.
+- [ ] Cada etiqueta heredada quedó como dice su informe: sigue, cambiada o quitada.
 - [ ] Ningún caso tiene a la vez Observación QA y `posible_falso_positivo`, ni `posible_falso_positivo` con un ajuste.
 - [ ] Cada A.5 está en su ADR, con su fila en la tabla índice; lo que tocaba dos o más historias está en `adr-general.md`, y los casos ajustados porque cambió el sistema, en `adr-pruebas.md`, una sola vez.
 - [ ] Cada B está en los pendientes de la herramienta, una sola vez; el código de `../qa-metricas` no cambió.

@@ -335,6 +335,8 @@
     - Cerrar sesión y limpiar cookies del cliente HTTP.
     - Eliminar la cuenta de apoyo y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_60
 
 #### Notas:
 > Ajuste de salud: El caso abre tres páginas y su pico acumula lo que crece la página base. De los avisos flotantes (`09db5d1`) y de la identidad visual (`e61af05`) vienen `memoria_peak_mb` +40,2 de los +63,7 KB, que no son de US-14. La etiqueta `memoria_peak_mb:sum_60` descuenta esa parte. `memoria_final_mb` no se ajusta: sube 21,9 KB sin ningún salto mayor que la tolerancia. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -663,6 +665,9 @@
     - Eliminar las reservas, los usuarios y el área de prueba.
     - Restaurar el reloj.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_40
+    - memoria_final_mb:sum_40
 
 #### Notas:
 > Ajuste de salud: El caso abre la vista dos veces, y acumula lo que crece la página base. De la identidad visual (`e61af05`) vienen `memoria_peak_mb` +6,2 de los +16,1 KB y `memoria_final_mb` +5,4 de los +13,6 KB sobre el objetivo, que no son de US-14. Las etiquetas `memoria_peak_mb:sum_40` y `memoria_final_mb:sum_40` descuentan esa parte. N es la parte de la subida de cada métrica que traen esos commits, redondeada a decenas y con tope 90 para que una regresión propia siga restando. Quitarlas cuando la métrica dé 100 sin ajuste, porque la mediana absorbe el escalón con los commits siguientes.
@@ -691,6 +696,9 @@
     - Eliminar las reservas, los usuarios y el área de prueba.
     - Restaurar el reloj.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_40
+    - memoria_final_mb:sum_30
 
 #### Notas:
 > La dirección directa del check-out es una vista de US-15 y aplica la misma regla de bloque terminado.
@@ -743,6 +751,8 @@
     - Cerrar sesión y limpiar cookies de ambos clientes HTTP.
     - Eliminar las reservas, los usuarios y el área de prueba.
     - ===================
+8. **Etiquetas:**
+    - memoria_peak_mb:sum_40
 
 #### Notas:
 > Todo el personal de apoyo ve todos los bloques del día (ADR-14-01); el modelo de datos no tiene a quién asignarlos (ver `uso/services.py`). Revisar la regla si el cliente reporta bloques sin atender.
