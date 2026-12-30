@@ -11,6 +11,8 @@ rectangle "US-03b Confirmar o cancelar una reserva" {
   usecase "Cancelar la reserva\n<size:10><color:#616E7C>AC4</color></size>" as CAN
 }
 
+label "<$varios>\nValidador\nAdministrador\nServidor de correo" as Q
+
 note as NALE
   ADR-03-04: la alerta aparece cuando la
   reserva entra al plazo de confirmación,
@@ -26,8 +28,11 @@ note as PRE
 end note
 
 note as NAVI
-  ADR-03-03: el aviso por correo a quien
-  aprobó la reserva no tiene criterio.
+  El aviso va a quien aprobó la reserva,
+  sea validador o administrador (AC4).
+  ADR-03-03: a quién va si esa persona ya no
+  tiene el rol o su cuenta está desactivada
+  está abierto.
 end note
 
 S --> ALE
@@ -35,11 +40,13 @@ S --> CON
 S --> CAN
 ABR <. CON : <back:#FFFFFF>«include»</back>
 CAN .> ABR : <back:#FFFFFF>«include»</back>
+CAN --> Q
 ALE .. NALE
 ABR .. PRE
 CAN .. NAVI
 ' Orden de las columnas, de arriba abajo: la alerta va sobre la confirmación
 CON -[hidden]> ALE
 NALE -[hidden]> PRE
-PRE -[hidden]> NAVI
+PRE -[hidden]> Q
+Q -[hidden]> NAVI
 @enduml

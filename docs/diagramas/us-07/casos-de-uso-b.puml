@@ -13,11 +13,6 @@ rectangle "US-07b Validar las solicitudes desde el panel de administración" {
 
 label "<$varios>\nSolicitante\nServidor de correo" as S
 
-note as NAPR
-  ADR-07-04: el aviso al solicitante de
-  la solicitud aprobada no tiene criterio.
-end note
-
 note as NADM
   Desde su pestaña Validación
   (/configuracion/validacion/): el panel
@@ -30,8 +25,8 @@ A --> PAN
 A --> APR
 A --> REC
 COM <. APR : <<include>>
+APR --> S
 COM --> S
 REC --> S
-APR .. NAPR
 PAN .. NADM
 @enduml

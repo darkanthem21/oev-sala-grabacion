@@ -112,5 +112,5 @@ Hasta que se aplique, el diagrama de US-03b no dibuja el aviso: lo nombra en una
 **Historial.**
 
 - **2026-12-29. Aplicado.** Se decidió y se aplicó el mismo día.
-- **2026-12-29. Actualización.** Los diagramas de casos de uso y la tabla de relaciones de `docs/tests/casos-de-uso.md` seguían la opción 2: la alerta salía del recordatorio y US-03a era precondición de US-03b. Ahora siguen esta decisión: la alerta está en US-03b y las dos partes quedan unidas solo por los botones del correo (ADR-G-22).
+- **2026-12-29. Actualización.** Los diagramas de casos de uso y la tabla de relaciones de `docs/casos-de-uso.md` seguían la opción 2: la alerta salía del recordatorio y US-03a era precondición de US-03b. Ahora siguen esta decisión: la alerta está en US-03b y las dos partes quedan unidas solo por los botones del correo (ADR-G-22).
 - **2026-12-29. Actualización.** La alerta cuenta el plazo en días corridos, igual que la tarea. Al corregirlo a días hábiles (ADR-G-25) hay que cambiar los dos: `por_confirmar()` (`src/solicitudes/models.py`) y el recordatorio.

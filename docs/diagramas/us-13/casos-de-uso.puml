@@ -21,12 +21,6 @@ rectangle "US-13 Revisar reportes de incidentes (administrador)" {
 
 label "<$varios>\nSolicitante\nServidor de correo" as S
 
-note as NAPO
-  ADR-13-03: si el personal de apoyo
-  también puede abrir estos reportes
-  no lo dice ningún criterio.
-end note
-
 note as NSAN
   ADR-13-02: cuándo un reporte derivó
   en una sanción (AC7) está abierto.
@@ -42,7 +36,6 @@ REP <.. SAN : <<extend>>
 SAN ..> APL : <<include>>
 APL --> S
 LIS .. NPRE
-REP .. NAPO
 SAN .. NSAN
 ' Orden de la columna central, de arriba abajo
 NPRE -[hidden]> FIL

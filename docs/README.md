@@ -14,7 +14,7 @@
 - [Plantilla de revisión](../.github/pull_request_template.md). Criterios y evidencias para cada cambio.
 - [Diagramas](diagramas.md). Arquitectura, modelo de datos y secuencias por historia.
 - [Estilo visual](estilo.md). Colores, tipografías y componentes de la interfaz.
-- [Casos de uso](tests/casos-de-uso.md). Actores, casos de uso por historia y sus diagramas.
+- [Casos de uso](casos-de-uso.md). Actores, casos de uso por historia y sus diagramas.
 - [Pruebas](pruebas.md). Comandos de ejecución y formato de los casos documentados.
 - [Decisiones](adr/adr-general.md). Registro de decisiones (ADR) y su estado. Las que tocan una sola historia están en [`adr/`](adr/), en `adr-us-XX-<slug>.md`, y las que ajustan casos porque cambió el sistema, en [`adr-pruebas.md`](adr/adr-pruebas.md).
 - [Medición por commit](pruebas.md#medición-por-commit-medicion). Scripts de [`medicion/`](../medicion/) para repetir las métricas de cada historia.

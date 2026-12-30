@@ -11,7 +11,7 @@ En la carpeta de cada historia hay dos tipos de diagrama:
 | Tipo | Nombre del archivo | Dónde se muestra |
 |---|---|---|
 | Secuencia | Lo que hace el escenario: `enviar-solicitud` | Este documento, en [Comportamiento](#comportamiento) |
-| Casos de uso | `casos-de-uso`, o `casos-de-uso-a`, `-b` y `-c` si la historia se divide por actor (US-03a, US-03b) | [Casos de uso](tests/casos-de-uso.md#diagramas-de-casos-de-uso) |
+| Casos de uso | `casos-de-uso`, o `casos-de-uso-a`, `-b` y `-c` si la historia se divide por actor (US-03a, US-03b) | [Casos de uso](casos-de-uso.md#diagramas-de-casos-de-uso) |
 
 Dos carpetas no son de una historia: `estructura/`, con la arquitectura y el modelo
 de datos, y `qa/`, con el [protocolo QA](#protocolo-qa).
@@ -76,7 +76,7 @@ S --> CU
 ```
 
 Qué va en ellos y cómo se leen está en
-[Casos de uso](tests/casos-de-uso.md#diagramas-de-casos-de-uso).
+[Casos de uso](casos-de-uso.md#diagramas-de-casos-de-uso).
 
 ### Los de `estructura/`
 
@@ -138,7 +138,7 @@ código.
 
 ## Comportamiento
 
-Las secciones siguientes describen los escenarios con diagramas de secuencia de US-01 a US-18 y US-20. Los [casos de uso](tests/casos-de-uso.md#diagramas-de-casos-de-uso) también incluyen US-19.
+Las secciones siguientes describen los escenarios con diagramas de secuencia de US-01 a US-18 y US-20. Los [casos de uso](casos-de-uso.md#diagramas-de-casos-de-uso) también incluyen US-19.
 
 ### Cómo leerlos
 

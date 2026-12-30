@@ -13,16 +13,11 @@ rectangle "US-07a Validar las solicitudes en el panel del validador" {
 
 label "<$varios>\nSolicitante\nServidor de correo" as S
 
-note as NAPR
-  ADR-07-04: el aviso al solicitante de
-  la solicitud aprobada no tiene criterio.
-end note
-
 V --> PAN
 V --> APR
 V --> REC
 APR .> COM : <back:#FFFFFF>«include»</back>
+APR --> S
 COM --> S
 REC --> S
-APR .. NAPR
 @enduml

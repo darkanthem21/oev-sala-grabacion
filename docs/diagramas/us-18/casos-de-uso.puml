@@ -5,29 +5,43 @@ $casos_de_uso()
 actor "Administrador" as A
 
 rectangle "US-18 Indicador visual de ocupación" {
-  usecase "Consultar los indicadores\nde ocupación\n<size:10><color:#616E7C>AC6 y AC7</color></size>" as IND
+  usecase "Consultar los indicadores\nde ocupación\n<size:10><color:#616E7C>AC6 a AC8</color></size>" as IND
   usecase "Ver la tasa de\nocupación de la sala\n<size:10><color:#616E7C>AC1</color></size>" as TAS
   usecase "Ver el ranking de\náreas académicas\n<size:10><color:#616E7C>AC2</color></size>" as RAN
   usecase "Ver la distribución de\nsolicitudes por estado\n<size:10><color:#616E7C>AC3</color></size>" as DIS
   usecase "Ver los bloques con mayor\ny menor demanda\n<size:10><color:#616E7C>AC4</color></size>" as DEM
+  usecase "Ver la demanda y el uso\nen el tiempo\n<size:10><color:#616E7C>AC8</color></size>" as TIE
+  usecase "Ver la tasa\nde conflicto\n<size:10><color:#616E7C>AC8</color></size>" as CNF
+  usecase "Ver la anticipación\ndel envío\n<size:10><color:#616E7C>AC8</color></size>" as ENV
+  usecase "Ver el tiempo\nde respuesta\n<size:10><color:#616E7C>AC8</color></size>" as RES
+  usecase "Ver la capacidad\ndesperdiciada\n<size:10><color:#616E7C>AC8</color></size>" as DES
+  usecase "Ver la anticipación\nde la cancelación\n<size:10><color:#616E7C>AC8</color></size>" as CAN
+  usecase "Ver los usos\ncon incidente\n<size:10><color:#616E7C>AC8</color></size>" as INC
   usecase "Filtrar por fechas\ny área académica\n<size:10><color:#616E7C>AC1 y AC5</color></size>" as FIL
 }
 
-note as NLIS
-  ADR-G-33: la lista definitiva de
-  indicadores (AC8) está pendiente
-  con el cliente.
-end note
-
 A --> IND
 IND <.. FIL : <<extend>>
+IND ..> INC : <<include>>
+IND ..> CAN : <<include>>
+IND ..> DES : <<include>>
+IND ..> RES : <<include>>
+IND ..> ENV : <<include>>
+IND ..> CNF : <<include>>
+IND ..> TIE : <<include>>
 IND ..> DEM : <<include>>
 IND ..> DIS : <<include>>
 IND ..> RAN : <<include>>
 IND ..> TAS : <<include>>
-IND .. NLIS
 ' Orden de la columna derecha, de abajo arriba
-FIL -[hidden]> DEM
+FIL -[hidden]> INC
+INC -[hidden]> CAN
+CAN -[hidden]> DES
+DES -[hidden]> RES
+RES -[hidden]> ENV
+ENV -[hidden]> CNF
+CNF -[hidden]> TIE
+TIE -[hidden]> DEM
 DEM -[hidden]> DIS
 DIS -[hidden]> RAN
 RAN -[hidden]> TAS

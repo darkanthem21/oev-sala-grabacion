@@ -28,9 +28,10 @@ rectangle "US-15a Registrar el check-out de un bloque" {
     y la cancelada en su misma semana
     (US-03b). ADR-G-05.
   end note
-  note as NRES
-    ADR-G-31: cómo se envía después sin las
-    fotos, que son obligatorias, está abierto.
+  note as NEVI
+    Solo si la persona asistió: la inasistencia
+    se registra sin fotos ni observaciones
+    (US-20 AC4, ADR-G-28).
   end note
   usecase "Ver los bloques pendientes\nde check-out\n<size:10><color:#616E7C>AC7</color></size>" as PEN
 }
@@ -39,7 +40,7 @@ P --> DIA
 P --> PEN
 P --> COR
 CHK ..> ASI : <<include>>
-CHK ..> EVI : <<include>>
+CHK <.. EVI : <<extend>>
 CHK <.. RES : <<extend>>
 DIA <. CHK : <<extend>>
 ' Columna de la izquierda, de arriba abajo
@@ -52,6 +53,6 @@ EVI -[hidden]> ASI
 ASI -[hidden]> NCOR
 CHK .. NFOR
 ASI .. NINA
+EVI .. NEVI
 COR .. NCOR
-RES .. NRES
 @enduml
