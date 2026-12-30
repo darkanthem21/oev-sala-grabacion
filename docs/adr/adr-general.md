@@ -135,7 +135,7 @@ El contexto y las opciones anteriores se conservan, aunque ya no describan el si
 | ADR-G-33 | Lista de indicadores de ocupación | US-18, US-19 | Criterio abierto | Aceptado |
 | ADR-G-34 | Vigencia de los bloques y jornada de las fechas pasadas | US-18, US-04, US-17, US-19 | Diseño | Aplicado |
 | ADR-G-35 | Consultas del check-out que ningún criterio pide | US-20, US-16, US-13, US-15 | Criterio abierto | Propuesto |
-| ADR-G-38 | Defectos conocidos: CI los omite y se vigilan en producción | US-02 a US-08, US-12 a US-17, US-20 | Alcance de las pruebas | Aplicado |
+| ADR-G-38 | Defectos conocidos: CI los omite y se vigilan en producción | US-01 a US-08, US-12 a US-17, US-20 | Alcance de las pruebas | Aplicado |
 | ADR-G-39 | Con qué número se cita un criterio en el código, los diagramas y los documentos | Todas; corrige US-01 a US-03, US-05, US-07, US-08, US-10 a US-12 y US-15 | Interpretación | Aplicado |
 | ADR-G-40 | Tiempo máximo de respuesta en las pruebas de carga | US-01, US-02, US-07, US-08, US-09, US-11, US-15 | Valor sin criterio | Aplicado |
 
@@ -1475,7 +1475,7 @@ Se descartan:
 | Tipo | Alcance de las pruebas |
 | Propone | QA |
 | Criterios | Ninguno cambia |
-| Casos afectados | Los 44 de la tabla |
+| Casos afectados | Los 47 de la tabla |
 
 **Contexto.** Hasta el 2026-12-29, las pruebas que documentan un defecto quedaban activas y fallaban en CI hasta corregir el código (qa-1, 8.6, y qa-5, 4.1). El job `publicar` de `.github/workflows/imagen.yml` depende del job `pruebas`: con esas pruebas en `main`, no se publica ninguna imagen, ni siquiera la que corrige uno de los defectos.
 
@@ -1493,7 +1493,7 @@ Se descartan:
 - CI ejecuta `pytest -q --skip-vigilar-en-produccion`. Sin esa opción, las pruebas etiquetadas se ejecutan.
 - Para ver cómo están los defectos: `pytest -m vigilar_en_produccion`.
 
-*Ojo.* Omitir la prueba no corrige el defecto: **los 44 llegan a producción**, y CI ya no avisa si alguno empeora. Los de prioridad Alta incumplen un criterio en su flujo principal o les falta una función que el criterio exige.
+*Ojo.* Omitir la prueba no corrige el defecto: **los 47 llegan a producción**, y CI ya no avisa si alguno empeora. Los de prioridad Alta incumplen un criterio en su flujo principal o les falta una función que el criterio exige.
 
 *Cómo entra y sale un caso.* - Entra solo si el defecto está comprobado, con su fila en esta tabla y su Nota en el documento de la historia. Una prueba que falla porque quedó desactualizada se corrige; no se etiqueta.
 - Sale en el mismo pull request que corrige el defecto: se quitan la etiqueta, la Nota y la fila. Desde ahí CI vuelve a protegerlo.
@@ -1519,6 +1519,7 @@ La prioridad es la Etiqueta QA del caso (qa-5, 5.1). Nueve casos entraron sin pr
 | US-16 AC7-003 | Alta | Un check-out con un incidente no genera aviso |
 | US-16 AC7-004 | Alta | Con el correo caído no se llega a intentar el aviso |
 | US-16 AC7-005 | Alta | Un incidente generado al corregir el check-out no se avisa |
+| US-01 AC5-012 | Media | Varios intentos fallidos simultáneos se cuentan como uno y la cuenta no se bloquea al quinto |
 | US-03 AC3-002 | Media | El recordatorio es de texto plano y sin los dos botones |
 | US-04 AC1-005 | Media | El plazo configurado se cuenta en días corridos |
 | US-04 AC4-002 | Media | Cambiar un bloque de la jornada no registra quién ni cuándo |
@@ -1559,6 +1560,7 @@ La prioridad es la Etiqueta QA del caso (qa-5, 5.1). Nueve casos entraron sin pr
 - **2026-12-29. Actualización.** Sale US-04 AC7-003: ADR-G-04 decidió marcar la solicitud que supera el máximo, que es lo que hace el sistema. La lista pasa de 42 a 41.
 - **2026-12-29. Actualización.** Entran US-15 AC8-001 y AC8-003, y US-16 AC8-004: el respaldo del check-out existe desde `1d16fb9`, pero cumple a medias lo decidido en ADR-G-31. La lista pasa de 41 a 44.
 - **2026-12-29. Actualización.** Consumo de las conclusiones de `485e6c5`. US-07 AC1-006 se corrigió en `f01cb60` y US-11 AC4-005, en `abe5dcb`. Entran dos casos nuevos: US-03 AC2-005 y US-08 AC8-007. US-15 AC8-001 y AC8-003 y US-16 AC8-004 reciben prioridad Media. La lista pasa de 44 a 46.
+- **2026-12-29. Actualización.** Entra US-01 AC5-012, a pedido de QA: es el único caso sin la etiqueta que falla en PostgreSQL y habría frenado los pull requests. El defecto existe desde `b7b9a84`. La lista pasa de 46 a 47.
 
 ---
 

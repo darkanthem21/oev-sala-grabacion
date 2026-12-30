@@ -1921,6 +1921,7 @@ def test_ac5_011_respeto_parametros_configurables_seguridad(fases):
             usuario.delete()
 
 
+@pytest.mark.vigilar_en_produccion
 @pytest.mark.django_db(transaction=True)
 def test_ac5_012_concurrencia_fallos_en_el_mismo_instante(fases, servidor):
     """[AC5-012] Intentos fallidos de ingreso en el mismo instante."""

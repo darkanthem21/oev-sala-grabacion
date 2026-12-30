@@ -1486,6 +1486,8 @@
 > Son 5 rondas con una cuenta distinta en cada una, porque en una sola ronda los 4 fallos podrían no coincidir y el caso pasaría por azar. El choque depende del momento exacto: un resultado que cambia entre repeticiones indica el defecto, no un error de la prueba.
 >
 > Usa el servidor simulado de `src/oev/tests/servidor_simulado.py`, que imita el servidor propio (una CPU y cuatro hilos) sin conectarse a él. Requiere PostgreSQL: con SQLite el caso se salta. Sirve para encontrar errores bajo carga, no para decir cuántas personas aguanta el servidor real.
+>
+> Vigilar en producción (ADR-G-38): la aplicación todavía no cumple este caso. CI lo omite para no frenar la publicación; en local y en las mediciones se ejecuta y falla.
 
 ### [AC6-001]
 > **Firma Implementación:** `test_ac6_001_visibilidad_opcion_cambio_contrasena`

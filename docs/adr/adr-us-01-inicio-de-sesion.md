@@ -6,7 +6,7 @@ Registro de decisiones (ADR) cuyas causas y repercusiones quedan dentro de US-01
 | --- | --- |
 | Documento de casos | `docs/tests/us-01-inicio-de-sesion.md` |
 | Fecha | 2026-12-17 |
-| Decisiones generales que también la afectan | ADR-G-01 (cuenta desactivada), ADR-G-10 (puerta frente a roles), ADR-G-13 (navegador), ADR-G-14 (textos de AC7), ADR-G-16 (duración del bloqueo), ADR-G-17 (intentos de una cuenta desactivada) |
+| Decisiones generales que también la afectan | ADR-G-01 (cuenta desactivada), ADR-G-10 (puerta frente a roles), ADR-G-13 (navegador), ADR-G-14 (textos de AC7), ADR-G-16 (duración del bloqueo), ADR-G-17 (intentos de una cuenta desactivada), ADR-G-38 (defectos que CI omite) |
 
 | ADR | Decisión | Tipo | Estado |
 | --- | --- | --- | --- |
